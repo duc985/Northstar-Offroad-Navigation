@@ -6,8 +6,7 @@ Details: `README.md`, Modul-Architektur: `MODULES.md`, Lizenzen: `THIRD_PARTY.md
 
 ## Arbeitsweise
 
-- Der Quellcode liegt im privaten GitHub-Repo `duc985/Northstar-Offroad-Navigation` (Branch `main`). Keine CI.
-  Auf dem Windows-PC ist kein Git installiert.
+- Der Code liegt im privaten GitHub-Repo `duc985/Northstar-Offroad-Navigation` (Branch `main`). Keine Secrets, Keystores, APKs, Karten oder Tracks committen.
 - Entwicklung unter Windows: `gradlew.bat …` statt `./gradlew …`.
 - Antworten an den Nutzer auf Deutsch; Code, Kommentare und Commit-Texte auf Englisch wie im bestehenden Code.
 
