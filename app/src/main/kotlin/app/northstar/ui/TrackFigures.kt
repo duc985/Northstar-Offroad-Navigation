@@ -1,5 +1,6 @@
 package app.northstar.ui
 
+import app.northstar.core.units
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
@@ -142,10 +143,10 @@ private fun SurfaceTile(parts: List<Pair<SurfaceClass, Double>>, modifier: Modif
 private fun ClimbTile(s: TrackSummary, modifier: Modifier) {
     Tile(modifier) {
         FigureLabel(NorthstarIcons.Terrain, "Climb")
-        FigureValue((if (s.climbEstimated) "↑ ≈" else "↑ ") + s.upM!!.roundToInt(), "m")
+        FigureValue((if (s.climbEstimated) "↑ ≈" else "↑ ") + units.height(s.upM!!), units.heightUnit)
         s.profile?.takeIf { it.size >= 3 }?.let { Sparkline(it) }
         // Non-breaking spaces: a narrow tile wraps between the figures, not between a figure and its unit
-        FigureNote(listOfNotNull(s.downM?.let { "↓\u00A0${it.roundToInt()}\u00A0m" }, s.maxM?.let { "top\u00A0${it.roundToInt()}\u00A0m" }, "from terrain data".takeIf { s.climbEstimated }).joinToString(" · "))
+        FigureNote(listOfNotNull(s.downM?.let { "↓\u00A0${units.height(it)}\u00A0${units.heightUnit}" }, s.maxM?.let { "top\u00A0${units.height(it)}\u00A0${units.heightUnit}" }, "from terrain data".takeIf { s.climbEstimated }).joinToString(" · "))
     }
 }
 
@@ -170,11 +171,11 @@ private fun FuelTile(count: Int, progress: TrackProgress?, modifier: Modifier) {
         val next = progress?.nextFuelM
         FigureLabel(NorthstarIcons.Fuel, if (next != null) "Next fuel" else "Fuel")
         if (next != null) {
-            FigureValue(kmNumber(next), "km")
+            FigureValue(units.longDistanceNumber(next), units.distanceUnit)
             FigureNote(progress.nextFuelName ?: plural(count, "station") + " near the track")
         } else {
             FigureValue("$count", if (count == 1) "station" else "stations")
-            FigureNote(if (count == 0) "None within 5 km of the track" else "within 5 km of the track")
+            FigureNote(if (count == 0) "None within ${units.distance(5000.0, 0)} of the track" else "within ${units.distance(5000.0, 0)} of the track")
         }
     }
 }
@@ -185,8 +186,6 @@ private fun RideTimeTile(hours: Double, modifier: Modifier) {
         FigureLabel(NorthstarIcons.Clock, "Riding time")
         val minutes = (hours * 60).roundToInt()
         FigureValue("≈ ${minutes / 60}:${"%02d".format(Locale.US, minutes % 60)}", "h")
-        FigureNote("${RideTime.ROAD_KMH.roundToInt()} km/h road · ${RideTime.OFFROAD_KMH.roundToInt()} km/h off-road, no breaks")
+        FigureNote("${units.speed(RideTime.ROAD_KMH / 3.6)} ${units.speedUnit} road · ${units.speed(RideTime.OFFROAD_KMH / 3.6)} ${units.speedUnit} off-road, no breaks")
     }
 }
-/** Kilometers as a large number: one decimal below 10 km. */
-internal fun kmNumber(m: Double): String = String.format(Locale.US, if (m < 10_000) "%.1f" else "%.0f", m / 1000)

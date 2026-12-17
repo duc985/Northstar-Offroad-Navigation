@@ -30,6 +30,8 @@ import app.northstar.core.remote.StickKeys
 import android.view.InputDevice
 import android.view.MotionEvent
 import app.northstar.screen.zoomKeys
+import app.northstar.settings.Settings
+import app.northstar.settings.applyUnits
 import app.northstar.ui.NorthstarDarkTheme
 import kotlinx.coroutines.launch
 
@@ -44,6 +46,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Again at every start of the screen: the units or the device's region may have changed
+        Settings(this).applyUnits()
         enableEdgeToEdge()
         // "Quit" in the notification goes to the (non-exported) service, which tells us to close
         lifecycleScope.launch { LocationHub.quit.collect { finishAndRemoveTask() } }

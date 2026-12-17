@@ -1,5 +1,6 @@
 package app.northstar.screen
 
+import app.northstar.core.units
 import app.northstar.obd.ObdHub
 import app.northstar.obd.ObdLink
 import androidx.compose.animation.core.RepeatMode
@@ -120,8 +121,8 @@ private fun SpeedPanel(nav: NavState?, match: TrackMatch?, gps: GpsStatus, showG
             // Compass above the speed, engine values right below it (the line keeps its height without a heading)
             val heading = nav?.let { it.display.headingDeg ?: it.fix.bearingDeg }
             Text(heading?.let { "${cardinal(it)}  ${it.roundToInt() % 360}°" } ?: NO_VALUE, color = Color.White, fontSize = 24.sp, style = MapNumber, maxLines = 1)
-            Text(nav?.let { "${(it.speedMps * 3.6).roundToInt()}" } ?: NO_VALUE, color = Color.White, fontSize = (h.value * 0.24f).coerceIn(56f, 140f).sp, style = MapNumber, maxLines = 1)
-            Text(if (nav?.fix?.simulated == true) "km/h · SIM" else "km/h", color = NorthstarColors.Muted, fontSize = 16.sp)
+            Text(nav?.let { "${units.speed(it.speedMps)}" } ?: NO_VALUE, color = Color.White, fontSize = (h.value * 0.24f).coerceIn(56f, 140f).sp, style = MapNumber, maxLines = 1)
+            Text(if (nav?.fix?.simulated == true) "${units.speedUnit} · SIM" else units.speedUnit, color = NorthstarColors.Muted, fontSize = 16.sp)
             EngineLine(Modifier.fillMaxWidth().padding(top = 8.dp))
             Spacer(Modifier.weight(1f))
             Guidance(nav, match, screenUpDeg, Modifier.fillMaxWidth().height((h * 0.3f).coerceIn(84.dp, 140.dp)), onBackToTrack)
@@ -147,7 +148,7 @@ private fun EngineLine(modifier: Modifier) {
         1f, 0.15f, infiniteRepeatable(tween(450), RepeatMode.Reverse), label = "blink",
     ).value else 1f
     Row(modifier) {
-        EngineValue("Coolant", coolant?.let { "$it °C" }, hot, Modifier.weight(1f), alpha)
+        EngineValue("Coolant", coolant?.let { units.temperature(it) }, hot, Modifier.weight(1f), alpha)
         EngineValue("Battery", volts?.let { String.format(Locale.US, "%.1f V", it) }, volts != null && (volts < 12.0 || volts > 15.0), Modifier.weight(1f))
     }
 }
@@ -255,11 +256,11 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
             Text(fmt(g.leftL, 1), color = Color.White, fontSize = 40.sp, style = MapNumber)
             Text(" L", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
             Spacer(Modifier.weight(1f))
-            Text("${g.rangeKm.roundToInt()}", color = level, fontSize = 40.sp, style = MapNumber)
-            Text(" km range", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
+            Text("${units.fromKm(g.rangeKm).roundToInt()}", color = level, fontSize = 40.sp, style = MapNumber)
+            Text(" ${units.distanceUnit} range", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
         }
-        InfoRow("Since fill-up", "${fmt(trip.sinceRefuelKm, 1)} km")
-        InfoRow("Today", "${fmt(trip.todayKm, 1)} km")
+        InfoRow("Since fill-up", units.distance(trip.sinceRefuelKm * 1000, 1))
+        InfoRow("Today", units.distance(trip.todayKm * 1000, 1))
         // Trip 1 / Trip 2: tap once, then tap "Reset?" to set it back to 0 (screen/TripRow.kt)
         val trips by TripMeters.state.collectAsState()
         TripRow(1, trips.trip1Km)
@@ -268,9 +269,9 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
         InfoRow(
             "Next fuel" + (fuel?.item?.name?.let { " · $it" } ?: if (ahead != null) " · none on track" else ""),
             when {
-                fuel != null -> "${fmt(fuel.distanceM / 1000, 1)} km" + (if (fuel.offsetM >= 100) " +${fmt(fuel.offsetM / 1000, 1)}" else "") +
-                    (ahead?.let { "  ${if (it.marginKm >= 0) "+" else "−"}${kotlin.math.abs(it.marginKm).roundToInt()}" } ?: "")
-                ahead != null -> "${if (ahead.marginKm >= 0) "+" else "−"}${kotlin.math.abs(ahead.marginKm).roundToInt()} km at end"
+                fuel != null -> units.distance(fuel.distanceM, 1) + (if (fuel.offsetM >= 100) " +${fmt(units.fromKm(fuel.offsetM / 1000), 1)}" else "") +
+                    (ahead?.let { "  ${if (it.marginKm >= 0) "+" else "−"}${units.fromKm(kotlin.math.abs(it.marginKm)).roundToInt()}" } ?: "")
+                ahead != null -> "${if (ahead.marginKm >= 0) "+" else "−"}${units.fromKm(kotlin.math.abs(ahead.marginKm)).roundToInt()} ${units.distanceUnit} at end"
                 else -> NO_VALUE
             },
             valueColor = when (ahead?.level) {
@@ -282,7 +283,7 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
         )
         val secs = match?.let { eta.secondsFor(it.remainingM) }
         InfoRow(
-            "Track end" + (match?.let { " · ${fmt(it.remainingM / 1000, 0)} km" } ?: ""),
+            "Track end" + (match?.let { " · ${units.distance(it.remainingM, 0)}" } ?: ""),
             secs?.let { CLOCK.format(Instant.now().plusSeconds(it.toLong())) } ?: NO_VALUE,
         )
         Spacer(Modifier.weight(1f))

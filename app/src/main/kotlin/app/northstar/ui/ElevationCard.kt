@@ -1,5 +1,6 @@
 package app.northstar.ui
 
+import app.northstar.core.units
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.northstar.core.nav.ElevationProfile
 import kotlin.math.max
-import kotlin.math.roundToInt
 
 /** Elevation profile of the next [rangeM] meters in travel direction (like OsmAnd's elevation graph). */
 @Composable
@@ -32,9 +32,9 @@ fun ElevationCard(profile: ElevationProfile, alongM: Double, reversed: Boolean, 
     val minE = pts.minOf { it.second }; val maxE = pts.maxOf { it.second }
     Column(modifier.widthIn(min = 172.dp).mapCard().padding(8.dp)) {
         Row {
-            Text("${maxE.roundToInt()} m", color = muted, fontSize = 11.sp)
+            Text("${units.heightText(maxE)}", color = muted, fontSize = 11.sp)
             Spacer(Modifier.weight(1f))
-            Text("next ${(rangeM / 1000).roundToInt()} km", color = muted, fontSize = 11.sp)
+            Text("next ${units.distance(rangeM, 0)}", color = muted, fontSize = 11.sp)
         }
         Canvas(Modifier.fillMaxWidth().height(56.dp)) {
             val span = max(maxE - minE, 50.0) // at least 50 m vertical range so flat stretches look flat
@@ -51,6 +51,6 @@ fun ElevationCard(profile: ElevationProfile, alongM: Double, reversed: Boolean, 
             drawPath(line, accent, style = Stroke(width = 2.dp.toPx()))
             drawCircle(Color.White, radius = 5.dp.toPx(), center = Offset(x(0.0), y(pts.first().second)))
         }
-        Text("${minE.roundToInt()} m", color = muted, fontSize = 11.sp)
+        Text("${units.heightText(minE)}", color = muted, fontSize = 11.sp)
     }
 }

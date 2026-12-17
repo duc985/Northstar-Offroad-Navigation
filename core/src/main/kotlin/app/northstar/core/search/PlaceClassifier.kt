@@ -1,6 +1,6 @@
 package app.northstar.core.search
 
-import kotlin.math.roundToInt
+import app.northstar.core.units
 
 /** Category buttons of the search: the nearest of these first. [kind] is the kind [PlaceClassifier] gives them. */
 enum class SearchCategory(val label: String, val kind: String, private val tags: Map<String, Set<String>>) {
@@ -37,9 +37,5 @@ object PlaceClassifier {
     }
 }
 
-/** Distance as shown in the search and on the destination card: "350 m", "2.4 km", "17 km". */
-fun distanceLabel(m: Double): String = when {
-    m < 1000 -> "${(m / 10).roundToInt() * 10} m"
-    m < 10_000 -> "%.1f km".format(java.util.Locale.ROOT, m / 1000)
-    else -> "${(m / 1000).roundToInt()} km"
-}
+/** Distance as shown in the search and on the destination card: "350 m", "2.4 km", "17 km" (or ft and miles). */
+fun distanceLabel(m: Double): String = units.shortDistance(m)

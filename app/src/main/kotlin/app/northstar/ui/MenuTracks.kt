@@ -1,5 +1,6 @@
 package app.northstar.ui
 
+import app.northstar.core.units
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -315,7 +316,7 @@ private fun FileCard(entry: GpxRepository.Entry, hidden: Set<String>, activeKey:
     val activeIndex = keys.indexOf(activeKey).takeIf { it >= 0 }
     val details = listOfNotNull(
         plural(tracks.size, "track").takeIf { multi },
-        km(tracks.sumOf { it.lengthMeters }),
+        units.longDistance(tracks.sumOf { it.lengthMeters }),
         plural(entry.gpx.waypoints.size, "waypoint").takeIf { entry.gpx.waypoints.isNotEmpty() },
     ).joinToString(" · ")
     val active = activeIndex != null
@@ -390,7 +391,7 @@ private fun TrackRow(track: Track, key: String, hidden: Set<String>, isActive: B
                 modifier = Modifier.weight(1f, fill = false),
             )
             Text(
-                km(track.lengthMeters), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                units.longDistance(track.lengthMeters), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, modifier = Modifier.padding(start = 8.dp, end = 4.dp),
             )
         }
@@ -425,7 +426,7 @@ private fun TrackInfoDialog(track: Track, actions: TrackActions, entry: GpxRepos
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(track.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(km(track.lengthMeters), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(units.longDistance(track.lengthMeters), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (rename != null) { RoundButton(NorthstarIcons.Edit, "Rename", { renaming = true }); Spacer(Modifier.width(8.dp)) }
                     RoundButton(NorthstarIcons.Close, "Close", onDismiss)
@@ -592,7 +593,7 @@ private fun RecordingCard(r: RecordingItem, actions: TrackActions) {
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(r.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val date = java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale.getDefault()).format(java.util.Date(r.dateMs))
-            Text(listOfNotNull(date, r.lengthM?.let { km(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(listOfNotNull(date, r.lengthM?.let { units.longDistance(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         FilledTonalButton(
             onClick = { actions.onAddRecording(r.file) }, contentPadding = PaddingValues(horizontal = 14.dp), modifier = Modifier.height(44.dp),

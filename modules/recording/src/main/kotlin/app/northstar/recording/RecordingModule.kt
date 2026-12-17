@@ -1,5 +1,6 @@
 package app.northstar.recording
 
+import app.northstar.core.units
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import app.northstar.core.nav.GpsFix
@@ -22,7 +23,6 @@ import org.mapsforge.core.graphics.Cap
 import org.mapsforge.core.graphics.Join
 import org.mapsforge.core.graphics.Paint
 import org.mapsforge.core.graphics.Style
-import java.util.Locale
 
 val RecordRed = Color(0xFFFF6B5E)
 
@@ -63,7 +63,7 @@ object RecordingModule : NorthstarModule() {
 
     // Updated every 100 m
     override val notificationText: StateFlow<String?> = TrackRecorder.stats
-        .map { s -> s?.let { if (it.resuming) "Recording ride" else "Recording ride · " + String.format(Locale.US, "%.1f km", it.distanceM / 1000) } }
+        .map { s -> s?.let { if (it.resuming) "Recording ride" else "Recording ride · " + units.distance(it.distanceM, 1) } }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
     override val keepsGpsRunning: StateFlow<Boolean> = TrackRecorder.recording

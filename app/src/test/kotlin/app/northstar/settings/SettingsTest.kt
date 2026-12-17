@@ -1,10 +1,13 @@
 package app.northstar.settings
 
+import app.northstar.core.UnitFormat
+import app.northstar.core.Units
 import app.northstar.core.search.MapPoiCategory
 import app.northstar.testing.FakeContext
 import app.northstar.ui.NorthstarAccent
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -23,6 +26,7 @@ class SettingsTest {
         assertEquals(NightMode.OFF, s.nightMode)
         assertEquals(NorthstarAccent.ICE, s.accent)
         assertEquals(1.0f, s.mapScale); assertEquals(1.0f, s.labelScale)
+        assertEquals(DistanceUnits.AUTO, s.distanceUnits); assertEquals(TemperatureUnits.AUTO, s.temperatureUnits)
         assertNull(s.demFolder); assertNull(s.lastPosition())
     }
 
@@ -41,6 +45,24 @@ class SettingsTest {
         assertEquals(MapPoiCategory.entries.toSet(), s.hiddenMapPois)
         val (lat, lon, z) = s.lastPosition()!!
         assertEquals(46.5, lat, 1e-5); assertEquals(14.2, lon, 1e-5); assertEquals(12, z)
+    }
+
+    @Test
+    fun `chosen units are kept and used`() {
+        val ctx = FakeContext(tmp)
+        Settings(ctx).apply { distanceUnits = DistanceUnits.MILES; temperatureUnits = TemperatureUnits.FAHRENHEIT }
+        try {
+            Settings(ctx).applyUnits()
+            assertEquals(UnitFormat(miles = true, fahrenheit = true), Units.current)
+            Settings(ctx).apply { distanceUnits = DistanceUnits.KM; temperatureUnits = TemperatureUnits.CELSIUS; applyUnits() }
+            assertEquals(UnitFormat(), Units.current)
+        } finally { Units.current = UnitFormat() }
+    }
+
+    @Test
+    fun `automatic distances follow the region`() {
+        assertEquals(true, DeviceUnits.miles(Locale.US)); assertEquals(true, DeviceUnits.miles(Locale.UK))
+        assertFalse(DeviceUnits.miles(Locale.GERMANY)); assertFalse(DeviceUnits.miles(Locale.forLanguageTag("en-US-u-ms-metric")))
     }
 
     @Test

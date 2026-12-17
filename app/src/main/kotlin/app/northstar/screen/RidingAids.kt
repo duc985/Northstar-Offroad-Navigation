@@ -1,5 +1,6 @@
 package app.northstar.screen
 
+import app.northstar.core.units
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -77,8 +78,8 @@ internal fun FuelWarningBanner(nav: NavState?, tracks: TrackController, settings
     var hidden by remember { mutableStateOf(false) }
     LaunchedEffect(short, f?.stationKm == null) { hidden = false }
     if (!short || hidden) return
-    val range = "range ${trip.gauge.rangeKm.toInt()} km"
-    val text = f!!.stationKm?.let { "Next fuel ${it.toInt()} km · $range" } ?: "No fuel on track · $range"
+    val range = "range ${units.fromKm(trip.gauge.rangeKm).toInt()} ${units.distanceUnit}"
+    val text = f!!.stationKm?.let { "Next fuel ${units.fromKm(it).toInt()} ${units.distanceUnit} · $range" } ?: "No fuel on track · $range"
     Banner(text, "OK", color = Color(0xF0E65100), onClose = null) { hidden = true }
 }
 

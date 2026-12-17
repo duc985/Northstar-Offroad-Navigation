@@ -65,6 +65,10 @@ class Settings(context: Context) {
     /** Folder with elevation data (*.hgt) for hillshading and elevation profiles. Needs a map reload. */
     var demFolder by pref(prefs.getString("demFolder", null)?.let(Uri::parse)) { putString("demFolder", it?.toString()) }
 
+    /** Units of distances, speeds and heights, and of temperatures; by default those of the device ([applyUnits]). The screen is built anew. */
+    var distanceUnits by pref(DistanceUnits.entries.getOrElse(prefs.getInt("distanceUnits", 0)) { DistanceUnits.AUTO }) { putInt("distanceUnits", it.ordinal) }
+    var temperatureUnits by pref(TemperatureUnits.entries.getOrElse(prefs.getInt("temperatureUnits", 0)) { TemperatureUnits.AUTO }) { putInt("temperatureUnits", it.ordinal) }
+
     // Riding aids (Settings › Functions) – on by default, each can be switched off
     /** Red map frame when the followed track is left; the red "to track" card then routes back when tapped. */
     var offTrackWarning by pref(prefs.getBoolean("offTrackWarning", true)) { putBoolean("offTrackWarning", it) }

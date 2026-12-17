@@ -1,5 +1,6 @@
 package app.northstar.screen
 
+import app.northstar.core.units
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +25,6 @@ import androidx.compose.ui.unit.sp
 import app.northstar.fuel.TripMeters
 import app.northstar.ui.NorthstarColors
 import kotlinx.coroutines.delay
-import java.util.Locale
 
 /**
  * One trip meter row on the fuel panel: "Trip 1   123.4 km". A tap arms it ("Reset?" in yellow), a second tap within
@@ -45,7 +45,7 @@ internal fun TripRow(trip: Int, km: Double) {
         if (armed) {
             Text("Reset?", color = NorthstarColors.Attention, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
         } else {
-            Text(String.format(Locale.US, "%.1f km", km), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(units.distance(km * 1000, 1), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }

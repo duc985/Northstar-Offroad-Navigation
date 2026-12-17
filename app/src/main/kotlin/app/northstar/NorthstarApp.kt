@@ -1,12 +1,15 @@
 package app.northstar
 
 import android.app.Application
+import app.northstar.settings.applyUnits
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 
 class NorthstarApp : Application() {
     override fun onCreate() {
         super.onCreate()
         AndroidGraphicFactory.createInstance(this)
+        // Kilometers or miles, °C or °F – before anything shows or announces a distance
+        app.northstar.settings.Settings(this).applyUnits()
         // Switch on the feature modules that were on (e.g. a recording continues)
         app.northstar.modules.Modules.init(this)
         // Kilometers since the last fill-up for the dashboard's fuel estimate

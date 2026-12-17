@@ -1,5 +1,6 @@
 package app.northstar.ui
 
+import app.northstar.core.units
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +26,6 @@ import androidx.compose.ui.unit.sp
 import app.northstar.core.nav.NavState
 import app.northstar.core.nav.ObstacleKind
 import app.northstar.map.TracksLayer
-import kotlin.math.roundToInt
 
 /**
  * Navigation data for the active track: remaining distance and offset, next waypoint, next fuel
@@ -61,7 +61,7 @@ fun NavPanel(
             Text("to track", color = fg, fontSize = 14.sp)
             if (onBackToTrack != null) Text("Back to track ›", color = fg, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
         } else {
-            Text(km(match.remainingM), color = fg, fontSize = 34.sp, style = MapNumber)
+            Text(units.longDistance(match.remainingM), color = fg, fontSize = 34.sp, style = MapNumber)
             Text(
                 if (match.distanceToTrackM >= 20) "left · ${distance(match.distanceToTrackM)} off" else "left",
                 color = muted, fontSize = 14.sp,
@@ -79,14 +79,14 @@ fun NavPanel(
             }
         }
         nav.nextWaypoint?.let { w ->
-            Row1("${TracksLayer.cleanName(w.waypoint.name).ifEmpty { "Waypoint" }} · ${km(w.distanceM)}", fg)
+            Row1("${TracksLayer.cleanName(w.waypoint.name).ifEmpty { "Waypoint" }} · ${units.longDistance(w.distanceM)}", fg)
         }
         nav.nextFuel?.let { f ->
-            val detour = if (f.offsetM >= 100) " (+${km(f.offsetM)})" else ""
-            Row1("⛽ ${f.item.name ?: "Fuel"} · ${km(f.distanceM)}$detour", fg)
+            val detour = if (f.offsetM >= 100) " (+${units.longDistance(f.offsetM)})" else ""
+            Row1("⛽ ${f.item.name ?: "Fuel"} · ${units.longDistance(f.distanceM)}$detour", fg)
         }
         nav.climb?.takeIf { it.upM >= 10 || it.downM >= 10 }?.let { c ->
-            Row1("↑ ${c.upM.roundToInt()} m  ↓ ${c.downM.roundToInt()} m", fg)
+            Row1("↑ ${units.heightText(c.upM)}  ↓ ${units.heightText(c.downM)}", fg)
         }
     }
 }
@@ -116,4 +116,4 @@ internal fun DirectionArrow(degrees: () -> Float, color: Color, modifier: Modifi
     }
 }
 
-fun distance(m: Double): String = if (m < 1000) "${(m / 10).roundToInt() * 10} m" else km(m)
+fun distance(m: Double): String = units.shortDistance(m)

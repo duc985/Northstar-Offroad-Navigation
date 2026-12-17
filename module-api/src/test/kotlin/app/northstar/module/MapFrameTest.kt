@@ -1,6 +1,5 @@
 package app.northstar.module
 
-import app.northstar.ui.km
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -18,10 +17,5 @@ class MapFrameTest {
         assertEquals(10f, f.x(0.41)); assertEquals(0f, f.y(0.3))
         assertEquals(0.39, f.minX(10f), 1e-12); assertEquals(0.51, f.maxX(10f), 1e-12)
         assertEquals(0.29, f.minY(10f), 1e-12); assertEquals(0.36, f.maxY(10f), 1e-12)
-    }
-
-    @Test
-    fun `km texts`() {
-        assertEquals("0.5 km", km(500.0)); assertEquals("9.9 km", km(9_940.0)); assertEquals("12 km", km(12_400.0))
     }
 }

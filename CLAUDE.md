@@ -110,6 +110,10 @@ Modul-API; beim Stoppen entsteht neben dem Original eine "… clean.gpx" ohne GP
 OBD2-Fehlerspeicher: core `obd/Dtc.kt` (`DtcMonitor`: erst nach 2 min Motorlauf, Fehler zählt nach zwei Abfragen
 in Folge), Motorlampe und Popup in `obd/EngineFault.kt`, Texte in `assets/obd_dtc_en.json`.
 
+Einheiten: intern ist alles metrisch; jeder angezeigte Text für Distanz, Tempo, Höhe und Temperatur geht über `units` (core `Units.kt`),
+nie "km" oder "°C" direkt schreiben. Auswahl in Settings › Units (`ui/UnitChoice.kt`), Geräte-Automatik in `settings/UnitSettings.kt`;
+nach einer Änderung wird der Bildschirm neu aufgebaut. Tank und Verbrauch bleiben in Litern und L/100 km.
+
 Neue Funktionen bekommen eine eigene Datei statt bestehende große Dateien zu verlängern; Logik ohne Android nach `:core`.
 
 ## Architekturregeln (nicht brechen)

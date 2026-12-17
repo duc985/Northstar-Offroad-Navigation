@@ -1,5 +1,6 @@
 package app.northstar.screen
 
+import app.northstar.core.units
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +31,6 @@ import app.northstar.settings.Settings
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.math.roundToInt
 
 /**
  * Emergency card: the own position huge and readable – decimal degrees, degrees/minutes/seconds and Plus Code – to
@@ -62,8 +62,8 @@ internal fun SosCard(onDismiss: () -> Unit) {
                 Big(Coordinates.plusCode(lat, lon), 52)
                 Small("Plus Code (Google Maps, ~14 m)")
                 val info = if (fix != null) listOfNotNull(
-                    fix.accuracyM?.let { "±${it.roundToInt()} m" },
-                    fix.altitudeM?.let { "${it.roundToInt()} m altitude" },
+                    fix.accuracyM?.let { "±${units.heightText(it)}" },
+                    fix.altitudeM?.let { "${units.heightText(it)} altitude" },
                     "GPS " + SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(fix.timeMillis)),
                 ).joinToString(" · ") else "NO GPS FIX – last known map position"
                 Text(info, color = if (fix != null) Color.LightGray else Color(0xFFFFB300), fontSize = 22.sp, textAlign = TextAlign.Center)

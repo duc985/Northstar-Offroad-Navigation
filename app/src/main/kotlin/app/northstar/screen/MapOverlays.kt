@@ -1,5 +1,6 @@
 package app.northstar.screen
 
+import app.northstar.core.units
 import app.northstar.ui.depth
 import android.content.Context
 import android.content.Intent
@@ -98,7 +99,6 @@ import app.northstar.ui.MapNumber
 import app.northstar.ui.NavPanel
 import app.northstar.ui.mapCard
 import kotlinx.coroutines.delay
-import kotlin.math.roundToInt
 
 /** Map buttons stay visible this long after a tap on the map or a button press. */
 private const val CONTROLS_VISIBLE_MS = 10_000L
@@ -340,10 +340,10 @@ private fun SpeedCard(nav: NavState?, gps: GpsStatus) {
             .padding(horizontal = 14.dp, vertical = 6.dp),
     ) {
         if (gps.gpsOk && nav != null) {
-            Text("${(nav.speedMps * 3.6).roundToInt()}", color = Color.White, fontSize = 40.sp, style = MapNumber)
+            Text("${units.speed(nav.speedMps)}", color = Color.White, fontSize = 40.sp, style = MapNumber)
             val surface = nav.surface?.takeIf { it != SurfaceClass.UNKNOWN }?.name?.lowercase()
             Text(
-                listOfNotNull("km/h", if (nav.fix.simulated) "SIM" else null, surface).joinToString(" · "),
+                listOfNotNull(units.speedUnit, if (nav.fix.simulated) "SIM" else null, surface).joinToString(" · "),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, maxLines = 1,
             )
         } else {

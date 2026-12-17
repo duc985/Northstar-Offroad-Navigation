@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.northstar.core.gpx.PoiKind
 import app.northstar.core.search.MapPoiCategory
+import app.northstar.core.units
 import app.northstar.fuel.FuelTrip
 import app.northstar.map.ThemeId
 import app.northstar.map.ThemeSymbols
@@ -73,7 +74,7 @@ import kotlin.math.roundToInt
 
 /** Sections of the settings page; the gears on the dashboard and on the GPX page jump to one of them. */
 enum class SettingsSection(val title: String) {
-    DASHBOARD("Dashboard"), MAP("Map"), TRACKS("Tracks"), POIS("POIs"), GPS("GPS"), FUEL("Fuel"), OBD("OBD2"), SYSTEM("System"),
+    DASHBOARD("Dashboard"), MAP("Map"), TRACKS("Tracks"), POIS("POIs"), GPS("GPS"), FUEL("Fuel"), OBD("OBD2"), UNITS("Units"), SYSTEM("System"),
 }
 
 /**
@@ -221,6 +222,8 @@ internal fun SettingsPage(
 
         Section(SettingsSection.OBD) { ObdSettings(s) }
 
+        Section(SettingsSection.UNITS) { UnitChoice(s, onReload) }
+
         Section(SettingsSection.SYSTEM) {
             // Switched-on modules show their own card here (e.g. the recording with its Start/Stop)
             for (m in modules.enabled) key(m.id) { m.MenuCard(modules.host) }
@@ -249,13 +252,13 @@ private fun FuelSettings() {
         )
         Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                String.format(Locale.US, "Since fill-up %.1f km · today %.1f km", trip.sinceRefuelKm, trip.todayKm),
+                "Since fill-up ${units.distance(trip.sinceRefuelKm * 1000, 1)} · today ${units.distance(trip.todayKm * 1000, 1)}",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
             )
             TextButton(onClick = { FuelTrip.refuel() }) { Text("Reset") }
         }
     }
-    Hint("Fuel left and range on the dashboard are estimated from these values and the kilometers ridden since the last fill-up.")
+    Hint("Fuel left and range on the dashboard are estimated from these values and the distance ridden since the last fill-up.")
 }
 
 /** Settings to a file (e.g. the Northstar folder) and back – for updates without a store. */

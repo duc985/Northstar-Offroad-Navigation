@@ -1,5 +1,6 @@
 package app.northstar.ui
 
+import app.northstar.core.units
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -91,6 +92,6 @@ fun CurveShape(c: Curve, color: Color, modifier: Modifier) {
 
 fun curveDistance(m: Double) = when {
     m < 20 -> "now"
-    m < 1000 -> "${(m / 10).roundToInt() * 10} m"
-    else -> String.format(java.util.Locale.US, "%.1f km", m / 1000)
+    m < units.shortLimitM -> units.shortDistance(m)
+    else -> units.distance(m, 1)
 }

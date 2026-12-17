@@ -44,7 +44,7 @@ import app.northstar.ui.Hint
 import app.northstar.ui.NorthstarColors
 import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.SectionTitle
-import app.northstar.ui.km
+import app.northstar.core.units
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -92,7 +92,7 @@ internal fun RecordingCard(host: ModuleHost, idleTitle: String = "Ride recording
                         Text(" Recording", style = MaterialTheme.typography.titleMedium, color = RecordRed, fontWeight = FontWeight.Bold)
                     }
                     Text(
-                        if (s.resuming) "continuing …" else "${km(s.distanceM)} · ${duration(nowMs - s.startedAtMs)}",
+                        if (s.resuming) "continuing …" else "${units.longDistance(s.distanceM)} · ${duration(nowMs - s.startedAtMs)}",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -150,7 +150,7 @@ internal fun RecordingPage(host: ModuleHost) {
             Hint("No recordings yet. A recording continues in the background and after a restart until you stop it. Saved are the original and a copy “clean” without GPS jumps.")
             return@Column
         }
-        SectionTitle("Recordings · ${list.size} · ${km(list.sumOf { it.lengthM })}")
+        SectionTitle("Recordings · ${list.size} · ${units.longDistance(list.sumOf { it.lengthM })}")
         Card {
             list.forEachIndexed { i, r ->
                 if (i > 0) Divider()
@@ -173,7 +173,7 @@ private fun RecordingRow(r: RecordingFile, actions: RowActions) {
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp)) {
         Text(r.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
-            "${km(r.lengthM)} · ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.modifiedMs))}",
+            "${units.longDistance(r.lengthM)} · ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.modifiedMs))}",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(verticalAlignment = Alignment.CenterVertically) {

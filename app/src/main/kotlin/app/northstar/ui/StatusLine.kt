@@ -1,5 +1,6 @@
 package app.northstar.ui
 
+import app.northstar.core.units
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -19,7 +20,6 @@ import app.northstar.module.StatusChip
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlin.math.roundToInt
 
 /** Always 24 hours, like the clock on the dashboard. */
 private val CLOCK = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
@@ -43,7 +43,7 @@ fun StatusLine(
     val parts = if (chipsOnly) emptyList() else buildList {
         add(time)
         battery?.let { add("${if (charging) "⚡" else "🔋"} $it %") }
-        altitudeM?.let { add("⛰ ${it.roundToInt()} m") }
+        altitudeM?.let { add("⛰ ${units.heightText(it)}") }
     }
     val text = buildAnnotatedString {
         for (c in chips) {
@@ -76,7 +76,7 @@ data class GpsQuality(val fix: Boolean, val accuracyM: Double?) {
     val text: String get() = when {
         !fix -> "GPS no fix"
         accuracyM == null -> "GPS fix"
-        else -> "GPS ±${accuracyM.roundToInt()} m"
+        else -> "GPS ±${units.heightText(accuracyM)}"
     }
     val color: Color get() = when {
         !fix -> NorthstarColors.Danger

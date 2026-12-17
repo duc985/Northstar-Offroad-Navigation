@@ -1,5 +1,10 @@
 package app.northstar.map
 
+import app.northstar.core.units
+import org.mapsforge.map.scalebar.DefaultMapScaleBar
+import org.mapsforge.map.scalebar.ImperialUnitAdapter
+import org.mapsforge.map.scalebar.MapScaleBar
+import org.mapsforge.map.scalebar.MetricUnitAdapter
 import android.content.Context
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
@@ -56,8 +61,11 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
     val view: MapView = MapView(context).apply {
         isClickable = true
         mapScaleBar.isVisible = true
+        // One scale in the chosen units (the default shows metric and imperial together)
+        (mapScaleBar as? DefaultMapScaleBar)?.scaleBarMode = DefaultMapScaleBar.ScaleBarMode.SINGLE
+        mapScaleBar.distanceUnitAdapter = if (units.miles) ImperialUnitAdapter.INSTANCE else MetricUnitAdapter.INSTANCE
         // Bottom right: the left edge holds the elevation profile and overview map
-        mapScaleBar.setScaleBarPosition(org.mapsforge.map.scalebar.MapScaleBar.ScaleBarPosition.BOTTOM_RIGHT)
+        mapScaleBar.setScaleBarPosition(MapScaleBar.ScaleBarPosition.BOTTOM_RIGHT)
         setBuiltInZoomControls(false)
         keepScreenOn = true
         model.displayModel.setUserScaleFactor(look.mapScale)

@@ -1,5 +1,6 @@
 package app.northstar.screen
 
+import app.northstar.core.units
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -139,9 +140,9 @@ internal fun SearchDialog(
             online != null && list!!.isEmpty() && query.trim().length >= 3 -> ToolHint("Nothing found online")
             online != null && list!!.isEmpty() -> ToolHint("Searches addresses and places online – type at least 3 letters")
             list == null -> ToolHint("Searching the maps …")
-            list.isEmpty() && category != null -> ToolHint("No ${category!!.label.lowercase()} in the maps within ~10 km")
+            list.isEmpty() && category != null -> ToolHint("No ${category!!.label.lowercase()} in the maps within ~${units.distance(10_000.0, 0)}")
             list.isEmpty() && query.trim().length >= 2 -> ToolHint("Nothing found in the maps around here")
-            list.isEmpty() -> ToolHint("Searches the installed maps (offline): towns within ~100 km, streets and places within ~10 km")
+            list.isEmpty() -> ToolHint("Searches the installed maps (offline): towns within ~${units.distance(100_000.0, 0)}, streets and places within ~${units.distance(10_000.0, 0)}")
             else -> LazyColumn(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.5f).dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(list) { h ->
                     Row(

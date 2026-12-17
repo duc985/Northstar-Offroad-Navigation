@@ -1,5 +1,6 @@
 package app.northstar.map
 
+import app.northstar.core.units
 import android.util.Log
 import app.northstar.module.MapFrame
 import app.northstar.module.MapOverlay
@@ -45,7 +46,7 @@ import kotlin.math.tan
  * - visible tracks, simplified per zoom level and clipped to the screen, with direction arrows and
  *   start/finish symbols (see TrackEnds.kt)
  * - the active track: ridden part dimmed, optionally colored by surface, direction arrows,
- *   km markers every 10 km, obstacle markers (gate/barrier/ford)
+ *   distance markers every 10 km (10 mi), obstacle markers (gate/barrier/ford)
  * - waypoints with names at higher zoom (tap for details)
  * - while off track: red dashed line from the own position to the nearest track point
  * Texts are drawn upright even when the map is rotated (track-up).
@@ -576,8 +577,9 @@ class TracksLayer(private val density: Float) : Layer() {
 
         private fun buildKmMarks(track: Track, reversed: Boolean): List<Mark> {
             val len = track.lengthMeters
-            return (1..(len / 10_000).toInt()).map { k ->
-                val d = if (reversed) len - k * 10_000.0 else k * 10_000.0
+            val step = 10 * units.distanceUnitM
+            return (1..(len / step).toInt()).map { k ->
+                val d = if (reversed) len - k * step else k * step
                 val p = track.poseAt(d)
                 Mark(mercX(p.lon), mercY(p.lat), "${k * 10}")
             }

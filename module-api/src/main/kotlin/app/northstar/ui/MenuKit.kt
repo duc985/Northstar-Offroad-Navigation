@@ -193,5 +193,3 @@ fun DangerButton(text: String, onClick: () -> Unit) {
         colors = ButtonDefaults.buttonColors(containerColor = NorthstarColors.Danger, contentColor = NorthstarColors.Night),
     ) { Text(text) }
 }
-
-fun km(m: Double): String = String.format(Locale.US, if (m < 10_000) "%.1f km" else "%.0f km", m / 1000)
