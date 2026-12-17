@@ -46,12 +46,12 @@ class MapSearch(private val store: MapDataStore) {
             PlaceClassifier.fromTags(tags.associate { it.key to it.value }, lat, lon)?.let(out::add)
         }
         // Places: zoom-10 tiles (~40 km) – towns and villages are in the low zoom levels
-        block(lat, lon, 10, 3).let { (ul, lr) ->
+        mapBlock(lat, lon, 10, 3).let { (ul, lr) ->
             ensureActive()
             runCatching { store.readPoiData(ul, lr) }.getOrNull()?.pois?.forEach { add(it.tags, it.position.latitude, it.position.longitude) }
         }
         // Streets and POIs: zoom-14 tiles (~2.5 km), read in rows so a cancel stops early
-        val (ul, lr) = block(lat, lon, 14, 4)
+        val (ul, lr) = mapBlock(lat, lon, 14, 4)
         for (y in ul.tileY..lr.tileY) {
             ensureActive()
             val a = Tile(ul.tileX, y, 14, TILE_SIZE); val b = Tile(lr.tileX, y, 14, TILE_SIZE)
@@ -67,18 +67,17 @@ class MapSearch(private val store: MapDataStore) {
         return out
     }
 
-    /** Tiles ±[radius] around the point at [zoom]. */
-    private fun block(lat: Double, lon: Double, zoom: Int, radius: Int): Pair<Tile, Tile> {
-        val z = zoom.toByte()
-        val size = MercatorProjection.getMapSize(z, TILE_SIZE)
-        val tx = floor(MercatorProjection.longitudeToPixelX(lon, size) / TILE_SIZE).toInt()
-        val ty = floor(MercatorProjection.latitudeToPixelY(lat, size) / TILE_SIZE).toInt()
-        val max = (1 shl zoom) - 1
-        return Tile((tx - radius).coerceIn(0, max), (ty - radius).coerceIn(0, max), z, TILE_SIZE) to
-            Tile((tx + radius).coerceIn(0, max), (ty + radius).coerceIn(0, max), z, TILE_SIZE)
-    }
+}
 
-    private companion object {
-        const val TILE_SIZE = 256
-    }
+private const val TILE_SIZE = 256
+
+/** Tiles ±[radius] around the point at [zoom]: upper left and lower right. */
+internal fun mapBlock(lat: Double, lon: Double, zoom: Int, radius: Int): Pair<Tile, Tile> {
+    val z = zoom.toByte()
+    val size = MercatorProjection.getMapSize(z, TILE_SIZE)
+    val tx = floor(MercatorProjection.longitudeToPixelX(lon, size) / TILE_SIZE).toInt()
+    val ty = floor(MercatorProjection.latitudeToPixelY(lat, size) / TILE_SIZE).toInt()
+    val max = (1 shl zoom) - 1
+    return Tile((tx - radius).coerceIn(0, max), (ty - radius).coerceIn(0, max), z, TILE_SIZE) to
+        Tile((tx + radius).coerceIn(0, max), (ty + radius).coerceIn(0, max), z, TILE_SIZE)
 }

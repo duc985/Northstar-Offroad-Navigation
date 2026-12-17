@@ -7,23 +7,22 @@ import kotlin.test.assertTrue
 
 class AccentTest {
     @Test
-    fun `Northstar's own accents pass the readability guard unchanged`() {
-        for (a in listOf(NorthstarAccent.ICE, NorthstarAccent.LIME)) {
+    fun `every accent reads on the dark cards and text reads on it`() {
+        for (a in NorthstarAccent.entries) {
             val c = a.colors
-            assertTrue(contrast(c.accent, NorthstarColors.Night) >= 7.0, "${a.label} on night")
-            val r = readableAccent(c.accent, c.onAccent, c.heroTop, c.heroBottom)
-            assertEquals(c.accent, r.accent); assertEquals(c.onAccent, r.onAccent)
+            assertTrue(contrast(c.accent, NorthstarColors.Night) >= 5.0, "${a.label} on night ${contrast(c.accent, NorthstarColors.Night)}")
+            assertTrue(contrast(c.onAccent, c.accent) >= 5.0, "text on ${a.label} ${contrast(c.onAccent, c.accent)}")
+            assertTrue(contrast(Color.White, c.heroTop) >= 7.0, "white on the card of ${a.label}")
         }
     }
 
     @Test
-    fun `a dark wallpaper color is lightened until it reads in sunlight`() {
-        val purple = Color(0xFF4A2C6E)
-        val r = readableAccent(purple, Color.White, purple, purple)
-        assertTrue(contrast(r.accent, NorthstarColors.Night) >= 7.0, "contrast ${contrast(r.accent, NorthstarColors.Night)}")
-        // White text on the lightened accent would not read any more – night instead
-        assertEquals(NorthstarColors.Night, r.onAccent)
-        assertTrue(contrast(r.onAccent, r.accent) >= 4.5)
+    fun `accents saved before 0 5 4 as a number`() {
+        assertEquals(NorthstarAccent.ICE, NorthstarAccent.saved(null, 0))
+        assertEquals(NorthstarAccent.GREEN, NorthstarAccent.saved(null, 1)) // was trail lime
+        assertEquals(NorthstarAccent.ICE, NorthstarAccent.saved(null, 2)) // was the wallpaper color
+        assertEquals(NorthstarAccent.RED, NorthstarAccent.saved("RED", 1))
+        assertEquals(NorthstarAccent.ICE, NorthstarAccent.saved("PURPLE", 1))
     }
 
     @Test

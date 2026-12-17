@@ -32,6 +32,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,7 +50,7 @@ val TileShape = RoundedCornerShape(24.dp)
 @Composable
 fun tileBorder(): BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
 
-/** Round back button, the page title, an optional action (e.g. an "Import" button) on the right. */
+/** Round back button, the page title, an optional action (e.g. an "Add map" button) on the right. */
 @Composable
 fun PageHeader(title: String, onBack: () -> Unit, action: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -119,33 +121,40 @@ fun IconSquare(icon: ImageVector, size: Dp = 42.dp) {
     ) { Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(size * 0.55f)) }
 }
 
-/** A switch as a tile: icon and switch at the top, name and one line below; switched on = tinted. [action]: e.g. a gear beside the switch. */
+/** Tiles with an icon, text and switch in one row ([ToggleTile]): two side by side on a wide screen, else one per row. */
+@Composable
+fun ToggleGrid(vararg tiles: @Composable (Modifier) -> Unit) {
+    val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 700.dp
+    TileGrid(tiles.asList(), columns = if (wide) 2 else 1) { t, m -> t(m) }
+}
+
+/**
+ * A switch as a flat tile: icon, name with a line below, switch on the right; switched on = tinted. [action]: e.g. a
+ * gear beside the switch; [legend]: something small below the text.
+ */
 @Composable
 fun ToggleTile(
     icon: ImageVector, title: String, description: String, checked: Boolean, modifier: Modifier = Modifier,
-    enabled: Boolean = true, action: (@Composable () -> Unit)? = null, onChange: (Boolean) -> Unit,
+    enabled: Boolean = true, action: (@Composable () -> Unit)? = null, legend: (@Composable () -> Unit)? = null, onChange: (Boolean) -> Unit,
 ) {
     val on = checked && enabled
     Surface(
         checked = checked, onCheckedChange = onChange, enabled = enabled,
-        modifier = modifier.heightIn(min = 128.dp).depth(
+        modifier = modifier.heightIn(min = 70.dp).depth(
             TileShape, if (on) accentColors.soft else MaterialTheme.colorScheme.surfaceContainerHigh,
             if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant,
         ),
         shape = TileShape, color = Color.Transparent,
     ) {
-        Column(Modifier.padding(14.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                IconSquare(icon)
-                Spacer(Modifier.weight(1f))
-                action?.let { Box(Modifier.padding(end = 10.dp)) { it() } }
-                Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconSquare(icon)
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                legend?.invoke()
             }
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
-            Text(
-                description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp),
-            )
+            action?.let { Box(Modifier.padding(end = 10.dp)) { it() } }
+            Switch(checked = checked, onCheckedChange = null, enabled = enabled)
         }
     }
 }

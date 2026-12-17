@@ -41,7 +41,8 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
 :modules:recording  Fahrt aufzeichnen (GPX-Export)
 :modules:ridelog    Ride-Log für Feldtests (Debug-Modul)
 :modules:autostart  Start beim Booten (fest verbaute Navi-Tablets)
-:modules:remote     Lenker-Fernbedienung DMD Remote 2 (DMD-Kabel-Broadcast oder Bluetooth-Tasten);
+:modules:remote     Lenker-Fernbedienung DMD Remote 2 (DMD-Kabel-Broadcast oder Bluetooth-Tasten), andere Remotes per Anlernen
+                    (core/remote/RemoteKeyMap.kt, Seite RemoteKeysUi.kt, Prefs "remote"); gezeigt in Settings › Remote (ui/RemoteSection.kt);
                     Tastenlogik in core/remote/RemoteInput.kt, Ausführung in app screen/RemoteSync.kt,
                     gelber Fokusrahmen = FocusFrameIndication (module-api ui/FocusFrame.kt, über NorthstarTheme)
 :modules:brouter    Offline-Routing zum Ziel über die BRouter-App (AIDL-Service, eigene Profile in assets/brouter)
@@ -113,6 +114,11 @@ in Folge), Motorlampe und Popup in `obd/EngineFault.kt`, Texte in `assets/obd_dt
 Einheiten: intern ist alles metrisch; jeder angezeigte Text für Distanz, Tempo, Höhe und Temperatur geht über `units` (core `Units.kt`),
 nie "km" oder "°C" direkt schreiben. Auswahl in Settings › Units (`ui/UnitChoice.kt`), Geräte-Automatik in `settings/UnitSettings.kt`;
 nach einer Änderung wird der Bildschirm neu aufgebaut. Tank und Verbrauch bleiben in Litern und L/100 km.
+
+Adresse eines POI (ⓘ in `ui/PoiRow.kt` → `ui/PoiInfoDialog.kt`): offline aus den Karten, gelesen in `search/SpotReader.kt`, Logik in core
+`search/SpotLookup.kt`. Schalter in den Settings sind flache Kacheln (`ToggleTile` in `ToggleGrid`: breit zwei nebeneinander, sonst eine).
+Akzentfarben: `NorthstarAccent` (Ice blue, Rally Red, Enduro Orange, Trail Green; keine Markennamen), gespeichert als Name ("accentName").
+Untergrundfarben nur aus `TracksLayer.SURFACE_COLORS` (Karte, Legende und Trackinfo über `ui/SurfaceLegend.kt`).
 
 Neue Funktionen bekommen eine eigene Datei statt bestehende große Dateien zu verlängern; Logik ohne Android nach `:core`.
 

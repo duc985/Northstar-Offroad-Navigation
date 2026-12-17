@@ -94,24 +94,15 @@ internal fun TracksPage(
     onBack: () -> Unit,
     onSettings: (SettingsSection?) -> Unit = {},
 ) {
-    PageHeader("GPX", onBack) {
-        Button(onClick = actions.onImport, modifier = Modifier.height(48.dp)) {
-            Icon(NorthstarIcons.Add, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text("Import")
-        }
-    }
+    PageHeader("GPX", onBack)
     actions.sync?.let { SyncFolderRow(it) }
-    if (entries.isEmpty()) {
-        Hint("No tracks or POIs yet. Import a GPX or ZIP file – or open one with “Northstar” from another app (e.g. a download or a messenger).")
-        actions.onAddPoi?.let { add -> FilledTonalButton(onClick = add, modifier = Modifier.padding(top = 8.dp).height(48.dp)) { Text("Add a POI from the search") } }
-        return
-    }
     // Two sections: files with tracks, and files with waypoints (POIs); a file with both is in each.
     // Order: by name (digits first, "Day 2" before "Day 10") or newest first
     val order: Comparator<GpxRepository.Entry> =
         if (actions.sortByDate) compareByDescending { it.file.lastModified() } else Comparator { a, b -> NaturalOrder.compare(a.title, b.title) }
     val trackFiles = entries.filter { it.gpx.tracks.isNotEmpty() }.sortedWith(order)
     val poiFiles = entries.filter { it.gpx.waypoints.isNotEmpty() }.sortedWith(order)
-    Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (entries.isNotEmpty()) Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Sort", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 4.dp))
         FilterChip("Name", !actions.sortByDate) { actions.onSortByDate(false) }
         FilterChip("Newest", actions.sortByDate) { actions.onSortByDate(true) }
@@ -153,15 +144,11 @@ internal fun TracksPage(
         if (added >= 0) listState.animateScrollToItem(added + 1) // + the section title
     }
     LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item(key = "tracksTitle") { TitleWithGear("Tracks") { onSettings(SettingsSection.TRACKS) } }
+        item(key = "tracksTitle") { TitleWithGear("Tracks", extra = { AddButton("Track", actions.onImport) }) { onSettings(SettingsSection.TRACKS) } }
         items(shownEntries, key = { it.file.name }) { entry -> FileCard(entry, hidden, activeKey, query.trim(), actions) }
-        if (shownEntries.isEmpty()) item(key = "noTracks") { Hint(if (trackFiles.isEmpty()) "No tracks yet." else "No track matches.") }
+        if (shownEntries.isEmpty()) item(key = "noTracks") { Hint(if (trackFiles.isEmpty()) "No tracks yet. Add a GPX or ZIP file with “+ Track” – or open one with “Northstar” from another app (e.g. a download or a messenger)." else "No track matches.") }
         item(key = "poisTitle") {
-            TitleWithGear("POIs", extra = actions.onAddPoi?.let { add -> {
-                FilledTonalButton(onClick = add, modifier = Modifier.height(44.dp), contentPadding = PaddingValues(horizontal = 14.dp)) {
-                    Icon(NorthstarIcons.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text("POI")
-                }
-            } }) { onSettings(SettingsSection.POIS) }
+            TitleWithGear("POIs", extra = actions.onAddPoi?.let { add -> { AddButton("POI", add) } }) { onSettings(SettingsSection.POIS) }
         }
         // Each file with its POIs as single entries below it ("My POIs" opened, imported files on demand)
         for (entry in poiFiles) {
@@ -171,13 +158,13 @@ internal fun TracksPage(
             item(key = "poi:$name") { PoiCard(entry, own, hidden, actions, open) { poisToggled = if (name in poisToggled) poisToggled - name else poisToggled + name } }
             if (open) itemsIndexed(entry.gpx.waypoints, key = { i, _ -> "poi:$name:$i" }) { _, w ->
                 PoiRow(
-                    w, PoiVisibility.isShown(hidden, entry.poiKey, w), actions.poiColor,
+                    w, PoiVisibility.isShown(hidden, entry.poiKey, w), actions.poiColor, actions.onPoiInfo,
                     onShow = { actions.onShowPoi(w) }, onVisible = { actions.onPoiVisible(entry, w, it) },
                     onChange = { actions.onChangePoi(entry, w, it) }, onDelete = { actions.onDeletePoi(entry, w) },
                 )
             }
         }
-        if (poiFiles.isEmpty()) item(key = "noPois") { Hint("No POIs yet. Import a GPX file with waypoints (e.g. fuel, camping, viewpoints).") }
+        if (poiFiles.isEmpty()) item(key = "noPois") { Hint("No POIs yet. “+ POI” adds one from the search; a GPX file with waypoints (e.g. fuel, camping, viewpoints) comes in with “+ Track”.") }
         if (actions.recordings.isNotEmpty()) {
             item(key = "recTitle") { SectionTitle("Recordings") }
             val recs = if (actions.sortByDate) actions.recordings.sortedByDescending { it.dateMs }
@@ -220,6 +207,14 @@ private fun SyncFolderRow(sync: SyncFolderUi) {
         } else {
             FilledTonalButton(onClick = sync.onSync, enabled = !sync.busy, modifier = Modifier.height(44.dp), contentPadding = PaddingValues(horizontal = 14.dp)) { Text("Sync") }
         }
+    }
+}
+
+/** "+ Track", "+ POI" beside a section title. */
+@Composable
+private fun AddButton(text: String, onClick: () -> Unit) {
+    FilledTonalButton(onClick = onClick, modifier = Modifier.height(44.dp), contentPadding = PaddingValues(horizontal = 14.dp)) {
+        Icon(NorthstarIcons.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(text)
     }
 }
 

@@ -1,7 +1,10 @@
 package app.northstar.core.remote
 
-/** The buttons of a handlebar remote like the DMD Remote 2: joystick, two round buttons, zoom rocker. */
-enum class RemoteButton { UP, DOWN, LEFT, RIGHT, A, B, ZOOM_IN, ZOOM_OUT }
+/**
+ * The buttons of a handlebar remote like the DMD Remote 2: joystick, two round buttons, zoom rocker. From [NEXT] on:
+ * functions without a key of their own, for other remotes (taught in the settings, [RemoteKeyMap]).
+ */
+enum class RemoteButton { UP, DOWN, LEFT, RIGHT, A, B, ZOOM_IN, ZOOM_OUT, NEXT, PREVIOUS, CENTER, TRACK_UP, WAYPOINT }
 
 /** What a remote asks Northstar to do. */
 sealed interface RemoteAction {
@@ -15,7 +18,7 @@ sealed interface RemoteAction {
     data object ToggleNorthUp : RemoteAction
     /** Menu mode on/off: the joystick moves a frame over the buttons instead of the map. */
     data class MenuMode(val on: Boolean) : RemoteAction
-    /** Menu mode: move the frame. */
+    /** Menu mode: move the frame (a joystick direction, or [RemoteButton.NEXT] / [RemoteButton.PREVIOUS]). */
     data class Focus(val button: RemoteButton) : RemoteAction
     /** Menu mode: press the framed button. */
     data object Select : RemoteAction
@@ -52,6 +55,12 @@ object RemoteKeys {
     const val MINUS = 69
     const val NUMPAD_ADD = 157
     const val NUMPAD_SUBTRACT = 156
+
+    /** Every key with a function, the DMD Remote 2's own ones first. */
+    val ALL: List<Int> = listOf(
+        DPAD_UP, DPAD_DOWN, DPAD_LEFT, DPAD_RIGHT, ENTER, ESCAPE, F6, F7,
+        DPAD_CENTER, NUMPAD_ENTER, BUTTON_A, BUTTON_B, ZOOM_IN_KEY, ZOOM_OUT_KEY, PAGE_UP, PAGE_DOWN, PLUS, MINUS, NUMPAD_ADD, NUMPAD_SUBTRACT,
+    )
 
     fun button(keyCode: Int): RemoteButton? = when (keyCode) {
         DPAD_UP -> RemoteButton.UP
@@ -101,6 +110,7 @@ class StickKeys {
  * Map: rocker zooms (held: keeps zooming), joystick pans (held: keeps panning), A = back to the position,
  * B = track-up ↔ north-up, B held = waypoint at the position, A held = menu mode. Menu mode: joystick moves the frame, A selects, B goes back,
  * A held leaves menu mode. The rocker zooms in both.
+ * Remotes without a joystick: NEXT/PREVIOUS move the frame button by button and start menu mode by themselves.
  */
 class RemoteInput {
     var menuMode = false
@@ -148,6 +158,7 @@ class RemoteInput {
                     h.longDone = true
                     out += RemoteAction.MarkWaypoint
                 }
+                RemoteButton.CENTER, RemoteButton.TRACK_UP, RemoteButton.WAYPOINT -> Unit // once per press
                 else -> while (nowMs >= h.nextRepeat) {
                     stepAction(h.button)?.let { out += it }
                     h.nextRepeat += repeatMs(h.button)
@@ -165,6 +176,11 @@ class RemoteInput {
     }
 
     private fun stepAction(b: RemoteButton): RemoteAction? = when (b) {
+        RemoteButton.NEXT, RemoteButton.PREVIOUS ->
+            if (menuMode) RemoteAction.Focus(b) else { menuMode = true; RemoteAction.MenuMode(true) }
+        RemoteButton.CENTER -> RemoteAction.Recenter
+        RemoteButton.TRACK_UP -> RemoteAction.ToggleNorthUp
+        RemoteButton.WAYPOINT -> RemoteAction.MarkWaypoint
         RemoteButton.ZOOM_IN -> RemoteAction.ZoomIn
         RemoteButton.ZOOM_OUT -> RemoteAction.ZoomOut
         RemoteButton.UP, RemoteButton.DOWN, RemoteButton.LEFT, RemoteButton.RIGHT ->
@@ -174,15 +190,17 @@ class RemoteInput {
 
     private fun isZoom(b: RemoteButton) = b == RemoteButton.ZOOM_IN || b == RemoteButton.ZOOM_OUT
 
+    private fun isStep(b: RemoteButton) = b == RemoteButton.NEXT || b == RemoteButton.PREVIOUS
+
     private fun firstRepeatMs(b: RemoteButton) = when {
         isZoom(b) -> ZOOM_FIRST_REPEAT_MS
-        menuMode -> FOCUS_FIRST_REPEAT_MS
+        menuMode || isStep(b) -> FOCUS_FIRST_REPEAT_MS
         else -> PAN_REPEAT_MS
     }
 
     private fun repeatMs(b: RemoteButton) = when {
         isZoom(b) -> ZOOM_REPEAT_MS
-        menuMode -> FOCUS_REPEAT_MS
+        menuMode || isStep(b) -> FOCUS_REPEAT_MS
         else -> PAN_REPEAT_MS
     }
 

@@ -15,7 +15,8 @@ code and shows nothing.
 :modules:ridelog    ride log for field tests (debug module)
 :modules:autostart  Northstar opens by itself after the device started (hardwired navigation tablets)
 :modules:remote     handlebar remote (DMD Remote 2 over the DMD cable broadcast or Bluetooth keys):
-                    zoom, pan, recenter, north-up; menu mode moves a focus frame over the buttons
+                    zoom, pan, recenter, north-up; menu mode moves a focus frame over the buttons; keys of other
+                    remotes are taught by the rider (core RemoteKeyMap). Its page is shown as Settings > Remote
 :modules:brouter    offline routing to the destination via the BRouter app (installed separately)
 :modules:graphhopper online routing and address search via the GraphHopper Directions API (own API key)
 ```

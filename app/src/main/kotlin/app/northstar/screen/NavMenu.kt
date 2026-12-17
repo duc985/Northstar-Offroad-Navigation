@@ -173,6 +173,13 @@ internal fun NavMenu(
                 tracks.trackData?.takeIf { it.track === t }?.let { summarize(it, false) }
                     ?: withContext(Dispatchers.IO) { summarize(TrackDataLoader.load(t, map.dataStore, map.dem) { ensureActive() }, false) }
             },
+            onPoiInfo = { w ->
+                val fix = nav?.fix
+                app.northstar.ui.PoiFacts(
+                    withContext(Dispatchers.IO) { app.northstar.search.SpotReader(map.dataStore).read(w.lat, w.lon) { ensureActive() } },
+                    fix?.let { app.northstar.core.distanceMeters(app.northstar.core.GeoPoint(it.lat, it.lon), app.northstar.core.GeoPoint(w.lat, w.lon)) },
+                )
+            },
             onRename = { entry, title ->
                 scope.launch { Toast.makeText(context, folderSync.rename(entry, title), Toast.LENGTH_SHORT).show() }
             },

@@ -110,4 +110,28 @@ class RemoteInputTest {
         r.release(RemoteButton.A, 3000)
         assertEquals(listOf(Pan(0, 1)), r.press(RemoteButton.DOWN, 3100))
     }
+
+    @Test
+    fun `next button starts menu mode, then steps`() {
+        val r = RemoteInput()
+        assertEquals(listOf<RemoteAction>(MenuMode(true)), r.press(RemoteButton.NEXT, 0))
+        assertTrue(r.run(0, RemoteInput.FOCUS_FIRST_REPEAT_MS - RemoteInput.TICK_MS).isEmpty())
+        r.release(RemoteButton.NEXT, 460)
+        assertEquals(listOf<RemoteAction>(Focus(RemoteButton.NEXT)), r.press(RemoteButton.NEXT, 1000))
+        r.release(RemoteButton.NEXT, 1100)
+        assertEquals(listOf<RemoteAction>(Focus(RemoteButton.PREVIOUS)), r.press(RemoteButton.PREVIOUS, 1200))
+        r.release(RemoteButton.PREVIOUS, 1300)
+        r.press(RemoteButton.A, 1400)
+        assertEquals(listOf<RemoteAction>(RemoteAction.Select), r.release(RemoteButton.A, 1500))
+    }
+
+    @Test
+    fun `single functions act once per press`() {
+        val r = RemoteInput()
+        for ((b, a) in listOf(RemoteButton.CENTER to RemoteAction.Recenter, RemoteButton.TRACK_UP to RemoteAction.ToggleNorthUp, RemoteButton.WAYPOINT to RemoteAction.MarkWaypoint)) {
+            assertEquals(listOf<RemoteAction>(a), r.press(b, 0))
+            assertTrue(r.run(0, 3000).isEmpty())
+            assertTrue(r.release(b, 3000).isEmpty())
+        }
+    }
 }

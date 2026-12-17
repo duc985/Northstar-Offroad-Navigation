@@ -148,6 +148,8 @@ class TrackActions(
     /** Gives a POI (old) the name and symbol of another (new). */
     val onChangePoi: (GpxRepository.Entry, app.northstar.core.gpx.Waypoint, app.northstar.core.gpx.Waypoint) -> Unit = { _, _, _ -> },
     val onDeletePoi: (GpxRepository.Entry, app.northstar.core.gpx.Waypoint) -> Unit = { _, _ -> },
+    /** Address of a POI and what stands there, read from the installed maps (ⓘ of a POI). */
+    val onPoiInfo: suspend (app.northstar.core.gpx.Waypoint) -> PoiFacts = { PoiFacts(null, null) },
     /** Finished ride recordings, listed at the bottom; [onAddRecording] takes one into the track list. */
     val recordings: List<RecordingItem> = emptyList(),
     val onAddRecording: (java.io.File) -> Unit = {},
@@ -217,7 +219,10 @@ fun MenuSheet(
                     MenuPage.SETTINGS -> SettingsPage(settings, hasCompass, section, modules, onReload, onTheme, onPage, up)
                     MenuPage.MAPS -> MapsPage(maps, onAddMaps, onRemoveMap, settings, onReload, onPickDem, downloads, { onPage(MenuPage.DOWNLOAD) }, up)
                     MenuPage.DOWNLOAD -> DownloadPage(downloads, up)
-                    MenuPage.MODULES -> ModulesPage(modules, settings, up) { modules.onOpen(it); onPage(MenuPage.MODULE) }
+                    MenuPage.MODULES -> ModulesPage(modules, settings, up) { id ->
+                        // The remote has its own settings section instead of a page
+                        if (id == REMOTE_MODULE) onSettings(SettingsSection.REMOTE) else { modules.onOpen(id); onPage(MenuPage.MODULE) }
+                    }
                     MenuPage.MODULE -> ModulePage(modules, up)
                     MenuPage.ABOUT -> AboutPage(up)
                 }

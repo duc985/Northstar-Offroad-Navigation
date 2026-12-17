@@ -50,15 +50,15 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                 // B held: waypoint here (riding aid "Waypoint button", Settings › Functions)
                 RemoteAction.MarkWaypoint -> if (settings.markWaypoint) onWaypoint()
                 is RemoteAction.MenuMode -> if (a.on) sendKey(activity, KeyEvent.KEYCODE_DPAD_DOWN) else focus.clearFocus(force = true)
-                is RemoteAction.Focus -> sendKey(
-                    activity,
-                    when (a.button) {
-                        RemoteButton.UP -> KeyEvent.KEYCODE_DPAD_UP
-                        RemoteButton.DOWN -> KeyEvent.KEYCODE_DPAD_DOWN
-                        RemoteButton.LEFT -> KeyEvent.KEYCODE_DPAD_LEFT
-                        else -> KeyEvent.KEYCODE_DPAD_RIGHT
-                    },
-                )
+                is RemoteAction.Focus -> when (a.button) {
+                    RemoteButton.UP -> sendKey(activity, KeyEvent.KEYCODE_DPAD_UP)
+                    RemoteButton.DOWN -> sendKey(activity, KeyEvent.KEYCODE_DPAD_DOWN)
+                    RemoteButton.LEFT -> sendKey(activity, KeyEvent.KEYCODE_DPAD_LEFT)
+                    // Button by button (remotes without a joystick): Tab, Shift+Tab
+                    RemoteButton.NEXT -> sendKey(activity, KeyEvent.KEYCODE_TAB)
+                    RemoteButton.PREVIOUS -> sendKey(activity, KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON)
+                    else -> sendKey(activity, KeyEvent.KEYCODE_DPAD_RIGHT)
+                }
                 RemoteAction.Select -> sendKey(activity, KeyEvent.KEYCODE_DPAD_CENTER)
                 // Back only closes something open (menu panel, dialog) – never Northstar itself
                 RemoteAction.Back -> {
@@ -79,14 +79,14 @@ private fun frontWindow(activity: Activity): View =
         ?: activity.window.decorView
 
 /** A key press (down + up) in the front window; leaves touch mode first so buttons can take the focus frame. */
-private fun sendKey(activity: Activity, code: Int) {
+private fun sendKey(activity: Activity, code: Int, meta: Int = 0) {
     val target = frontWindow(activity)
     runCatching {
         // Keys only reach the buttons through a focused view of the window
         if (target.isInTouchMode) target.requestFocusFromTouch() else if (!target.hasFocus()) target.requestFocus()
         val t = SystemClock.uptimeMillis()
         for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
-            target.dispatchKeyEvent(KeyEvent(t, t, action, code, 0, 0, -1, REMOTE_SCAN_CODE))
+            target.dispatchKeyEvent(KeyEvent(t, t, action, code, 0, meta, -1, REMOTE_SCAN_CODE))
         }
     }.onFailure { Log.w("Remote", "key $code not delivered", it) }
 }

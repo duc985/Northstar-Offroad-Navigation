@@ -109,13 +109,6 @@ private fun FigureNote(text: String) {
     )
 }
 
-internal fun surfaceColor(c: SurfaceClass) = when (c) {
-    SurfaceClass.PAVED -> NorthstarColors.Paved
-    SurfaceClass.GRAVEL -> NorthstarColors.Gravel
-    SurfaceClass.UNPAVED -> NorthstarColors.Unpaved
-    SurfaceClass.TRAIL -> NorthstarColors.Trail
-    SurfaceClass.UNKNOWN -> Color.Gray
-}
 
 @Composable
 private fun SurfaceTile(parts: List<Pair<SurfaceClass, Double>>, modifier: Modifier) {
@@ -128,7 +121,7 @@ private fun SurfaceTile(parts: List<Pair<SurfaceClass, Double>>, modifier: Modif
         Column(Modifier.padding(top = 8.dp)) {
             for ((c, share) in parts.sortedByDescending { it.second }.take(3)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(8.dp).background(surfaceColor(c), RoundedCornerShape(2.dp)))
+                    Box(Modifier.size(8.dp).surfaceSwatch(c))
                     Text(
                         "${c.name.lowercase()} ${(share * 100).roundToInt()} %", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 6.dp),

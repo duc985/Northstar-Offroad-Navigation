@@ -35,8 +35,8 @@ class Settings(context: Context) {
     /** Look of panels, cards and buttons: flat, raised (shadow, light edge) or glass. */
     var uiStyle by pref(UiStyle.entries.getOrElse(prefs.getInt("uiStyle", UiStyle.RAISED.ordinal)) { UiStyle.RAISED }) { putInt("uiStyle", it.ordinal) }
 
-    /** Accent color of the menu and the map cards (ice blue or trail lime). */
-    var accent by pref(NorthstarAccent.entries.getOrElse(prefs.getInt("accent", 0)) { NorthstarAccent.ICE }) { putInt("accent", it.ordinal) }
+    /** Accent color of the menu and the map cards (saved by name since 0.5.4, "accent" held a number). */
+    var accent by pref(NorthstarAccent.saved(prefs.getString("accentName", null), prefs.getInt("accent", 0))) { putString("accentName", it.name) }
     var colorBySurface by pref(prefs.getBoolean("colorBySurface", false)) { putBoolean("colorBySurface", it) }
     var overviewMap by pref(prefs.getBoolean("overviewMap", false)) { putBoolean("overviewMap", it) }
     /** Follow mode zooms by speed (closer when slow, wider when fast). Off: the zoom stays where the rider put it. */
@@ -57,7 +57,7 @@ class Settings(context: Context) {
     /** GPX waypoints (POIs) on the map: symbol color (a color in a Garmin name like "Flag, Blue" wins) and size factor. */
     var poiColor by pref(prefs.getInt("poiColor", 0xFFFF6D00.toInt())) { putInt("poiColor", it) }
     var poiSize by pref(prefs.getFloat("poiSize", 1.0f)) { putFloat("poiSize", it) }
-    /** GPS fix and accuracy in the status line (and the dashboard's top row). */
+    /** GPS signal and accuracy in the status bar (bar off: in the dashboard's top row). */
     var showGpsStatus by pref(prefs.getBoolean("showGpsStatus", true)) { putBoolean("showGpsStatus", it) }
     /** Landscape: data tiles in a column next to the map instead of cards on it. */
     var dashboard by pref(prefs.getBoolean("dashboard", true)) { putBoolean("dashboard", it) }

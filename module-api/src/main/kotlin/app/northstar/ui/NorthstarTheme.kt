@@ -1,10 +1,8 @@
 package app.northstar.ui
 
-import android.os.Build
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -12,8 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -48,50 +44,25 @@ object NorthstarColors {
     val MapCard = Color(0xEB09161D)
     val MapCardLine = Color(0x1FFFFFFF)
 
-    // Surface classes (track coloring, surface tile)
-    val Paved = Color(0xFFA9B7BE)
-    val Gravel = Color(0xFFE7B65C)
-    val Unpaved = Color(0xFFB97F4B)
+    /** "All fine": enough fuel, good GPS, easy curve. */
     val Trail = Color(0xFF79D98A)
 }
 
-/** The one bright accent – chosen in Map style. [SYSTEM] takes Android's wallpaper colors (Android 12+), else ice blue. */
+/**
+ * The one bright accent – chosen in the settings. Red and orange keep their full color at 5:1 and 6:1 on the night
+ * background (lighter tones would turn pink and look like [NorthstarColors.Danger]); texts on them are dark.
+ */
 enum class NorthstarAccent(val label: String, val colors: AccentColors) {
     ICE("Ice blue", AccentColors(Color(0xFF8EE6F5), Color(0xFF052730), Color(0xFF1F5666), Color(0xFF0F2C38))),
-    LIME("Trail lime", AccentColors(Color(0xFFC9F26A), Color(0xFF1C2A00), Color(0xFF24453A), Color(0xFF10251F))),
-    SYSTEM("System", ICE.colors);
+    RED("Rally Red", AccentColors(Color(0xFFFF3B30), Color(0xFF09161D), Color(0xFF5E1A18), Color(0xFF2C1214))),
+    ORANGE("Enduro Orange", AccentColors(Color(0xFFFF6600), Color(0xFF09161D), Color(0xFF60300F), Color(0xFF2C1B12))),
+    GREEN("Trail Green", AccentColors(Color(0xFF4CD137), Color(0xFF062008), Color(0xFF1C4F22), Color(0xFF0F2A18)));
 
     companion object {
-        /** The choices on this device: "System" needs Android 12 (wallpaper colors). */
-        val available: List<NorthstarAccent> get() = if (Build.VERSION.SDK_INT >= 31) entries else entries - SYSTEM
+        /** The accent saved under its [name]; before 0.5.4 a number was saved ([old]: 1 = lime, 2 = wallpaper colors). */
+        fun saved(name: String?, old: Int): NorthstarAccent =
+            entries.firstOrNull { it.name == name } ?: if (name == null && old == 1) GREEN else ICE
     }
-}
-
-/**
- * Colors of an accent on this device. [NorthstarAccent.SYSTEM]: the wallpaper palette of Android 12+ (its dark-theme
- * primary, a light tone), made readable on Northstar's dark cards by [readableAccent]; older Android: ice blue.
- */
-@Composable
-fun resolveAccent(accent: NorthstarAccent): AccentColors {
-    if (accent != NorthstarAccent.SYSTEM || Build.VERSION.SDK_INT < 31) return accent.colors
-    val context = LocalContext.current
-    val config = LocalConfiguration.current // the palette changes with the wallpaper (Android recreates the screen)
-    return remember(context, config) {
-        val s = dynamicDarkColorScheme(context)
-        readableAccent(s.primary, s.onPrimary, s.primaryContainer, s.primaryContainer.blendWith(NorthstarColors.Night, 0.6f))
-    }
-}
-
-/**
- * Accent colors that stay readable in sunlight: the accent at least 7:1 against Northstar's night background (lightened
- * towards white if needed), text on it at least 4.5:1 (else Northstar's night color).
- */
-fun readableAccent(accent: Color, onAccent: Color, heroTop: Color, heroBottom: Color): AccentColors {
-    var a = accent
-    var step = 0
-    while (contrast(a, NorthstarColors.Night) < 7.0 && step++ < 20) a = a.blendWith(Color.White, 0.1f)
-    val on = if (contrast(onAccent, a) >= 4.5) onAccent else NorthstarColors.Night
-    return AccentColors(a, on, heroTop, heroBottom)
 }
 
 /** WCAG contrast ratio of two opaque colors (1..21). */
@@ -99,9 +70,6 @@ fun contrast(a: Color, b: Color): Double {
     val la = a.luminance() + 0.05; val lb = b.luminance() + 0.05
     return (maxOf(la, lb) / minOf(la, lb)).toDouble()
 }
-
-private fun Color.blendWith(other: Color, f: Float) =
-    Color(red + (other.red - red) * f, green + (other.green - green) * f, blue + (other.blue - blue) * f, 1f)
 
 /**
  * Colors of an accent: [accent] itself, [onAccent] for text and icons on it, [soft] (tinted background of
@@ -190,7 +158,7 @@ private val typography = Typography().let { t ->
 @Composable
 fun NorthstarDarkTheme(highContrast: Boolean = false, accent: NorthstarAccent? = null, style: UiStyle? = null, content: @Composable () -> Unit) {
     val a = accent ?: LocalNorthstarAccent.current
-    val colors = resolveAccent(a)
+    val colors = a.colors
     val base = if (highContrast) darkHighContrast else darkScheme
     val scheme = base.copy(primary = colors.accent, onPrimary = colors.onAccent, onSecondary = colors.onAccent)
     CompositionLocalProvider(LocalNorthstarAccent provides a, LocalAccentColors provides colors, LocalUiStyle provides (style ?: LocalUiStyle.current)) {

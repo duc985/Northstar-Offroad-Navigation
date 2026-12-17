@@ -19,15 +19,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import app.northstar.core.remote.RemoteAction
 import app.northstar.core.remote.RemoteButton
 import app.northstar.core.remote.RemoteInput
-import app.northstar.core.remote.RemoteKeys
+import app.northstar.core.remote.RemoteKeyMap
 import app.northstar.module.NorthstarModule
 import app.northstar.module.ModuleHost
 import app.northstar.module.StatusChip
 import app.northstar.ui.Hint
 import app.northstar.ui.NorthstarIcons
+import app.northstar.ui.SectionTitle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -36,13 +38,14 @@ private const val DMD_ACTION = "com.thorkracing.wireddevices.keypress"
 
 /**
  * Module "Handlebar remote": the DMD Remote 2 – over the DMD cable (DMD's broadcast) or Bluetooth (keyboard keys) –
- * zooms and pans the map and, in menu mode, moves a frame over the buttons. Button logic: core RemoteInput.
+ * zooms and pans the map and, in menu mode, moves a frame over the buttons. Button logic: core RemoteInput. Other
+ * remotes: the rider teaches their keys (core RemoteKeyMap, RemoteKeysUi), saved in the prefs "remote".
  */
 @SuppressLint("StaticFieldLeak") // application context only
 object RemoteModule : NorthstarModule() {
     override val id = "remote"
     override val title = "Handlebar remote"
-    override val description = "DMD Remote 2: zoom and pan the map, work the menus"
+    override val description = "Zoom and move the map, work the menus – DMD Remote 2 or any other, its buttons can be taught"
     override val icon = NorthstarIcons.Map
 
     private var host: ModuleHost? = null
@@ -50,6 +53,30 @@ object RemoteModule : NorthstarModule() {
     private val handler = Handler(Looper.getMainLooper())
     private val chip = MutableStateFlow<StatusChip?>(null)
     override val statusChip: StateFlow<StatusChip?> = chip
+
+    private val _keys = MutableStateFlow(RemoteKeyMap())
+    /** Which key does what. */
+    val keys: StateFlow<RemoteKeyMap> = _keys
+
+    private val _learning = MutableStateFlow<RemoteButton?>(null)
+    /** The function waiting for its key: the next key pressed is assigned to it. */
+    val learning: StateFlow<RemoteButton?> = _learning
+
+    private val _refused = MutableStateFlow<Int?>(null)
+    /** The last key that could not be assigned (one of Android itself). */
+    val refused: StateFlow<Int?> = _refused
+
+    fun learn(button: RemoteButton?) { _learning.value = button; if (button != null) _refused.value = null }
+    fun forget(button: RemoteButton) = save(_keys.value.forget(button))
+    fun resetKeys() = save(RemoteKeyMap())
+
+    private fun save(map: RemoteKeyMap) {
+        _keys.value = map
+        host?.context?.let { prefs(it).edit { putString(PREF_KEYS, map.store()) } }
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences("remote", Context.MODE_PRIVATE)
+    private const val PREF_KEYS = "keys"
 
     private val _monitor = MutableStateFlow<List<String>>(emptyList())
     /** Key monitor: the last inputs seen, newest first, with "→ button" when Northstar uses them (module page). */
@@ -65,7 +92,7 @@ object RemoteModule : NorthstarModule() {
 
     override fun onInputSeen(description: String) {
         val code = Regex("^key (\\d+)").find(description)?.groupValues?.get(1)?.toIntOrNull()
-        val use = code?.let { RemoteKeys.button(it) }?.let { " → $it" } ?: if (code != null) " → not used" else ""
+        val use = code?.let { _keys.value.button(it) }?.let { " → $it" } ?: if (code != null) " → not used" else ""
         seen("$description$use")
     }
 
@@ -84,7 +111,7 @@ object RemoteModule : NorthstarModule() {
             fun code(name: String) = intent.extras?.get(name).let { (it as? Number)?.toInt() ?: (it as? String)?.trim()?.toIntOrNull() }
             val press = code("key_press")
             val release = code("key_release")
-            val use = press?.let { RemoteKeys.button(it) }?.let { " → $it" } ?: if (press != null) " → not used" else ""
+            val use = press?.let { _keys.value.button(it) }?.let { " → $it" } ?: if (press != null) " → not used" else ""
             seen("cable: $extras$use")
             press?.let { key(it, true, "cable") }
             release?.let { key(it, false, "cable") }
@@ -93,6 +120,7 @@ object RemoteModule : NorthstarModule() {
 
     override fun onEnable(host: ModuleHost) {
         this.host = host
+        _keys.value = RemoteKeyMap.parse(prefs(host.context).getString(PREF_KEYS, null))
         // Exported: DMD's own service sends it; no permission is set on its side
         ContextCompat.registerReceiver(host.context, receiver, IntentFilter(DMD_ACTION), ContextCompat.RECEIVER_EXPORTED)
     }
@@ -100,6 +128,7 @@ object RemoteModule : NorthstarModule() {
     override fun onDisable() {
         host?.context?.let { runCatching { it.unregisterReceiver(receiver) } }
         handler.removeCallbacks(ticker)
+        _learning.value = null
         send(input.leaveMenuMode())
         host = null
     }
@@ -107,7 +136,15 @@ object RemoteModule : NorthstarModule() {
     override fun onKey(keyCode: Int, down: Boolean): Boolean = key(keyCode, down, "Bluetooth")
 
     private fun key(keyCode: Int, down: Boolean, @Suppress("UNUSED_PARAMETER") source: String): Boolean {
-        val b: RemoteButton = RemoteKeys.button(keyCode) ?: return false
+        val learn = _learning.value
+        if (learn != null) {
+            if (!down) return _keys.value.button(keyCode) != null
+            if (!RemoteKeyMap.canLearn(keyCode)) { _refused.value = keyCode; return false }
+            _learning.value = null
+            save(_keys.value.learn(keyCode, learn))
+            return true
+        }
+        val b: RemoteButton = _keys.value.button(keyCode) ?: return false
         val now = SystemClock.uptimeMillis()
         send(if (down) input.press(b, now) else input.release(b, now))
         handler.removeCallbacks(ticker)
@@ -126,12 +163,14 @@ object RemoteModule : NorthstarModule() {
     override fun Page(host: ModuleHost) {
         val lines by monitor.collectAsState()
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            KeyList()
+            SectionTitle("How it works")
             Hint("Rocker: zoom in/out (hold to keep zooming). Joystick: pan the map – a crosshair appears. A: menu for the crosshair point (navigate there, save as POI); A again: back to your position. B: track-up ↔ north-up. Hold B: waypoint at your position (into “My POIs”).")
             Hint("Hold A: menu mode – the joystick moves a frame over the buttons, A presses, B goes back. Hold A again to leave.")
-            Text("Key monitor", style = MaterialTheme.typography.titleMedium)
-            Hint("Press each button of the remote with this page open: every input appears here (newest on top). “not used” = a code Northstar doesn’t know yet.")
+            SectionTitle("Key monitor")
+            Hint("Press each button of the remote with this page open: every input appears here (newest on top). “not used” = a button without a function – assign one above.")
             if (lines.isEmpty()) Text("Nothing received yet.", style = MaterialTheme.typography.bodyMedium)
-            for (l in lines) Text(l, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+            for (l in lines.take(8)) Text(l, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
         }
     }
 }

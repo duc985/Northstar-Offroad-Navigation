@@ -74,7 +74,7 @@ import kotlin.math.roundToInt
 
 /** Sections of the settings page; the gears on the dashboard and on the GPX page jump to one of them. */
 enum class SettingsSection(val title: String) {
-    DASHBOARD("Dashboard"), MAP("Map"), TRACKS("Tracks"), POIS("POIs"), GPS("GPS"), FUEL("Fuel"), OBD("OBD2"), UNITS("Units"), SYSTEM("System"),
+    DASHBOARD("Dashboard"), MAP("Map"), TRACKS("Tracks"), POIS("POIs"), GPS("GPS"), FUEL("Fuel"), OBD("OBD2"), REMOTE("Remote"), UNITS("Units"), SYSTEM("System"),
 }
 
 /**
@@ -133,12 +133,10 @@ internal fun SettingsPage(
         }
 
         Section(SettingsSection.DASHBOARD) {
-            TileGrid(
-                listOf<@Composable (Modifier) -> Unit>(
-                    { m -> ToggleTile(NorthstarIcons.Cockpit, "Dashboard", "Landscape: map, speed and fuel panels", s.dashboard, m) { s.dashboard = it } },
-                    { m -> ToggleTile(NorthstarIcons.Clock, "Status line", "Clock, battery, altitude on the map", s.showStatusLine, m) { s.showStatusLine = it } },
-                ),
-            ) { t, m -> t(m) }
+            ToggleGrid(
+                { m -> ToggleTile(NorthstarIcons.Cockpit, "Dashboard", "Landscape: map, speed and fuel panels", s.dashboard, m) { s.dashboard = it } },
+                { m -> ToggleTile(NorthstarIcons.Clock, "Status bar", "Bar at the very top: clock, battery, altitude", s.showStatusLine, m) { s.showStatusLine = it } },
+            )
         }
 
         Section(SettingsSection.MAP) {
@@ -155,25 +153,23 @@ internal fun SettingsPage(
                     note = "Map moved by hand: without further operation it jumps back to your position · Off: only with the position button",
                 ) { s.crosshairSeconds = it }
                 Segments("Night mode", NightMode.entries, s.nightMode, ::nightLabel, note = "Auto switches at sunset and sunrise") { s.nightMode = it }
-                Segments("Accent color", NorthstarAccent.available, s.accent, { it.label }, note = "Menu, buttons and the cards on the map") { s.accent = it }
+                AccentChoice(s.accent) { s.accent = it }
                 Segments("Look", UiStyle.entries, s.uiStyle, { it.label }, note = "Raised: shadows and a light edge · Glass: see-through over the map") { s.uiStyle = it }
                 Spacer(Modifier.size(6.dp))
             }
-            TileGrid(
-                listOf<@Composable (Modifier) -> Unit>(
-                    { m -> ToggleTile(NorthstarIcons.Speed, "Speed card", "Large, top left", s.showSpeed, m) { s.showSpeed = it } },
-                    { m -> ToggleTile(NorthstarIcons.Chart, "Elevation", "Profile ahead", s.elevationCard, m) { s.elevationCard = it } },
-                    { m -> ToggleTile(NorthstarIcons.Map, "Overview map", "Whole track, bottom left", s.overviewMap, m) { s.overviewMap = it } },
-                    { m -> ToggleTile(NorthstarIcons.AutoZoom, "Auto-zoom", "Close when slow, wider when fast", s.autoZoom, m) { s.autoZoom = it } },
-                    { m -> ToggleTile(NorthstarIcons.Contrast, "High contrast", "Stronger colors for bright sunlight", s.highContrast, m) { s.highContrast = it } },
-                    { m ->
-                        ToggleTile(
-                            NorthstarIcons.Visible, "Map POIs", "Fuel, food … of the map itself · gear: choose categories", !s.hidePois, m,
-                            action = { GearButton("Map POI categories") { choosingPois = true } },
-                        ) { s.hidePois = !it; onReload() }
-                    },
-                ),
-            ) { t, m -> t(m) }
+            ToggleGrid(
+                { m -> ToggleTile(NorthstarIcons.Speed, "Speed card", "Large, top left", s.showSpeed, m) { s.showSpeed = it } },
+                { m -> ToggleTile(NorthstarIcons.Chart, "Elevation", "Profile ahead", s.elevationCard, m) { s.elevationCard = it } },
+                { m -> ToggleTile(NorthstarIcons.Map, "Overview map", "Whole track, bottom left", s.overviewMap, m) { s.overviewMap = it } },
+                { m -> ToggleTile(NorthstarIcons.AutoZoom, "Auto-zoom", "Close when slow, wider when fast", s.autoZoom, m) { s.autoZoom = it } },
+                { m -> ToggleTile(NorthstarIcons.Contrast, "High contrast", "Stronger colors for bright sunlight", s.highContrast, m) { s.highContrast = it } },
+                { m ->
+                    ToggleTile(
+                        NorthstarIcons.Visible, "Map POIs", "Fuel, food … of the map itself · gear: choose categories", !s.hidePois, m,
+                        action = { GearButton("Map POI categories") { choosingPois = true } },
+                    ) { s.hidePois = !it; onReload() }
+                },
+            )
         }
 
         Section(SettingsSection.TRACKS) {
@@ -183,11 +179,10 @@ internal fun SettingsPage(
                 ColorRow("Color", listOf(0) + TracksLayer.COLORS.toList() + EXTRA_COLORS, s.trackColor, autoLabel = "Per file") { s.trackColor = it }
                 Spacer(Modifier.size(6.dp))
             }
-            TileGrid(
-                listOf<@Composable (Modifier) -> Unit>(
-                    { m -> ToggleTile(NorthstarIcons.Layers, "Track by surface", "Paved · gravel · unpaved · trail", s.colorBySurface, m) { s.colorBySurface = it } },
-                ),
-            ) { t, m -> t(m) }
+            ToggleTile(
+                NorthstarIcons.Layers, "Track by surface", "Colors the followed track by what you ride on", s.colorBySurface,
+                Modifier.fillMaxWidth(), legend = { SurfaceLegend() },
+            ) { s.colorBySurface = it }
         }
 
         Section(SettingsSection.POIS) {
@@ -205,22 +200,22 @@ internal fun SettingsPage(
         }
 
         Section(SettingsSection.GPS) {
-            TileGrid(
-                listOf<@Composable (Modifier) -> Unit>(
-                    { m -> ToggleTile(NorthstarIcons.MyLocation, "GPS status", "Fix and accuracy in the status line", s.showGpsStatus, m) { s.showGpsStatus = it } },
-                    { m ->
-                        ToggleTile(
-                            NorthstarIcons.Compass, "Compass when standing", if (hasCompass) "Track-up also while stopped" else "This device has no compass",
-                            s.compassWhenStanding && hasCompass, m, enabled = hasCompass,
-                        ) { s.compassWhenStanding = it }
-                    },
-                ),
-            ) { t, m -> t(m) }
+            ToggleGrid(
+                { m -> ToggleTile(NorthstarIcons.MyLocation, "GPS in the status bar", "Signal and accuracy, e.g. GPS ±${units.heightText(5.0)}", s.showGpsStatus, m) { s.showGpsStatus = it } },
+                { m ->
+                    ToggleTile(
+                        NorthstarIcons.Compass, "Compass when standing", if (hasCompass) "Track-up also while stopped" else "This device has no compass",
+                        s.compassWhenStanding && hasCompass, m, enabled = hasCompass,
+                    ) { s.compassWhenStanding = it }
+                },
+            )
         }
 
         Section(SettingsSection.FUEL) { FuelSettings() }
 
         Section(SettingsSection.OBD) { ObdSettings(s) }
+
+        Section(SettingsSection.REMOTE) { RemoteSection(modules) }
 
         Section(SettingsSection.UNITS) { UnitChoice(s, onReload) }
 
