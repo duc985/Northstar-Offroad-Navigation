@@ -1,0 +1,265 @@
+package app.northstar.routing
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.os.SystemClock
+import android.util.Log
+import androidx.core.content.edit
+import app.northstar.core.GeoPoint
+import app.northstar.core.distanceMeters
+import app.northstar.core.nav.NavState
+import app.northstar.core.route.RerouteGate
+import app.northstar.core.route.RerouteHold
+import app.northstar.core.route.Route
+import app.northstar.core.route.RouteGpx
+import app.northstar.core.route.RouteGuidance
+import app.northstar.core.route.RouteProfile
+import app.northstar.core.route.RoutingException
+import app.northstar.core.search.NamedPlace
+import app.northstar.gpx.GpxRepository
+import app.northstar.location.LocationHub
+import app.northstar.location.Navigation
+import app.northstar.module.RouteProvider
+import app.northstar.modules.Modules
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Navigation to the destination: asks the router the rider picked (a module's [RouteProvider] – offline or online,
+ * never chosen automatically), puts the route into the track list as "Northstar route.gpx" and has the screen follow it.
+ * The navigation engine then treats it like any track (snapping, curves, ETA …); [RouteGuidance] adds the turn
+ * instructions. Off the route for a while → computed again from the position with the same router and profile.
+ */
+@android.annotation.SuppressLint("StaticFieldLeak") // application context only
+object RouteNavigator {
+    const val FILE_NAME = "Northstar route.gpx"
+    /** Track key of the route in the track list. */
+    const val KEY = "$FILE_NAME#0"
+
+    /** The route being navigated. */
+    class Active(
+        val destination: NamedPlace,
+        val provider: RouteProvider,
+        val profile: RouteProfile,
+        val route: Route,
+        /** Approach to a track's start: this track is followed on arrival. */
+        val then: TrackRef? = null,
+    ) {
+        val guidance = RouteGuidance(route)
+    }
+
+    /** A track in the list, with its direction. */
+    data class TrackRef(val key: String, val reversed: Boolean)
+
+    /** The screen follows [key] (null = stop following the route); [n] makes every request new. */
+    data class FollowRequest(val key: String?, val n: Int, val reversed: Boolean = false)
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var app: Context? = null
+    private var repo: GpxRepository? = null
+    private var job: Job? = null
+    private var gate = RerouteGate()
+    private var hold = RerouteHold()
+    private var requests = 0
+    /** Navigation saved before a restart, continued with the first position. */
+    private var resume: Saved? = null
+
+    private val _active = MutableStateFlow<Active?>(null)
+    val active: StateFlow<Active?> = _active.asStateFlow()
+
+    /** Text while a route is computed ("Routing offline …"), else null. */
+    private val _busy = MutableStateFlow<String?>(null)
+    val busy: StateFlow<String?> = _busy.asStateFlow()
+
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    /** Short messages for the rider (no route, arrived …) – shown by the screen. */
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
+
+    private val _follow = MutableStateFlow<FollowRequest?>(null)
+    val followRequest: StateFlow<FollowRequest?> = _follow.asStateFlow()
+
+    private var carriedOut = 0
+    /**
+     * True once per request, for the screen that carries it out. A rebuilt screen sees the last request again – the rider
+     * may follow another track by then.
+     */
+    fun takeRequest(r: FollowRequest): Boolean = (r.n > carriedOut).also { if (it) carriedOut = r.n }
+
+    private val _profile = MutableStateFlow(RouteProfile.ROAD)
+    /** Profile for the next route (kept across restarts). */
+    val profile: StateFlow<RouteProfile> = _profile.asStateFlow()
+
+    /** Called once from NorthstarApp. */
+    fun init(context: Context) {
+        app = context
+        repo = GpxRepository(context)
+        val prefs = context.getSharedPreferences("routing", Context.MODE_PRIVATE)
+        _profile.value = RouteProfile.entries.firstOrNull { it.name == prefs.getString("profile", null) } ?: RouteProfile.ROAD
+        resume = if (routeFile().exists()) Saved.read(prefs) else null
+        if (resume == null) routeFile().delete()
+        scope.launch { LocationHub.state.collect { s -> if (s != null) onNavigation(s) } }
+    }
+
+    fun setProfile(p: RouteProfile) {
+        _profile.value = p
+        app?.getSharedPreferences("routing", Context.MODE_PRIVATE)?.edit { putString("profile", p.name) }
+    }
+
+    /**
+     * Route from the current position to [destination] with [provider] – the rider tapped its button.
+     * With [then] the route leads to a track's start, and that track is followed on arrival.
+     */
+    fun start(provider: RouteProvider, destination: NamedPlace, then: TrackRef? = null) {
+        val fix = LocationHub.state.value?.fix
+        if (fix == null) { _messages.tryEmit("No GPS position yet – wait for GPS, then try again"); return }
+        // Already there: a router finds no route over a few metres, and none is needed
+        if (distanceMeters(GeoPoint(fix.lat, fix.lon), GeoPoint(destination.lat, destination.lon)) < NEAR_M) {
+            if (then == null) { _messages.tryEmit("You are already at ${destination.name}"); return }
+            stop()
+            _messages.tryEmit("At the track – following ${destination.name}")
+            _follow.value = FollowRequest(then.key, ++requests, then.reversed)
+            return
+        }
+        compute(provider, destination, _profile.value, GeoPoint(fix.lat, fix.lon), fix.bearingDeg, reroute = false, then)
+    }
+
+    /** Ends the navigation: the route leaves the track list (and is no longer followed). */
+    fun stop() {
+        job?.cancel(); job = null
+        _busy.value = null
+        if (_active.value == null && !routeFile().exists()) return
+        _active.value = null
+        resume = null
+        routeFile().delete()
+        Saved.clear(prefs())
+        _follow.value = FollowRequest(null, ++requests)
+    }
+
+    private fun compute(
+        provider: RouteProvider, destination: NamedPlace, profile: RouteProfile, from: GeoPoint, heading: Double?,
+        reroute: Boolean, then: TrackRef?,
+    ) {
+        job?.cancel()
+        _busy.value = if (reroute) "Recalculating ${provider.label.lowercase()} …" else "Routing ${provider.label.lowercase()} …"
+        job = scope.launch {
+            try {
+                val route = withContext(Dispatchers.IO) {
+                    val r = provider.route(from, GeoPoint(destination.lat, destination.lon), profile, heading)
+                    routeFile().writeText(RouteGpx.write(r, "Route: ${destination.name}"))
+                    r
+                }
+                gate = RerouteGate(minIntervalMs = if (provider.online) 60_000 else 20_000)
+                gate.routed(SystemClock.elapsedRealtime())
+                hold = RerouteHold()
+                _active.value = Active(destination, provider, profile, route, then)
+                Saved(destination, provider.label, profile, then).write(prefs())
+                _follow.value = FollowRequest(KEY, ++requests)
+            } catch (e: RoutingException) {
+                _messages.tryEmit(e.message ?: "No route")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A module error must never stop the navigation
+                Log.e("RouteNavigator", "routing failed", e)
+                _messages.tryEmit("Routing failed: ${e.message?.take(80) ?: e.javaClass.simpleName}")
+            } finally {
+                _busy.value = null
+            }
+        }
+    }
+
+    /** Every navigation result: arrived? off the route long enough to compute it again? */
+    private fun onNavigation(s: NavState) {
+        resume?.let { r -> if (_busy.value == null) { resume = null; resume(r, s) }; return }
+        val a = _active.value ?: return
+        if (_busy.value != null || !following(a)) return
+        val m = s.match ?: return
+        if (m.remainingM < ARRIVED_M) {
+            val then = a.then
+            if (then == null) {
+                _messages.tryEmit("Arrived: ${a.destination.name}")
+                stop()
+            } else {
+                // At the track's start: the route leaves the list and the track is followed
+                _messages.tryEmit("Track reached – following ${a.destination.name}")
+                job?.cancel(); job = null
+                _active.value = null
+                routeFile().delete()
+                Saved.clear(prefs())
+                _follow.value = FollowRequest(then.key, ++requests, then.reversed)
+            }
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        // Refuelling, parking, rolling to the destination: no new route (the gate starts anew afterwards)
+        val here = GeoPoint(s.fix.lat, s.fix.lon)
+        val quiet = hold.update(
+            s.speedMps, nearStop = m.offTrack && StopFinder.isAtStop(here),
+            toDestinationM = distanceMeters(here, GeoPoint(a.destination.lat, a.destination.lon)), now,
+        )
+        if (gate.update(m.offTrack && !quiet, now)) {
+            gate.routed(now)
+            compute(a.provider, a.destination, a.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, a.then)
+        }
+    }
+
+    /** True while the engine follows this route (the screen may not have swapped in a new one yet). */
+    fun following(a: Active): Boolean {
+        if (repo?.activeKey != KEY) return false
+        val (track, reversed) = Navigation.followed
+        return track != null && !reversed && track.points.size == a.route.points.size
+    }
+
+    /** The app was restarted during a navigation: computed again from here with the same router, if it is still on. */
+    private fun resume(r: Saved, s: NavState) {
+        val provider = Modules.enabled.value.mapNotNull { it.routeProvider }.firstOrNull { it.label == r.provider }
+        if (provider == null) { stop(); return }
+        compute(provider, r.destination, r.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, r.then)
+    }
+
+    /** What is needed to continue a navigation after a restart (the route itself is computed again). */
+    private class Saved(val destination: NamedPlace, val provider: String, val profile: RouteProfile, val then: TrackRef?) {
+        fun write(p: SharedPreferences) = p.edit {
+            putString("dest_name", destination.name); putString("dest_kind", destination.kind)
+            putString("dest_lat", destination.lat.toString()); putString("dest_lon", destination.lon.toString())
+            putString("provider", provider); putString("route_profile", profile.name)
+            putString("then_key", then?.key); putBoolean("then_reversed", then?.reversed == true)
+        }
+
+        companion object {
+            private val KEYS = listOf("dest_name", "dest_kind", "dest_lat", "dest_lon", "provider", "route_profile", "then_key", "then_reversed")
+
+            fun read(p: SharedPreferences): Saved? {
+                val name = p.getString("dest_name", null) ?: return null
+                val lat = p.getString("dest_lat", null)?.toDoubleOrNull() ?: return null
+                val lon = p.getString("dest_lon", null)?.toDoubleOrNull() ?: return null
+                val provider = p.getString("provider", null) ?: return null
+                val profile = RouteProfile.entries.firstOrNull { it.name == p.getString("route_profile", null) } ?: return null
+                val then = p.getString("then_key", null)?.let { TrackRef(it, p.getBoolean("then_reversed", false)) }
+                return Saved(NamedPlace(name, p.getString("dest_kind", null).orEmpty(), lat, lon), provider, profile, then)
+            }
+
+            fun clear(p: SharedPreferences) = p.edit { for (k in KEYS) remove(k) }
+        }
+    }
+
+    private fun prefs() = app!!.getSharedPreferences("routing", Context.MODE_PRIVATE)
+
+    private fun routeFile() = File(File(app!!.filesDir, "gpx").apply { mkdirs() }, FILE_NAME)
+
+    /** Closer to the end of the route than this: arrived. */
+    private const val ARRIVED_M = 30.0
+    /** Closer to the destination than this when routing starts: no route needed. */
+    private const val NEAR_M = 150.0
+}

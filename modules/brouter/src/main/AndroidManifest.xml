@@ -1,0 +1,8 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- The BRouter app's routing service is bound only while a route is computed (module on). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 11+: lets Northstar see the BRouter app and bind its service -->
+    <queries>
+        <package android:name="btools.routingapp" />
+    </queries>
+</manifest>

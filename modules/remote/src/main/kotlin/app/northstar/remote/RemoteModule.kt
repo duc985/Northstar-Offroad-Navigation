@@ -1,0 +1,137 @@
+package app.northstar.remote
+
+import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import app.northstar.core.remote.RemoteAction
+import app.northstar.core.remote.RemoteButton
+import app.northstar.core.remote.RemoteInput
+import app.northstar.core.remote.RemoteKeys
+import app.northstar.module.NorthstarModule
+import app.northstar.module.ModuleHost
+import app.northstar.module.StatusChip
+import app.northstar.ui.Hint
+import app.northstar.ui.NorthstarIcons
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** Broadcast of DMD's cable service for the DMD Remote 2 (see DMD-For-Devs ControllerExample). */
+private const val DMD_ACTION = "com.thorkracing.wireddevices.keypress"
+
+/**
+ * Module "Handlebar remote": the DMD Remote 2 – over the DMD cable (DMD's broadcast) or Bluetooth (keyboard keys) –
+ * zooms and pans the map and, in menu mode, moves a frame over the buttons. Button logic: core RemoteInput.
+ */
+@SuppressLint("StaticFieldLeak") // application context only
+object RemoteModule : NorthstarModule() {
+    override val id = "remote"
+    override val title = "Handlebar remote"
+    override val description = "DMD Remote 2: zoom and pan the map, work the menus"
+    override val icon = NorthstarIcons.Map
+
+    private var host: ModuleHost? = null
+    private val input = RemoteInput()
+    private val handler = Handler(Looper.getMainLooper())
+    private val chip = MutableStateFlow<StatusChip?>(null)
+    override val statusChip: StateFlow<StatusChip?> = chip
+
+    private val _monitor = MutableStateFlow<List<String>>(emptyList())
+    /** Key monitor: the last inputs seen, newest first, with "→ button" when Northstar uses them (module page). */
+    val monitor: StateFlow<List<String>> = _monitor
+
+    private fun seen(line: String) {
+        val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())
+        _monitor.value = (listOf("$time  $line") + _monitor.value).take(MONITOR_LINES)
+        android.util.Log.i("Remote", line)
+    }
+
+    private const val MONITOR_LINES = 20
+
+    override fun onInputSeen(description: String) {
+        val code = Regex("^key (\\d+)").find(description)?.groupValues?.get(1)?.toIntOrNull()
+        val use = code?.let { RemoteKeys.button(it) }?.let { " → $it" } ?: if (code != null) " → not used" else ""
+        seen("$description$use")
+    }
+
+    private val ticker = object : Runnable {
+        override fun run() {
+            send(input.tick(SystemClock.uptimeMillis()))
+            if (input.anyHeld) handler.postDelayed(this, RemoteInput.TICK_MS)
+        }
+    }
+
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            // Everything the DMD service sends, for the key monitor (names and values of all extras)
+            val extras = intent.extras?.let { b -> b.keySet().sorted().joinToString { k -> "$k=${b.get(k)}" } } ?: "no extras"
+            // Codes as Int, Long or text – whatever the service version sends
+            fun code(name: String) = intent.extras?.get(name).let { (it as? Number)?.toInt() ?: (it as? String)?.trim()?.toIntOrNull() }
+            val press = code("key_press")
+            val release = code("key_release")
+            val use = press?.let { RemoteKeys.button(it) }?.let { " → $it" } ?: if (press != null) " → not used" else ""
+            seen("cable: $extras$use")
+            press?.let { key(it, true, "cable") }
+            release?.let { key(it, false, "cable") }
+        }
+    }
+
+    override fun onEnable(host: ModuleHost) {
+        this.host = host
+        // Exported: DMD's own service sends it; no permission is set on its side
+        ContextCompat.registerReceiver(host.context, receiver, IntentFilter(DMD_ACTION), ContextCompat.RECEIVER_EXPORTED)
+    }
+
+    override fun onDisable() {
+        host?.context?.let { runCatching { it.unregisterReceiver(receiver) } }
+        handler.removeCallbacks(ticker)
+        send(input.leaveMenuMode())
+        host = null
+    }
+
+    override fun onKey(keyCode: Int, down: Boolean): Boolean = key(keyCode, down, "Bluetooth")
+
+    private fun key(keyCode: Int, down: Boolean, @Suppress("UNUSED_PARAMETER") source: String): Boolean {
+        val b: RemoteButton = RemoteKeys.button(keyCode) ?: return false
+        val now = SystemClock.uptimeMillis()
+        send(if (down) input.press(b, now) else input.release(b, now))
+        handler.removeCallbacks(ticker)
+        if (input.anyHeld) handler.postDelayed(ticker, RemoteInput.TICK_MS)
+        return true
+    }
+
+    private fun send(actions: List<RemoteAction>) {
+        for (a in actions) {
+            if (a is RemoteAction.MenuMode) chip.value = if (a.on) StatusChip("◉ MENU", Color(0xFF4FC3F7)) else null
+            host?.remote(a)
+        }
+    }
+
+    @Composable
+    override fun Page(host: ModuleHost) {
+        val lines by monitor.collectAsState()
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Hint("Rocker: zoom in/out (hold to keep zooming). Joystick: pan the map – a crosshair appears. A: menu for the crosshair point (navigate there, save as POI); A again: back to your position. B: track-up ↔ north-up. Hold B: waypoint at your position (into “My POIs”).")
+            Hint("Hold A: menu mode – the joystick moves a frame over the buttons, A presses, B goes back. Hold A again to leave.")
+            Text("Key monitor", style = MaterialTheme.typography.titleMedium)
+            Hint("Press each button of the remote with this page open: every input appears here (newest on top). “not used” = a code Northstar doesn’t know yet.")
+            if (lines.isEmpty()) Text("Nothing received yet.", style = MaterialTheme.typography.bodyMedium)
+            for (l in lines) Text(l, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+        }
+    }
+}

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The DMD cable broadcast receiver is registered at runtime, only while the module is on. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

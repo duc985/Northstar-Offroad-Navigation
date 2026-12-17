@@ -1,0 +1,150 @@
+# CLAUDE.md – Northstar, the navigator
+
+Offroad-Motorradnavigation für Android (Kotlin, Jetpack Compose, Mapsforge). Offline-Karten (OpenAndroMaps),
+GPX-Tracks folgen, große Bedienelemente für Handschuhe. Kein Konto, keine Cloud, kein Tracking.
+Details: `README.md`, Modul-Architektur: `MODULES.md`, Lizenzen: `THIRD_PARTY.md`.
+
+## Arbeitsweise
+
+- Der Quellcode liegt im privaten GitHub-Repo `duc985/Northstar-Offroad-Navigation` (Branch `main`). Keine CI.
+  Auf dem Windows-PC ist kein Git installiert.
+- Entwicklung unter Windows: `gradlew.bat …` statt `./gradlew …`.
+- Antworten an den Nutzer auf Deutsch; Code, Kommentare und Commit-Texte auf Englisch wie im bestehenden Code.
+
+## Build und Tests
+
+Voraussetzungen: JDK 17+, Android SDK (compileSdk 37), minSdk 29.
+
+```sh
+gradlew.bat assembleDebug                  # Debug-Build (mit "Simulate ride")
+gradlew.bat test lint                      # alle Unit-Tests + Lint
+gradlew.bat :core:test                     # nur reine Logik (schnell)
+gradlew.bat :app:testDebugUnitTest --tests "app.northstar.gpx.*"   # gezielt
+gradlew.bat test -Pfuzz.iterations=20000   # tiefer Fuzz-Lauf
+gradlew.bat :core:replay                   # Ride-Logs aus testdata/ridelogs gegen aktuellen Code
+gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.properties
+```
+
+- Tests laufen auf der JVM (JUnit 5); Android-Aufrufe liefern Defaults (`unitTests.isReturnDefaultValues`).
+- Nach jeder Änderung an Abhängigkeiten die Checksummen erneuern:
+  `gradlew.bat --write-verification-metadata sha256 assembleDebug assembleRelease test lint`
+  (sonst schlägt der Build an `gradle/verification-metadata.xml` fehl).
+- Version: bei **jeder** neuen APK hochzählen (ab 0.5: 0.5.1, 0.5.2 …) – `versionName` in `app/build.gradle.kts` und Dateiname immer
+  gleich, `versionCode` jedes Mal +1. APK und zip nach `..\apk\`: `Northstar-<version>-<JJJJ-MM-TT>-<HHMM>-fieldtest.apk`.
+- Mapsforge kommt von jitpack.io (nicht Maven Central).
+
+## Projektstruktur
+
+```
+:core               reines Kotlin, kein Android: GPX, Track-Matching, Navigation (nav/), Geoid, SunTimes, Ride-Log-Format
+:module-api         was Feature-Module nutzen dürfen: NorthstarModule, ModuleHost, MapOverlay, StatusChip, UI-Bausteine, Theme (Inter)
+:app                die App: map/, location/ (NavService), download/, gpx/, screen/, ui/, settings/, modules/Modules.kt
+:modules:recording  Fahrt aufzeichnen (GPX-Export)
+:modules:ridelog    Ride-Log für Feldtests (Debug-Modul)
+:modules:autostart  Start beim Booten (fest verbaute Navi-Tablets)
+:modules:remote     Lenker-Fernbedienung DMD Remote 2 (DMD-Kabel-Broadcast oder Bluetooth-Tasten);
+                    Tastenlogik in core/remote/RemoteInput.kt, Ausführung in app screen/RemoteSync.kt,
+                    gelber Fokusrahmen = FocusFrameIndication (module-api ui/FocusFrame.kt, über NorthstarTheme)
+:modules:brouter    Offline-Routing zum Ziel über die BRouter-App (AIDL-Service, eigene Profile in assets/brouter)
+:modules:graphhopper Online-Routing + Online-Adresssuche über die GraphHopper Directions API (eigener API-Key)
+```
+
+Routing zum Ziel: Logik in `core/…/core/route/` (Route, Maneuver, RouteGuidance, RerouteGate, Antwort-Formate von
+BRouter/GraphHopper, eigener JSON-Leser in `core/json/`), Ablauf in `app/…/routing/RouteNavigator.kt`, Anzeige in
+`screen/RouteUi.kt` (Offline/Online-Knöpfe unter der DestinationCard, Abbiege-Karte) und `ui/TurnCard.kt`. Der Fahrer
+wählt Offline oder Online immer selbst – nie automatisch umschalten. Die Route wird als `Northstar route.gpx` in die
+Trackliste geschrieben und wie ein Track verfolgt; abseits der Route wird mit demselben Router neu berechnet.
+"Start" auf einem Track routet zum Trackanfang und übergibt dort an den Track (`RouteNavigator.TrackRef`); eine
+laufende Navigation wird in den Prefs "routing" gemerkt und nach einem App-Neustart neu berechnet.
+
+Remote im Emulator testen (Kabel-Weg): `adb shell am broadcast -a com.thorkracing.wireddevices.keypress --ei key_press 136`
+und danach `--ei key_release 136` (19–22 Joystick, 66 A, 111 B, 136/137 Wippe). Bluetooth-Weg: `adb shell input keyevent 22`.
+
+Wegweiser in `:app` (`app/src/main/kotlin/app/northstar/`) und `:core` – wo was liegt:
+
+```
+core/…/core/search/   Ortssuche als reine Logik: PlaceClassifier (OSM-Tags → Ort, Kategorien Tankstelle/Café/Hotel),
+                      PlaceSearch (Treffer sortieren, nächste einer Kategorie), distanceLabel
+search/               MapSearch (liest Namen/POIs aus den installierten Karten), Destination (gewähltes Ziel, gespeichert;
+                      Startpunkt fürs spätere Routing mit BRouter/GraphHopper)
+map/                  alles, was Mapsforge zeichnet: NorthstarMap (Karte + Layer), TracksLayer, PositionLayer,
+                      DestinationLayer (Ziel-Pin), PoiIcons (Garmin-<sym> → eigene Symbole)
+map/ Themen           MapTheme (Liste der eingebauten Themen + ThemeId), ThemeLoader (Thema laden, Elevate-Preset),
+                      ThemeFiles (importierte .zip-Themen: Prüfung, Ablage, Löschen)
+fuel/                 FuelTrip (Tankinhalt, Reichweite)
+settings/             Settings (alle Einstellungen als SharedPreferences)
+screen/               Kartenbildschirm: NavigationScreen (Aufbau), MapOverlays (was über der Karte liegt),
+                      Dashboard (7"-Querformat: Tempo- und Tankpanel), DashBar (Drehzahlleiste + untere Knöpfe),
+                      MapToolButtons (gemeinsamer ToolDialog; GPX/Lupe/Layer sitzen in der Popup-Leiste "Dock" in MapOverlays), SearchDialog (+ DestinationCard),
+                      ThemeDialog (Kartenthema wählen/importieren), TopStatusBar (Statuszeile: schmaler eigener Streifen ganz oben, der Rest liegt darunter)
+ui/                   Menü: MenuSheet (Rahmen, Seiten, Zurück-Logik; Karten-, Modul- und About-Unterseiten),
+                      MenuTracks (GPX-Seite, "Start" → screen/TrackStartDialog: zum Trackstart navigieren oder sofort folgen;
+                      "Following" → Umkehren/Stop), TrackFigures (ⓘ-Trackinfo-Kacheln),
+                      MenuSettings (zentrale Einstellungsseite, ⓘ oben rechts = About), DownloadPage, NavPanel, StatusLine,
+                      TerrainCard (Höhendaten: "für alle Karten laden", Stand pro Karte, eigener .hgt-Ordner als Experten-Option).
+module-api ui/        Depth.kt: Look Flat/Raised/Glass (Standard Raised) für Panels, Kacheln und Knöpfe.
+                      Keine Startseite mehr: ☰ öffnet GPX, "Settings" die Einstellungen.
+```
+
+Fahrhilfen (Settings › Functions, oben "Riding aids", Schalter in `Settings`, standardmäßig an): roter
+Kartenrahmen bei Off-Track; Tipp auf die vorhandene rote "to track"-Karte (NavPanel / Dashboard-Guidance) öffnet
+"Back to track" (routet zum nächsten Trackpunkt) – kein zusätzliches Banner, keine Peilungszeile; "Next fuel"-Warnung,
+Tageslicht in der Statuszeile – UI in `screen/RidingAids.kt`, Logik in core `nav/FuelAhead.kt`,
+`nav/TrackJoin.kt`, `Daylight.kt`. Schneller Wegpunkt: Remote B halten → `screen/Waypoints.kt` schreibt in "My POIs" (kein
+"Mark"-Knopf mehr). Punkt-Menü `screen/MapPoint.kt`: Karte verschoben (Hand/Joystick, `camera.follow` aus) →
+Fadenkreuz in der Kartenmitte; Tipp darauf, Remote A oder langer Druck auf die Karte öffnet "This point" (Name,
+"Save as POI", "Navigate here" = Ziel setzen + Route); Remote: A erneut/B schließt bzw. zurück zur Position. Start-Dialog: Richtung (Forward/Reverse) und Einstieg (From the start/From here). Auto-Zoom
+behält eigene Zoomschritte als Offset (`MapCamera.zoomOffset`). Vor neuen Funktionen prüfen, ob es sie schon gibt.
+
+Fadenkreuz: springt nach `Settings.crosshairSeconds` (Aus/10/30/60 s) ohne Bedienung zur Position zurück, auch im Stand
+(`MapCamera.autoResume`; Menü oder Dialog offen = Countdown wartet). Karten-POIs: Kachel "Map POIs" mit Zahnrad
+(`screen/PoiCategoriesDialog.kt`), Kategorien in core `search/MapPoiCategory.kt`, ausgeblendet in `map/PoiHidingDataStore.kt`.
+Elevate führt Tankstellen unter "shops": dieses Overlay ist in `ThemeLoader` immer an (sonst fehlen sie), Tankstellen haben
+Vorrang vor Nachbarsymbolen. "Symbol size" (`Settings.poiSize`) gilt für eigene und Karten-POIs; `map/ThemeSymbols.kt` zeigt die
+echten Symbole des Themas in den Settings.
+GPX-Seite: Karten für Tracks, POI-Dateien und einzelne POIs sind dieselbe Zeile `ui/GpxRow.kt`. Stift (Name + Symbol, `ui/PoiEditDialog.kt`), Mülleimer und
+Auge sitzen an jedem POI (`ui/PoiRow.kt`), "My POIs" selbst hat nur den Pfeil. Ändern/Löschen in core `gpx/PoiFile.kt` (Ergebnis wird
+zurückgelesen), Symbol als GPX-`<sym>` (`PoiSymbols.symOf`), Sichtbarkeit pro POI über Position + Beschreibung (`gpx/PoiVisibility.kt`).
+Tankbalken: 50-km-Segmente aus core `Fuel.kt` (`FuelGauge.segments`). Ruhe beim Tanken: core `route/RerouteHold.kt`,
+Tankstellen/Parkplätze aus der Karte über `routing/StopFinder.kt`. Aufnahme-Knopf in der Dock-Leiste = `mapButton` der
+Modul-API; beim Stoppen entsteht neben dem Original eine "… clean.gpx" ohne GPS-Sprünge (core `gpx/TrackCleaner.kt`).
+OBD2-Fehlerspeicher: core `obd/Dtc.kt` (`DtcMonitor`: erst nach 2 min Motorlauf, Fehler zählt nach zwei Abfragen
+in Folge), Motorlampe und Popup in `obd/EngineFault.kt`, Texte in `assets/obd_dtc_en.json`.
+
+Neue Funktionen bekommen eine eigene Datei statt bestehende große Dateien zu verlängern; Logik ohne Android nach `:core`.
+
+## Architekturregeln (nicht brechen)
+
+- Navigations- und Geo-Logik gehört nach `:core` – ohne Android-Abhängigkeiten, damit sie auf der JVM testbar bleibt
+  und `:core:replay` sie nutzen kann.
+- Feature-Module hängen **nur** von `:module-api` ab, nie von `:app`. Der Core kennt Module nur über die Liste in
+  `app/src/main/kotlin/app/northstar/modules/Modules.kt`.
+- Module erscheinen nur an den festen Stellen der API (MenuCard, Page, statusChip, mapOverlay, notificationText,
+  onFix, onNavigation, onTrack …). Neue Stellen nur, wenn ein konkretes Modul sie braucht. Module ändern nie die
+  Core-Seiten (Tracks, Maps, Map style, Cockpit).
+- Alle Module sind standardmäßig aus; ein abgeschaltetes Modul führt keinen Code aus. Fehler in Modulen dürfen die
+  Navigation nie stoppen.
+- Neues Modul: siehe "Adding a module" in `MODULES.md`.
+
+## Produktprinzipien
+
+- Offline zuerst: Netz nur für vom Nutzer gestartete Aktionen – Downloads (Kartenliste/Karten vom GWDG-Mirror,
+  Höhendaten von AWS Open Data) und, nur mit eingeschaltetem Modul "Online routing", Route/Adresssuche bei
+  graphhopper.com, wenn der Fahrer "Online" tippt. Keine Analytics, keine Crash-Reports, keine weiteren Netzwerkziele.
+- Schlank bleiben: Northstar ist ein Track-Navigator mit Navigation zu einem Ziel (Routing-Module), kein Routenplaner
+  (keine Zwischenziele, kein Routen-Editor). Keine Sounds – Abbiegehinweise nur visuell.
+- Bedienung mit Handschuhen und am Lenker: große Touch-Ziele, Hoch- und Querformat, Nachtmodus/hoher Kontrast.
+- Akku und GPS: der Hintergrund-GPS-Dienst (`NavService`) läuft nur, wenn nötig.
+
+## Sicherheit
+
+- GPX-, ZIP-, Kartenkatalog- und `.map`-Dateien sind **nicht vertrauenswürdig** (Import über "Teilen mit Northstar").
+  Parser-Änderungen immer mit den Fuzz-Tests (`fuzz/`, `GpxSecurityTest`) absichern und ggf. neue Fälle ergänzen.
+- `testdata/`, Ride-Logs und GPX-Dateien enthalten echte Positionen: nie ins Projekt übernehmen, zitieren oder
+  weitergeben. `testdata/`, `*.map` und `keystore/` sind gitignored.
+
+## Lizenzen
+
+- Northstar: GPL-3.0. Elevate-Theme (`app/src/main/assets/Elevate.zip`) nur **unverändert und vollständig** ausliefern.
+- OpenAndroMaps-Karten: CC BY-NC-ND 4.0 – nichts daran darf kostenpflichtig werden. Attributions in "About" und auf
+  den Download-Seiten erhalten.

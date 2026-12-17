@@ -1,0 +1,25 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+# Maps and tracks are licensed/large – keep them out of the repo
+testdata
+*.map
+*.mbtiles
+*.hgt
+*.gpx
+dist
+# Build output to hand over
+*.apk
+*.aab
+# Signing and secrets
+keystore/
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+.env
+.emulator.log

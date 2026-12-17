@@ -1,0 +1,317 @@
+package app.northstar.gpx
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import android.util.Log
+import app.northstar.core.gpx.FolderSyncPlan
+import app.northstar.core.gpx.FolderSyncPlan.Action
+import app.northstar.core.gpx.GpxParser
+import app.northstar.core.gpx.PoiFile
+import app.northstar.core.gpx.Waypoint
+import java.io.File
+import androidx.core.content.edit
+
+/**
+ * A folder on the device that a sync app (e.g. FolderSync with Google Drive) keeps in step with the cloud:
+ * `northstar/tracks` and `northstar/poi` are mirrored into the track list, finished ride recordings are copied to
+ * `northstar/recordings` and the debug log (if switched on) to `northstar/debuglog`. The rider picks the folder once (system picker, lasting access); Northstar itself never
+ * goes online for this. Files from the folder are untrusted like any import: size-limited and parsed before use.
+ */
+class SyncFolder(private val context: Context, private val repo: GpxRepository) {
+
+    /** What one sync did. [error]: the folder couldn't be read (then nothing was removed). */
+    data class Result(val added: Int, val updated: Int, val removed: Int, val uploaded: Int, val failed: Int, val error: String? = null, val logs: Int = 0) {
+        val changedTracks: Boolean get() = added + updated + removed > 0
+    }
+
+    private val prefs = context.getSharedPreferences("sync_folder", Context.MODE_PRIVATE)
+    private val resolver get() = context.contentResolver
+
+    private val tree: Uri? get() = prefs.getString(KEY_TREE, null)?.let(Uri::parse)
+    private val baseId: String? get() = prefs.getString(KEY_BASE, null)
+
+    /** Shown name of the chosen folder ("…/northstar"), null = none chosen. */
+    val label: String? get() = prefs.getString(KEY_LABEL, null)?.takeIf { tree != null }
+
+    /**
+     * Takes [uri] (from the folder picker) as the sync folder: the picked folder itself if it is called "northstar",
+     * else its "northstar" subfolder (created if missing). Creates tracks, poi, recordings and debuglog in it. Throws on failure.
+     */
+    fun choose(uri: Uri) {
+        resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        val rootId = DocumentsContract.getTreeDocumentId(uri)
+        val rootName = displayName(uri, rootId) ?: "folder"
+        val base = if (rootName.equals(BASE, ignoreCase = true)) rootId else subDir(uri, rootId, BASE)
+        for (sub in SUBFOLDERS) subDir(uri, base, sub)
+        // Another folder than before: what came from the old one is no longer synced
+        val old = tree
+        if (old != null && old != uri) runCatching { resolver.releasePersistableUriPermission(old, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+        prefs.edit {
+            putString(KEY_TREE, uri.toString())
+            putString(KEY_BASE, base)
+            putString(KEY_LABEL, if (base == rootId) rootName else "$rootName/$BASE")
+        }
+    }
+
+    /**
+     * Brings the track list in line with tracks/ and poi/, and copies new recordings ([recordings]) to recordings/ and the debug log files ([debugLogs]) to debuglog/.
+     * Null when no folder is chosen. Runs on a background thread; one sync at a time.
+     */
+    fun sync(recordings: List<File>, debugLogs: List<File> = emptyList()): Result? = synchronized(LOCK) {
+        val tree = tree ?: return null
+        val base = baseId ?: return null
+        if (resolver.persistedUriPermissions.none { it.uri == tree && it.isReadPermission }) {
+            return Result(0, 0, 0, 0, 0, "No access to the sync folder any more – please choose it again")
+        }
+        var added = 0; var updated = 0; var removed = 0; var failed = 0
+        val folders = runCatching { SUBFOLDERS.associateWith { subDir(tree, base, it) } }
+            .getOrElse { Log.w(TAG, "sync folder unreadable", it); return Result(0, 0, 0, 0, 0, "Sync folder can't be read") }
+
+        // Tracks and POIs: the folder is the source
+        val docs = mutableMapOf<String, String>() // relative path → document id
+        val remote = runCatching {
+            listOf(TRACKS, POI).flatMap { sub ->
+                children(tree, folders.getValue(sub)).filter { !it.isDir && it.name.endsWith(".gpx", ignoreCase = true) }.map { c ->
+                    val path = "$sub/${c.name}"
+                    docs[path] = c.id
+                    FolderSyncPlan.RemoteFile(path, c.size, c.modifiedMs)
+                }
+            }
+        }.getOrElse { Log.w(TAG, "listing sync folder failed", it); return Result(0, 0, 0, 0, 0, "Sync folder can't be read") }
+
+        val synced = prefs.getStringSet(KEY_SYNCED, emptySet()).orEmpty().mapNotNull(FolderSyncPlan::decode).associateBy { it.path }.toMutableMap()
+        val dir = repo.folder
+        for (action in FolderSyncPlan.plan(remote, synced.values, { File(dir, it).exists() })) {
+            runCatching {
+                when (action) {
+                    is Action.Add -> {
+                        val name = fetch(tree, docs.getValue(action.remote.path)) { tmp -> adoptOrCopy(tmp, action.remote.path, synced.values.map { it.localName }.toSet()) }
+                        synced[action.remote.path] = FolderSyncPlan.Synced(action.remote.path, action.remote.stamp, name)
+                        added++
+                    }
+                    is Action.Update -> {
+                        fetch(tree, docs.getValue(action.remote.path)) { tmp -> tmp.copyTo(File(dir, action.localName), overwrite = true) }
+                        synced[action.remote.path] = FolderSyncPlan.Synced(action.remote.path, action.remote.stamp, action.localName)
+                        updated++
+                    }
+                    is Action.Remove -> {
+                        if (File(dir, action.synced.localName).exists()) { repo.deleteFile(action.synced.localName); removed++ }
+                        synced.remove(action.synced.path)
+                    }
+                }
+            }.onFailure { failed++; Log.w(TAG, "sync: $action failed", it) }
+        }
+        prefs.edit { putStringSet(KEY_SYNCED, synced.values.map(FolderSyncPlan::encode).toSet()) }
+
+        // Recordings and debug logs: copied once per version; the folder is not read back
+        val (uploaded, upFailed) = upload(tree, folders.getValue(RECORDINGS), recordings, KEY_UPLOADED)
+        val (logs, logFailed) = upload(tree, folders.getValue(DEBUG_LOG), debugLogs, KEY_UPLOADED_LOGS)
+        failed += upFailed + logFailed
+        return Result(added, updated, removed, uploaded, failed, logs = logs)
+    }
+
+    /**
+     * Renames [entry] in the track list ([GpxRepository.rename]) – and, if it came from the sync folder, there too:
+     * the folder's file gets the new content and name, so the next sync (and the sync app) keep the new name.
+     * Returns false if the folder's copy couldn't be changed (then the old name comes back with the next change there).
+     */
+    fun rename(entry: GpxRepository.Entry, title: String): Boolean = synchronized(LOCK) {
+        val oldName = entry.file.name
+        val file = repo.rename(entry, title)
+        val synced = prefs.getStringSet(KEY_SYNCED, emptySet()).orEmpty().mapNotNull(FolderSyncPlan::decode).associateBy { it.path }.toMutableMap()
+        val s = synced.values.firstOrNull { it.localName == oldName } ?: return true // not from the folder
+        val tree = tree; val base = baseId
+        val ok = runCatching {
+            requireNotNull(tree); requireNotNull(base)
+            val sub = s.path.substringBefore('/')
+            val dirId = subDir(tree, base, sub)
+            val doc = requireNotNull(children(tree, dirId).firstOrNull { it.name == s.path.substringAfter('/') }) { "${s.path} not in the folder" }
+            var uri = docUri(tree, doc.id)
+            requireNotNull(resolver.openOutputStream(uri, "wt")) { "cannot write ${s.path}" }.use { out -> file.inputStream().use { it.copyTo(out) } }
+            if (doc.name != file.name) uri = DocumentsContract.renameDocument(resolver, uri, file.name) ?: uri
+            val now = children(tree, dirId).first { it.id == DocumentsContract.getDocumentId(uri) }
+            synced.remove(s.path)
+            val path = "$sub/${now.name}"
+            synced[path] = FolderSyncPlan.Synced(path, FolderSyncPlan.RemoteFile(path, now.size, now.modifiedMs).stamp, file.name)
+        }.onFailure { Log.w(TAG, "renaming ${s.path} in the sync folder failed", it) }.isSuccess
+        // Without the folder's copy changed: keep the link (the local copy has the new name)
+        if (!ok) synced[s.path] = s.copy(localName = file.name)
+        prefs.edit { putStringSet(KEY_SYNCED, synced.values.map(FolderSyncPlan::encode).toSet()) }
+        ok
+    }
+
+    /**
+     * Adds a waypoint to the rider's own POI file ([PoiFile]) in the track list and, with a sync folder, writes the
+     * file to poi/ there. Returns false if the folder's copy couldn't be written.
+     */
+    fun addPoi(name: String, lat: Double, lon: Double, desc: String?): Boolean = editPois { PoiFile.append(it, name, lat, lon, desc) }
+
+    /** Removes one waypoint from the file [localName] of the track list (here and in the sync folder, like [addPoi]). */
+    fun removePoi(localName: String, w: Waypoint): Boolean = editFile(localName) { PoiFile.remove(it, w) }
+
+    /** Gives one waypoint of the file [localName] the name and symbol of [new] (here and in the sync folder). */
+    fun changePoi(localName: String, old: Waypoint, new: Waypoint): Boolean = editFile(localName) { PoiFile.change(it, old, new) }
+
+    /**
+     * Rewrites a file of the track list and, if it came from the sync folder, its copy there. Returns false if only
+     * the folder's copy couldn't be written. Text that isn't UTF-8 is refused rather than damaged.
+     */
+    private fun editFile(localName: String, edit: (String) -> String): Boolean = synchronized(LOCK) {
+        val local = File(repo.folder, localName)
+        writeLocal(local, edit(Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(local.readBytes())).toString()))
+        val synced = prefs.getStringSet(KEY_SYNCED, emptySet()).orEmpty().mapNotNull(FolderSyncPlan::decode).associateBy { it.path }.toMutableMap()
+        val path = synced.values.firstOrNull { it.localName == localName }?.path ?: return true // not from the folder
+        val ok = runCatching {
+            val tree = requireNotNull(tree); val dirId = subDir(tree, requireNotNull(baseId), path.substringBefore('/'))
+            val doc = requireNotNull(children(tree, dirId).firstOrNull { it.name == path.substringAfter('/') }) { "$path not in the folder" }
+            requireNotNull(resolver.openOutputStream(docUri(tree, doc.id), "wt")) { "cannot write $path" }.use { out -> local.inputStream().use { it.copyTo(out) } }
+            val now = children(tree, dirId).first { it.id == doc.id }
+            synced[path] = FolderSyncPlan.Synced(path, FolderSyncPlan.RemoteFile(path, now.size, now.modifiedMs).stamp, localName)
+        }.onFailure { Log.w(TAG, "writing $path to the sync folder failed", it) }.isSuccess
+        prefs.edit { putStringSet(KEY_SYNCED, synced.values.map(FolderSyncPlan::encode).toSet()) }
+        ok
+    }
+
+    /** Replaces [file] with [xml] in one step, after checking that it is still valid. */
+    private fun writeLocal(file: File, xml: String) {
+        xml.byteInputStream(Charsets.UTF_8).use { GpxParser.parse(it, PoiFile.NAME) }
+        val tmp = File(repo.folder, ".poi.tmp")
+        tmp.writeText(xml, Charsets.UTF_8)
+        check(tmp.renameTo(file)) { tmp.delete(); "cannot write ${file.name}" }
+    }
+
+    /** File name of the rider's own POI file in the track list. */
+    val ownPoiFile: String get() = prefs.getStringSet(KEY_SYNCED, emptySet()).orEmpty().mapNotNull(FolderSyncPlan::decode)
+        .firstOrNull { it.path == "$POI/${PoiFile.FILE_NAME}" }?.localName ?: PoiFile.FILE_NAME
+
+    private fun editPois(edit: (before: String?) -> String): Boolean = synchronized(LOCK) {
+        val synced = prefs.getStringSet(KEY_SYNCED, emptySet()).orEmpty().mapNotNull(FolderSyncPlan::decode).associateBy { it.path }.toMutableMap()
+        val path = "$POI/${PoiFile.FILE_NAME}"
+        val local = File(repo.folder, synced[path]?.localName ?: PoiFile.FILE_NAME)
+        // Deleted here but still in the folder: build on the folder's copy, never overwrite it with one POI
+        val before = local.takeIf { it.exists() }?.readText(Charsets.UTF_8) ?: runCatching {
+            val tree = tree!!; val dirId = subDir(tree, baseId!!, POI)
+            children(tree, dirId).firstOrNull { it.name == PoiFile.FILE_NAME }?.let { doc ->
+                fetch(tree, doc.id) { it.readText(Charsets.UTF_8) }
+            }
+        }.getOrNull()
+        writeLocal(local, edit(before))
+        val tree = tree ?: return true
+        val base = baseId ?: return true
+        val ok = runCatching {
+            val dirId = subDir(tree, base, POI)
+            val existing = children(tree, dirId).firstOrNull { it.name == PoiFile.FILE_NAME }
+            val uri = existing?.let { docUri(tree, it.id) }
+                ?: requireNotNull(DocumentsContract.createDocument(resolver, docUri(tree, dirId), MIME_ANY, PoiFile.FILE_NAME)) { "cannot create ${PoiFile.FILE_NAME}" }
+            requireNotNull(resolver.openOutputStream(uri, "wt")) { "cannot write $path" }.use { out -> local.inputStream().use { it.copyTo(out) } }
+            val now = children(tree, dirId).first { it.id == DocumentsContract.getDocumentId(uri) }
+            val p = "$POI/${now.name}"
+            synced[p] = FolderSyncPlan.Synced(p, FolderSyncPlan.RemoteFile(p, now.size, now.modifiedMs).stamp, local.name)
+        }.onFailure { Log.w(TAG, "writing $path to the sync folder failed", it) }.isSuccess
+        prefs.edit { putStringSet(KEY_SYNCED, synced.values.map(FolderSyncPlan::encode).toSet()) }
+        ok
+    }
+
+    /** Copies new or changed [files] into the folder [dirId]; what was copied is remembered under [key]. Returns (copied, failed). */
+    private fun upload(tree: Uri, dirId: String, files: List<File>, key: String): Pair<Int, Int> {
+        var copied = 0; var failed = 0
+        val before = prefs.getStringSet(key, emptySet()).orEmpty()
+            .mapNotNull { l -> l.split('\t').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap().toMutableMap()
+        val local = files.associate { it.name to "${it.length()}:${it.lastModified()}" }
+        val pending = FolderSyncPlan.toUpload(local, before)
+        if (pending.isEmpty()) return 0 to 0
+        val existing = runCatching { children(tree, dirId).associate { it.name to it.id } }.getOrDefault(emptyMap())
+        for (name in pending) {
+            val file = files.first { it.name == name }
+            runCatching {
+                val target = existing[name]?.let { DocumentsContract.buildDocumentUriUsingTree(tree, it) }
+                    ?: requireNotNull(DocumentsContract.createDocument(resolver, docUri(tree, dirId), MIME_ANY, name)) { "cannot create $name" }
+                requireNotNull(resolver.openOutputStream(target, "wt")) { "cannot write $name" }.use { out -> file.inputStream().use { it.copyTo(out) } }
+                before[name] = local.getValue(name)
+                copied++
+            }.onFailure { failed++; Log.w(TAG, "copying $name failed", it) }
+        }
+        prefs.edit { putStringSet(key, before.map { (k, v) -> "$k\t$v" }.toSet()) }
+        return copied to failed
+    }
+
+    /** Copies a document into a temporary file (size-limited), checks it is valid GPX and hands it to [use]. */
+    private fun <T> fetch(tree: Uri, docId: String, use: (File) -> T): T {
+        val tmp = File.createTempFile("sync", ".gpx", context.cacheDir)
+        try {
+            requireNotNull(resolver.openInputStream(DocumentsContract.buildDocumentUriUsingTree(tree, docId))) { "cannot open $docId" }.use { input ->
+                tmp.outputStream().use { GpxImporter.copyLimited(input, it, GpxImporter.MAX_GPX_BYTES, "GPX") }
+            }
+            tmp.inputStream().buffered().use { GpxParser.parse(it, "sync") } // throws if not valid GPX
+            return use(tmp)
+        } finally {
+            tmp.delete()
+        }
+    }
+
+    /**
+     * A new file from the folder: if the same content is in the list already (imported by hand before), that copy
+     * becomes the synced one – no duplicate. Else copied in under the folder file's name. Returns the local name.
+     */
+    private fun adoptOrCopy(tmp: File, path: String, owned: Set<String>): String {
+        val dir = repo.folder
+        val hash = GpxImporter.sha256(tmp)
+        dir.listFiles { f -> f.isFile && f.name !in owned && f.length() == tmp.length() }.orEmpty()
+            .firstOrNull { GpxImporter.sha256(it) == hash }?.let { return it.name }
+        val base = GpxImporter.baseName(path.substringAfterLast('/'))
+        var target = File(dir, "$base.gpx"); var n = 2
+        while (target.exists()) target = File(dir, "$base (${n++}).gpx")
+        tmp.copyTo(target)
+        return target.name
+    }
+
+    private class Child(val id: String, val name: String, val isDir: Boolean, val size: Long, val modifiedMs: Long)
+
+    private fun children(tree: Uri, parentId: String): List<Child> {
+        val uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
+        val cols = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED)
+        return requireNotNull(resolver.query(uri, cols, null, null, null)) { "cannot list $parentId" }.use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    val name = c.getString(1) ?: continue
+                    add(Child(c.getString(0), name, c.getString(2) == Document.MIME_TYPE_DIR, if (c.isNull(3)) 0 else c.getLong(3), if (c.isNull(4)) 0 else c.getLong(4)))
+                }
+            }
+        }
+    }
+
+    /** Document id of the subfolder [name] of [parentId] (any letter case), created if missing. */
+    private fun subDir(tree: Uri, parentId: String, name: String): String {
+        children(tree, parentId).firstOrNull { it.isDir && it.name.equals(name, ignoreCase = true) }?.let { return it.id }
+        val created = requireNotNull(DocumentsContract.createDocument(resolver, docUri(tree, parentId), Document.MIME_TYPE_DIR, name)) { "cannot create $name" }
+        return DocumentsContract.getDocumentId(created)
+    }
+
+    private fun docUri(tree: Uri, docId: String) = DocumentsContract.buildDocumentUriUsingTree(tree, docId)
+
+    private fun displayName(tree: Uri, docId: String): String? = runCatching {
+        resolver.query(docUri(tree, docId), arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+    }.getOrNull()
+
+    companion object {
+        private const val TAG = "SyncFolder"
+        private val LOCK = Any()
+        const val BASE = "northstar"
+        const val TRACKS = "tracks"
+        const val POI = "poi"
+        const val RECORDINGS = "recordings"
+        const val DEBUG_LOG = "debuglog"
+        private val SUBFOLDERS = listOf(TRACKS, POI, RECORDINGS, DEBUG_LOG)
+        /** Keeps the file name exactly as given (a typed MIME type may make providers add an extension). */
+        private const val MIME_ANY = "application/octet-stream"
+        private const val KEY_TREE = "tree"
+        private const val KEY_BASE = "base"
+        private const val KEY_LABEL = "label"
+        private const val KEY_SYNCED = "synced"
+        private const val KEY_UPLOADED = "uploaded"
+        private const val KEY_UPLOADED_LOGS = "uploaded_logs"
+    }
+}

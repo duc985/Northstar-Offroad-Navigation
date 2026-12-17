@@ -1,0 +1,173 @@
+package app.northstar.screen
+
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.northstar.core.nav.NavState
+import app.northstar.core.route.RouteProfile
+import app.northstar.core.search.NamedPlace
+import app.northstar.module.RouteProvider
+import app.northstar.modules.Modules
+import app.northstar.routing.RouteNavigator
+import app.northstar.ui.NorthstarIcons
+import app.northstar.ui.TurnCard
+import app.northstar.ui.mapCard
+
+/**
+ * Keeps the track list in line with [RouteNavigator]: a new route is followed, a stopped one is no longer;
+ * picking another track ends the route. Shows the router's messages.
+ */
+@Composable
+internal fun RouteSync(tracks: TrackController, follow: (key: String?, reversed: Boolean) -> Unit) {
+    val context = LocalContext.current
+    val request by RouteNavigator.followRequest.collectAsState()
+    val active by RouteNavigator.active.collectAsState()
+    LaunchedEffect(request) {
+        val r = request ?: return@LaunchedEffect
+        tracks.reload()
+        if (!RouteNavigator.takeRequest(r)) return@LaunchedEffect
+        if (r.key != null) follow(r.key, r.reversed)
+        else if (tracks.activeKey == RouteNavigator.KEY) follow(null, false)
+    }
+    // The rider follows another track (or stops following): the navigation to the destination ends
+    LaunchedEffect(tracks.activeKey) {
+        if (active != null && tracks.activeKey != RouteNavigator.KEY && RouteNavigator.followRequest.value?.key != tracks.activeKey) {
+            RouteNavigator.stop()
+        }
+    }
+    LaunchedEffect(Unit) {
+        RouteNavigator.messages.collect { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+    }
+}
+
+/** Next turn while the route is followed. */
+@Composable
+internal fun RouteTurnCard(nav: NavState?, tracks: TrackController, modifier: Modifier = Modifier) {
+    val active by RouteNavigator.active.collectAsState()
+    val a = active ?: return
+    val match = nav?.match ?: return
+    // Only once the engine follows this very route (a recalculated one is swapped in a moment later)
+    if (tracks.activeKey != RouteNavigator.KEY || tracks.activeTrack?.points?.size != a.route.points.size) return
+    val next = a.guidance.ahead(match.alongM) ?: return
+    TurnCard(next, modifier)
+}
+
+/**
+ * Below the destination card: the rider picks the router (offline/online symbol – never automatic) and the profile;
+ * while navigating: stop. A router whose function is switched off opens its settings page instead ([onOpenModule]).
+ */
+@Composable
+internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit, modifier: Modifier = Modifier) {
+    val active by RouteNavigator.active.collectAsState()
+    val busy by RouteNavigator.busy.collectAsState()
+    val a = active
+    Column(modifier.mapCard().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        when {
+            busy != null -> Text(busy!!, color = Color.White, fontSize = 15.sp, modifier = Modifier.padding(6.dp))
+            a != null && a.destination == destination -> {
+                Text("${a.provider.label} · ${a.profile.label}", color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                PanelButton("Stop navigation", Color(0xFFD50000), Color.White) { RouteNavigator.stop() }
+            }
+            else -> {
+                ProfileButton()
+                Text("Navigate", color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                RouterButtons(onOpenModule) { RouteNavigator.start(it, destination) }
+            }
+        }
+    }
+}
+
+/** The routing profile by its name; a tap lists the other profiles to choose from. */
+@Composable
+internal fun ProfileButton() {
+    val profile by RouteNavigator.profile.collectAsState()
+    var choosing by remember { mutableStateOf(false) }
+    Box {
+        PanelButton("${profile.label} ▾", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) { choosing = true }
+        DropdownMenu(choosing, onDismissRequest = { choosing = false }) {
+            for (p in RouteProfile.entries) if (p != profile) {
+                DropdownMenuItem(
+                    text = { Text(p.label, fontSize = 16.sp, fontWeight = FontWeight.Bold) },
+                    onClick = { RouteNavigator.setProfile(p); choosing = false },
+                    modifier = Modifier.heightIn(min = 52.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * One symbol button per routing function (offline first): device = offline, cloud = online. A switched-on one
+ * starts the route ([onStart]); a switched-off one is shown dimmed and opens its settings page ([onOpenModule]).
+ */
+@Composable
+internal fun RouterButtons(onOpenModule: (String) -> Unit, onStart: (RouteProvider) -> Unit) {
+    val enabled by Modules.enabled.collectAsState()
+    val routers = Modules.all.filter { it.routeProvider != null }.sortedBy { it.routeProvider!!.online }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (m in routers) {
+            val p = m.routeProvider!!
+            val on = m in enabled
+            IconPanelButton(
+                if (p.online) NorthstarIcons.Online else NorthstarIcons.Offline,
+                if (on) p.label else "${p.label} (off)",
+                if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                if (on) MaterialTheme.colorScheme.onPrimary else Color(0xFF78909C),
+                Modifier.weight(1f),
+            ) { if (on) onStart(p) else onOpenModule(m.id) }
+        }
+    }
+}
+
+@Composable
+private fun IconPanelButton(icon: ImageVector, description: String, background: Color, content: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(background)
+            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick).padding(6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, description, Modifier.size(28.dp), tint = content)
+    }
+}
+@Composable
+internal fun PanelButton(text: String, background: Color, content: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(background)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, color = content, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2)
+    }
+}

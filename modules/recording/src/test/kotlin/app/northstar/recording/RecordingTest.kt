@@ -1,0 +1,211 @@
+package app.northstar.recording
+
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
+import app.northstar.core.GeoPoint
+import app.northstar.core.gpx.GpxParser
+import app.northstar.core.gpx.GpxRecording
+import app.northstar.core.nav.GpsFix
+import app.northstar.module.MapFrame
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Preferences in memory (strings, longs, doubles as strings – what the recorder uses). */
+private class Prefs : SharedPreferences {
+    val v = HashMap<String, Any?>()
+    override fun getAll(): Map<String, *> = HashMap(v)
+    override fun getString(k: String, d: String?) = v[k] as String? ?: d
+    override fun getStringSet(k: String, d: Set<String>?) = d
+    override fun getInt(k: String, d: Int) = v[k] as Int? ?: d
+    override fun getLong(k: String, d: Long) = v[k] as Long? ?: d
+    override fun getFloat(k: String, d: Float) = v[k] as Float? ?: d
+    override fun getBoolean(k: String, d: Boolean) = v[k] as Boolean? ?: d
+    override fun contains(k: String) = k in v
+    override fun registerOnSharedPreferenceChangeListener(l: SharedPreferences.OnSharedPreferenceChangeListener?) = Unit
+    override fun unregisterOnSharedPreferenceChangeListener(l: SharedPreferences.OnSharedPreferenceChangeListener?) = Unit
+    override fun edit() = object : SharedPreferences.Editor {
+        val ops = mutableListOf<() -> Unit>()
+        override fun putString(k: String, x: String?) = apply { ops += { v[k] = x } }
+        override fun putStringSet(k: String, x: Set<String>?) = apply { ops += { v[k] = x } }
+        override fun putInt(k: String, x: Int) = apply { ops += { v[k] = x } }
+        override fun putLong(k: String, x: Long) = apply { ops += { v[k] = x } }
+        override fun putFloat(k: String, x: Float) = apply { ops += { v[k] = x } }
+        override fun putBoolean(k: String, x: Boolean) = apply { ops += { v[k] = x } }
+        override fun remove(k: String) = apply { ops += { v.remove(k) } }
+        override fun clear() = apply { ops += { v.clear() } }
+        override fun commit(): Boolean { apply(); return true }
+        override fun apply() = ops.forEach { it() }
+    }
+}
+
+private class Ctx(val root: File) : ContextWrapper(null) {
+    val prefs = HashMap<String, Prefs>()
+    override fun getSharedPreferences(name: String, mode: Int): SharedPreferences = prefs.getOrPut(name) { Prefs() }
+    override fun getFilesDir() = File(root, "files").apply { mkdirs() }
+    override fun getApplicationContext(): Context = this
+}
+
+class RecordingTest {
+    @TempDir lateinit var tmp: File
+
+    /** The cleaned copy is written in the background – before the folder is removed. */
+    @AfterTest
+    fun waitCleaned() { TrackRecorder.cleaning?.join() }
+
+    private fun fix(i: Int, accuracy: Double = 5.0) = GpsFix(46.0 + i * 0.0002, 14.0, 10.0, 0.0, accuracy, 1_000_000L + i * 2000L, altitudeM = 300.0 + i)
+
+    private fun waitResumed() {
+        val t0 = System.currentTimeMillis()
+        while (TrackRecorder.stats.value?.resuming == true && System.currentTimeMillis() - t0 < 5000) Thread.sleep(10)
+    }
+
+    @Test
+    fun `a ride is recorded as valid GPX, bad fixes left out`() {
+        val ctx = Ctx(tmp)
+        TrackRecorder.init(ctx)
+        assertFalse(TrackRecorder.recording.value)
+        TrackRecorder.start()
+        assertTrue(TrackRecorder.recording.value)
+        for (i in 0 until 5) TrackRecorder.onFix(fix(i))
+        TrackRecorder.onFix(fix(5, accuracy = 80.0))
+        TrackRecorder.onFix(fix(6).copy(simulated = true))
+        val s = assertNotNull(TrackRecorder.stats.value)
+        assertEquals(5, s.points)
+        assertEquals(4 * 22.2, s.distanceM, 1.0)
+        assertEquals(5, TrackRecorder.path.size)
+
+        val file = assertNotNull(TrackRecorder.stop())
+        assertFalse(TrackRecorder.recording.value)
+        val gpx = file.inputStream().use { GpxParser.parse(it, "x") }
+        assertEquals(5, gpx.tracks.single().points.size)
+        TrackRecorder.cleaning!!.join()
+        val clean = File(file.parentFile, file.nameWithoutExtension + " clean.gpx")
+        assertEquals(setOf(file, clean), TrackRecorder.list(ctx).toSet(), "the original and the cleaned copy, nothing else")
+        assertEquals(5, clean.inputStream().use { GpxParser.parse(it, "x") }.tracks.single().points.size)
+        TrackRecorder.delete(ctx, clean)
+        assertEquals(88.9, TrackRecorder.lengthM(ctx, file), 1.0)
+        assertEquals(88.9, TrackRecorder.lengthM(ctx, file), 1.0) // from the cache
+        TrackRecorder.delete(ctx, file)
+        assertTrue(TrackRecorder.list(ctx).isEmpty())
+    }
+
+    @Test
+    fun `a GPS jump stays in the original and is missing in the cleaned copy`() {
+        TrackRecorder.init(Ctx(tmp))
+        TrackRecorder.start()
+        for (i in 0 until 30) TrackRecorder.onFix(fix(i).let { if (i == 12) it.copy(lon = it.lon + 0.0012) else it }) // 93 m
+        val file = assertNotNull(TrackRecorder.stop())
+        TrackRecorder.cleaning!!.join()
+        fun points(f: File) = f.inputStream().use { GpxParser.parse(it, "x") }.tracks.single().points.size
+        assertEquals(30, points(file))
+        assertEquals(29, points(File(file.parentFile, file.nameWithoutExtension + " clean.gpx")))
+    }
+
+    @Test
+    fun `a recording without points is not kept`() {
+        TrackRecorder.init(Ctx(tmp))
+        TrackRecorder.start()
+        TrackRecorder.onFix(fix(0))
+        assertNull(TrackRecorder.stop())
+        assertTrue(File(tmp, "files/recordings").list()!!.isEmpty())
+    }
+
+    @Test
+    fun `a damaged interrupted recording continues, and stopping it while it is read back does not throw`() {
+        val ctx = Ctx(tmp)
+        val dir = TrackRecorder.dir(ctx)
+        val file = File(dir, "Ride_y.gpx").apply {
+            writeText(GpxRecording.header("Ride") + GpxRecording.point(46.0, 14.0, null, 0L) +
+                "<trkpt lat=\"46.1.2\" lon=\"14.0\"><time>x</time></trkpt>\n" + GpxRecording.point(46.001, 14.0, null, 1000L))
+        }
+        val prefs = ctx.getSharedPreferences("recording", 0)
+        prefs.edit().putString("file", file.name).putLong("startedAt", 5L).apply()
+        TrackRecorder.init(ctx)
+        waitResumed()
+        assertEquals(2, TrackRecorder.stats.value!!.points, "the damaged line is skipped")
+        assertNotNull(TrackRecorder.stop())
+        // Stopped right away, while the file is still being read back
+        file.writeText(GpxRecording.header("Ride") + GpxRecording.point(46.0, 14.0, null, 0L) +
+            "<trkpt lat=\"46.1.2\" lon=\"14.0\">\n" + GpxRecording.point(46.001, 14.0, null, 1000L))
+        prefs.edit().putString("file", file.name).putLong("startedAt", 5L).apply()
+        TrackRecorder.init(ctx)
+        assertEquals(file, TrackRecorder.stop(), "kept, finished with the footer")
+        assertTrue(GpxRecording.isFinished(file.readText()))
+        assertFalse(TrackRecorder.recording.value)
+    }
+
+    @Test
+    fun `lengths of finished recordings are remembered per file version and forgotten on delete`() {
+        val ctx = Ctx(tmp)
+        val file = File(TrackRecorder.dir(ctx), "Ride_z.gpx").apply {
+            writeText(GpxRecording.header("Ride") + (0 until 3).joinToString("") { GpxRecording.point(46.0 + it * 0.001, 14.0, null, 1000L * it) } + GpxRecording.FOOTER)
+        }
+        val m = TrackRecorder.lengthM(ctx, file)
+        assertEquals(222.6, m, 1.0)
+        val cache = ctx.getSharedPreferences("recording_lengths", 0)
+        assertTrue(cache.getString(file.name, null)!!.endsWith(";$m"))
+        // The cached value is used while the file is unchanged
+        cache.edit().putString(file.name, "${file.lastModified()}:${file.length()};1234.0").apply()
+        assertEquals(1234.0, TrackRecorder.lengthM(ctx, file))
+        assertTrue(TrackRecorder.list(ctx).contains(file))
+        TrackRecorder.delete(ctx, file)
+        assertFalse(file.exists()); assertNull(cache.getString(file.name, null))
+    }
+
+    @Test
+    fun `an interrupted recording continues in a new segment`() {
+        val ctx = Ctx(tmp)
+        // State after a crash: the file has a header and points, but no footer
+        val dir = TrackRecorder.dir(ctx)
+        val file = File(dir, "Ride_x.gpx").apply {
+            writeText(GpxRecording.header("Ride") + (0 until 3).joinToString("") { GpxRecording.point(46.0 + it * 0.0002, 14.0, null, 1000L * it) })
+        }
+        ctx.getSharedPreferences("recording", 0).edit().putString("file", file.name).putLong("startedAt", 5L).apply()
+        TrackRecorder.init(ctx)
+        assertTrue(TrackRecorder.recording.value)
+        waitResumed()
+        assertEquals(3, TrackRecorder.stats.value!!.points)
+        assertEquals(5L, TrackRecorder.stats.value!!.startedAtMs)
+        for (i in 10 until 13) TrackRecorder.onFix(fix(i))
+        val done = assertNotNull(TrackRecorder.stop())
+        val segments = done.bufferedReader().useLines { GpxRecording.readSegments(it) }
+        assertEquals(listOf(3, 3), segments.map { it.size })
+        assertEquals(6, done.inputStream().use { GpxParser.parse(it, "x") }.tracks.flatMap { it.points }.size, "valid GPX")
+    }
+
+    @Test
+    fun `the breadcrumb thins points per zoom, skips chunks off screen and never joins segments`() {
+        val p = RecordedPath()
+        val pts = List(1000) { GeoPoint(46.0 + it * 0.0001, 14.0) }
+        p.reset(listOf(pts.take(500), pts.drop(500)))
+        assertEquals(1000, p.size)
+        fun visit(zoom: Int, minX: Double = 0.0, minY: Double = 0.0, maxX: Double = 1.0, maxY: Double = 1.0): Pair<Int, Int> {
+            var moves = 0; var lines = 0
+            p.visit(zoom, minX, minY, maxX, maxY, { _, _ -> moves++ }, { _, _ -> lines++ })
+            return moves to lines
+        }
+        val (movesFar, linesFar) = visit(5)
+        val (movesNear, linesNear) = visit(17)
+        assertTrue(linesFar < 20, "zoom 5: $linesFar lines")
+        assertTrue(linesNear > 900, "zoom 17: $linesNear lines")
+        assertTrue(movesNear >= 2, "two segments")
+        assertTrue(movesFar >= 2)
+        // A box far away: nothing
+        assertEquals(0 to 0, visit(17, 0.9, 0.9, 1.0, 1.0))
+        // Newest point always connected
+        p.add(46.1, 14.0, false)
+        var last: Pair<Double, Double>? = null
+        p.visit(5, 0.0, 0.0, 1.0, 1.0, { x, y -> last = x to y }, { x, y -> last = x to y })
+        assertEquals(MapFrame.mercatorX(14.0) to MapFrame.mercatorY(46.1), last)
+        p.reset(emptyList())
+        assertEquals(0 to 0, visit(10))
+    }
+}

@@ -1,0 +1,113 @@
+package app.northstar.core.remote
+
+import app.northstar.core.remote.RemoteAction.Focus
+import app.northstar.core.remote.RemoteAction.MenuMode
+import app.northstar.core.remote.RemoteAction.Pan
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class RemoteInputTest {
+
+    private fun RemoteInput.run(from: Long, to: Long): List<RemoteAction> {
+        val out = mutableListOf<RemoteAction>()
+        var t = from
+        while (t <= to) { out += tick(t); t += RemoteInput.TICK_MS }
+        return out
+    }
+
+    @Test
+    fun `dmd remote 2 key codes`() {
+        assertEquals(RemoteButton.UP, RemoteKeys.button(19))
+        assertEquals(RemoteButton.RIGHT, RemoteKeys.button(22))
+        assertEquals(RemoteButton.A, RemoteKeys.button(66))
+        assertEquals(RemoteButton.B, RemoteKeys.button(111))
+        assertEquals(RemoteButton.ZOOM_IN, RemoteKeys.button(136))
+        assertEquals(RemoteButton.ZOOM_OUT, RemoteKeys.button(137))
+        assertEquals(null, RemoteKeys.button(24)) // volume keys stay Northstar's own
+    }
+
+    @Test
+    fun `gamepad hat turns into arrow keys`() {
+        val s = StickKeys()
+        assertEquals(listOf(22 to true), s.update(1f, 0f))
+        assertTrue(s.update(0.9f, 0.1f).isEmpty())
+        assertEquals(listOf(22 to false, 21 to true), s.update(-1f, 0f))
+        assertEquals(listOf(21 to false, 19 to true), s.update(0f, -1f))
+        assertEquals(listOf(19 to false), s.update(0f, 0f))
+    }
+
+    @Test
+    fun `other zoom codes`() {
+        assertEquals(RemoteButton.ZOOM_IN, RemoteKeys.button(168))
+        assertEquals(RemoteButton.ZOOM_OUT, RemoteKeys.button(93))
+        assertEquals(null, RemoteKeys.button(4)) // Android back stays the system's
+    }
+
+    @Test
+    fun `short press of A recenters, B toggles north up`() {
+        val r = RemoteInput()
+        assertTrue(r.press(RemoteButton.A, 0).isEmpty())
+        assertEquals(listOf(RemoteAction.Recenter), r.release(RemoteButton.A, 200))
+        r.press(RemoteButton.B, 300)
+        assertEquals(listOf(RemoteAction.ToggleNorthUp), r.release(RemoteButton.B, 400))
+    }
+
+    @Test
+    fun `holding B marks a waypoint once, without toggling north up`() {
+        val r = RemoteInput()
+        r.press(RemoteButton.B, 0)
+        assertEquals(listOf(RemoteAction.MarkWaypoint), r.run(0, 2000))
+        assertTrue(r.release(RemoteButton.B, 2100).isEmpty())
+        // In menu mode B held stays "back"
+        r.press(RemoteButton.A, 3000); r.run(3000, 4000); r.release(RemoteButton.A, 4000)
+        r.press(RemoteButton.B, 5000)
+        assertTrue(r.run(5000, 7000).isEmpty())
+        assertEquals(listOf(RemoteAction.Back), r.release(RemoteButton.B, 7000))
+    }
+
+    @Test
+    fun `rocker zooms once per press and repeats while held`() {
+        val r = RemoteInput()
+        assertEquals(listOf(RemoteAction.ZoomIn), r.press(RemoteButton.ZOOM_IN, 0))
+        assertTrue(r.run(0, 550).isEmpty())
+        val held = r.run(600, 1450) // repeats at 600, 1000, 1400
+        assertEquals(3, held.size)
+        r.release(RemoteButton.ZOOM_IN, 1460)
+        assertTrue(r.run(1500, 3000).isEmpty())
+    }
+
+    @Test
+    fun `keyboard auto repeat of down events is ignored`() {
+        val r = RemoteInput()
+        assertEquals(1, r.press(RemoteButton.ZOOM_OUT, 0).size)
+        assertTrue(r.press(RemoteButton.ZOOM_OUT, 30).isEmpty())
+    }
+
+    @Test
+    fun `joystick pans in screen directions`() {
+        val r = RemoteInput()
+        assertEquals(listOf(Pan(0, -1)), r.press(RemoteButton.UP, 0))
+        r.release(RemoteButton.UP, 10)
+        assertEquals(listOf(Pan(-1, 0)), r.press(RemoteButton.LEFT, 20))
+        assertTrue(r.run(120, 520).size >= 4)
+    }
+
+    @Test
+    fun `holding A switches menu mode, joystick then moves focus`() {
+        val r = RemoteInput()
+        r.press(RemoteButton.A, 0)
+        assertEquals(listOf(MenuMode(true)), r.run(0, 1000))
+        assertTrue(r.release(RemoteButton.A, 1100).isEmpty()) // long press: no select/recenter afterwards
+        assertEquals(listOf(Focus(RemoteButton.RIGHT)), r.press(RemoteButton.RIGHT, 1200))
+        r.release(RemoteButton.RIGHT, 1250)
+        r.press(RemoteButton.A, 1300)
+        assertEquals(listOf(RemoteAction.Select), r.release(RemoteButton.A, 1400))
+        r.press(RemoteButton.B, 1500)
+        assertEquals(listOf(RemoteAction.Back), r.release(RemoteButton.B, 1600))
+        r.press(RemoteButton.A, 2000)
+        assertEquals(listOf(MenuMode(false)), r.run(2000, 3000))
+        r.release(RemoteButton.A, 3000)
+        assertEquals(listOf(Pan(0, 1)), r.press(RemoteButton.DOWN, 3100))
+    }
+}

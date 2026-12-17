@@ -1,0 +1,61 @@
+package app.northstar.settings
+
+import app.northstar.core.search.MapPoiCategory
+import app.northstar.testing.FakeContext
+import app.northstar.ui.NorthstarAccent
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+
+class SettingsTest {
+    @TempDir lateinit var tmp: File
+
+    @Test
+    fun `all switches are off by default`() {
+        val s = Settings(FakeContext(tmp))
+        for (on in listOf(s.highContrast, s.hidePois, s.colorBySurface, s.overviewMap, s.autoZoom, s.compassWhenStanding, s.showSpeed, s.showStatusLine, s.elevationCard)) assertFalse(on)
+        assertEquals(10, s.crosshairSeconds)
+        assertEquals(MapPoiCategory.DEFAULT, s.mapPoiCategories)
+        assertEquals(MapPoiCategory.entries.toSet() - MapPoiCategory.DEFAULT, s.hiddenMapPois)
+        assertEquals(NightMode.OFF, s.nightMode)
+        assertEquals(NorthstarAccent.ICE, s.accent)
+        assertEquals(1.0f, s.mapScale); assertEquals(1.0f, s.labelScale)
+        assertNull(s.demFolder); assertNull(s.lastPosition())
+    }
+
+    @Test
+    fun `changes are kept for the next start`() {
+        val ctx = FakeContext(tmp)
+        Settings(ctx).apply {
+            autoZoom = true; trackUp = false; crosshairSeconds = 0; mapPoiCategories = setOf(MapPoiCategory.PARKING); nightMode = NightMode.AUTO; accent = NorthstarAccent.entries.last(); mapScale = 1.4f
+            saveLastPosition(46.5, 14.2, 12)
+        }
+        val s = Settings(ctx)
+        assertEquals(true, s.autoZoom); assertFalse(s.trackUp); assertEquals(NightMode.AUTO, s.nightMode); assertEquals(NorthstarAccent.entries.last(), s.accent)
+        assertEquals(1.4f, s.mapScale)
+        assertEquals(0, s.crosshairSeconds); assertEquals(setOf(MapPoiCategory.PARKING), s.mapPoiCategories)
+        s.hidePois = true
+        assertEquals(MapPoiCategory.entries.toSet(), s.hiddenMapPois)
+        val (lat, lon, z) = s.lastPosition()!!
+        assertEquals(46.5, lat, 1e-5); assertEquals(14.2, lon, 1e-5); assertEquals(12, z)
+    }
+
+    @Test
+    fun `an unknown night mode from a settings file falls back instead of crashing at every start`() {
+        val ctx = FakeContext(tmp)
+        ctx.getSharedPreferences("ui", 0).edit().putInt("nightMode", 7).apply()
+        assertEquals(NightMode.OFF, Settings(ctx).nightMode)
+    }
+
+    @Test
+    fun `the old night switch becomes night mode on, an unknown accent falls back`() {
+        val ctx = FakeContext(tmp)
+        ctx.getSharedPreferences("ui", 0).edit().putBoolean("night", true).putInt("accent", 99).apply()
+        val s = Settings(ctx)
+        assertEquals(NightMode.ON, s.nightMode)
+        assertEquals(NorthstarAccent.ICE, s.accent)
+    }
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon (Android 13+): one-colour compass rose – halves told apart by opacity, halo as a ring -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.2" android:fillColor="#00000000"
+        android:pathData="M54,33 A21,21 0 1 1 53.99,33 Z" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.55"
+        android:pathData="M67.43,40.57 L54,49 L54,54 Z M67.43,67.43 L59,54 L54,54 Z M40.57,67.43 L54,59 L54,54 Z M40.57,40.57 L49,54 L54,54 Z" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.8"
+        android:pathData="M67.43,40.57 L54,54 L59,54 Z M67.43,67.43 L54,54 L54,59 Z M40.57,67.43 L54,54 L49,54 Z M40.57,40.57 L54,54 L54,49 Z" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.7"
+        android:pathData="M54,23 L49.76,49.76 L54,54 Z M85,54 L58.24,49.76 L54,54 Z M54,85 L58.24,58.24 L54,54 Z M23,54 L49.76,58.24 L54,54 Z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,23 L54,54 L58.24,49.76 Z M85,54 L54,54 L58.24,58.24 Z M54,85 L54,54 L49.76,58.24 Z M23,54 L54,54 L49.76,49.76 Z" />
+</vector>

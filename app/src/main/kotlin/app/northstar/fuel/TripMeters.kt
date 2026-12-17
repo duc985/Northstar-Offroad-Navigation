@@ -1,0 +1,67 @@
+package app.northstar.fuel
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
+import app.northstar.core.Odometer
+import app.northstar.location.LocationHub
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
+
+/**
+ * Two trip meters (Trip 1, Trip 2) like on a motorcycle cockpit: count the kilometers ridden (every fix, also with
+ * the screen off while the GPS service runs) until the rider resets one of them. Kept across app restarts.
+ */
+object TripMeters {
+    /** Kilometers of Trip 1 and Trip 2. */
+    data class State(val trip1Km: Double = 0.0, val trip2Km: Double = 0.0) {
+        fun km(trip: Int) = if (trip == 1) trip1Km else trip2Km
+    }
+
+    private lateinit var prefs: SharedPreferences
+    private val _state = MutableStateFlow(State())
+    val state: StateFlow<State> = _state.asStateFlow()
+    private val odometer = Odometer()
+    private var unsavedM = 0.0
+
+    fun init(context: Context) {
+        if (::prefs.isInitialized) return
+        prefs = context.getSharedPreferences("trips", Context.MODE_PRIVATE)
+        _state.value = State(prefs.getFloat("trip1Km", 0f).toDouble(), prefs.getFloat("trip2Km", 0f).toDouble())
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            LocationHub.state.filterNotNull().collect { s ->
+                val f = s.fix
+                val m = odometer.add(f.lat, f.lon, f.speedMps, f.receivedAtMs)
+                if (m > 0) add(m)
+            }
+        }
+    }
+
+    @Synchronized
+    private fun add(m: Double) {
+        val s = _state.value
+        _state.value = s.copy(trip1Km = s.trip1Km + m / 1000, trip2Km = s.trip2Km + m / 1000)
+        unsavedM += m
+        if (unsavedM >= 100) save()
+    }
+
+    /** Sets trip 1 or 2 back to 0. */
+    @Synchronized
+    fun reset(trip: Int) {
+        _state.value = if (trip == 1) _state.value.copy(trip1Km = 0.0) else _state.value.copy(trip2Km = 0.0)
+        save()
+    }
+
+    private fun save() {
+        unsavedM = 0.0
+        if (!::prefs.isInitialized) return
+        val s = _state.value
+        prefs.edit { putFloat("trip1Km", s.trip1Km.toFloat()); putFloat("trip2Km", s.trip2Km.toFloat()) }
+    }
+}

@@ -1,0 +1,436 @@
+package app.northstar.ui
+
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.northstar.core.gpx.PoiKind
+import app.northstar.core.search.MapPoiCategory
+import app.northstar.fuel.FuelTrip
+import app.northstar.map.ThemeId
+import app.northstar.map.ThemeSymbols
+import app.northstar.module.NorthstarModule
+import androidx.compose.runtime.key
+import app.northstar.map.PoiIcons
+import app.northstar.map.TracksLayer
+import app.northstar.settings.NightMode
+import app.northstar.settings.Settings
+import app.northstar.ui.UiStyle
+import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/** Sections of the settings page; the gears on the dashboard and on the GPX page jump to one of them. */
+enum class SettingsSection(val title: String) {
+    DASHBOARD("Dashboard"), MAP("Map"), TRACKS("Tracks"), POIS("POIs"), GPS("GPS"), FUEL("Fuel"), OBD("OBD2"), SYSTEM("System"),
+}
+
+/**
+ * All settings on one page, grouped by section, with a row of section buttons at the top. Opened at
+ * [section] (e.g. from a gear on the dashboard), scrolled there. Maps, downloads, modules and "About" are
+ * sub-pages reached from here ([onPage]); ⓘ at the top right opens "About".
+ */
+@Composable
+internal fun SettingsPage(
+    s: Settings,
+    hasCompass: Boolean,
+    section: SettingsSection?,
+    modules: ModulesUi,
+    onReload: () -> Unit,
+    onTheme: () -> Unit,
+    onPage: (MenuPage) -> Unit,
+    onBack: () -> Unit,
+) {
+    PageHeader("Settings", onBack) { RoundButton(NorthstarIcons.Info, "About Northstar") { onPage(MenuPage.ABOUT) } }
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val tops = remember { mutableStateMapOf<SettingsSection, Int>() }
+    LaunchedEffect(section, tops[section]) { section?.let { tops[it] }?.let { scroll.animateScrollTo(it) } }
+    // The chip of the section at the top of the scrolled page is highlighted
+    val current by remember { derivedStateOf { SettingsSection.entries.lastOrNull { (tops[it] ?: Int.MAX_VALUE) <= scroll.value + 8 } ?: SettingsSection.entries.first() } }
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (sec in SettingsSection.entries) {
+            Surface(
+                onClick = { tops[sec]?.let { scope.launch { scroll.animateScrollTo(it) } } }, shape = CircleShape, modifier = Modifier.height(44.dp),
+                color = if (sec == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = if (sec == current) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                border = if (sec == current) null else tileBorder(),
+            ) {
+                Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                    Text(sec.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+    // The page opens at once: the first sections appear in the first frame, the others follow one per frame
+    // (composing all tiles at once took ~1–2 s on the 7" tablet before anything showed)
+    // After a map reload (e.g. new symbol size) all at once: the page comes back where it was scrolled to
+    var shown by remember { mutableIntStateOf(if (scroll.value > 0) SettingsSection.entries.size else 2) }
+    LaunchedEffect(Unit) { while (shown < SettingsSection.entries.size) { withFrameNanos { }; shown++ } }
+    Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        @Composable
+        fun Section(sec: SettingsSection, content: @Composable () -> Unit) {
+            if (sec.ordinal >= shown) return
+            Column(
+                Modifier.onGloballyPositioned { tops[sec] = it.positionInParent().y.roundToInt() },
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SectionTitle(sec.title)
+                content()
+            }
+        }
+
+        Section(SettingsSection.DASHBOARD) {
+            TileGrid(
+                listOf<@Composable (Modifier) -> Unit>(
+                    { m -> ToggleTile(NorthstarIcons.Cockpit, "Dashboard", "Landscape: map, speed and fuel panels", s.dashboard, m) { s.dashboard = it } },
+                    { m -> ToggleTile(NorthstarIcons.Clock, "Status line", "Clock, battery, altitude on the map", s.showStatusLine, m) { s.showStatusLine = it } },
+                ),
+            ) { t, m -> t(m) }
+        }
+
+        Section(SettingsSection.MAP) {
+            var choosingPois by remember { mutableStateOf(false) }
+            if (choosingPois) app.northstar.screen.PoiCategoriesDialog(s, onReload) { choosingPois = false }
+            LinkRow(NorthstarIcons.Layers, "Map theme", ThemeId.title(s.mapTheme) + " · change or import", onTheme)
+            LinkRow(NorthstarIcons.Map, "Download maps", "OpenAndroMaps regions · updates") { onPage(MenuPage.DOWNLOAD) }
+            LinkRow(NorthstarIcons.Terrain, "Installed maps & terrain", "Add or remove maps, hillshading and elevation data") { onPage(MenuPage.MAPS) }
+            Card {
+                Segments("Map size", listOf(1.0f, 1.25f, 1.5f, 1.75f, 2.0f), s.mapScale, ::percent, note = "Enlarges the whole map: roads, symbols, names and tracks") { s.mapScale = it; onReload() }
+                Segments("Label size", listOf(0.85f, 1.0f, 1.2f, 1.4f), s.labelScale, ::percent, note = "Only the names on the map, on top of the map size") { s.labelScale = it; onReload() }
+                Segments(
+                    "Crosshair off after", listOf(0, 10, 30, 60), s.crosshairSeconds, { if (it == 0) "Off" else "$it s" },
+                    note = "Map moved by hand: without further operation it jumps back to your position · Off: only with the position button",
+                ) { s.crosshairSeconds = it }
+                Segments("Night mode", NightMode.entries, s.nightMode, ::nightLabel, note = "Auto switches at sunset and sunrise") { s.nightMode = it }
+                Segments("Accent color", NorthstarAccent.available, s.accent, { it.label }, note = "Menu, buttons and the cards on the map") { s.accent = it }
+                Segments("Look", UiStyle.entries, s.uiStyle, { it.label }, note = "Raised: shadows and a light edge · Glass: see-through over the map") { s.uiStyle = it }
+                Spacer(Modifier.size(6.dp))
+            }
+            TileGrid(
+                listOf<@Composable (Modifier) -> Unit>(
+                    { m -> ToggleTile(NorthstarIcons.Speed, "Speed card", "Large, top left", s.showSpeed, m) { s.showSpeed = it } },
+                    { m -> ToggleTile(NorthstarIcons.Chart, "Elevation", "Profile ahead", s.elevationCard, m) { s.elevationCard = it } },
+                    { m -> ToggleTile(NorthstarIcons.Map, "Overview map", "Whole track, bottom left", s.overviewMap, m) { s.overviewMap = it } },
+                    { m -> ToggleTile(NorthstarIcons.AutoZoom, "Auto-zoom", "Close when slow, wider when fast", s.autoZoom, m) { s.autoZoom = it } },
+                    { m -> ToggleTile(NorthstarIcons.Contrast, "High contrast", "Stronger colors for bright sunlight", s.highContrast, m) { s.highContrast = it } },
+                    { m ->
+                        ToggleTile(
+                            NorthstarIcons.Visible, "Map POIs", "Fuel, food … of the map itself · gear: choose categories", !s.hidePois, m,
+                            action = { GearButton("Map POI categories") { choosingPois = true } },
+                        ) { s.hidePois = !it; onReload() }
+                    },
+                ),
+            ) { t, m -> t(m) }
+        }
+
+        Section(SettingsSection.TRACKS) {
+            Card {
+                SliderRow("Line width", s.trackWidth, 0.5f..2.5f, { "${(it * 100).roundToInt()} %" }) { s.trackWidth = it }
+                SliderRow("Opacity", s.trackOpacity, 0.2f..1f, { "${(it * 100).roundToInt()} %" }, note = "Lower: the map shines through the track") { s.trackOpacity = it }
+                ColorRow("Color", listOf(0) + TracksLayer.COLORS.toList() + EXTRA_COLORS, s.trackColor, autoLabel = "Per file") { s.trackColor = it }
+                Spacer(Modifier.size(6.dp))
+            }
+            TileGrid(
+                listOf<@Composable (Modifier) -> Unit>(
+                    { m -> ToggleTile(NorthstarIcons.Layers, "Track by surface", "Paved · gravel · unpaved · trail", s.colorBySurface, m) { s.colorBySurface = it } },
+                ),
+            ) { t, m -> t(m) }
+        }
+
+        Section(SettingsSection.POIS) {
+            Card {
+                SliderRow(
+                    "Symbol size", s.poiSize, 0.6f..2f, { "${(it * 100).roundToInt()} %" },
+                    note = "Your own POIs and those of the map (fuel, food …) · the map reloads briefly",
+                ) { if (it != s.poiSize) { s.poiSize = it; onReload() } }
+                ColorRow("Color of your own POIs", POI_COLORS, s.poiColor, autoLabel = null) { s.poiColor = it }
+                PoiPreview(s.poiColor, s.poiSize)
+                MapPoiPreview(s.mapTheme, s.poiSize)
+                Spacer(Modifier.size(6.dp))
+            }
+            Hint("Symbols follow the GPX symbol name (<sym>), e.g. the standard Garmin names “Gas Station”, “Campground”, “Restaurant”, “Lodging”, “Parking Area”, “Scenic Area”, “Drinking Water”. A color in the name (“Flag, Blue”) wins over the color above.")
+        }
+
+        Section(SettingsSection.GPS) {
+            TileGrid(
+                listOf<@Composable (Modifier) -> Unit>(
+                    { m -> ToggleTile(NorthstarIcons.MyLocation, "GPS status", "Fix and accuracy in the status line", s.showGpsStatus, m) { s.showGpsStatus = it } },
+                    { m ->
+                        ToggleTile(
+                            NorthstarIcons.Compass, "Compass when standing", if (hasCompass) "Track-up also while stopped" else "This device has no compass",
+                            s.compassWhenStanding && hasCompass, m, enabled = hasCompass,
+                        ) { s.compassWhenStanding = it }
+                    },
+                ),
+            ) { t, m -> t(m) }
+        }
+
+        Section(SettingsSection.FUEL) { FuelSettings() }
+
+        Section(SettingsSection.OBD) { ObdSettings(s) }
+
+        Section(SettingsSection.SYSTEM) {
+            // Switched-on modules show their own card here (e.g. the recording with its Start/Stop)
+            for (m in modules.enabled) key(m.id) { m.MenuCard(modules.host) }
+            ModulesTile(modules) { onPage(MenuPage.MODULES) }
+            BackupRows()
+            LinkRow(NorthstarIcons.Info, "About Northstar", "Version, licenses, map attribution") { onPage(MenuPage.ABOUT) }
+        }
+        Spacer(Modifier.height(480.dp)) // room so the last sections can scroll to the top
+    }
+}
+
+private val EXTRA_COLORS = listOf(0xFFD50000.toInt(), 0xFFFF6D00.toInt(), 0xFF212121.toInt())
+private val POI_COLORS = listOf(
+    0xFFFF6D00.toInt(), 0xFFD50000.toInt(), 0xFF2962FF.toInt(), 0xFF00C853.toInt(),
+    0xFFD500F9.toInt(), 0xFF6D4C41.toInt(), 0xFF212121.toInt(),
+)
+
+@Composable
+private fun FuelSettings() {
+    val trip by FuelTrip.state.collectAsState()
+    Card {
+        StepRow("Tank size", "${trip.tankL.roundToInt()} L", { FuelTrip.setTank(trip.tankL - 1) }, { FuelTrip.setTank(trip.tankL + 1) })
+        StepRow(
+            "Consumption", String.format(Locale.US, "%.1f L/100 km", trip.litersPer100Km),
+            { FuelTrip.setConsumption(trip.litersPer100Km - 0.1) }, { FuelTrip.setConsumption(trip.litersPer100Km + 0.1) },
+        )
+        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                String.format(Locale.US, "Since fill-up %.1f km · today %.1f km", trip.sinceRefuelKm, trip.todayKm),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { FuelTrip.refuel() }) { Text("Reset") }
+        }
+    }
+    Hint("Fuel left and range on the dashboard are estimated from these values and the kilometers ridden since the last fill-up.")
+}
+
+/** Settings to a file (e.g. the Northstar folder) and back – for updates without a store. */
+@Composable
+private fun BackupRows() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    fun toast(t: String) = android.widget.Toast.makeText(context, t, android.widget.Toast.LENGTH_LONG).show()
+    val save = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) runCatching { app.northstar.settings.SettingsBackup.save(context, uri) }
+            .onSuccess { toast("Settings saved") }.onFailure { toast("Not saved: ${it.message?.take(60)}") }
+    }
+    val load = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching { app.northstar.settings.SettingsBackup.load(context, uri) }
+            .onSuccess { toast("$it settings loaded – Northstar restarts"); app.northstar.settings.SettingsBackup.restart(context) }
+            .onFailure { toast("Not loaded: ${it.message?.take(60)}") }
+    }
+    LinkRow(NorthstarIcons.Settings, "Save settings", "To a file, e.g. in the Northstar folder (incl. API key)") { save.launch(app.northstar.settings.SettingsBackup.FILE_NAME) }
+    LinkRow(NorthstarIcons.Settings, "Load settings", "After a reinstall: read the saved file, then restart") { load.launch(arrayOf("application/json", "*/*")) }
+}
+
+@Composable
+private fun ObdSettings(s: Settings) {
+    fun set(rpm: Int) { s.maxRpm = rpm.coerceIn(Settings.MAX_RPM_RANGE) }
+    val obd by app.northstar.obd.ObdHub.state.collectAsState()
+    var picking by remember { mutableStateOf(false) }
+    if (picking) app.northstar.obd.ObdPickerDialog(s) { picking = false }
+    Card {
+        ToggleRow("OBD2 adapter", "Classic Bluetooth (ELM327): rpm, coolant temperature, battery voltage", s.obdEnabled) { s.obdEnabled = it }
+        val status = when {
+            !s.obdEnabled -> "Off"
+            obd.link == app.northstar.obd.ObdLink.CONNECTED -> "Connected: ${obd.device}"
+            else -> "Searching …"
+        }
+        LinkRow(NorthstarIcons.Settings, "Adapter: ${s.obdName ?: "automatic"}", status) { picking = true }
+        Divider()
+        StepRow("Max RPM", "${s.maxRpm} rpm", { set(s.maxRpm - Settings.MAX_RPM_STEP) }, { set(s.maxRpm + Settings.MAX_RPM_STEP) })
+        Spacer(Modifier.size(8.dp))
+    }
+    Hint("Full scale of the rev bar on the dashboard; the last fifth is red. Set it to your engine's rev limit.")
+}
+
+/** A value with a slider; the setting is written when the thumb is let go (no stream of map redraws). */
+@Composable
+private fun SliderRow(title: String, value: Float, range: ClosedFloatingPointRange<Float>, label: (Float) -> String, note: String? = null, onSet: (Float) -> Unit) {
+    var v by remember(value) { mutableFloatStateOf(value) }
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(label(v), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        }
+        Slider(value = v, onValueChange = { v = it }, valueRange = range, onValueChangeFinished = { onSet(v) })
+        if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Round color swatches; [autoLabel] (value 0) is the automatic color, e.g. one per file. */
+@Composable
+private fun ColorRow(title: String, colors: List<Int>, selected: Int, autoLabel: String?, onSelect: (Int) -> Unit) {
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            for (c in colors) {
+                val sel = c == selected
+                val ring = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                Box(
+                    Modifier.size(48.dp).border(if (sel) 3.dp else 1.dp, ring, CircleShape).padding(5.dp)
+                        .background(if (c == 0) MaterialTheme.colorScheme.surfaceContainerHighest else Color(c), CircleShape)
+                        .clickable(role = Role.RadioButton, onClickLabel = if (c == 0) autoLabel else "Color") { onSelect(c) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (c == 0 && autoLabel != null) Text("Auto", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        if (selected == 0 && autoLabel != null) Text(autoLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+@Composable
+private fun StepRow(title: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+    Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        RoundButton(NorthstarIcons.Remove, "Less", onMinus)
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.width(130.dp).padding(horizontal = 10.dp))
+        RoundButton(NorthstarIcons.Add, "More", onPlus)
+    }
+}
+
+/** The map's own POIs (fuel, food …) as its theme draws them: their colors belong to the theme, only the size can be set. */
+@Composable
+private fun MapPoiPreview(theme: String?, scale: Float) {
+    val context = LocalContext.current
+    val px = (64 * scale).roundToInt()
+    val symbols by produceState<Map<MapPoiCategory, ImageBitmap>>(emptyMap(), theme, px) {
+        value = withContext(Dispatchers.IO) { ThemeSymbols.load(context, theme, px).mapValues { it.value.asImageBitmap() } }
+    }
+    if (symbols.isEmpty()) return
+    Text("POIs of the map · colors of the map theme", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (c in MapPoiCategory.entries) symbols[c]?.let { bmp ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                MapSymbol(bmp, (28 * scale).dp)
+                Text(c.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** A symbol of the map theme on a light ground like the map's (they are made for it). */
+@Composable
+internal fun MapSymbol(bitmap: ImageBitmap, size: Dp) {
+    Box(Modifier.size(size + 8.dp).background(Color(0xFFF1F3EC), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+        Image(bitmap, null, Modifier.size(size))
+    }
+}
+
+/** The own POI symbols as they look on the map with the chosen color and size. */
+@Composable
+private fun PoiPreview(color: Int, scale: Float) {
+    val px = (64 * scale).roundToInt()
+    // Drawn in the background: rendering every symbol on the main thread held up opening the settings
+    val bitmaps by produceState<Map<PoiKind, ImageBitmap>>(emptyMap(), color, px) {
+        value = withContext(Dispatchers.Default) { val icons = PoiIcons(); PoiKind.entries.associateWith { icons.androidBitmap(it, color, px).asImageBitmap() } }
+    }
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (k in PoiKind.entries) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val bmp = bitmaps[k]
+                if (bmp != null) Image(bmp, k.name, Modifier.size((28 * scale).dp)) else Spacer(Modifier.size((28 * scale).dp))
+                Text(k.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+    Tile(Modifier.fillMaxWidth(), onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconSquare(icon)
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(NorthstarIcons.Open, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** "Functions" across the full width; switched-on modules show their marker (e.g. "● REC"). */
+@Composable
+internal fun ModulesTile(modules: ModulesUi, onClick: () -> Unit) {
+    Tile(Modifier.fillMaxWidth(), onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconSquare(NorthstarIcons.Module)
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text("Functions", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (modules.enabled.isEmpty()) "All off" else "${modules.enabled.size} of ${modules.all.size} on",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                )
+            }
+            for (m in modules.enabled) key(m.id) { ModuleChip(m) }
+            Icon(NorthstarIcons.Open, null, Modifier.padding(start = 6.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun ModuleChip(m: NorthstarModule) {
+    val chip by m.statusChip.collectAsState()
+    chip?.let { c ->
+        Text(
+            c.text, color = c.color, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 6.dp).background(c.color.copy(alpha = 0.16f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+    }
+}

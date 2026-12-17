@@ -1,0 +1,36 @@
+# Third-party components and data
+
+Northstar itself is licensed under the GNU General Public License v3.0 (see `LICENSE`). The components below keep their own
+licenses.
+
+## Bundled in the app
+
+| Component | Use | License |
+|-----------|-----|---------|
+| [Mapsforge](https://github.com/mapsforge/mapsforge) 0.30.0 | Map engine (rendering of `*.map` files) | LGPL-3.0 |
+| [Elevate](https://www.openandromaps.org/en/legend/elevate-mountain-hike-theme) map theme by Tobias Kühn | Map style, `app/src/main/assets/Elevate.zip`, unmodified. Its full license text is in `read_me_elevate.txt` inside the archive. | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) for non-commercial use; [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/) for commercial use of the unmodified theme ([licenses.txt](https://www.openandromaps.org/wp-content/users/tobias/licenses.txt)). OpenAndroMaps lists it under [CC BY-NC-ND 4.0](https://www.openandromaps.org/en/license). |
+| [Inter](https://rsms.me/inter/) font by The Inter Project Authors | UI font, `module-api/src/main/res/font/inter.ttf` (subset to Latin) | SIL Open Font License 1.1 (`module-api/licenses/Inter-OFL.txt`) |
+| [AndroidSVG](https://github.com/BigBadaboom/androidsvg) 1.4 | SVG symbols of the map theme | Apache-2.0 |
+| AndroidX / Jetpack Compose, Kotlin, kotlinx.coroutines | App framework | Apache-2.0 |
+| Geoid grid `core/src/main/resources/app/northstar/core/geoid-1deg.bin` | Sea-level heights before Android 14; sampled from Android's `AltitudeConverter` (EGM2008) | Apache-2.0 (Android Open Source Project) |
+| [BRouter](https://github.com/abrensch/brouter) service interface (`modules/brouter/src/main/aidl`) and parts of its `car-vario.brf` profile (access/oneway logic, voice-hint classifiers in `modules/brouter/src/main/assets/brouter/*.brf`) | Offline routing module: talks to the separately installed BRouter app | MIT, Copyright (c) 2019 BRouter contributors |
+
+Northstar is free and never sold. If you pass on Northstar or a fork of it, keep these licenses: Elevate stays unmodified and
+complete (the whole ZIP), and nothing may be charged for the OpenAndroMaps maps.
+
+## Data downloaded at runtime (on the user's request)
+
+| Data | Source | License / terms |
+|------|--------|-----------------|
+| Maps (`*.map`) | [OpenAndroMaps](https://www.openandromaps.org) via the GWDG mirror | Maps by OpenAndroMaps: [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) ([license page](https://www.openandromaps.org/en/license)). Map data © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/). OpenAndroMaps is free and financed by donations. |
+| Overview maps (`*.mbtiles`, raster, low zoom levels) | [OpenAndroMaps overview maps](https://www.openandromaps.org/downloads/ubersichts-karten) via the GWDG mirror | By Michael Bechtold / OpenAndroMaps, CC BY-SA as stated on the download page (OpenAndroMaps' general license page: CC BY-NC-ND 4.0 – nothing may be charged for them either way). Contains Natural Earth, OpenTopoMap, OpenStreetMap (openstreetmap.de), GIScience Heidelberg and GEBCO data; ZL 8+ rendered from OpenAndroMaps with Elevate. |
+| Elevation tiles (`*.hgt`) | [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS Open Data | Attribution as listed by the [data sources](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) (SRTM, EU-DEM, GMTED and others) |
+
+## Services and apps used by optional modules (only when switched on)
+
+| Module | Service / app | Terms |
+|--------|---------------|-------|
+| Offline routing | [BRouter app](https://f-droid.org/packages/btools.routingapp) (installed by the user, it downloads its own routing data) | BRouter: MIT. Routing data from OpenStreetMap, © OpenStreetMap contributors, ODbL |
+| Online routing | [GraphHopper Directions API](https://www.graphhopper.com) (route, geocode) with the user's own API key | GraphHopper's terms; the free plan is for non-commercial use. Data © OpenStreetMap contributors, ODbL |
+
+Northstar names all of these in the app ("About", the download pages and the module pages).

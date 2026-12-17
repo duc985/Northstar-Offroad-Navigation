@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Northstar logo: eight-point compass rose in red tones (same shape as the launcher icon, cropped to the rose) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="88dp" android:height="88dp" android:viewportWidth="64" android:viewportHeight="64">
+    <group android:translateX="-22" android:translateY="-22">
+    <!-- halo circle with two fine rings -->
+    <path android:fillColor="#F6CFCB"
+        android:pathData="M54,33 A21,21 0 1 1 53.99,33 Z" />
+    <path android:strokeColor="#E39A92" android:strokeWidth="0.5" android:fillColor="#00000000"
+        android:pathData="M54,36.5 A17.5,17.5 0 1 1 53.99,36.5 Z" />
+    <path android:strokeColor="#E39A92" android:strokeWidth="0.5" android:fillColor="#00000000"
+        android:pathData="M54,33 A21,21 0 1 1 53.99,33 Z" />
+
+    <!-- diagonal points (behind): light half counter-clockwise, dark half clockwise -->
+    <path android:fillColor="#F08E85" android:pathData="M67.43,40.57 L54,49 L54,54 Z" />
+    <path android:fillColor="#B5352E" android:pathData="M67.43,40.57 L54,54 L59,54 Z" />
+    <path android:fillColor="#F08E85" android:pathData="M67.43,67.43 L59,54 L54,54 Z" />
+    <path android:fillColor="#B5352E" android:pathData="M67.43,67.43 L54,54 L54,59 Z" />
+    <path android:fillColor="#F08E85" android:pathData="M40.57,67.43 L54,59 L54,54 Z" />
+    <path android:fillColor="#B5352E" android:pathData="M40.57,67.43 L54,54 L49,54 Z" />
+    <path android:fillColor="#F08E85" android:pathData="M40.57,40.57 L49,54 L54,54 Z" />
+    <path android:fillColor="#B5352E" android:pathData="M40.57,40.57 L54,54 L54,49 Z" />
+
+    <!-- long points N, E, S, W -->
+    <path android:fillColor="#E0574C" android:pathData="M54,23 L49.76,49.76 L54,54 Z" />
+    <path android:fillColor="#8E1717" android:pathData="M54,23 L54,54 L58.24,49.76 Z" />
+    <path android:fillColor="#E0574C" android:pathData="M85,54 L58.24,49.76 L54,54 Z" />
+    <path android:fillColor="#8E1717" android:pathData="M85,54 L54,54 L58.24,58.24 Z" />
+    <path android:fillColor="#E0574C" android:pathData="M54,85 L58.24,58.24 L54,54 Z" />
+    <path android:fillColor="#8E1717" android:pathData="M54,85 L54,54 L49.76,58.24 Z" />
+    <path android:fillColor="#E0574C" android:pathData="M23,54 L49.76,58.24 L54,54 Z" />
+    <path android:fillColor="#8E1717" android:pathData="M23,54 L54,54 L49.76,49.76 Z" />
+
+    <!-- fine outline of the long points -->
+    <path android:strokeColor="#6E1010" android:strokeWidth="0.35" android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M54,23 L58.24,49.76 L85,54 L58.24,58.24 L54,85 L49.76,58.24 L23,54 L49.76,49.76 Z" />
+    </group>
+</vector>
