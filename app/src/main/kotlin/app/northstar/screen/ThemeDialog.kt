@@ -67,8 +67,8 @@ internal fun ThemeDialog(settings: Settings, onReload: () -> Unit, onDismiss: ()
                 .onFailure { message = it.message ?: "Not a map theme" }
         }
     }
-    ToolDialog("Map theme", onDismiss) {
-        LazyColumn(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.55f).dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    ToolDialog("Map theme", onDismiss, scroll = false) {
+        LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.55f).dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(MapTheme.entries) { t -> ThemeRow(t.title, t.note, t.name == MapTheme.of(current).name && !ThemeId.isImported(current)) { choose(t.name) } }
             items(imported) { id ->
                 ThemeRow(ThemeId.title(id), "Imported", id == current, onDelete = {

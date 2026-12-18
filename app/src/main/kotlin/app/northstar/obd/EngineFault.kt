@@ -76,7 +76,7 @@ private fun EngineFaultDialog(obd: ObdState, onDismiss: () -> Unit) {
     var confirm by remember { mutableStateOf(false) }
     LaunchedEffect(clearing) { if (clearing != ClearFaults.IDLE) confirm = false }
     val neutral = MaterialTheme.colorScheme.surfaceContainerHighest
-    ToolDialog("Engine fault", onDismiss) {
+    ToolDialog("Engine fault", onDismiss, scroll = false) {
         Column(Modifier.weight(1f, fill = false).heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (code in obd.faults) Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = neutral) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {

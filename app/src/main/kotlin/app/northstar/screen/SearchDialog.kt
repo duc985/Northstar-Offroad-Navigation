@@ -108,7 +108,7 @@ internal fun SearchDialog(
     val focus = remember { FocusRequester() }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
-    ToolDialog(title, onDismiss) {
+    ToolDialog(title, onDismiss, scroll = false) {
         // Offline (maps) or online (search module): shown when a search module is on
         if (onlineSearches.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SourceChip("Maps (offline)", online == null) { sourceLabel = null }
@@ -143,7 +143,7 @@ internal fun SearchDialog(
             list.isEmpty() && category != null -> ToolHint("No ${category!!.label.lowercase()} in the maps within ~${units.distance(10_000.0, 0)}")
             list.isEmpty() && query.trim().length >= 2 -> ToolHint("Nothing found in the maps around here")
             list.isEmpty() -> ToolHint("Searches the installed maps (offline): towns within ~${units.distance(100_000.0, 0)}, streets and places within ~${units.distance(10_000.0, 0)}")
-            else -> LazyColumn(Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.5f).dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            else -> LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.5f).dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(list) { h ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)

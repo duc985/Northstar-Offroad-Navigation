@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,12 +33,20 @@ import app.northstar.ui.NorthstarIcons
 
 // GPX, search and map theme are buttons in the dock (MapOverlays.kt); this file keeps their shared dialog frame.
 
-/** Dialog frame of the map tools (search, map theme): title, close button, content. */
+/**
+ * Dialog frame of the map tools (search, map theme): title, close button, content. The title row with the close
+ * button always stays visible; on a short screen (phone in portrait or landscape, keyboard open) the content below
+ * it gets the remaining height and scrolls. Content with its own scrolling list passes [scroll] = false and gives
+ * that list `Modifier.weight(1f, fill = false)` so it shrinks instead of pushing the frame off the screen.
+ */
 @Composable
-internal fun ToolDialog(title: String, onDismiss: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+internal fun ToolDialog(
+    title: String, onDismiss: () -> Unit, scroll: Boolean = true,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
     // Own width instead of the platform dialog width: that one is too narrow on some 7" tablets (chips cut off)
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxWidth(0.92f).widthIn(max = 640.dp), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Surface(Modifier.fillMaxWidth(0.92f).widthIn(max = 640.dp).padding(vertical = 12.dp), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
@@ -46,7 +56,11 @@ internal fun ToolDialog(title: String, onDismiss: () -> Unit, content: @Composab
                         contentAlignment = Alignment.Center,
                     ) { Icon(NorthstarIcons.Close, "Close") }
                 }
-                content()
+                val body = Modifier.weight(1f, fill = false)
+                Column(
+                    if (scroll) body.verticalScroll(rememberScrollState()) else body,
+                    verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
+                )
             }
         }
     }

@@ -70,7 +70,7 @@ internal fun PoiCategoriesDialog(settings: Settings, onReload: () -> Unit, onDis
             onReload()
         }
     }
-    ToolDialog("Map POIs", ::close) {
+    ToolDialog("Map POIs", ::close, scroll = false) {
         val color = MaterialTheme.colorScheme.primary.toArgb()
         val icons = remember(color) { PoiIcons().let { p -> MapPoiCategory.entries.associateWith { p.androidBitmap(it.kind, color, 72).asImageBitmap() } } }
         val context = LocalContext.current
