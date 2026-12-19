@@ -50,7 +50,7 @@ import app.northstar.ui.SettingsSection
 import kotlin.math.roundToInt
 
 /** Height of the dashboard's bottom part (rev bar + buttons). */
-internal val DASH_BAR_HEIGHT = 122.dp
+internal val DASH_BAR_HEIGHT = 136.dp
 
 /**
  * Bottom of the dashboard: the rev bar (filled by the OBD2 adapter, [ObdHub]) and the
@@ -69,7 +69,7 @@ internal fun DashBar(
         if (picking) ObdPickerDialog(settings) { picking = false }
         RevBar(
             rpm = obd.rpm, maxRpm = settings.maxRpm, link = obd.link.takeIf { settings.obdEnabled } ?: ObdLink.OFF, onObd = { picking = true },
-            modifier = Modifier.fillMaxWidth().height(44.dp).clickable(onClickLabel = "OBD2 settings") { onSettings(SettingsSection.OBD) },
+            modifier = Modifier.fillMaxWidth().height(58.dp).clickable(onClickLabel = "OBD2 settings") { onSettings(SettingsSection.OBD) },
         )
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val m = Modifier.weight(1f).fillMaxHeight()
@@ -85,45 +85,6 @@ internal fun DashBar(
                 NavService.stop(context)
                 (context as? Activity)?.finishAndRemoveTask()
             }
-        }
-    }
-}
-
-/**
- * Rev bar: segments up to [maxRpm], growing from 30 % to full height (a wedge like a classic tacho strip), the last
- * fifth red. Without data the segments stay dark. "OBD2" at the end is green when the adapter is connected
- * (amber while searching); a tap on it opens the adapter choice.
- */
-@Composable
-private fun RevBar(rpm: Int?, maxRpm: Int, link: ObdLink, onObd: () -> Unit, modifier: Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("RPM", color = NorthstarColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        Canvas(Modifier.weight(1f).fillMaxHeight().padding(vertical = 3.dp)) {
-            val n = 40
-            val gap = 3.dp.toPx()
-            val w = (size.width - gap * (n - 1)) / n
-            val lit = rpm?.let { (it.toFloat() / maxRpm.coerceAtLeast(1) * n).roundToInt().coerceIn(0, n) } ?: 0
-            for (i in 0 until n) {
-                val red = i >= n * 0.8
-                val on = i < lit
-                val c = when {
-                    on && red -> NorthstarColors.Danger
-                    on -> NorthstarColors.Trail
-                    red -> NorthstarColors.Danger.copy(alpha = 0.18f)
-                    else -> NorthstarColors.Raised
-                }
-                // Height rises with the rpm: 30 % at the left, full height at the right, bottom-aligned
-                val h = size.height * (0.3f + 0.7f * i / (n - 1))
-                drawRoundRect(c, Offset(i * (w + gap), size.height - h), Size(w, h), CornerRadius(2.dp.toPx()))
-            }
-        }
-        val obdColor = when (link) { ObdLink.CONNECTED -> Color(0xFF43A047); ObdLink.SEARCHING -> Color(0xFFFFB300); ObdLink.OFF -> NorthstarColors.Muted }
-        Column(
-            Modifier.width(64.dp).fillMaxHeight().clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClickLabel = "Choose OBD2 adapter", onClick = onObd),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-        ) {
-            if (link == ObdLink.CONNECTED && rpm != null) Text(rpm.toString(), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text("OBD2", color = obdColor, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }

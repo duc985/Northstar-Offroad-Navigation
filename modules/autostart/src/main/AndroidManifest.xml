@@ -7,12 +7,16 @@
 
     <application>
         <!-- Off until the module is switched on (the module enables/disables it). BOOT_COMPLETED is a protected
-             broadcast – only the system can send it, so exported is safe. -->
+             broadcast – only the system can send it, so exported is safe. LOCKED_BOOT_COMPLETED (direct boot) comes
+             earlier than BOOT_COMPLETED, which Android hands to every app one after the other; the receiver then waits
+             for the unlock (automatic without a screen lock) and opens Northstar. BOOT_COMPLETED stays as fallback. -->
         <receiver
             android:name="app.northstar.autostart.BootReceiver"
             android:enabled="false"
-            android:exported="true">
-            <intent-filter>
+            android:exported="true"
+            android:directBootAware="true">
+            <intent-filter android:priority="999">
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>

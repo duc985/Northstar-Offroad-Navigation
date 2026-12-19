@@ -1,12 +1,40 @@
 package app.northstar
 
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.UserManager
+import androidx.core.content.ContextCompat
+import app.northstar.module.AppStarter
 import app.northstar.settings.applyUnits
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 
-class NorthstarApp : Application() {
+/**
+ * Start work of the app. Normally it runs right here; only when the device is still locked after a restart (the
+ * early start of "Start with the device") it waits until the device is unlocked: the settings live in storage that
+ * is locked until then.
+ */
+class NorthstarApp : Application(), AppStarter {
+    private var started = false
+
     override fun onCreate() {
         super.onCreate()
+        if (getSystemService(UserManager::class.java)?.isUserUnlocked != false) { ensureStarted(); return }
+        ContextCompat.registerReceiver(
+            this,
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) { unregisterReceiver(this); ensureStarted() }
+            },
+            IntentFilter(Intent.ACTION_USER_UNLOCKED), ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+    }
+
+    /** Runs the start work once. Main thread. */
+    override fun ensureStarted() {
+        if (started) return
+        started = true
         AndroidGraphicFactory.createInstance(this)
         // Kilometers or miles, °C or °F – before anything shows or announces a distance
         app.northstar.settings.Settings(this).applyUnits()

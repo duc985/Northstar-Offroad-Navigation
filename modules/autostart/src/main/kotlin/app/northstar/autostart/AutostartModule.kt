@@ -1,12 +1,10 @@
 package app.northstar.autostart
 
 import android.annotation.SuppressLint
-import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.Settings
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.northstar.module.ModuleAttention
 import app.northstar.module.NorthstarModule
 import app.northstar.module.ModuleHost
 import app.northstar.ui.Card
@@ -67,6 +66,16 @@ object AutostartModule : NorthstarModule() {
     override fun onDisable() {
         active = false
         context?.let { setReceiver(it, false) }
+    }
+
+    /** Without "Display over other apps" Android doesn't let Northstar open itself: said right at the switch. */
+    override fun attention(): ModuleAttention? {
+        val context = context ?: return null
+        if (Settings.canDrawOverlays(context)) return null
+        return ModuleAttention(
+            "Not working yet: Android only lets Northstar open itself with “Display over other apps”.",
+            "Allow",
+        ) { openPermission(context) }
     }
 
     internal fun setReceiver(context: Context, on: Boolean) {
@@ -121,34 +130,5 @@ object AutostartModule : NorthstarModule() {
         val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(intent) }.onFailure { Log.w(TAG, "overlay settings not available", it) }
-    }
-}
-
-/** Opens Northstar after the device has started. Enabled only while the module is on. */
-class BootReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        when (decide(intent.action, AutostartModule.active) { Settings.canDrawOverlays(context) }) {
-            BootDecision.IGNORE -> Unit
-            // Module off but the receiver left on (Northstar's data was cleared): switch it off for good
-            BootDecision.SWITCH_OFF -> { Log.i(TAG, "module off – start receiver switched off"); AutostartModule.setReceiver(context, false) }
-            BootDecision.NOT_ALLOWED -> Log.i(TAG, "not allowed to open after the start")
-            BootDecision.OPEN -> {
-                val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
-                runCatching { context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    .onFailure { Log.w(TAG, "could not open Northstar after the start", it) }
-            }
-        }
-    }
-
-    internal enum class BootDecision { IGNORE, SWITCH_OFF, NOT_ALLOWED, OPEN }
-
-    internal companion object {
-        /** What to do with a broadcast: only the device start counts; [allowed] is asked only when it matters. */
-        fun decide(action: String?, moduleOn: Boolean, allowed: () -> Boolean): BootDecision = when {
-            action != Intent.ACTION_BOOT_COMPLETED -> BootDecision.IGNORE
-            !moduleOn -> BootDecision.SWITCH_OFF
-            !allowed() -> BootDecision.NOT_ALLOWED
-            else -> BootDecision.OPEN
-        }
     }
 }

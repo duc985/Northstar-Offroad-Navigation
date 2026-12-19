@@ -17,6 +17,9 @@ class BootReceiverTest {
         assertEquals(BootDecision.NOT_ALLOWED, BootReceiver.decide(Intent.ACTION_BOOT_COMPLETED, true) { false })
         assertEquals(BootDecision.OPEN, BootReceiver.decide(Intent.ACTION_BOOT_COMPLETED, true, allowed))
         assertEquals(1, asked)
+        // The early start signal (before BOOT_COMPLETED reaches every app) opens it the same way
+        assertEquals(BootDecision.OPEN, BootReceiver.decide(Intent.ACTION_LOCKED_BOOT_COMPLETED, true, allowed))
+        assertEquals(BootDecision.SWITCH_OFF, BootReceiver.decide(Intent.ACTION_LOCKED_BOOT_COMPLETED, false, allowed))
     }
 
     @Test
