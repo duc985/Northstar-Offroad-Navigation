@@ -45,6 +45,9 @@ fails if it reaches into the core. The core does not know any module except for 
 | Own manifest entries (receiver, permissions) – enabled only while on | `onEnable()`/`onDisable()` switch the component | start with the device: boot receiver |
 | Router for "Navigate" below the destination card (one button per module, the rider picks) | `routeProvider` | offline (BRouter), online (GraphHopper) |
 | Source in the search dialog besides the offline map search (the rider picks) | `placeSearch` | online address search (GraphHopper) |
+| Panel on the map above the button bar, below the core's banners (short alerts, large buttons while riding) | `MapPanel()` | group ride: "Tom: Breakdown / help! · 1.4 km", quick messages |
+
+Map overlays get the map rotation in `MapFrame.rotationDegrees`; `MapFrame.upright()` draws labels upright on a track-up map.
 
 Modules with `debug = true` (testing, field tests) are listed in their own "Debug" section of Menu → Modules.
 Shared helpers for module files: `shareFile()` and `rememberSaveAs()` (module-api); each module that shares files

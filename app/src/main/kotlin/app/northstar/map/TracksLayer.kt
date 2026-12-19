@@ -271,6 +271,7 @@ class TracksLayer(private val density: Float) : Layer() {
         val ovl = overlays
         if (ovl.isNotEmpty()) {
             frame.set(zoom, size, ox, oy, w, h)
+            frame.rotationDegrees = currentRotation.let { if (Rotation.noRotation(it)) 0f else it.degrees }
             for (o in ovl) runCatching { o.draw(canvas, frame) }.onFailure { Log.e("TracksLayer", "overlay failed", it) }
         }
 

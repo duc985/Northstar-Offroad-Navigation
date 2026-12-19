@@ -14,9 +14,6 @@ import app.northstar.ui.depth
 import app.northstar.ui.GearButton
 import android.app.Activity
 import android.content.Intent
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,6 +52,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -85,7 +84,6 @@ import kotlin.math.roundToInt
 
 /** Height of the rev bar plus the button bar under the dashboard. */
 private val PANEL_SHAPE = RoundedCornerShape(16.dp)
-private val CLOCK = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
 private const val NO_VALUE = "–"
 
 private fun Modifier.panel(color: Color = NorthstarColors.Tile) =
@@ -122,13 +120,15 @@ private fun SpeedPanel(nav: NavState?, match: TrackMatch?, gps: GpsStatus, showG
             val heading = nav?.let { it.display.headingDeg ?: it.fix.bearingDeg }
             Text(heading?.let { "${cardinal(it)}  ${it.roundToInt() % 360}°" } ?: NO_VALUE, color = Color.White, fontSize = 24.sp, style = MapNumber, maxLines = 1)
             Text(nav?.let { "${units.speed(it.speedMps)}" } ?: NO_VALUE, color = Color.White, fontSize = (h.value * 0.24f).coerceIn(56f, 140f).sp, style = MapNumber, maxLines = 1)
-            Text(if (nav?.fix?.simulated == true) "${units.speedUnit} · SIM" else units.speedUnit, color = NorthstarColors.Muted, fontSize = 16.sp)
-            EngineLine(Modifier.fillMaxWidth().padding(top = 8.dp))
+            // Engine fault (OBD2) at the left, right above the temperature scale; the unit stays centered
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Text(if (nav?.fix?.simulated == true) "${units.speedUnit} · SIM" else units.speedUnit, color = NorthstarColors.Muted, fontSize = 16.sp)
+                app.northstar.obd.EngineFaultLight(Modifier.align(Alignment.CenterStart))
+            }
+            EngineLine(Modifier.fillMaxWidth())
             Spacer(Modifier.weight(1f))
             Guidance(nav, match, screenUpDeg, Modifier.fillMaxWidth().height((h * 0.3f).coerceIn(84.dp, 140.dp)), onBackToTrack)
         }
-        // Engine fault (OBD2): in the free corner beside the heading, below the clock
-        app.northstar.obd.EngineFaultLight(Modifier.align(Alignment.TopStart).padding(top = 52.dp))
     }
 }
 
@@ -175,11 +175,23 @@ private fun ClockLine(gps: GpsStatus, quality: GpsQuality?, statusLine: Boolean,
     val (level, charging) = gps.battery
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (statusLine) { Spacer(Modifier.weight(1f)); GearButton("Dashboard settings", onClick = onSettings); return@Row }
-        Text(CLOCK.format(Instant.ofEpochMilli(gps.nowMs)), color = Color.White, fontSize = 20.sp, style = MapNumber)
-        Spacer(Modifier.weight(1f))
-        // GPS quality, else the battery (both together don't fit beside the clock and the gear)
-        if (quality != null) Text(quality.text, color = quality.color, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        else if (level != null) Text("$level %${if (charging) " ⚡" else ""}", color = NorthstarColors.Muted, fontSize = 15.sp, maxLines = 1)
+        // "6:41 PM" with a small "PM", so it is no wider than "18:41"
+        val clock = units.clock(gps.nowMs)
+        Text(
+            androidx.compose.ui.text.buildAnnotatedString {
+                append(clock.substringBefore(' '))
+                if (' ' in clock) withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 12.sp)) { append(" " + clock.substringAfter(' ')) }
+            },
+            color = Color.White, fontSize = 20.sp, style = MapNumber, maxLines = 1,
+        )
+        // GPS quality, else the battery (both together don't fit beside the clock and the gear); it takes the room
+        // left and is cut rather than pushing the gear out ("12:40 PM" is much wider than "12:40")
+        val side = Modifier.weight(1f).padding(start = 8.dp)
+        when {
+            quality != null -> Text(quality.text, color = quality.color, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = side)
+            level != null -> Text("$level %${if (charging) " ⚡" else ""}", color = NorthstarColors.Muted, fontSize = 15.sp, maxLines = 1, textAlign = TextAlign.End, modifier = side)
+            else -> Spacer(side)
+        }
         GearButton("Dashboard settings", Modifier.padding(start = 6.dp), onClick = onSettings)
     }
 }
@@ -247,14 +259,14 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("FUEL", color = NorthstarColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Spacer(Modifier.weight(1f))
-            Text("${fmt(g.tankL, 0)} L · ${fmt(g.litersPer100Km, 1)} L/100 km", color = NorthstarColors.Muted, fontSize = 13.sp)
+            Text("${units.volume(g.tankL, if (units.gallons) 1 else 0)} · ${units.consumption(g.litersPer100Km)}", color = NorthstarColors.Muted, fontSize = 13.sp)
             GearButton("Tank and consumption", Modifier.padding(start = 6.dp), onClick = onSettings)
         }
         // Gauge: pump, range left in segments of 50 km with a marker at the fill level, E / F (screen/DashGauges.kt)
         FuelScale(g.segments(), if (g.tankL > 0) (g.leftL / g.tankL).toFloat().coerceIn(0f, 1f) else 0f, Modifier.fillMaxWidth())
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(fmt(g.leftL, 1), color = Color.White, fontSize = 40.sp, style = MapNumber)
-            Text(" L", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
+            Text(units.volumeNumber(g.leftL, 1), color = Color.White, fontSize = 40.sp, style = MapNumber)
+            Text(" ${units.volumeUnit}", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
             Spacer(Modifier.weight(1f))
             Text("${units.fromKm(g.rangeKm).roundToInt()}", color = level, fontSize = 40.sp, style = MapNumber)
             Text(" ${units.distanceUnit} range", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
@@ -284,7 +296,7 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
         val secs = match?.let { eta.secondsFor(it.remainingM) }
         InfoRow(
             "Track end" + (match?.let { " · ${units.distance(it.remainingM, 0)}" } ?: ""),
-            secs?.let { CLOCK.format(Instant.now().plusSeconds(it.toLong())) } ?: NO_VALUE,
+            secs?.let { units.clock(System.currentTimeMillis() + it.toLong() * 1000) } ?: NO_VALUE,
         )
         Spacer(Modifier.weight(1f))
         if (confirm) {
@@ -328,7 +340,7 @@ private fun PanelIcon(icon: ImageVector, description: String, active: Boolean, s
 @Composable
 private fun WideButton(text: String, color: Color, textColor: Color, modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit) {
     Box(
-        modifier.height(56.dp).clip(RoundedCornerShape(14.dp)).background(color).clickable(role = Role.Button, onClick = onClick),
+        modifier.height(56.dp).depth(RoundedCornerShape(14.dp), color).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = textColor, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
 }

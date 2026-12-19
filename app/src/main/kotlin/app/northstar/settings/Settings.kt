@@ -43,9 +43,11 @@ class Settings(context: Context) {
     var autoZoom by pref(prefs.getBoolean("autoZoom", false)) { putBoolean("autoZoom", it) }
     /** Map turned in the riding direction (track-up) or north up – the button in the dock, the remote's B. */
     var trackUp by pref(prefs.getBoolean("trackUp", true)) { putBoolean("trackUp", it) }
+    /** Landscape (default) / Portrait hold the screen (bike mount vibration); Auto follows the device. */
+    var orientation by pref(ScreenOrientation.entries.getOrElse(prefs.getInt("orientation", ScreenOrientation.LANDSCAPE.ordinal)) { ScreenOrientation.LANDSCAPE }) { putInt("orientation", it.ordinal) }
+    /** Landscape / Portrait turned by 180° (device mounted the other way round, e.g. buttons or cable on the other side). */
+    var orientationFlipped by pref(prefs.getBoolean("orientationFlipped", false)) { putBoolean("orientationFlipped", it) }
     /** Crosshair (map moved by hand): back to the position after this many seconds without operation, 0 = off. */
-    /** Auto follows the device; Landscape / Portrait hold the screen (bike mount vibration). */
-    var orientation by pref(ScreenOrientation.entries.getOrElse(prefs.getInt("orientation", 0)) { ScreenOrientation.AUTO }) { putInt("orientation", it.ordinal) }
     var crosshairSeconds by pref(prefs.getInt("crosshairSeconds", 10)) { putInt("crosshairSeconds", it) }
     /** Track-up while standing: turn the map with the device compass (the GPS course needs movement). */
     var compassWhenStanding by pref(prefs.getBoolean("compassWhenStanding", false)) { putBoolean("compassWhenStanding", it) }
@@ -70,6 +72,9 @@ class Settings(context: Context) {
     /** Units of distances, speeds and heights, and of temperatures; by default those of the device ([applyUnits]). The screen is built anew. */
     var distanceUnits by pref(DistanceUnits.entries.getOrElse(prefs.getInt("distanceUnits", 0)) { DistanceUnits.AUTO }) { putInt("distanceUnits", it.ordinal) }
     var temperatureUnits by pref(TemperatureUnits.entries.getOrElse(prefs.getInt("temperatureUnits", 0)) { TemperatureUnits.AUTO }) { putInt("temperatureUnits", it.ordinal) }
+    /** 18:05 or 6:05 PM; fuel in liters or US gallons – both by default as the device. */
+    var clockFormat by pref(ClockFormat.entries.getOrElse(prefs.getInt("clockFormat", 0)) { ClockFormat.AUTO }) { putInt("clockFormat", it.ordinal) }
+    var volumeUnits by pref(VolumeUnits.entries.getOrElse(prefs.getInt("volumeUnits", 0)) { VolumeUnits.AUTO }) { putInt("volumeUnits", it.ordinal) }
 
     // Riding aids (Settings › Functions) – on by default, each can be switched off
     /** Red map frame when the followed track is left; the red "to track" card then routes back when tapped. */

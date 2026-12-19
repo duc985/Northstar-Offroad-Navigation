@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import app.northstar.core.search.NamedPlace
+import app.northstar.core.units
 import app.northstar.location.LocationHub
 import java.time.Instant
 import java.time.ZoneId
@@ -40,17 +41,16 @@ internal fun rememberWaypointMarker(save: (NamedPlace) -> Unit): () -> Unit {
                 Toast.makeText(context, "No GPS position yet – waypoint not saved", Toast.LENGTH_SHORT).show()
             } else {
                 val at = Instant.ofEpochMilli(System.currentTimeMillis())
-                save(NamedPlace("WP ${SHORT.format(at)}", "Marked ${LONG.format(at)}", fix.lat, fix.lon))
+                save(NamedPlace("WP ${units.clock(at.toEpochMilli())}", "Marked ${LONG.format(at)}", fix.lat, fix.lon))
             }
         }
     }
 }
 
-/** Default name of a point saved from the map: "POI 14:32". */
-internal fun poiName(nowMs: Long = System.currentTimeMillis()) = "POI ${SHORT.format(Instant.ofEpochMilli(nowMs))}"
+/** Default name of a point saved from the map: "POI 14:32" / "POI 2:32 PM". */
+internal fun poiName(nowMs: Long = System.currentTimeMillis()) = "POI ${units.clock(nowMs)}"
 
 /** Description of a saved point: "Saved 2026-12-14 14:32:05". */
 internal fun poiStamp(nowMs: Long = System.currentTimeMillis()) = "Saved ${LONG.format(Instant.ofEpochMilli(nowMs))}"
 
-private val SHORT = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
 private val LONG = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault())

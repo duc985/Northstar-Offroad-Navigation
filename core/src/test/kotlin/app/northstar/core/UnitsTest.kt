@@ -46,4 +46,33 @@ class UnitsTest {
         assertFalse(UnitFormat.usesMiles("metric", "US"))
         assertTrue(UnitFormat.usesMiles("uksystem", "DE")); assertTrue(UnitFormat.usesMiles("ussystem", "DE"))
     }
+
+    @Test
+    fun `24 and 12 hour clock`() {
+        val utc = java.time.ZoneId.of("UTC")
+        val evening = 18 * 3_600_000L + 5 * 60_000L + 9_000L // 18:05:09 UTC
+        assertEquals("18:05", metric.clock(evening, utc)); assertEquals("18:05:09", metric.clock(evening, utc, seconds = true))
+        val us = UnitFormat(clock12 = true)
+        assertEquals("6:05 PM", us.clock(evening, utc)); assertEquals("6:05:09 PM", us.clock(evening, utc, seconds = true))
+        assertEquals("12:00 AM", us.clock(0, utc)); assertEquals("12:00 PM", us.clock(12 * 3_600_000L, utc))
+        assertEquals("09:30", metric.clock(9 * 3_600_000L + 30 * 60_000L, utc))
+    }
+
+    @Test
+    fun `liters or US gallons`() {
+        assertEquals("15 L", metric.volume(15.0, 0)); assertEquals("5.0 L/100 km", metric.consumption(5.0)); assertEquals("L", metric.volumeUnit)
+        val us = UnitFormat(gallons = true)
+        assertEquals("4.0 gal", us.volume(15.0, 1)); assertEquals("3.9", us.volumeNumber(14.9, 1)); assertEquals("gal", us.volumeUnit)
+        assertEquals("47 mpg", us.consumption(5.0))
+        assertEquals(5.0, UnitFormat.litersPer100Km(UnitFormat.mpg(5.0)), 1e-9)
+        assertEquals(0.0, UnitFormat.mpg(0.0))
+    }
+
+    @Test
+    fun `automatic gallons - only the US system, not the UK`() {
+        assertTrue(UnitFormat.usesGallons(null, "US")); assertTrue(UnitFormat.usesGallons(null, "us"))
+        for (c in listOf("GB", "DE", "CA", "")) assertFalse(UnitFormat.usesGallons(null, c), c)
+        assertFalse(UnitFormat.usesGallons("metric", "US")); assertFalse(UnitFormat.usesGallons("uksystem", "US"))
+        assertTrue(UnitFormat.usesGallons("ussystem", "DE"))
+    }
 }

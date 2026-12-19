@@ -14,9 +14,6 @@ import app.northstar.gpx.GpxRepository
 import app.northstar.gpx.SyncFolder
 import app.northstar.recording.TrackRecorder
 import app.northstar.ridelog.RideLogModule
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -116,7 +113,7 @@ internal class FolderSyncState(private val context: Context, private val tracks:
             "debug log saved".takeIf { r.logs > 0 },
             "${r.failed} not readable".takeIf { r.failed > 0 },
         )
-        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val time = app.northstar.core.units.clock(System.currentTimeMillis())
         return (if (parts.isEmpty()) "Up to date" else parts.joinToString(", ")) + " · $time"
     }
 

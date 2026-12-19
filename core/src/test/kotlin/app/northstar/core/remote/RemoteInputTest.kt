@@ -85,6 +85,40 @@ class RemoteInputTest {
     }
 
     @Test
+    fun `a lost release doesn't block the button`() {
+        val r = RemoteInput()
+        assertEquals(listOf(RemoteAction.Recenter), r.press(RemoteButton.CENTER, 0))
+        // its release went elsewhere (a popup opened) – the next press still works
+        assertEquals(listOf(RemoteAction.Recenter), r.press(RemoteButton.CENTER, 5_000))
+        // keyboard auto repeat keeps a held button held, also past the gap
+        r.press(RemoteButton.ZOOM_IN, 10_000)
+        var t = 10_500L
+        while (t < 13_000) { assertTrue(r.press(RemoteButton.ZOOM_IN, t).isEmpty()); t += 50 }
+    }
+
+    @Test
+    fun `a button held without end stops repeating`() {
+        val r = RemoteInput()
+        r.press(RemoteButton.UP, 0)
+        assertTrue(r.run(0, 5_000).isNotEmpty())
+        r.run(5_050, RemoteInput.MAX_HOLD_MS)
+        assertTrue(!r.anyHeld)
+        assertTrue(r.run(RemoteInput.MAX_HOLD_MS, RemoteInput.MAX_HOLD_MS + 2_000).isEmpty())
+    }
+
+    @Test
+    fun `a button a keyboard keeps repeating stays held past the limit`() {
+        val r = RemoteInput()
+        r.press(RemoteButton.A, 0)
+        var t = 500L
+        val out = mutableListOf<RemoteAction>()
+        while (t < RemoteInput.MAX_HOLD_MS + 3_000) { out += r.press(RemoteButton.A, t); out += r.tick(t); t += 50 }
+        // one long press = menu mode on, and nothing more while it is held
+        assertEquals(listOf<RemoteAction>(RemoteAction.MenuMode(true)), out)
+        assertTrue(r.anyHeld)
+    }
+
+    @Test
     fun `joystick pans in screen directions`() {
         val r = RemoteInput()
         assertEquals(listOf(Pan(0, -1)), r.press(RemoteButton.UP, 0))

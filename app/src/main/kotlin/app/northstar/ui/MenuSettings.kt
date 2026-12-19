@@ -31,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,6 +56,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.northstar.core.gpx.PoiKind
 import app.northstar.core.search.MapPoiCategory
+import app.northstar.core.UnitFormat
 import app.northstar.core.units
 import app.northstar.fuel.FuelTrip
 import app.northstar.map.ThemeId
@@ -74,7 +74,7 @@ import kotlin.math.roundToInt
 
 /** Sections of the settings page; the gears on the dashboard and on the GPX page jump to one of them. */
 enum class SettingsSection(val title: String) {
-    DASHBOARD("Dashboard"), MAP("Map"), TRACKS("Tracks"), POIS("POIs"), GPS("GPS"), FUEL("Fuel"), OBD("OBD2"), REMOTE("Remote"), UNITS("Units"), SYSTEM("System"),
+    DASHBOARD("Dashboard"), MAP("Map"), TRACKS("Tracks"), POIS("POIs"), GPS("GPS"), FUEL("Fuel"), OBD("OBD2"), REMOTE("Remote"), LORA("LoRa"), UNITS("Units"), SYSTEM("System"),
 }
 
 /**
@@ -100,18 +100,13 @@ internal fun SettingsPage(
     LaunchedEffect(section, tops[section]) { section?.let { tops[it] }?.let { scroll.animateScrollTo(it) } }
     // The chip of the section at the top of the scrolled page is highlighted
     val current by remember { derivedStateOf { SettingsSection.entries.lastOrNull { (tops[it] ?: Int.MAX_VALUE) <= scroll.value + 8 } ?: SettingsSection.entries.first() } }
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Room above and below for the buttons' shadow (the scrolling row clips)
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(top = 2.dp, bottom = 10.dp).padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         for (sec in SettingsSection.entries) {
-            Surface(
-                onClick = { tops[sec]?.let { scope.launch { scroll.animateScrollTo(it) } } }, shape = CircleShape, modifier = Modifier.height(44.dp),
-                color = if (sec == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                contentColor = if (sec == current) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                border = if (sec == current) null else tileBorder(),
-            ) {
-                Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                    Text(sec.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                }
-            }
+            RaisedChip(sec.title, sec == current) { tops[sec]?.let { scope.launch { scroll.animateScrollTo(it) } } }
         }
     }
     // The page opens at once: the first sections appear in the first frame, the others follow one per frame
@@ -142,6 +137,13 @@ internal fun SettingsPage(
                     "Screen orientation", app.northstar.settings.ScreenOrientation.entries, s.orientation, { it.label },
                     note = "Landscape or Portrait holds the screen – on the bike it doesn't turn by itself",
                 ) { s.orientation = it }
+                // Device mounted the other way round: turn the screen by 180° (pressed in while on)
+                if (s.orientation != app.northstar.settings.ScreenOrientation.AUTO) {
+                    RaisedChip(
+                        if (s.orientationFlipped) "Turned by 180° · tap to turn back" else "Turn by 180°", s.orientationFlipped,
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth(),
+                    ) { s.orientationFlipped = !s.orientationFlipped }
+                }
                 Spacer(Modifier.size(6.dp))
             }
         }
@@ -224,6 +226,8 @@ internal fun SettingsPage(
 
         Section(SettingsSection.REMOTE) { RemoteSection(modules) }
 
+        Section(SettingsSection.LORA) { LoraSection(modules) }
+
         Section(SettingsSection.UNITS) { UnitChoice(s, onReload) }
 
         Section(SettingsSection.SYSTEM) {
@@ -247,11 +251,26 @@ private val POI_COLORS = listOf(
 private fun FuelSettings() {
     val trip by FuelTrip.state.collectAsState()
     Card {
-        StepRow("Tank size", "${trip.tankL.roundToInt()} L", { FuelTrip.setTank(trip.tankL - 1) }, { FuelTrip.setTank(trip.tankL + 1) })
-        StepRow(
-            "Consumption", String.format(Locale.US, "%.1f L/100 km", trip.litersPer100Km),
-            { FuelTrip.setConsumption(trip.litersPer100Km - 0.1) }, { FuelTrip.setConsumption(trip.litersPer100Km + 0.1) },
-        )
+        if (units.gallons) {
+            // Stored in liters: steps of 0.1 gal and 1 mpg, snapped so the shown number moves by exactly one step
+            val gal = (trip.tankL / UnitFormat.GALLON_L * 10).roundToInt()
+            val mpg = UnitFormat.mpg(trip.litersPer100Km).roundToInt()
+            StepRow("Tank size", units.volume(trip.tankL, 1), { FuelTrip.setTank((gal - 1) / 10.0 * UnitFormat.GALLON_L) }, { FuelTrip.setTank((gal + 1) / 10.0 * UnitFormat.GALLON_L) })
+            StepRow(
+                "Consumption", units.consumption(trip.litersPer100Km),
+                { FuelTrip.setConsumption(UnitFormat.litersPer100Km((mpg - 1).coerceAtLeast(1).toDouble())) },
+                { FuelTrip.setConsumption(UnitFormat.litersPer100Km((mpg + 1).toDouble())) },
+            )
+        } else {
+            // Snapped as well: values set in gallons are not whole liters
+            val liters = trip.tankL.roundToInt()
+            val tenths = (trip.litersPer100Km * 10).roundToInt()
+            StepRow("Tank size", "$liters L", { FuelTrip.setTank(liters - 1.0) }, { FuelTrip.setTank(liters + 1.0) })
+            StepRow(
+                "Consumption", units.consumption(trip.litersPer100Km),
+                { FuelTrip.setConsumption((tenths - 1) / 10.0) }, { FuelTrip.setConsumption((tenths + 1) / 10.0) },
+            )
+        }
         Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Since fill-up ${units.distance(trip.sinceRefuelKm * 1000, 1)} · today ${units.distance(trip.todayKm * 1000, 1)}",

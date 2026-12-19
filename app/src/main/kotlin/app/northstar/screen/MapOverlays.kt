@@ -45,11 +45,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import app.northstar.ui.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import app.northstar.ui.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -246,8 +246,6 @@ internal fun MapOverlays(
         ) {
             // Top: speed (optional) – GPS problems are always shown; below it the next curve
             if (!panels && (settings.showSpeed || !gps.gpsOk)) SpeedCard(nav, gps)
-            // Dashboard: the light is in the speed panel
-            if (!panels) app.northstar.obd.EngineFaultLight()
             // Navigation to the destination: next turn, then destination with Navigate offline/online (screen/RouteUi.kt)
             RouteTurnCard(nav, tracks, Modifier.fillMaxWidth())
             destination?.let { d ->
@@ -313,6 +311,9 @@ internal fun MapOverlays(
             if (nav?.nearEnd == true && next != null) {
                 Banner("Next: ${next.second.name}", "Follow", color = Color(0xF02E7D32)) { onFollow(next.first, tracks.activeReversed) }
             }
+            // Modules' panels (group ride: alerts from other riders, quick messages)
+            val enabledModules by app.northstar.modules.Modules.enabled.collectAsState()
+            for (m in enabledModules) androidx.compose.runtime.key(m.id) { m.MapPanel(app.northstar.modules.Modules.host) }
             if (simulating) {
                 val context = LocalContext.current
                 val replaying by LocationHub.replayingRide.collectAsState()

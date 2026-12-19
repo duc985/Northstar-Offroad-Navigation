@@ -23,6 +23,9 @@ import app.northstar.settings.Settings
  */
 internal const val REMOTE_SCAN_CODE = 0x7E1
 
+/** Joystick held in a popup: one frame step per this time. */
+private const val POPUP_STEP_MS = 300L
+
 /**
  * Carries out what a remote control (module "Handlebar remote") asks for: zoom, pan, recenter, north-up – and
  * in menu mode moves the focus frame over the buttons. Menu mode hands arrow/Enter/Back keys to Northstar's window
@@ -33,20 +36,41 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
     val focus = LocalFocusManager.current
     val activity = LocalContext.current as Activity
     LaunchedEffect(map) {
+        var lastPopupStep = 0L
         Modules.host.remoteActions.collect { a ->
+            // A popup in front (dialog, menu sheet) other than the point menu: the remote works it like in menu mode –
+            // joystick moves the frame, A presses, B closes it (the map behind stays as it is)
+            val popup = dialogs.location == null && frontWindow(activity) !== activity.window.decorView
             when (a) {
                 RemoteAction.ZoomIn -> camera.manualZoom(+1)
                 RemoteAction.ZoomOut -> camera.manualZoom(-1)
-                is RemoteAction.Pan -> { camera.lookElsewhere(); map.panBy(a.dx, a.dy) }
+                is RemoteAction.Pan -> when {
+                    !popup -> { camera.lookElsewhere(); map.panBy(a.dx, a.dy) }
+                    // Panning repeats every 100 ms – the frame moves at most every POPUP_STEP_MS
+                    SystemClock.uptimeMillis() - lastPopupStep < POPUP_STEP_MS -> Unit
+                    else -> {
+                        lastPopupStep = SystemClock.uptimeMillis()
+                        sendKey(activity, when {
+                            a.dy < 0 -> KeyEvent.KEYCODE_DPAD_UP
+                            a.dy > 0 -> KeyEvent.KEYCODE_DPAD_DOWN
+                            a.dx < 0 -> KeyEvent.KEYCODE_DPAD_LEFT
+                            else -> KeyEvent.KEYCODE_DPAD_RIGHT
+                        })
+                    }
+                }
                 // A: map moved away (crosshair shown) → point menu for the crosshair; A again (menu open or not
                 // moved) → back to the position
                 RemoteAction.Recenter -> when {
+                    popup -> sendKey(activity, KeyEvent.KEYCODE_DPAD_CENTER)
                     !camera.follow && dialogs.location == null -> dialogs.openPoint(map, map.center)
                     else -> { dialogs.closePoint(map); camera.resumeFollow() }
                 }
-                // B closes the point menu; otherwise track-up ↔ north-up
-                RemoteAction.ToggleNorthUp ->
-                    if (dialogs.location != null) dialogs.closePoint(map) else camera.toggleTrackUp(settings.compassWhenStanding)
+                // B closes the point menu (or another popup); otherwise track-up ↔ north-up
+                RemoteAction.ToggleNorthUp -> when {
+                    popup -> popupBack(activity)
+                    dialogs.location != null -> dialogs.closePoint(map)
+                    else -> camera.toggleTrackUp(settings.compassWhenStanding)
+                }
                 // B held: waypoint here (riding aid "Waypoint button", Settings › Functions)
                 RemoteAction.MarkWaypoint -> if (settings.markWaypoint) onWaypoint()
                 is RemoteAction.MenuMode -> if (a.on) sendKey(activity, KeyEvent.KEYCODE_DPAD_DOWN) else focus.clearFocus(force = true)
@@ -64,7 +88,7 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                 RemoteAction.Back -> {
                     val back = (activity as ComponentActivity).onBackPressedDispatcher
                     when {
-                        frontWindow(activity) !== activity.window.decorView -> sendKey(activity, KeyEvent.KEYCODE_BACK)
+                        frontWindow(activity) !== activity.window.decorView -> popupBack(activity)
                         back.hasEnabledCallbacks() -> back.onBackPressed()
                     }
                 }
@@ -77,6 +101,12 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
 private fun frontWindow(activity: Activity): View =
     runCatching { WindowInspector.getGlobalWindowViews().lastOrNull { it.hasWindowFocus() } }.getOrNull()
         ?: activity.window.decorView
+
+/** Closes the popup in front (or one step back in it, e.g. a sub-page of the menu sheet). */
+private fun popupBack(activity: Activity) {
+    val front = frontWindow(activity)
+    if (!app.northstar.RemoteKeyRouter.backInPopup(front)) sendKey(activity, KeyEvent.KEYCODE_BACK)
+}
 
 /** A key press (down + up) in the front window; leaves touch mode first so buttons can take the focus frame. */
 private fun sendKey(activity: Activity, code: Int, meta: Int = 0) {

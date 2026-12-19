@@ -17,12 +17,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import app.northstar.module.StatusChip
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-
-/** Always 24 hours, like the clock on the dashboard. */
-private val CLOCK = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
 
 /**
  * Clock, battery and GPS altitude – the system status bar is hidden in full screen. Markers of modules
@@ -39,7 +33,7 @@ fun StatusLine(
     daylight: Pair<String, Boolean>? = null,
 ) {
     val sep = " · "
-    val time = CLOCK.format(Instant.ofEpochMilli(nowMs))
+    val time = units.clock(nowMs)
     val parts = if (chipsOnly) emptyList() else buildList {
         add(time)
         battery?.let { add("${if (charging) "⚡" else "🔋"} $it %") }

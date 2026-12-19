@@ -22,9 +22,6 @@ import app.northstar.location.LocationHub
 import app.northstar.routing.RouteNavigator
 import app.northstar.settings.Settings
 import app.northstar.ui.distance
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 // Riding aids on the map (Settings › Functions): "Back to track" on the existing off-track warning, the next-fuel
@@ -90,12 +87,10 @@ internal fun daylightText(lat: Double, lon: Double, nowMs: Long): Pair<String, B
     return when {
         left != null && set != null -> {
             val h = left / 3_600_000; val m = (left / 60_000) % 60
-            "☀ ${CLOCK.format(Instant.ofEpochMilli(set))} · " + (if (h > 0) String.format(Locale.US, "%d h %02d", h, m) else "$m min") to (left < 3_600_000)
+            "☀ ${units.clock(set)} · " + (if (h > 0) String.format(Locale.US, "%d h %02d", h, m) else "$m min") to (left < 3_600_000)
         }
-        rise != null -> "☾ ↑ ${CLOCK.format(Instant.ofEpochMilli(rise))}" to false
+        rise != null -> "☾ ↑ ${units.clock(rise)}" to false
         d.dark -> "☾ polar night" to false
         else -> null
     }
 }
-
-private val CLOCK = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())

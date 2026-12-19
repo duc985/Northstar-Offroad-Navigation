@@ -116,15 +116,22 @@ class RemoteInput {
     var menuMode = false
         private set
 
-    private class Held(val button: RemoteButton, val since: Long, var nextRepeat: Long, var longDone: Boolean = false)
+    private class Held(val button: RemoteButton, val since: Long, var nextRepeat: Long, var longDone: Boolean = false) {
+        /** Last "down" seen for it (keyboard auto repeat included). */
+        var lastDown = since
+    }
 
     private val held = mutableMapOf<RemoteButton, Held>()
 
     val anyHeld: Boolean get() = held.isNotEmpty()
 
     fun press(button: RemoteButton, nowMs: Long): List<RemoteAction> {
-        // Keyboards repeat "down" while held – our own repeat handles that
-        if (button in held) return emptyList()
+        held[button]?.let { h ->
+            // Keyboards repeat "down" while held – our own repeat handles that
+            if (nowMs - h.lastDown <= AUTO_REPEAT_GAP_MS) { h.lastDown = nowMs; return emptyList() }
+            // A new press long after the last "down": its release never arrived (e.g. it went to a popup) – start over
+            held.remove(button)
+        }
         val h = Held(button, nowMs, nowMs + firstRepeatMs(button))
         held[button] = h
         return when (button) {
@@ -146,6 +153,9 @@ class RemoteInput {
     /** Repeats and long presses of the held buttons. */
     fun tick(nowMs: Long): List<RemoteAction> {
         val out = mutableListOf<RemoteAction>()
+        // Nobody holds a button that long: its release got lost – stop repeating it. A keyboard that still repeats
+        // "down" really holds it (otherwise A held past the limit would come back as a new press and toggle menu mode)
+        held.values.removeAll { nowMs - it.lastDown >= MAX_HOLD_MS }
         for (h in held.values) {
             when (h.button) {
                 RemoteButton.A -> if (!h.longDone && nowMs - h.since >= LONG_PRESS_MS) {
@@ -215,5 +225,9 @@ class RemoteInput {
         const val PAN_REPEAT_MS = 100L
         const val FOCUS_FIRST_REPEAT_MS = 500L
         const val FOCUS_REPEAT_MS = 250L
+        /** Keyboard auto repeat sends "down" every ~50 ms (first after ~500 ms); a longer gap means a new press. */
+        const val AUTO_REPEAT_GAP_MS = 1_000L
+        /** A button "held" longer than this lost its release. */
+        const val MAX_HOLD_MS = 10_000L
     }
 }

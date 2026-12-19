@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -45,27 +46,35 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Engine fault light: only there while the fault memory holds codes seen twice in a row; a tap opens them with the
- * explanation and "Clear". On the dashboard beside the heading, otherwise on the map.
+ * Engine fault light, there while the OBD2 adapter is switched on: light gray like a lamp that is off, yellow while
+ * the fault memory holds codes seen twice in a row. A tap opens them with the explanation and "Clear". Only on the
+ * dashboard, above the temperature scale (not on the map).
  */
 @Composable
 internal fun EngineFaultLight(modifier: Modifier = Modifier) {
     val obd by ObdHub.state.collectAsState()
     var open by rememberSaveable { mutableStateOf(false) }
-    if (obd.faults.isNotEmpty()) {
+    val fault = obd.faults.isNotEmpty()
+    if (fault || obd.link != ObdLink.OFF) {
         val shape = RoundedCornerShape(8.dp)
         // Small light, large touch area around it (gloves)
         Box(
             modifier.size(56.dp).clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button, onClickLabel = "Engine fault", onClick = { open = true }),
+                .clickable(role = Role.Button, onClickLabel = if (fault) "Engine fault" else "Fault memory", onClick = { open = true }),
         ) {
-            Box(Modifier.size(30.dp).depth(shape, NorthstarColors.Attention, null), contentAlignment = Alignment.Center) {
-                Icon(NorthstarIcons.Engine, "Engine fault", tint = NorthstarColors.Night, modifier = Modifier.size(22.dp))
+            Box(Modifier.size(30.dp).depth(shape, if (fault) NorthstarColors.Attention else LampOff, null), contentAlignment = Alignment.Center) {
+                Icon(
+                    NorthstarIcons.Engine, if (fault) "Engine fault" else "No engine fault",
+                    tint = if (fault) NorthstarColors.Night else NorthstarColors.Muted, modifier = Modifier.size(22.dp),
+                )
             }
         }
     }
     if (open) EngineFaultDialog(obd) { open = false; ObdHub.clearingSeen() }
 }
+
+/** Background of the light without a fault: dark, so the gray symbol reads on the map and on the panel. */
+private val LampOff = Color(0xFF263238)
 
 /** The stored codes with their texts; "Clear" asks once more before the memory is cleared. */
 @Composable

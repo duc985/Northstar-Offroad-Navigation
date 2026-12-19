@@ -13,8 +13,8 @@ android {
         applicationId = "app.northstar"
         minSdk = 29
         targetSdk = 36
-        versionCode = 24
-        versionName = "0.5.5"
+        versionCode = 25
+        versionName = "0.5.6"
     }
 
     // Release signing from a local, unversioned file (keystore/keystore.properties)
@@ -69,6 +69,7 @@ dependencies {
     implementation(project(":modules:remote"))
     implementation(project(":modules:brouter"))
     implementation(project(":modules:graphhopper"))
+    implementation(project(":modules:group"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

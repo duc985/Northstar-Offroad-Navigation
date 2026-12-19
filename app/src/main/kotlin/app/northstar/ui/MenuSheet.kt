@@ -45,7 +45,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -56,10 +55,8 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -221,7 +218,7 @@ fun MenuSheet(
                     MenuPage.DOWNLOAD -> DownloadPage(downloads, up)
                     MenuPage.MODULES -> ModulesPage(modules, settings, up) { id ->
                         // The remote has its own settings section instead of a page
-                        if (id == REMOTE_MODULE) onSettings(SettingsSection.REMOTE) else { modules.onOpen(id); onPage(MenuPage.MODULE) }
+                        if (id == REMOTE_MODULE) onSettings(SettingsSection.REMOTE) else if (id == GROUP_MODULE) onSettings(SettingsSection.LORA) else { modules.onOpen(id); onPage(MenuPage.MODULE) }
                     }
                     MenuPage.MODULE -> ModulePage(modules, up)
                     MenuPage.ABOUT -> AboutPage(up)
@@ -527,22 +524,9 @@ private fun ModulePage(ui: ModulesUi, onBack: () -> Unit) {
 internal fun <T> Segments(title: String, options: List<T>, selected: T, label: (T) -> String, note: String? = null, onSelect: (T) -> Unit) {
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            options.forEachIndexed { i, o ->
-                SegmentedButton(
-                    selected = o == selected,
-                    onClick = { if (o != selected) onSelect(o) },
-                    shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                    colors = SegmentedButtonDefaults.colors(
-                        activeContainerColor = MaterialTheme.colorScheme.primary, activeContentColor = MaterialTheme.colorScheme.onPrimary,
-                        activeBorderColor = MaterialTheme.colorScheme.primary,
-                        inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                    ),
-                    icon = {},
-                    label = { Text(label(o), maxLines = 1, softWrap = false) },
-                )
-            }
+        // Raised buttons side by side, the chosen one pressed in (like the dashboard buttons)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (o in options) RaisedChip(label(o), o == selected, Modifier.weight(1f)) { if (o != selected) onSelect(o) }
         }
         note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp)) }
     }

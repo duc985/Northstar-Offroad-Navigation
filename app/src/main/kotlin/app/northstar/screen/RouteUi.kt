@@ -1,5 +1,6 @@
 package app.northstar.screen
 
+import app.northstar.ui.depth
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -154,7 +155,7 @@ internal fun RouterButtons(onOpenModule: (String) -> Unit, onStart: (RouteProvid
 @Composable
 private fun IconPanelButton(icon: ImageVector, description: String, background: Color, content: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(background)
+        modifier.fillMaxWidth().heightIn(min = 48.dp).depth(RoundedCornerShape(12.dp), background, null).clip(RoundedCornerShape(12.dp))
             .clickable(role = Role.Button, onClickLabel = description, onClick = onClick).padding(6.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -164,7 +165,7 @@ private fun IconPanelButton(icon: ImageVector, description: String, background: 
 @Composable
 internal fun PanelButton(text: String, background: Color, content: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(background)
+        modifier.fillMaxWidth().heightIn(min = 48.dp).depth(RoundedCornerShape(12.dp), background, null).clip(RoundedCornerShape(12.dp))
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {

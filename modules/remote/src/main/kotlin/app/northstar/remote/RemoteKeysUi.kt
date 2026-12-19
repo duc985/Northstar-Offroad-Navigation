@@ -12,7 +12,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.northstar.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -59,12 +59,15 @@ private val EXTRA_ROWS = listOf(
     KeyRow(RemoteButton.WAYPOINT, "Waypoint", "Saves your position into “My POIs”"),
 )
 
+private fun titleOf(button: RemoteButton): String = (ROWS + EXTRA_ROWS).firstOrNull { it.button == button }?.title ?: button.name
+
 /** The functions of the remote with their keys: a tap on one, then a press on the remote, assigns that key. */
 @Composable
 internal fun KeyList() {
     val keys by RemoteModule.keys.collectAsState()
     val learning by RemoteModule.learning.collectAsState()
     val refused by RemoteModule.refused.collectAsState()
+    val moved by RemoteModule.moved.collectAsState()
     val focus = remember { FocusRequester() }
     DisposableEffect(Unit) { onDispose { RemoteModule.learn(null) } }
     LaunchedEffect(learning) {
@@ -84,6 +87,14 @@ internal fun KeyList() {
     ) {
         Hint("Set up for the DMD Remote 2. Another remote: tap a function, then press the button on the remote that should do it.")
         refused?.let { Text("“${keyName(it)}” belongs to Android and can't be used.", color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 6.dp)) }
+        moved?.let { m ->
+            val from = titleOf(m.takenFrom ?: return@let)
+            Text(
+                m.given?.let { "That key was “$from” – the two swapped: “$from” now has ${keyName(it)}." }
+                    ?: "That key was “$from” – teach “$from” a new one.",
+                color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 6.dp),
+            )
+        }
         KeyGrid(ROWS, keys, learning)
         SectionTitle("More functions")
         Hint("For remotes without a joystick: “Next button” moves the yellow frame from button to button, “Select” presses the framed one.")

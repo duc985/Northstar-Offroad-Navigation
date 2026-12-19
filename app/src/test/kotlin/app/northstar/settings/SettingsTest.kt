@@ -27,6 +27,7 @@ class SettingsTest {
         assertEquals(NorthstarAccent.ICE, s.accent)
         assertEquals(1.0f, s.mapScale); assertEquals(1.0f, s.labelScale)
         assertEquals(DistanceUnits.AUTO, s.distanceUnits); assertEquals(TemperatureUnits.AUTO, s.temperatureUnits)
+        assertEquals(ClockFormat.AUTO, s.clockFormat); assertEquals(VolumeUnits.AUTO, s.volumeUnits)
         assertNull(s.demFolder); assertNull(s.lastPosition())
     }
 
@@ -50,11 +51,14 @@ class SettingsTest {
     @Test
     fun `chosen units are kept and used`() {
         val ctx = FakeContext(tmp)
-        Settings(ctx).apply { distanceUnits = DistanceUnits.MILES; temperatureUnits = TemperatureUnits.FAHRENHEIT }
+        Settings(ctx).apply { distanceUnits = DistanceUnits.MILES; temperatureUnits = TemperatureUnits.FAHRENHEIT; clockFormat = ClockFormat.H12; volumeUnits = VolumeUnits.GALLONS }
         try {
-            Settings(ctx).applyUnits()
-            assertEquals(UnitFormat(miles = true, fahrenheit = true), Units.current)
-            Settings(ctx).apply { distanceUnits = DistanceUnits.KM; temperatureUnits = TemperatureUnits.CELSIUS; applyUnits() }
+            Settings(ctx).applyUnits(ctx)
+            assertEquals(UnitFormat(miles = true, fahrenheit = true, clock12 = true, gallons = true), Units.current)
+            Settings(ctx).apply {
+                distanceUnits = DistanceUnits.KM; temperatureUnits = TemperatureUnits.CELSIUS; clockFormat = ClockFormat.H24; volumeUnits = VolumeUnits.LITERS
+                applyUnits(ctx)
+            }
             assertEquals(UnitFormat(), Units.current)
         } finally { Units.current = UnitFormat() }
     }
@@ -63,6 +67,7 @@ class SettingsTest {
     fun `automatic distances follow the region`() {
         assertEquals(true, DeviceUnits.miles(Locale.US)); assertEquals(true, DeviceUnits.miles(Locale.UK))
         assertFalse(DeviceUnits.miles(Locale.GERMANY)); assertFalse(DeviceUnits.miles(Locale.forLanguageTag("en-US-u-ms-metric")))
+        assertEquals(true, DeviceUnits.gallons(Locale.US)); assertFalse(DeviceUnits.gallons(Locale.UK)); assertFalse(DeviceUnits.gallons(Locale.GERMANY))
     }
 
     @Test

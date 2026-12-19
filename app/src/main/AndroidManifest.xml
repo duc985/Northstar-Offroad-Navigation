@@ -24,6 +24,11 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
+        <!-- Android 16+ ignores a fixed orientation on tablets (≥ 600 dp) – Settings › Dashboard › Screen orientation
+             (Landscape, turned by 180°) would do nothing on a 7" navigation tablet. Works only while targetSdk ≤ 36:
+             from 37 on Android drops this opt-out. -->
+        <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />
+
         <!-- Handled without rebuilding the screen (no reload of the maps while riding): rotation and window size, a
              Bluetooth remote connecting or dropping out (keyboard, navigation), dark mode and dock (uiMode) -->
         <activity

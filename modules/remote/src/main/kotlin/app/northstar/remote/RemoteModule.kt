@@ -66,9 +66,14 @@ object RemoteModule : NorthstarModule() {
     /** The last key that could not be assigned (one of Android itself). */
     val refused: StateFlow<Int?> = _refused
 
-    fun learn(button: RemoteButton?) { _learning.value = button; if (button != null) _refused.value = null }
-    fun forget(button: RemoteButton) = save(_keys.value.forget(button))
-    fun resetKeys() = save(RemoteKeyMap())
+    private val _moved = MutableStateFlow<RemoteKeyMap.Taught?>(null)
+    /** The last teaching that took the key from another function (shown on the page, so nothing changes unseen). */
+    val moved: StateFlow<RemoteKeyMap.Taught?> = _moved
+
+    fun learn(button: RemoteButton?) { _learning.value = button; if (button != null) { _refused.value = null; _moved.value = null } }
+    // The swap note would be stale once a key goes back to its default
+    fun forget(button: RemoteButton) { _moved.value = null; save(_keys.value.forget(button)) }
+    fun resetKeys() { _moved.value = null; save(RemoteKeyMap()) }
 
     private fun save(map: RemoteKeyMap) {
         _keys.value = map
@@ -141,7 +146,9 @@ object RemoteModule : NorthstarModule() {
             if (!down) return _keys.value.button(keyCode) != null
             if (!RemoteKeyMap.canLearn(keyCode)) { _refused.value = keyCode; return false }
             _learning.value = null
-            save(_keys.value.learn(keyCode, learn))
+            val taught = _keys.value.teach(keyCode, learn)
+            _moved.value = taught.takeIf { it.takenFrom != null }
+            save(taught.map)
             return true
         }
         val b: RemoteButton = _keys.value.button(keyCode) ?: return false

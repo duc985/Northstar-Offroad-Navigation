@@ -102,6 +102,13 @@ abstract class NorthstarModule {
     /** The [mapButton] was tapped (and confirmed, if it asks). Main thread. */
     open fun onMapButton() {}
 
+    /**
+     * Shown on the map above the button bar, below the core's banners (wrong direction, fuel …): short alerts or a
+     * row of large buttons while riding (group ride). Empty most of the time – it must not cover the map for long.
+     */
+    @Composable
+    open fun MapPanel(host: ModuleHost) {}
+
     /** Optional card on the menu start page – for actions needed while riding (large, few). */
     @Composable
     open fun MenuCard(host: ModuleHost) {}
@@ -196,6 +203,9 @@ class MapFrame(
     var originY = 0.0; private set
     var width = 0f; private set
     var height = 0f; private set
+    /** Map rotation in degrees (track-up); 0 = north up. */
+    var rotationDegrees = 0f
+        set(value) { field = if (value.isFinite()) value else 0f }
 
     fun x(mercX: Double) = (mercX * worldSize - originX).toFloat()
     fun y(mercY: Double) = (mercY * worldSize - originY).toFloat()
@@ -205,6 +215,15 @@ class MapFrame(
     fun minY(marginPx: Float) = (originY - marginPx) / worldSize
     fun maxX(marginPx: Float) = (originX + width + marginPx) / worldSize
     fun maxY(marginPx: Float) = (originY + height + marginPx) / worldSize
+
+    /** Draws [block] (symbols, labels) upright at screen point [x], [y] on a rotated map. */
+    inline fun upright(canvas: Canvas, x: Float, y: Float, block: () -> Unit) {
+        val r = rotationDegrees
+        if (r == 0f) { block(); return }
+        canvas.rotate(org.mapsforge.core.model.Rotation(-r, x, y))
+        block()
+        canvas.rotate(org.mapsforge.core.model.Rotation(r, x, y))
+    }
 
     /** Called by the map before each frame. */
     fun set(zoom: Int, worldSize: Double, originX: Double, originY: Double, width: Float, height: Float) {

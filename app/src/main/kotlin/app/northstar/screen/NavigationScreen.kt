@@ -76,7 +76,7 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     val context = LocalContext.current
     val activity = context as Activity
     val settings = remember { Settings(context) }
-    app.northstar.settings.ApplyScreenOrientation(activity, settings.orientation)
+    app.northstar.settings.ApplyScreenOrientation(activity, settings.orientation, settings.orientationFlipped)
     val look = remember { MapLook(settings.mapScale, settings.labelScale, Terrain.folder(context, settings.demFolder), settings.hiddenMapPois, settings.mapTheme, storage.overviewFile(), settings.poiSize) }
     val map = remember(maps) { NorthstarMap(context, maps.stores, ThemeLoader.load(context, look.theme), look) }
     DisposableEffect(map) {

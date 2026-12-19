@@ -25,9 +25,6 @@ import app.northstar.screen.FrameMonitor
 import app.northstar.location.LocationHub
 import app.northstar.location.NavService
 import app.northstar.screen.MapScreen
-import app.northstar.screen.REMOTE_SCAN_CODE
-import app.northstar.core.remote.StickKeys
-import android.view.InputDevice
 import android.view.MotionEvent
 import app.northstar.screen.zoomKeys
 import app.northstar.settings.Settings
@@ -49,7 +46,7 @@ class MainActivity : ComponentActivity() {
         // The app's start work, in case it still waited for the device to be unlocked (early autostart)
         (application as NorthstarApp).ensureStarted()
         // Again at every start of the screen: the units or the device's region may have changed
-        Settings(this).applyUnits()
+        Settings(this).applyUnits(this)
         enableEdgeToEdge()
         // "Quit" in the notification goes to the (non-exported) service, which tells us to close
         lifecycleScope.launch { LocationHub.quit.collect { finishAndRemoveTask() } }
@@ -87,34 +84,15 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
     }
 
-    // Keys of a Bluetooth remote go to the modules first (not the keys Northstar sends itself in the remote's menu mode)
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.scanCode != REMOTE_SCAN_CODE && event.action != KeyEvent.ACTION_MULTIPLE) {
-            val down = event.action == KeyEvent.ACTION_DOWN
-            if (down && event.repeatCount == 0) {
-                Modules.onInputSeen("key ${event.keyCode} ${KeyEvent.keyCodeToString(event.keyCode)} · scan ${event.scanCode} · ${event.device?.name ?: "?"}")
-            }
-            if (Modules.onKey(event.keyCode, down)) return true
-        }
-        return super.dispatchKeyEvent(event)
-    }
+    // Keys and joystick of a Bluetooth remote go to the modules first – here and in every popup (RemoteKeyRouter)
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = RemoteKeyRouter.key(event) || super.dispatchKeyEvent(event)
 
-    // A remote whose joystick is a gamepad hat/stick (positions, not arrow keys): turned into arrow keys
-    private val stick = StickKeys()
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean = RemoteKeyRouter.motion(ev) || super.dispatchGenericMotionEvent(ev)
 
-    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
-        if (ev.isFromSource(InputDevice.SOURCE_JOYSTICK) && ev.action == MotionEvent.ACTION_MOVE) {
-            var x = ev.getAxisValue(MotionEvent.AXIS_HAT_X); var y = ev.getAxisValue(MotionEvent.AXIS_HAT_Y)
-            if (x == 0f && y == 0f) { x = ev.getAxisValue(MotionEvent.AXIS_X); y = ev.getAxisValue(MotionEvent.AXIS_Y) }
-            val keys = stick.update(x, y)
-            if (keys.isNotEmpty()) {
-                Modules.onInputSeen("joystick x=%.1f y=%.1f · %s".format(x, y, ev.device?.name ?: "?"))
-                var handled = false
-                for ((code, down) in keys) handled = Modules.onKey(code, down) || handled
-                if (handled) return true
-            }
-        }
-        return super.dispatchGenericMotionEvent(ev)
+    // A popup (dialog, menu sheet) took the focus: its keys go through RemoteKeyRouter too
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) window.decorView.post { RemoteKeyRouter.attachToPopups() }
     }
 
     // Volume keys zoom the map (usable with gloves and in rain; Northstar makes no sounds anyway)

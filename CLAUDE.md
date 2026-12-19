@@ -46,9 +46,17 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
 :modules:remote     Lenker-Fernbedienung DMD Remote 2 (DMD-Kabel-Broadcast oder Bluetooth-Tasten), andere Remotes per Anlernen
                     (core/remote/RemoteKeyMap.kt, Seite RemoteKeysUi.kt, Prefs "remote"); gezeigt in Settings › Remote (ui/RemoteSection.kt);
                     Tastenlogik in core/remote/RemoteInput.kt, Ausführung in app screen/RemoteSync.kt,
+                    Bluetooth-Tasten auch in Popups (Dialoge, Menü-Sheet = eigene Fenster) über app RemoteKeyRouter.kt;
+                    im Popup: Joystick = Rahmen, A = drücken, B = schließen (Back über den Back-Dispatcher des Dialogs,
+                    ein injizierter Back-Key wirkt mit Predictive Back nicht); Anlernen tauscht bei Konflikt (RemoteKeyMap.teach),
                     gelber Fokusrahmen = FocusFrameIndication (module-api ui/FocusFrame.kt, über NorthstarTheme)
 :modules:brouter    Offline-Routing zum Ziel über die BRouter-App (AIDL-Service, eigene Profile in assets/brouter)
 :modules:graphhopper Online-Routing + Online-Adresssuche über die GraphHopper Directions API (eigener API-Key)
+:modules:group      Gruppenfahrt über LoRa: eigener Meshtastic-Node per Bluetooth LE (MeshLink.kt, GATT-Phone-API Firmware 2.x),
+                    Mitfahrer als Marker (letzte Position bleibt, wird blasser/grau), 4 Schnellmeldungen + Treffpunkt im
+                    MapPanel über der Kartenleiste, Mitglieder (Node-ID → Name/Farbe) in Prefs "group" (im Backup);
+                    Protokoll und Logik in core `mesh/` (eigener Protobuf-Leser, Funkpakete = nicht vertrauenswürdig → MeshFuzzTest);
+                    Debug-Build: "Demo riders" auf der Modulseite simuliert Mitfahrer ohne Funk. Kein USB-Serial (bewusst).
 ```
 
 Routing zum Ziel: Logik in `core/…/core/route/` (Route, Maneuver, RouteGuidance, RerouteGate, Antwort-Formate von
@@ -74,7 +82,10 @@ map/                  alles, was Mapsforge zeichnet: NorthstarMap (Karte + Layer
 map/ Themen           MapTheme (Liste der eingebauten Themen + ThemeId), ThemeLoader (Thema laden, Elevate-Preset),
                       ThemeFiles (importierte .zip-Themen: Prüfung, Ablage, Löschen)
 fuel/                 FuelTrip (Tankinhalt, Reichweite)
-settings/             Settings (alle Einstellungen als SharedPreferences), ScreenOrientation (Auto/Landscape/Portrait festhalten, Settings › Dashboard)
+settings/             Settings (alle Einstellungen als SharedPreferences), ScreenOrientation (Landscape = Standard/Portrait/Auto, dazu
+                      "Turn by 180°" = orientationFlipped, Settings › Dashboard). Android 16+ ignoriert feste Ausrichtung auf
+                      Tablets: Manifest-Property PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY hebt das auf, solange targetSdk ≤ 36.
+                      Der Tablet-Emulator ignoriert sie trotzdem (Display-Flag): `adb shell wm set-ignore-orientation-request false`
 screen/               Kartenbildschirm: NavigationScreen (Aufbau), MapOverlays (was über der Karte liegt),
                       Dashboard (7"-Querformat: Tempo- und Tankpanel), DashBar (untere Knöpfe), PortraitBar (dieselben Knöpfe ohne Drehzahl/Tank: im Hochformat immer, auf Handys im Querformat bei eingeschaltetem Dashboard – das braucht ≥ 480 dp Höhe), RevScale (Drehzahlskala mit Tausender-Ziffern),
                       DashGauges (Kühlwasser-Skala C–H, Tank-Skala E–F mit Symbolen; Blau GAUGE_BLUE in jedem Akzent),
@@ -86,6 +97,9 @@ ui/                   Menü: MenuSheet (Rahmen, Seiten, Zurück-Logik; Karten-, 
                       MenuSettings (zentrale Einstellungsseite, ⓘ oben rechts = About), DownloadPage, NavPanel, StatusLine,
                       TerrainCard (Höhendaten: "für alle Karten laden", Stand pro Karte, eigener .hgt-Ordner als Experten-Option).
 module-api ui/        Depth.kt: Look Flat/Raised/Glass (Standard Raised) für Panels, Kacheln und Knöpfe.
+                      RaisedButtons.kt: alle Knöpfe erhaben wie auf dem Dashboard – Button/FilledTonalButton/OutlinedButton/
+                      TextButton/Switch gleichnamig zu Material, also `app.northstar.ui.Button` importieren, nie die aus
+                      material3; Auswahl-Chips (Sortierung, Settings-Tabs, Segmente) = RaisedChip.
                       Keine Startseite mehr: ☰ öffnet GPX, "Settings" die Einstellungen.
 ```
 
@@ -112,11 +126,14 @@ Tankbalken: 50-km-Segmente aus core `Fuel.kt` (`FuelGauge.segments`). Ruhe beim 
 Tankstellen/Parkplätze aus der Karte über `routing/StopFinder.kt`. Aufnahme-Knopf in der Dock-Leiste = `mapButton` der
 Modul-API; beim Stoppen entsteht neben dem Original eine "… clean.gpx" ohne GPS-Sprünge (core `gpx/TrackCleaner.kt`).
 OBD2-Fehlerspeicher: core `obd/Dtc.kt` (`DtcMonitor`: erst nach 2 min Motorlauf, Fehler zählt nach zwei Abfragen
-in Folge), Motorlampe und Popup in `obd/EngineFault.kt`, Texte in `assets/obd_dtc_en.json`.
+in Folge), Motorlampe und Popup in `obd/EngineFault.kt` (nur auf dem Dashboard über der Temperaturskala, nicht auf der Karte;
+bei eingeschaltetem OBD2 immer da: hellgrau ohne Fehler, gelb mit Fehler), Texte in `assets/obd_dtc_en.json`.
 
-Einheiten: intern ist alles metrisch; jeder angezeigte Text für Distanz, Tempo, Höhe und Temperatur geht über `units` (core `Units.kt`),
-nie "km" oder "°C" direkt schreiben. Auswahl in Settings › Units (`ui/UnitChoice.kt`), Geräte-Automatik in `settings/UnitSettings.kt`;
-nach einer Änderung wird der Bildschirm neu aufgebaut. Tank und Verbrauch bleiben in Litern und L/100 km.
+Einheiten: intern ist alles metrisch; jeder angezeigte Text für Distanz, Tempo, Höhe, Temperatur, Uhrzeit, Tank und Verbrauch geht
+über `units` (core `Units.kt`: `clock()` 18:05 / 6:05 PM, `volume()`/`consumption()` L und L/100 km / US-Gallonen und mpg), nie "km",
+"°C", "L" oder ein eigenes "HH:mm" direkt schreiben. Auswahl in Settings › Units (`ui/UnitChoice.kt`), Geräte-Automatik in
+`settings/UnitSettings.kt` (Uhr: 24-h-Einstellung des Geräts, Gallonen: nur US-System, nicht UK); nach einer Änderung wird der
+Bildschirm neu aufgebaut. Gespeichert wird immer in Litern; die Gallonen-/mpg-Knöpfe rasten auf 0,1 gal / 1 mpg.
 
 Adresse eines POI (ⓘ in `ui/PoiRow.kt` → `ui/PoiInfoDialog.kt`): offline aus den Karten, gelesen in `search/SpotReader.kt`, Logik in core
 `search/SpotLookup.kt`. Schalter in den Settings sind flache Kacheln (`ToggleTile` in `ToggleGrid`: breit zwei nebeneinander, sonst eine).

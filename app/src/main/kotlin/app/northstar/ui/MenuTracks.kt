@@ -38,15 +38,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
@@ -279,18 +276,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
 }
 
 @Composable
-private fun FilterChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick, shape = CircleShape, modifier = Modifier.height(40.dp),
-        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-        border = if (selected) null else tileBorder(),
-    ) {
-        Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-            Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
-        }
-    }
-}
+private fun FilterChip(text: String, selected: Boolean, onClick: () -> Unit) = RaisedChip(text, selected, height = 40.dp, onClick = onClick)
 
 /**
  * One GPX file: a card with a small picture of the route. A file with one track (most) is a single row; files with
@@ -502,7 +488,7 @@ private fun FollowButton(isActive: Boolean, actions: TrackActions, onFollow: () 
         var menu by remember { mutableStateOf(false) }
         Box {
             Row(
-                Modifier.padding(horizontal = 4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary)
+                Modifier.padding(horizontal = 4.dp).depth(CircleShape, MaterialTheme.colorScheme.primary, pressed = true).clip(CircleShape)
                     .clickable(role = Role.Button, onClickLabel = "Reverse or stop") { menu = true }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -525,11 +511,7 @@ private fun FollowButton(isActive: Boolean, actions: TrackActions, onFollow: () 
             }
         }
     } else {
-        FilledTonalButton(
-            onClick = onFollow, contentPadding = PaddingValues(horizontal = 14.dp), modifier = Modifier.height(44.dp),
-            colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-            border = BorderStroke(1.dp, NorthstarColors.MapCardLine),
-        ) { Text("Start") }
+        FilledTonalButton(onClick = onFollow, contentPadding = PaddingValues(horizontal = 14.dp), modifier = Modifier.height(44.dp)) { Text("Start") }
     }
 }
 
@@ -589,7 +571,7 @@ private fun RecordingCard(r: RecordingItem, actions: TrackActions) {
         ) { Icon(NorthstarIcons.Record, null, Modifier.size(20.dp), tint = NorthstarColors.Danger) }
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(r.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val date = java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale.getDefault()).format(java.util.Date(r.dateMs))
+            val date = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.US).format(java.util.Date(r.dateMs)) + ", " + units.clock(r.dateMs)
             Text(listOfNotNull(date, r.lengthM?.let { units.longDistance(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         FilledTonalButton(

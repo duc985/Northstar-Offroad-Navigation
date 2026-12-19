@@ -1,5 +1,7 @@
 package app.northstar.screen
 
+import app.northstar.ui.depth
+import app.northstar.ui.NorthstarColors
 import app.northstar.core.units
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.getValue
@@ -174,8 +176,8 @@ internal fun SearchDialog(
 @Composable
 private fun SourceChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.heightIn(min = 48.dp).clip(CircleShape)
-            .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest)
+        Modifier.heightIn(min = 48.dp)
+            .depth(CircleShape, if (selected) MaterialTheme.colorScheme.primary else NorthstarColors.Tile, null, pressed = selected).clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -191,8 +193,8 @@ private fun CategoryChip(c: SearchCategory, selected: Boolean, onClick: () -> Un
     val kind = when (c) { SearchCategory.FUEL -> PoiKind.FUEL; SearchCategory.CAFE -> PoiKind.FOOD; SearchCategory.HOTEL -> PoiKind.LODGING }
     val icon = remember(kind) { PoiIcons().androidBitmap(kind, 0xFF1E88E5.toInt(), 72).asImageBitmap() }
     Row(
-        Modifier.heightIn(min = 52.dp).clip(CircleShape)
-            .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest)
+        Modifier.heightIn(min = 52.dp)
+            .depth(CircleShape, if (selected) MaterialTheme.colorScheme.primary else NorthstarColors.Tile, null, pressed = selected).clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick).padding(start = 8.dp, end = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

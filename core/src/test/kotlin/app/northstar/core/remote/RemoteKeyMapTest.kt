@@ -48,6 +48,35 @@ class RemoteKeyMapTest {
     }
 
     @Test
+    fun `teaching a key another function had swaps the two`() {
+        // Rocker the other way round: zoom in = the DMD zoom-out key → zoom out gets the DMD zoom-in key
+        val t = RemoteKeyMap().teach(RemoteKeys.F7, RemoteButton.ZOOM_IN)
+        assertEquals(RemoteButton.ZOOM_OUT, t.takenFrom); assertEquals(RemoteKeys.F6, t.given)
+        assertEquals(RemoteButton.ZOOM_IN, t.map.button(RemoteKeys.F7))
+        assertEquals(RemoteButton.ZOOM_OUT, t.map.button(RemoteKeys.F6))
+        // A taught key taken by another function: swapped as well
+        val m = RemoteKeyMap().teach(100, RemoteButton.UP).map.teach(101, RemoteButton.DOWN).map
+        val t2 = m.teach(100, RemoteButton.DOWN)
+        assertEquals(RemoteButton.UP, t2.takenFrom); assertEquals(101, t2.given)
+        assertEquals(RemoteButton.DOWN, t2.map.button(100)); assertEquals(RemoteButton.UP, t2.map.button(101))
+    }
+
+    @Test
+    fun `teaching without a conflict changes nothing else`() {
+        val t = RemoteKeyMap().teach(100, RemoteButton.NEXT)
+        assertNull(t.takenFrom); assertNull(t.given)
+        assertEquals(mapOf(100 to RemoteButton.NEXT), t.map.learned)
+        // The other function keeps a taught key of its own: no swap needed
+        val m = RemoteKeyMap().teach(200, RemoteButton.A).map
+        val t2 = m.teach(RemoteKeys.ENTER, RemoteButton.NEXT)
+        assertEquals(RemoteButton.A, t2.takenFrom); assertNull(t2.given)
+        assertEquals(RemoteButton.A, t2.map.button(200))
+        // Nothing to give: the function had no key before
+        val t3 = RemoteKeyMap().teach(RemoteKeys.ESCAPE, RemoteButton.WAYPOINT)
+        assertEquals(RemoteButton.B, t3.takenFrom); assertNull(t3.given)
+    }
+
+    @Test
     fun `keys of Android can't be learned`() {
         for (code in listOf(0, 3, 4, 26, 187)) assertFalse(RemoteKeyMap.canLearn(code))
         assertTrue(RemoteKeyMap.canLearn(volumeUp))
