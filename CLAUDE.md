@@ -76,7 +76,7 @@ map/ Themen           MapTheme (Liste der eingebauten Themen + ThemeId), ThemeLo
 fuel/                 FuelTrip (Tankinhalt, Reichweite)
 settings/             Settings (alle Einstellungen als SharedPreferences)
 screen/               Kartenbildschirm: NavigationScreen (Aufbau), MapOverlays (was über der Karte liegt),
-                      Dashboard (7"-Querformat: Tempo- und Tankpanel), DashBar (untere Knöpfe), RevScale (Drehzahlskala mit Tausender-Ziffern),
+                      Dashboard (7"-Querformat: Tempo- und Tankpanel), DashBar (untere Knöpfe), PortraitBar (dieselben Knöpfe ohne Drehzahl/Tank im Hochformat bei eingeschaltetem Dashboard), RevScale (Drehzahlskala mit Tausender-Ziffern),
                       DashGauges (Kühlwasser-Skala C–H, Tank-Skala E–F mit Symbolen; Blau GAUGE_BLUE in jedem Akzent),
                       MapToolButtons (gemeinsamer ToolDialog; GPX/Lupe/Layer sitzen in der Popup-Leiste "Dock" in MapOverlays), SearchDialog (+ DestinationCard),
                       ThemeDialog (Kartenthema wählen/importieren), TopStatusBar (Statuszeile: schmaler eigener Streifen ganz oben, der Rest liegt darunter)

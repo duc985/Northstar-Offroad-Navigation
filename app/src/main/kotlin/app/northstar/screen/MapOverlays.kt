@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -185,14 +187,19 @@ internal fun MapOverlays(
     // the device back to landscape lands on the dashboard again instead of a map with no way back
     LaunchedEffect(dash) { if (!dash) fullMap = false }
     LaunchedEffect(fullMap) { if (fullMap) dock.show() }
-    val upperHeight = maxHeight - if (barShown) DASH_BAR_HEIGHT else 0.dp
+    // Portrait with the dashboard on: its button bar stays as the main screen's bottom row (screen/PortraitBar.kt)
+    val portraitBar = settings.dashboard && !dash
+    val portraitBarHeight = portraitBarHeight()
+    val upperHeight = maxHeight - if (barShown) DASH_BAR_HEIGHT else if (portraitBar) portraitBarHeight else 0.dp
     val mapWidth = if (panels) maxWidth * 0.40f else maxWidth
     val gap = if (panels) 8.dp else 0.dp
     val topGap = if (panels && statusShown) 3.dp else gap
     // The map draws beyond its bounds (oversized buffer so a rotated map fills the corners): clip it
     BoxWithConstraints(
         modifier = Modifier.width(mapWidth).height(upperHeight)
-            .then(if (dash) Modifier.padding(start = gap, top = topGap, bottom = gap).clip(RoundedCornerShape(if (panels) 16.dp else 0.dp)) else Modifier),
+            .then(if (dash) Modifier.padding(start = gap, top = topGap, bottom = gap).clip(RoundedCornerShape(if (panels) 16.dp else 0.dp)) else Modifier)
+            // The portrait bar sits on the system navigation bar: the map's dock and cards need no room for it
+            .then(if (portraitBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
     ) {
         // Landscape/small screens: slightly smaller buttons; on narrow maps (dashboard) small enough that all fit
         val moduleButtons by app.northstar.modules.Modules.mapButtons.collectAsState(emptyList())
@@ -320,6 +327,7 @@ internal fun MapOverlays(
     if (searching) SearchDialog(map, camera, nav?.fix?.let { org.mapsforge.core.model.LatLong(it.lat, it.lon) }) { searching = false }
     if (choosingTheme) ThemeDialog(settings, onReload) { choosingTheme = false }
     if (backToTrack) BackToTrackDialog(tracks, onOpenModule) { backToTrack = false }
+    if (portraitBar) PortraitBar(onMenuAt, onSettingsAt, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
     if (barShown) DashBar(
         fullMap, settings, { fullMap = false }, { fullMap = true }, onMenuAt, onSettingsAt,
         Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(DASH_BAR_HEIGHT),
