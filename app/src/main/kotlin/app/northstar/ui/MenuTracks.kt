@@ -510,7 +510,7 @@ private fun FollowButton(isActive: Boolean, actions: TrackActions, onFollow: () 
                 Box(Modifier.size(7.dp).background(MaterialTheme.colorScheme.onPrimary, CircleShape))
                 Text(
                     "Following", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp),
+                    fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp),
                 )
             }
             DropdownMenu(menu, { menu = false }) {

@@ -2,6 +2,7 @@ package app.northstar.screen
 
 import android.app.Activity
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -60,7 +61,8 @@ internal fun PortraitBar(onMenuAt: (MenuPage) -> Unit, onSettings: (SettingsSect
     var sos by remember { mutableStateOf(false) }
     if (sos) SosCard { sos = false }
     Row(
-        modifier.padding(bottom = navigationBarBottom()).padding(horizontal = 8.dp, vertical = 6.dp).height(PORTRAIT_BAR_BUTTONS),
+        // Dark ground: the map must not show between and below the buttons
+        modifier.background(NorthstarColors.Night).padding(bottom = navigationBarBottom()).padding(horizontal = 8.dp, vertical = 6.dp).height(PORTRAIT_BAR_BUTTONS),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         val m = Modifier.weight(1f).fillMaxHeight()

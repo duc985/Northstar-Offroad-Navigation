@@ -199,7 +199,7 @@ internal fun MapOverlays(
         modifier = Modifier.width(mapWidth).height(upperHeight)
             .then(if (dash) Modifier.padding(start = gap, top = topGap, bottom = gap).clip(RoundedCornerShape(if (panels) 16.dp else 0.dp)) else Modifier)
             // The portrait bar sits on the system navigation bar: the map's dock and cards need no room for it
-            .then(if (portraitBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
+            .then(if (portraitBar) Modifier.clipToBounds().consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
     ) {
         // Landscape/small screens: slightly smaller buttons; on narrow maps (dashboard) small enough that all fit
         val moduleButtons by app.northstar.modules.Modules.mapButtons.collectAsState(emptyList())
