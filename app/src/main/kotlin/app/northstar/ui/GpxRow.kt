@@ -5,7 +5,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -32,9 +34,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
+/** Below this card width the buttons go into their own row under the name. */
+private val NARROW_ROW = 480.dp
+
 /**
  * A card of the GPX page – the same for tracks, POI files and single POIs: picture, name and details, buttons on the
- * right, [below] what opens under it. [active] highlights the followed track.
+ * right (on a narrow card in a row below the name), [below] what opens under it. [active] highlights the followed track.
  */
 @Composable
 internal fun GpxRow(
@@ -53,21 +58,34 @@ internal fun GpxRow(
             .then(if (active) Modifier.background(Brush.horizontalGradient(listOf(accentColors.soft, Color.Transparent))) else Modifier)
             .border(if (active) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) else tileBorder(), TileShape),
     ) {
-        Row(
-            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 10.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            picture()
-            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                // Two lines for the name: on a phone the buttons leave little width
-                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (!details.isNullOrBlank()) Text(
-                    details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+        // Narrow (phone in portrait): name on top over the full width, the buttons in their own row below it –
+        // side by side the buttons left no room for the name and pushed the last one ("Start") off the card
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val narrow = maxWidth < NARROW_ROW
+            Column {
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClick = onClick)
+                        .padding(start = 10.dp, end = 6.dp, top = 10.dp, bottom = if (narrow) 2.dp else 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    picture()
+                    Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                        Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (!details.isNullOrBlank()) Text(
+                            details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
+                        more()
+                    }
+                    if (!narrow) buttons()
+                }
+                if (narrow) Row(
+                    Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 6.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = buttons,
                 )
-                more()
             }
-            buttons()
         }
         below()
     }

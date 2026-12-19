@@ -20,6 +20,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -426,7 +427,8 @@ private fun TrackInfoDialog(track: Track, actions: TrackActions, entry: GpxRepos
                     if (rename != null) { RoundButton(NorthstarIcons.Edit, "Rename", { renaming = true }); Spacer(Modifier.width(8.dp)) }
                     RoundButton(NorthstarIcons.Close, "Close", onDismiss)
                 }
-                FigureTiles(summary, null)
+                // Header stays, the tiles scroll on a short screen (small phone)
+                Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) { FigureTiles(summary, null) }
             }
         }
     }
@@ -508,7 +510,7 @@ private fun FollowButton(isActive: Boolean, actions: TrackActions, onFollow: () 
                 Box(Modifier.size(7.dp).background(MaterialTheme.colorScheme.onPrimary, CircleShape))
                 Text(
                     "Following", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp),
+                    fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp),
                 )
             }
             DropdownMenu(menu, { menu = false }) {

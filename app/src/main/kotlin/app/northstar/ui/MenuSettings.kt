@@ -137,6 +137,13 @@ internal fun SettingsPage(
                 { m -> ToggleTile(NorthstarIcons.Cockpit, "Dashboard", "Landscape: map, speed and fuel panels", s.dashboard, m) { s.dashboard = it } },
                 { m -> ToggleTile(NorthstarIcons.Clock, "Status bar", "Bar at the very top: clock, battery, altitude", s.showStatusLine, m) { s.showStatusLine = it } },
             )
+            Card {
+                Segments(
+                    "Screen orientation", app.northstar.settings.ScreenOrientation.entries, s.orientation, { it.label },
+                    note = "Landscape or Portrait holds the screen – on the bike it doesn't turn by itself",
+                ) { s.orientation = it }
+                Spacer(Modifier.size(6.dp))
+            }
         }
 
         Section(SettingsSection.MAP) {

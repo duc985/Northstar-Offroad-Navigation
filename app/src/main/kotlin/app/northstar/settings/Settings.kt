@@ -44,6 +44,8 @@ class Settings(context: Context) {
     /** Map turned in the riding direction (track-up) or north up – the button in the dock, the remote's B. */
     var trackUp by pref(prefs.getBoolean("trackUp", true)) { putBoolean("trackUp", it) }
     /** Crosshair (map moved by hand): back to the position after this many seconds without operation, 0 = off. */
+    /** Auto follows the device; Landscape / Portrait hold the screen (bike mount vibration). */
+    var orientation by pref(ScreenOrientation.entries.getOrElse(prefs.getInt("orientation", 0)) { ScreenOrientation.AUTO }) { putInt("orientation", it.ordinal) }
     var crosshairSeconds by pref(prefs.getInt("crosshairSeconds", 10)) { putInt("crosshairSeconds", it) }
     /** Track-up while standing: turn the map with the device compass (the GPS course needs movement). */
     var compassWhenStanding by pref(prefs.getBoolean("compassWhenStanding", false)) { putBoolean("compassWhenStanding", it) }

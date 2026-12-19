@@ -70,7 +70,7 @@ internal fun PoiCategoriesDialog(settings: Settings, onReload: () -> Unit, onDis
             onReload()
         }
     }
-    ToolDialog("Map POIs", ::close) {
+    ToolDialog("Map POIs", ::close, scroll = false) {
         val color = MaterialTheme.colorScheme.primary.toArgb()
         val icons = remember(color) { PoiIcons().let { p -> MapPoiCategory.entries.associateWith { p.androidBitmap(it.kind, color, 72).asImageBitmap() } } }
         val context = LocalContext.current
@@ -78,7 +78,9 @@ internal fun PoiCategoriesDialog(settings: Settings, onReload: () -> Unit, onDis
             value = withContext(Dispatchers.IO) { ThemeSymbols.load(context, settings.mapTheme, 72).mapValues { it.value.asImageBitmap() } }
         }
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (pair in MapPoiCategory.entries.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Two columns side by side only where the names fit (not on a phone in portrait)
+            val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) 2 else 1
+            for (pair in MapPoiCategory.entries.chunked(columns)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (c in pair) {
                     val on = c in chosen
                     Surface(
