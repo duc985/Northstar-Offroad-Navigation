@@ -181,6 +181,9 @@ internal fun MapOverlays(
     // "Map" view: the map alone over the whole screen – the rev bar and button bar hide (back via the dock or Back)
     val barShown = dash && !fullMap
     androidx.activity.compose.BackHandler(enabled = dash && fullMap) { fullMap = false }
+    // Portrait (or too narrow) has no dashboard and so no Back to it: leaving the "Map" view there means turning
+    // the device back to landscape lands on the dashboard again instead of a map with no way back
+    LaunchedEffect(dash) { if (!dash) fullMap = false }
     LaunchedEffect(fullMap) { if (fullMap) dock.show() }
     val upperHeight = maxHeight - if (barShown) DASH_BAR_HEIGHT else 0.dp
     val mapWidth = if (panels) maxWidth * 0.40f else maxWidth
