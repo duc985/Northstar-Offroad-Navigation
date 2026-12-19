@@ -190,9 +190,9 @@ internal fun MapOverlays(
     // the device back to landscape lands on the dashboard again instead of a map with no way back
     LaunchedEffect(dash) { if (!dash) fullMap = false }
     LaunchedEffect(fullMap) { if (fullMap) dock.show() }
-    // Portrait (or a phone in landscape) with the dashboard on: its buttons stay as the main screen's bottom row
-    // (screen/PortraitBar.kt)
-    val portraitBar = settings.dashboard && !dash
+    // The dashboard's buttons as the main screen's bottom row (screen/PortraitBar.kt): always in portrait, and on a
+    // phone in landscape when the dashboard is on (there is no room for the panels)
+    val portraitBar = !dash && (maxHeight > maxWidth || settings.dashboard)
     val portraitBarHeight = portraitBarHeight()
     val upperHeight = maxHeight - if (barShown) DASH_BAR_HEIGHT else if (portraitBar) portraitBarHeight else 0.dp
     val mapWidth = if (panels) maxWidth * 0.40f else maxWidth

@@ -54,7 +54,7 @@ private fun navigationBarBottom(): Dp = with(LocalDensity.current) { WindowInset
 @Composable
 internal fun portraitBarHeight(): Dp = PORTRAIT_BAR_BUTTONS + 12.dp + navigationBarBottom()
 
-/** Bottom bar in portrait with the dashboard on: GPX, SOS, Apps, Settings, Exit – icon over label, so five fit on a phone. */
+/** Bottom bar in portrait (and on phones in landscape with the dashboard on): GPX, SOS, Apps, Settings, Exit – icon over label, so five fit on a phone. */
 @Composable
 internal fun PortraitBar(onMenuAt: (MenuPage) -> Unit, onSettings: (SettingsSection?) -> Unit, modifier: Modifier) {
     val context = LocalContext.current
