@@ -74,7 +74,7 @@ map/                  alles, was Mapsforge zeichnet: NorthstarMap (Karte + Layer
 map/ Themen           MapTheme (Liste der eingebauten Themen + ThemeId), ThemeLoader (Thema laden, Elevate-Preset),
                       ThemeFiles (importierte .zip-Themen: Prüfung, Ablage, Löschen)
 fuel/                 FuelTrip (Tankinhalt, Reichweite)
-settings/             Settings (alle Einstellungen als SharedPreferences)
+settings/             Settings (alle Einstellungen als SharedPreferences), ScreenOrientation (Auto/Landscape/Portrait festhalten, Settings › Dashboard)
 screen/               Kartenbildschirm: NavigationScreen (Aufbau), MapOverlays (was über der Karte liegt),
                       Dashboard (7"-Querformat: Tempo- und Tankpanel), DashBar (untere Knöpfe), PortraitBar (dieselben Knöpfe ohne Drehzahl/Tank: im Hochformat immer, auf Handys im Querformat bei eingeschaltetem Dashboard – das braucht ≥ 480 dp Höhe), RevScale (Drehzahlskala mit Tausender-Ziffern),
                       DashGauges (Kühlwasser-Skala C–H, Tank-Skala E–F mit Symbolen; Blau GAUGE_BLUE in jedem Akzent),
