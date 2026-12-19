@@ -46,6 +46,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The app's start work, in case it still waited for the device to be unlocked (early autostart)
+        (application as NorthstarApp).ensureStarted()
         // Again at every start of the screen: the units or the device's region may have changed
         Settings(this).applyUnits()
         enableEdgeToEdge()

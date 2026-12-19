@@ -41,6 +41,13 @@ abstract class NorthstarModule {
     /** Asked before switching off if that ends something (e.g. a running recording); null = no question. */
     open fun disableWarning(): String? = null
 
+    /**
+     * Something the rider still has to do before the module works (e.g. an Android permission); null = all fine.
+     * Shown in red at the module's switch while it is on, offered right after switching on, asked again every second
+     * while the Functions page is open. Main thread – keep it short.
+     */
+    open fun attention(): ModuleAttention? = null
+
     /** Every GPS fix while it is on, also with the screen off. Main thread – keep it short. */
     open fun onFix(fix: GpsFix) {}
 

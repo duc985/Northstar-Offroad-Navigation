@@ -40,7 +40,9 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
 :app                die App: map/, location/ (NavService), download/, gpx/, screen/, ui/, settings/, modules/Modules.kt
 :modules:recording  Fahrt aufzeichnen (GPX-Export)
 :modules:ridelog    Ride-Log für Feldtests (Debug-Modul)
-:modules:autostart  Start beim Booten (fest verbaute Navi-Tablets)
+:modules:autostart  Start beim Booten (fest verbaute Navi-Tablets): BootReceiver reagiert schon auf LOCKED_BOOT_COMPLETED, wartet auf
+                    das Entsperren und ruft AppStarter.ensureStarted() (NorthstarApp wartet im gesperrten Zustand); fehlende Erlaubnis
+                    zeigt NorthstarModule.attention() rot am Schalter (ui/ModuleAttentionUi.kt)
 :modules:remote     Lenker-Fernbedienung DMD Remote 2 (DMD-Kabel-Broadcast oder Bluetooth-Tasten), andere Remotes per Anlernen
                     (core/remote/RemoteKeyMap.kt, Seite RemoteKeysUi.kt, Prefs "remote"); gezeigt in Settings › Remote (ui/RemoteSection.kt);
                     Tastenlogik in core/remote/RemoteInput.kt, Ausführung in app screen/RemoteSync.kt,
@@ -74,7 +76,8 @@ map/ Themen           MapTheme (Liste der eingebauten Themen + ThemeId), ThemeLo
 fuel/                 FuelTrip (Tankinhalt, Reichweite)
 settings/             Settings (alle Einstellungen als SharedPreferences)
 screen/               Kartenbildschirm: NavigationScreen (Aufbau), MapOverlays (was über der Karte liegt),
-                      Dashboard (7"-Querformat: Tempo- und Tankpanel), DashBar (Drehzahlleiste + untere Knöpfe),
+                      Dashboard (7"-Querformat: Tempo- und Tankpanel), DashBar (untere Knöpfe), RevScale (Drehzahlskala mit Tausender-Ziffern),
+                      DashGauges (Kühlwasser-Skala C–H, Tank-Skala E–F mit Symbolen; Blau GAUGE_BLUE in jedem Akzent),
                       MapToolButtons (gemeinsamer ToolDialog; GPX/Lupe/Layer sitzen in der Popup-Leiste "Dock" in MapOverlays), SearchDialog (+ DestinationCard),
                       ThemeDialog (Kartenthema wählen/importieren), TopStatusBar (Statuszeile: schmaler eigener Streifen ganz oben, der Rest liegt darunter)
 ui/                   Menü: MenuSheet (Rahmen, Seiten, Zurück-Logik; Karten-, Modul- und About-Unterseiten),

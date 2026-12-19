@@ -483,11 +483,19 @@ private fun ModulesPage(ui: ModulesUi, settings: Settings, onBack: () -> Unit, o
 @Composable
 private fun ModuleCard(m: NorthstarModule, ui: ModulesUi, onOpen: (String) -> Unit, onConfirm: (Pair<NorthstarModule, String>) -> Unit) {
     val on = m in ui.enabled
+    // What the module still needs (e.g. an Android permission): offered right after switching on, then shown in red
+    val attention = rememberAttention(m, on)
+    var justOn by remember { mutableStateOf(false) }
+    if (justOn && on) {
+        val a = runCatching { m.attention() }.getOrNull()
+        if (a != null) ModuleAttentionDialog(m, a) { justOn = false } else justOn = false
+    }
     Card {
         ToggleRow(m.title, m.description, on) { want ->
             val warning = if (!want) m.disableWarning() else null
-            if (warning != null) onConfirm(m to warning) else ui.onToggle(m, want)
+            if (warning != null) onConfirm(m to warning) else { ui.onToggle(m, want); justOn = want }
         }
+        if (on && attention != null) { Divider(); ModuleAttentionRow(attention) }
         if (on) {
             Divider()
             Row(

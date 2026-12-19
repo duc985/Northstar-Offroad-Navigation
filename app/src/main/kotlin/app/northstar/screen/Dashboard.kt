@@ -143,12 +143,13 @@ private fun EngineLine(modifier: Modifier) {
     val connected = obd.link == ObdLink.CONNECTED
     val coolant = obd.coolantC.takeIf { connected }
     val volts = obd.volts.takeIf { connected }
-    val hot = coolant != null && coolant > COOLANT_HOT_C
+    val hot = coolant != null && coolant > HOT_C
     val alpha = if (hot) rememberInfiniteTransition(label = "hot").animateFloat(
         1f, 0.15f, infiniteRepeatable(tween(450), RepeatMode.Reverse), label = "blink",
     ).value else 1f
     Row(modifier) {
-        EngineValue("Coolant", coolant?.let { units.temperature(it) }, hot, Modifier.weight(1f), alpha)
+        // Colored scale C → H with the thermometer (screen/DashGauges.kt)
+        CoolantScale(coolant?.toDouble(), coolant?.let { units.temperature(it) }, hot, alpha, Modifier.weight(1.5f).padding(end = 10.dp))
         EngineValue("Battery", volts?.let { String.format(Locale.US, "%.1f V", it) }, volts != null && (volts < 12.0 || volts > 15.0), Modifier.weight(1f))
     }
 }
@@ -164,7 +165,6 @@ private fun EngineValue(label: String, value: String?, alarm: Boolean, modifier:
     }
 }
 
-private const val COOLANT_HOT_C = 105
 
 /**
  * Clock and battery in their own scope: they tick every second without recomposing the panel. With the
@@ -250,8 +250,8 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
             Text("${fmt(g.tankL, 0)} L · ${fmt(g.litersPer100Km, 1)} L/100 km", color = NorthstarColors.Muted, fontSize = 13.sp)
             GearButton("Tank and consumption", Modifier.padding(start = 6.dp), onClick = onSettings)
         }
-        // Gauge: range left in segments of 50 km, liters and range beside each other
-        TankBar(g.segments(), Modifier.fillMaxWidth().height(22.dp))
+        // Gauge: pump, range left in segments of 50 km with a marker at the fill level, E / F (screen/DashGauges.kt)
+        FuelScale(g.segments(), if (g.tankL > 0) (g.leftL / g.tankL).toFloat().coerceIn(0f, 1f) else 0f, Modifier.fillMaxWidth())
         Row(verticalAlignment = Alignment.Bottom) {
             Text(fmt(g.leftL, 1), color = Color.White, fontSize = 40.sp, style = MapNumber)
             Text(" L", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
@@ -298,21 +298,7 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
     }
 }
 
-@Composable
-private fun TankBar(segments: List<FuelSegment>, modifier: Modifier) {
-    Canvas(modifier.clip(RoundedCornerShape(50))) {
-        drawRect(NorthstarColors.Raised)
-        val max = segments.lastOrNull()?.toKm ?: return@Canvas
-        fun x(km: Double) = (km / max).toFloat() * size.width
-        for (seg in segments) {
-            val from = x(seg.fromKm)
-            if (seg.filled > 0) drawRect(zoneColor(seg.zone), Offset(from, 0f), Size((x(seg.toKm) - from) * seg.filled.toFloat(), size.height))
-            if (seg.fromKm > 0) drawRect(NorthstarColors.Night, Offset(from - 1.dp.toPx(), 0f), Size(2.dp.toPx(), size.height))
-        }
-    }
-}
-
-private fun zoneColor(zone: FuelZone) = when (zone) {
+internal fun zoneColor(zone: FuelZone) = when (zone) {
     FuelZone.RED -> NorthstarColors.Danger
     FuelZone.YELLOW -> NorthstarColors.Warn
     FuelZone.GREEN -> NorthstarColors.Trail
