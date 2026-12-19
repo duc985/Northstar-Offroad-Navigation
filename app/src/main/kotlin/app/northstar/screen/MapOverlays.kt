@@ -110,6 +110,8 @@ private const val ROUTE_CHOICE_VISIBLE_MS = 20_000L
 private val DOCK_MAX_WIDTH = 640.dp
 private val DOCK_MARGIN = 8.dp
 private val DOCK_PADDING = 8.dp
+/** The dashboard needs this much height: speed and fuel panels above the rev bar and the button bar. */
+private val DASH_MIN_HEIGHT = 480.dp
 
 /** The menu bar (dock): hidden, a short tap on the map shows it for 10 s (every button press restarts the timer). */
 @Stable
@@ -177,17 +179,19 @@ internal fun MapOverlays(
     LaunchedEffect(routeActive) { if (routeActive != null) routeChoice = false }
     LaunchedEffect(routeChoice, routeChoiceTouch, routeProfile) { if (routeChoice) { delay(ROUTE_CHOICE_VISIBLE_MS); routeChoice = false } }
     BoxWithConstraints(Modifier.fillMaxSize().background(NorthstarColors.Night)) {
-    // Landscape dashboard: map, speed and fuel panels side by side, rev bar and button bar below
-    val dash = settings.dashboard && maxWidth > maxHeight && maxWidth >= 640.dp
+    // Landscape dashboard: map, speed and fuel panels side by side, rev bar and button bar below. Made for 7" tablets:
+    // a phone in landscape (~390dp high) has no room for the panels above the bars – it gets the map and the button bar
+    val dash = settings.dashboard && maxWidth > maxHeight && maxWidth >= 640.dp && maxHeight >= DASH_MIN_HEIGHT
     val panels = dash && !fullMap
     // "Map" view: the map alone over the whole screen – the rev bar and button bar hide (back via the dock or Back)
     val barShown = dash && !fullMap
     androidx.activity.compose.BackHandler(enabled = dash && fullMap) { fullMap = false }
-    // Portrait (or too narrow) has no dashboard and so no Back to it: leaving the "Map" view there means turning
+    // Portrait (or too small) has no dashboard and so no Back to it: leaving the "Map" view there means turning
     // the device back to landscape lands on the dashboard again instead of a map with no way back
     LaunchedEffect(dash) { if (!dash) fullMap = false }
     LaunchedEffect(fullMap) { if (fullMap) dock.show() }
-    // Portrait with the dashboard on: its button bar stays as the main screen's bottom row (screen/PortraitBar.kt)
+    // Portrait (or a phone in landscape) with the dashboard on: its buttons stay as the main screen's bottom row
+    // (screen/PortraitBar.kt)
     val portraitBar = settings.dashboard && !dash
     val portraitBarHeight = portraitBarHeight()
     val upperHeight = maxHeight - if (barShown) DASH_BAR_HEIGHT else if (portraitBar) portraitBarHeight else 0.dp

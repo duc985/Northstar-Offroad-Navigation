@@ -40,8 +40,8 @@ import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.SettingsSection
 import app.northstar.ui.depth
 
-// The dashboard's button bar for portrait: the dashboard itself (speed, fuel, rev bar) only makes sense in landscape,
-// but its buttons stay the main screen's way into GPX, SOS, Apps, Settings and Exit when the device is turned.
+// The dashboard's button bar for portrait and phones: the dashboard itself (speed, fuel, rev bar) only makes sense in
+// landscape on a tablet, but its buttons stay the main screen's way into GPX, SOS, Apps, Settings and Exit.
 
 /** Height of the portrait bar's buttons, without the system navigation bar below them. */
 private val PORTRAIT_BAR_BUTTONS = 72.dp
