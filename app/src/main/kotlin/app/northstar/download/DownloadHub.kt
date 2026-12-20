@@ -22,7 +22,8 @@ sealed class DownloadRequest {
         override val title get() = "Overview map · " + choice.title
     }
 
-    data class Terrain(val forMap: String, val tiles: List<String>) : DownloadRequest() {
+    /** [usgs]: US tiles from USGS 3DEP (Settings "usgsElevation"), the rest from SRTM. */
+    data class Terrain(val forMap: String, val tiles: List<String>, val usgs: Boolean = false) : DownloadRequest() {
         override val id get() = "dem:$forMap"
         override val title get() = "Elevation data $forMap"
     }

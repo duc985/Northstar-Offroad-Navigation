@@ -115,7 +115,7 @@ internal fun NavMenu(
     val menuMaps by produceState(emptyList<MapStorage.MapEntry>()) {
         value = withContext(Dispatchers.IO) { storage.entries() }
     }
-    val downloadUi = rememberDownloadUi(storage, menuMaps, reload)
+    val downloadUi = rememberDownloadUi(storage, menuMaps, settings.usgsElevation, reload)
     val enabledModules by Modules.enabled.collectAsState()
 
     // Map theme picker (Settings > Map), above the menu

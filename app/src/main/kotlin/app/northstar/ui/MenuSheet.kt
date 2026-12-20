@@ -451,6 +451,7 @@ private fun AboutPage(onBack: () -> Unit) {
                     "Map engine Mapsforge (LGPL-3.0) · Font Inter (SIL Open Font License 1.1) · Elevation data: " +
                         "Mapzen Terrain Tiles on AWS (SRTM, EU-DEM, GMTED and others)",
                 )
+                AboutText("US elevation data (optional): USGS 3D Elevation Program (3DEP), U.S. Geological Survey – public domain.")
             }
         }
     }

@@ -107,6 +107,11 @@ ui/                   Menü: MenuSheet (Rahmen, Seiten, Zurück-Logik; Karten-, 
                       "Following" → Umkehren/Stop), TrackFigures (ⓘ-Trackinfo-Kacheln),
                       MenuSettings (zentrale Einstellungsseite, ⓘ oben rechts = About), DownloadPage, NavPanel, StatusLine,
                       TerrainCard (Höhendaten: "für alle Karten laden", Stand pro Karte, eigener .hgt-Ordner als Experten-Option).
+                      Schalter "USGS 3DEP for the USA" (`Settings.usgsElevation`, Standard aus): US-Kacheln als 3DEP-1"-GeoTIFF laden,
+                      auf dem Gerät in .hgt umwandeln (core `dem/GeoTiffDem.kt`, nicht vertrauenswürdig → GeoTiffFuzzTest), Ablage
+                      `files/dem/usgs/` (ersetzt die SRTM-Kachel; `<Kachel>.none` = 3DEP hat keine Daten → SRTM); welche Kacheln fehlen:
+                      core `download/TerrainTiles.kt`, Namen/URL `download/Usgs3dep.kt`. Kein 1/3" (10 m): Mapsforge-Hillshading rechnet
+                      pro 1°-Kachel im RAM, das wären 120–470 MB.
 module-api ui/        Depth.kt: Look Flat/Raised/Glass (Standard Raised) für Panels, Kacheln und Knöpfe.
                       RaisedButtons.kt: alle Knöpfe erhaben wie auf dem Dashboard – Button/FilledTonalButton/OutlinedButton/
                       TextButton/Switch gleichnamig zu Material, also `app.northstar.ui.Button` importieren, nie die aus
@@ -169,9 +174,10 @@ Neue Funktionen bekommen eine eigene Datei statt bestehende große Dateien zu ve
 ## Produktprinzipien
 
 - Offline zuerst: Netz nur für vom Nutzer gestartete Aktionen – Downloads (Kartenliste/Karten vom GWDG-Mirror,
-  Höhendaten von AWS Open Data) und, nur mit eingeschaltetem Modul "Online routing", Route/Adresssuche bei
-  graphhopper.com, wenn der Fahrer "Online" tippt; nur mit Modul "US public lands" Kacheln von apps.fs.usda.gov (MVUM)
-  und gis.blm.gov (BLM SMA), wenn der Fahrer "Download visible area" tippt. Keine Analytics, keine Crash-Reports, keine weiteren Netzwerkziele.
+  Höhendaten von AWS Open Data, optional USGS 3DEP für US-Kacheln von prd-tnm.s3.amazonaws.com) und, nur mit eingeschaltetem
+  Modul "Online routing", Route/Adresssuche bei graphhopper.com, wenn der Fahrer "Online" tippt; nur mit Modul "US public lands"
+  Kacheln von apps.fs.usda.gov (MVUM) und gis.blm.gov (BLM SMA), wenn der Fahrer "Download visible area" tippt. Keine Analytics,
+  keine Crash-Reports, keine weiteren Netzwerkziele.
 - Schlank bleiben: Northstar ist ein Track-Navigator mit Navigation zu einem Ziel (Routing-Module), kein Routenplaner
   (keine Zwischenziele, kein Routen-Editor). Keine Sounds – Abbiegehinweise nur visuell.
 - Bedienung mit Handschuhen und am Lenker: große Touch-Ziele, Hoch- und Querformat, Nachtmodus/hoher Kontrast.
