@@ -79,8 +79,8 @@ internal fun DashBar(
         )
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val m = Modifier.weight(1f).fillMaxHeight()
-            BarButton(NorthstarIcons.Home, "Home", !fullMap, m, onHome, dots = homePage)
-            BarButton(NorthstarIcons.Map, "Map", fullMap, m, onMap)
+            BarButton(NorthstarIcons.Home, "Home", !fullMap, m, dots = homePage, onClick = onHome)
+            BarButton(NorthstarIcons.Map, "Map", fullMap, m, onClick = onMap)
             BarButton(NorthstarIcons.Route, "GPX", false, m) { onMenuAt(MenuPage.TRACKS) }
             BarButton(NorthstarIcons.Sos, "SOS", false, m) { sos = true }
             BarButton(NorthstarIcons.Apps, "Apps", false, m) {
@@ -96,7 +96,7 @@ internal fun DashBar(
 }
 
 @Composable
-private fun BarButton(icon: ImageVector, label: String, active: Boolean, modifier: Modifier, onClick: () -> Unit, dots: Int? = null) {
+private fun BarButton(icon: ImageVector, label: String, active: Boolean, modifier: Modifier, dots: Int? = null, onClick: () -> Unit) {
     Row(
         modifier.depth(RoundedCornerShape(14.dp), if (active) MaterialTheme.colorScheme.primary else NorthstarColors.Tile, pressed = active)
             .clip(RoundedCornerShape(14.dp))

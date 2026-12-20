@@ -74,8 +74,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private val APPS_PANEL_SHAPE = RoundedCornerShape(16.dp)
-private val APP_TILE = 104.dp
-private val APP_ICON = 60.dp
+// Two columns fit in the ~210 dp wide middle panel of a 7" tablet
+private val APP_TILE = 84.dp
+private val APP_ICON = 52.dp
 
 /**
  * Second dashboard ("Home" toggles between the two): the map stays on the left; instead of speed, fuel and the
@@ -94,7 +95,7 @@ internal fun AppsPanels(modifier: Modifier) {
 @Composable
 private fun FavoritesPanel(modifier: Modifier) {
     val context = LocalContext.current
-    remember { DashApps.load(context) }
+    DashApps.load(context)
     val favorites by DashApps.favorites.collectAsState()
     var picking by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<ComponentName?>(null) }
@@ -208,7 +209,7 @@ private fun AppEditDialog(app: ComponentName, favorites: List<ComponentName>, on
 @Composable
 private fun WidgetPanel(modifier: Modifier) {
     val context = LocalContext.current
-    remember { DashWidget.load(context) }
+    DashWidget.load(context)
     val id by DashWidget.id.collectAsState()
     var picking by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
@@ -256,7 +257,7 @@ private fun WidgetPanel(modifier: Modifier) {
                             // Tell the widget its room on every size change, so it picks a fitting layout
                             addOnLayoutChangeListener { _, l, t, r, b, ol, ot, oR, oB ->
                                 if (r - l != oR - ol || b - t != oB - ot) with(density) {
-                                    DashWidget.resize(this, (r - l).toDp().value, (b - t).toDp().value)
+                                    DashWidget.resize(this@apply, (r - l).toDp().value, (b - t).toDp().value)
                                 }
                             }
                         }

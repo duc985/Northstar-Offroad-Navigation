@@ -67,9 +67,9 @@ object DashWidget {
     fun bindIfAllowed(context: Context, id: Int, provider: ComponentName): Boolean =
         runCatching { AppWidgetManager.getInstance(context).bindAppWidgetIdIfAllowed(id, provider) }.getOrDefault(false)
 
-    /** The widget asks to be set up first (unless setting up is optional, Android 9+). */
+    /** The widget asks to be set up first (unless setting up is optional, Android 12+). */
     fun needsConfigure(info: AppWidgetProviderInfo): Boolean =
-        info.configure != null && !(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+        info.configure != null && !(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             info.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL != 0)
 
     /** Shows [id] on the dashboard, replacing (and freeing) the one before. */
