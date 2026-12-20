@@ -432,6 +432,15 @@ private fun AboutPage(onBack: () -> Unit) {
         }
         Card {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("US public lands", style = MaterialTheme.typography.titleSmall)
+                AboutText(
+                    "Motor Vehicle Use Map: U.S. Forest Service (apps.fs.usda.gov). Surface Management Agency: Bureau of Land " +
+                        "Management (gis.blm.gov). U.S. government works, public domain; downloaded only when you ask for it.",
+                )
+            }
+        }
+        Card {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Other components", style = MaterialTheme.typography.titleSmall)
                 AboutText(
                     "Map engine Mapsforge (LGPL-3.0) · Font Inter (SIL Open Font License 1.1) · Elevation data: " +

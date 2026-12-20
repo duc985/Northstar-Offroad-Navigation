@@ -32,5 +32,6 @@ complete (the whole ZIP), and nothing may be charged for the OpenAndroMaps maps.
 |--------|---------------|-------|
 | Offline routing | [BRouter app](https://f-droid.org/packages/btools.routingapp) (installed by the user, it downloads its own routing data) | BRouter: MIT. Routing data from OpenStreetMap, © OpenStreetMap contributors, ODbL |
 | Online routing | [GraphHopper Directions API](https://www.graphhopper.com) (route, geocode) with the user's own API key | GraphHopper's terms; the free plan is for non-commercial use. Data © OpenStreetMap contributors, ODbL |
+| US public lands | [USFS Motor Vehicle Use Map](https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer) (map export per tile) and [BLM Surface Management Agency](https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer) (cached tiles), downloaded per area when the rider asks | U.S. government works, public domain. Credited as U.S. Forest Service and Bureau of Land Management |
 
 Northstar names all of these in the app ("About", the download pages and the module pages).

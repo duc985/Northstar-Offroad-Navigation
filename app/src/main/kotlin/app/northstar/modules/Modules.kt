@@ -51,7 +51,7 @@ import androidx.core.content.edit
  * default). The core only talks to modules through here: GPS fixes, map overlays, status markers,
  * notification text, background GPS. A failing module is logged – it never stops navigation.
  */
-object Modules : ModuleRegistry(listOf(RecordingModule, app.northstar.brouter.BRouterModule, app.northstar.graphhopper.GraphHopperModule, RemoteModule, AutostartModule, app.northstar.group.GroupModule, RideLogModule)) {
+object Modules : ModuleRegistry(listOf(RecordingModule, app.northstar.brouter.BRouterModule, app.northstar.graphhopper.GraphHopperModule, RemoteModule, AutostartModule, app.northstar.group.GroupModule, app.northstar.publiclands.PublicLandsModule, RideLogModule)) {
     lateinit var host: AppHost
         private set
 

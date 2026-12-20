@@ -52,6 +52,10 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     gelber Fokusrahmen = FocusFrameIndication (module-api ui/FocusFrame.kt, über NorthstarTheme)
 :modules:brouter    Offline-Routing zum Ziel über die BRouter-App (AIDL-Service, eigene Profile in assets/brouter)
 :modules:graphhopper Online-Routing + Online-Adresssuche über die GraphHopper Directions API (eigener API-Key)
+:modules:publiclands US-Overlays: USFS Motor Vehicle Use Map (MapServer-Export je Kachel, Zoom 11–14, 512 px) und BLM Surface
+                    Management (Kachelcache, Zoom 6–12), halbtransparent (30–60 %, Standard 40 %) über `mapOverlay`; nur offline aus
+                    `<files>/publiclands/<layer>/<z>/<x>/<y>.img`, geladen per "Download visible area" (sichtbarer Kartenausschnitt aus dem
+                    letzten Overlay-Frame); Kachel-Logik in core `publiclands/PublicLandTiles.kt`, Prefs "publiclands" (im Backup)
 :modules:group      Gruppenfahrt über LoRa: eigener Meshtastic-Node per Bluetooth LE (MeshLink.kt, GATT-Phone-API Firmware 2.x),
                     Mitfahrer als Marker (letzte Position bleibt, wird blasser/grau), 4 Schnellmeldungen + Treffpunkt im
                     MapPanel über der Kartenleiste, Mitglieder (Node-ID → Name/Farbe) in Prefs "group" (im Backup);
@@ -165,7 +169,8 @@ Neue Funktionen bekommen eine eigene Datei statt bestehende große Dateien zu ve
 
 - Offline zuerst: Netz nur für vom Nutzer gestartete Aktionen – Downloads (Kartenliste/Karten vom GWDG-Mirror,
   Höhendaten von AWS Open Data) und, nur mit eingeschaltetem Modul "Online routing", Route/Adresssuche bei
-  graphhopper.com, wenn der Fahrer "Online" tippt. Keine Analytics, keine Crash-Reports, keine weiteren Netzwerkziele.
+  graphhopper.com, wenn der Fahrer "Online" tippt; nur mit Modul "US public lands" Kacheln von apps.fs.usda.gov (MVUM)
+  und gis.blm.gov (BLM SMA), wenn der Fahrer "Download visible area" tippt. Keine Analytics, keine Crash-Reports, keine weiteren Netzwerkziele.
 - Schlank bleiben: Northstar ist ein Track-Navigator mit Navigation zu einem Ziel (Routing-Module), kein Routenplaner
   (keine Zwischenziele, kein Routen-Editor). Keine Sounds – Abbiegehinweise nur visuell.
 - Bedienung mit Handschuhen und am Lenker: große Touch-Ziele, Hoch- und Querformat, Nachtmodus/hoher Kontrast.

@@ -19,6 +19,8 @@ code and shows nothing.
                     remotes are taught by the rider (core RemoteKeyMap). Its page is shown as Settings > Remote
 :modules:brouter    offline routing to the destination via the BRouter app (installed separately)
 :modules:graphhopper online routing and address search via the GraphHopper Directions API (own API key)
+:modules:publiclands US public lands: USFS Motor Vehicle Use Map and BLM Surface Management as semi-transparent
+                    tile overlays (mapOverlay), downloaded for the visible map area on request, drawn from the device
 ```
 
 A feature module depends on `:module-api` only (which brings `:core`), never on `:app` – the build
