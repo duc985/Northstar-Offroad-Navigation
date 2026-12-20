@@ -65,7 +65,10 @@ BRouter/GraphHopper, eigener JSON-Leser in `core/json/`), Ablauf in `app/…/rou
 wählt Offline oder Online immer selbst – nie automatisch umschalten. Die Route wird als `Northstar route.gpx` in die
 Trackliste geschrieben und wie ein Track verfolgt; abseits der Route wird mit demselben Router neu berechnet.
 "Start" auf einem Track routet zum Trackanfang und übergibt dort an den Track (`RouteNavigator.TrackRef`); eine
-laufende Navigation wird in den Prefs "routing" gemerkt und nach einem App-Neustart neu berechnet.
+laufende Navigation wird in den Prefs "routing" gemerkt und nach einem App-Neustart neu berechnet. "Avoid motorways"/"Avoid toll roads"
+stehen im Profil-Menü (`ProfileButton`, Prefs "routing"), Logik in core `route/RouteAvoid.kt`: BRouter bekommt die
+Schalter `avoid_motorways`/`avoid_toll` im Profiltext gesetzt (beide .brf deklarieren sie), GraphHopper ein Custom Model per
+POST (`ch.disable`). Vermeiden = starke Strafe (Faktor ~10 bzw. Priorität 0.01), nie Verbot – sonst gäbe es oft keine Route.
 
 Remote im Emulator testen (Kabel-Weg): `adb shell am broadcast -a com.thorkracing.wireddevices.keypress --ei key_press 136`
 und danach `--ei key_release 136` (19–22 Joystick, 66 A, 111 B, 136/137 Wippe). Bluetooth-Weg: `adb shell input keyevent 22`.

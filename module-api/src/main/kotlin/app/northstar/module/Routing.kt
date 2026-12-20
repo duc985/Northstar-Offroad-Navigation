@@ -2,6 +2,7 @@ package app.northstar.module
 
 import app.northstar.core.GeoPoint
 import app.northstar.core.route.Route
+import app.northstar.core.route.RouteAvoid
 import app.northstar.core.route.RouteProfile
 import app.northstar.core.search.NamedPlace
 
@@ -19,9 +20,10 @@ interface RouteProvider {
     /**
      * A route from [from] to [to]. Blocking – Northstar calls it off the main thread. [headingDeg]: the rider's course,
      * if known (a router may start in that direction). Throws [app.northstar.core.route.RoutingException] with a message
-     * for the rider when there is no route.
+     * for the rider when there is no route. [avoid]: road types the rider wants to keep off (motorways, toll roads) –
+     * a router should use them only when there is no other way.
      */
-    fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?): Route
+    fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route
 }
 
 /** Finds addresses and places for the search dialog ([NorthstarModule.placeSearch]); the rider picks it by its [label]. */

@@ -43,6 +43,7 @@ import app.northstar.module.RouteProvider
 import app.northstar.modules.Modules
 import app.northstar.routing.RouteNavigator
 import app.northstar.ui.NorthstarIcons
+import app.northstar.ui.Switch
 import app.northstar.ui.TurnCard
 import app.northstar.ui.mapCard
 
@@ -98,7 +99,7 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
         when {
             busy != null -> Text(busy!!, color = Color.White, fontSize = 15.sp, modifier = Modifier.padding(6.dp))
             a != null && a.destination == destination -> {
-                Text("${a.provider.label} · ${a.profile.label}", color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                Text(listOf(a.provider.label, a.profile.label, a.avoid.label).filter { it.isNotEmpty() }.joinToString(" · "), color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
                 PanelButton("Stop navigation", Color(0xFFD50000), Color.White) { RouteNavigator.stop() }
             }
             else -> {
@@ -110,13 +111,22 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
     }
 }
 
-/** The routing profile by its name; a tap lists the other profiles to choose from. */
+/**
+ * The routing profile by its name; a tap lists the other profiles to choose from and the switches "Avoid motorways"
+ * and "Avoid toll roads" (they stay open to set both; the choice is shown under the button).
+ */
 @Composable
 internal fun ProfileButton() {
     val profile by RouteNavigator.profile.collectAsState()
+    val avoid by RouteNavigator.avoid.collectAsState()
     var choosing by remember { mutableStateOf(false) }
     Box {
-        PanelButton("${profile.label} ▾", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) { choosing = true }
+        Column {
+            PanelButton("${profile.label} ▾", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) { choosing = true }
+            if (avoid.any) {
+                Text(avoid.label.replaceFirstChar { it.uppercase() }, color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
+            }
+        }
         DropdownMenu(choosing, onDismissRequest = { choosing = false }) {
             for (p in RouteProfile.entries) if (p != profile) {
                 DropdownMenuItem(
@@ -125,8 +135,21 @@ internal fun ProfileButton() {
                     modifier = Modifier.heightIn(min = 52.dp),
                 )
             }
+            AvoidItem("Avoid motorways", avoid.motorways) { RouteNavigator.setAvoid(avoid.copy(motorways = it)) }
+            AvoidItem("Avoid toll roads", avoid.tolls) { RouteNavigator.setAvoid(avoid.copy(tolls = it)) }
         }
     }
+}
+
+/** A switch line in the profile menu; a tap anywhere on the line toggles it. */
+@Composable
+private fun AvoidItem(text: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    DropdownMenuItem(
+        text = { Text(text, fontSize = 16.sp) },
+        trailingIcon = { Switch(on, null) },
+        onClick = { onChange(!on) },
+        modifier = Modifier.heightIn(min = 52.dp),
+    )
 }
 
 /**
