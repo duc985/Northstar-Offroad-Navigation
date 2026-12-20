@@ -17,10 +17,11 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * The one widget on the apps dashboard (weather, music player, messenger …): Northstar hosts it like a launcher
  * does. The widget's own app draws and updates it in its own process – Northstar itself opens no connection for it.
- * Its id is kept in prefs "dashApps"; the host only listens while the apps dashboard is on screen.
+ * Its id is kept in prefs "dashWidget"; the host only listens while the apps dashboard is on screen.
  */
 object DashWidget {
-    private const val PREFS = "dashApps"
+    /** Own file, not "dashApps": that one is in the settings backup, a widget id is only valid in this installation. */
+    private const val PREFS = "dashWidget"
     private const val KEY = "widgetId"
     /** Any fixed number: identifies Northstar's widget host towards the system. */
     private const val HOST_ID = 0x4E53
