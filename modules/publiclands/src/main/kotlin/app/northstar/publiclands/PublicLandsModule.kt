@@ -105,9 +105,6 @@ object PublicLandsModule : NorthstarModule() {
     /** The visible map area, from the last drawn map frame; null before the map was drawn with the module on. */
     fun visibleArea(): LatLonBox? = overlay?.visible?.let { v -> PublicLandTiles.box(v[0], v[1], v[2], v[3]) }
 
-    /** Tiles that "Download visible area" would fetch for the layers shown. */
-    fun tilesFor(box: LatLonBox): Long = PublicLandLayer.entries.filter { it in _shown.value }.sumOf { PublicLandTiles.count(it, box) }
-
     /** Starts the download of the shown layers for [box] (the page checked the size). */
     fun startDownload(box: LatLonBox) {
         val d = download ?: return; val sc = scope ?: return

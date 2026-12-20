@@ -101,7 +101,7 @@ internal fun PublicLandsPage() {
             a == null -> Hint("Open the map once with this module on – then the visible area can be downloaded here.")
             !PublicLandTiles.touchesUs(a) -> Hint("The visible map area is outside the USA – the services only cover the United States.")
             else -> {
-                val n = m.tilesFor(a)
+                val n = shown.sumOf { PublicLandTiles.count(it, a) }
                 val size = PublicLandTiles.sizeMeters(a)
                 Text(
                     "Visible area: about ${units.longDistance(size[0])} × ${units.longDistance(size[1])} · $n tiles",
@@ -137,7 +137,7 @@ internal fun PublicLandsPage() {
             onDismissRequest = { confirm = null },
             title = { Text("Large download") },
             text = {
-                val n = m.tilesFor(box)
+                val n = shown.sumOf { PublicLandTiles.count(it, box) }
                 Text("$n tiles, roughly ${mb(n * BYTES_PER_TILE)} (more where there are many forest roads) – takes a few minutes, better on Wi-Fi. Download now?")
             },
             confirmButton = { Button(onClick = { confirm = null; m.startDownload(box) }) { Text("Download") } },
