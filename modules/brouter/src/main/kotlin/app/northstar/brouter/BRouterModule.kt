@@ -23,7 +23,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.northstar.core.GeoPoint
 import app.northstar.core.route.BRouterFormat
+import app.northstar.core.route.BRouterProfiles
 import app.northstar.core.route.Route
+import app.northstar.core.route.RouteAvoid
 import app.northstar.core.route.RouteProfile
 import app.northstar.core.route.RoutingException
 import app.northstar.module.NorthstarModule
@@ -55,9 +57,9 @@ object BRouterModule : NorthstarModule() {
     override val routeProvider: RouteProvider = object : RouteProvider {
         override val label = "Offline"
         override val online = false
-        override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?): Route {
+        override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route {
             val c = context ?: throw RoutingException("Offline routing is switched off")
-            val text = BRouterClient.route(c, from, to, profileText(c, profile), headingDeg)
+            val text = BRouterClient.route(c, from, to, BRouterProfiles.apply(profileText(c, profile), avoid), headingDeg)
             return BRouterFormat.parse(text)
         }
     }
@@ -87,6 +89,7 @@ object BRouterModule : NorthstarModule() {
             }
             Hint("Routing data: in the BRouter app choose \"Download Manager\" and select the 5°×5° tiles of your area – for the Netherlands E0_N50 and E5_N50.")
             Hint("Profiles: \"Road\" prefers small paved roads and avoids motorways; \"Offroad\" prefers tracks and unpaved roads where motor vehicles may go (tracks without signs count as open – check local rules).")
+            Hint("\"Avoid motorways\" and \"Avoid toll roads\" (in the profile menu at Navigate) keep the route off them unless there is no sensible other way. Toll roads are known from OpenStreetMap (toll=yes); vignette motorways count as motorways.")
             Hint("Routing: BRouter (MIT License, BRouter contributors), map data © OpenStreetMap contributors (ODbL).")
         }
     }

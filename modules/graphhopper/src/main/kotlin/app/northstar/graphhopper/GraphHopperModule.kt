@@ -23,7 +23,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.northstar.core.GeoPoint
 import app.northstar.core.route.GraphHopperFormat
+import app.northstar.core.route.GraphHopperRequest
 import app.northstar.core.route.Route
+import app.northstar.core.route.RouteAvoid
 import app.northstar.core.route.RouteProfile
 import app.northstar.core.route.RoutingException
 import app.northstar.core.search.NamedPlace
@@ -64,7 +66,9 @@ object GraphHopperModule : NorthstarModule() {
     override val routeProvider: RouteProvider = object : RouteProvider {
         override val label = "Online"
         override val online = true
-        override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?): Route {
+        override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route {
+            // Avoiding needs a custom model, which only the POST request takes (flexible mode, may be slower)
+            if (avoid.any) return GraphHopperFormat.parseRoute(post("route", GraphHopperRequest.routeBody(from, to, profile, avoid)))
             val q = buildString {
                 append("point=").append(pt(from)).append("&point=").append(pt(to))
                 append("&profile=").append(GraphHopperFormat.profile(profile))
@@ -87,13 +91,23 @@ object GraphHopperModule : NorthstarModule() {
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
     /** GET https://graphhopper.com/api/1/[path]?[query]&key=… – the answer text; errors as [RoutingException]. */
-    private fun get(path: String, query: String): String {
-        val url = URL("https://graphhopper.com/api/1/$path?$query&key=${enc(key())}")
+    private fun get(path: String, query: String): String = request(URL("https://graphhopper.com/api/1/$path?$query&key=${enc(key())}"), null)
+
+    /** POST [json] to https://graphhopper.com/api/1/[path]?key=… – the answer text; errors as [RoutingException]. */
+    private fun post(path: String, json: String): String = request(URL("https://graphhopper.com/api/1/$path?key=${enc(key())}"), json)
+
+    private fun request(url: URL, json: String?): String {
         val con = (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000; readTimeout = 30_000
             setRequestProperty("Accept", "application/json")
         }
         try {
+            if (json != null) {
+                con.requestMethod = "POST"
+                con.doOutput = true
+                con.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                try { con.outputStream.use { it.write(json.toByteArray(Charsets.UTF_8)) } } catch (e: IOException) { throw RoutingException("No internet connection to GraphHopper", e) }
+            }
             val code = try { con.responseCode } catch (e: IOException) { throw RoutingException("No internet connection to GraphHopper", e) }
             val stream = (if (code in 200..299) con.inputStream else con.errorStream)
             val text = stream?.use { readLimited(it) }.orEmpty()
@@ -140,6 +154,7 @@ object GraphHopperModule : NorthstarModule() {
             OutlinedButton(onClick = {
                 runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://graphhopper.com/dashboard/")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }) { Text("Get a free key (graphhopper.com)") }
+            Hint("\"Avoid motorways\" and \"Avoid toll roads\" (in the profile menu at Navigate) are sent to GraphHopper as a custom model – such routes take a little longer to compute.")
             Hint("Free plan: non-commercial use, a limited number of requests per day. Every route, every recalculation after leaving the route and every online search counts.")
             Hint("Profiles: the free plan has no motorcycle profile – \"Road\" uses the car profile, \"Offroad\" the bike profile (may use cycle paths that are closed to motorcycles: watch the signs).")
             Hint("Routing and search: powered by GraphHopper API (graphhopper.com), map data © OpenStreetMap contributors (ODbL).")
