@@ -46,8 +46,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Engine fault light, there while the OBD2 adapter is switched on: light gray like a lamp that is off, yellow while
- * the fault memory holds codes seen twice in a row. A tap opens them with the explanation and "Clear". Only on the
+ * Engine fault light, always there on the riding dashboard (also with OBD2 off): light gray like a lamp that is off,
+ * yellow while the fault memory holds codes seen twice in a row. A tap opens them with the explanation and "Clear". Only on the
  * dashboard, above the temperature scale (not on the map).
  */
 @Composable
@@ -55,19 +55,17 @@ internal fun EngineFaultLight(modifier: Modifier = Modifier) {
     val obd by ObdHub.state.collectAsState()
     var open by rememberSaveable { mutableStateOf(false) }
     val fault = obd.faults.isNotEmpty()
-    if (fault || obd.link != ObdLink.OFF) {
-        val shape = RoundedCornerShape(8.dp)
-        // Small light, large touch area around it (gloves)
-        Box(
-            modifier.size(56.dp).clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button, onClickLabel = if (fault) "Engine fault" else "Fault memory", onClick = { open = true }),
-        ) {
-            Box(Modifier.size(30.dp).depth(shape, if (fault) NorthstarColors.Attention else LampOff, null), contentAlignment = Alignment.Center) {
-                Icon(
-                    NorthstarIcons.Engine, if (fault) "Engine fault" else "No engine fault",
-                    tint = if (fault) NorthstarColors.Night else NorthstarColors.Muted, modifier = Modifier.size(22.dp),
-                )
-            }
+    val shape = RoundedCornerShape(8.dp)
+    // Small light, large touch area around it (gloves)
+    Box(
+        modifier.size(56.dp).clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClickLabel = if (fault) "Engine fault" else "Fault memory", onClick = { open = true }),
+    ) {
+        Box(Modifier.size(30.dp).depth(shape, if (fault) NorthstarColors.Attention else LampOff, null), contentAlignment = Alignment.Center) {
+            Icon(
+                NorthstarIcons.Engine, if (fault) "Engine fault" else "No engine fault",
+                tint = if (fault) NorthstarColors.Night else NorthstarColors.Muted, modifier = Modifier.size(22.dp),
+            )
         }
     }
     if (open) EngineFaultDialog(obd) { open = false; ObdHub.clearingSeen() }
@@ -102,6 +100,7 @@ private fun EngineFaultDialog(obd: ObdState, onDismiss: () -> Unit) {
                 clearing == ClearFaults.DONE -> "Cleared. A fault that is still there shows up again after a few minutes of riding."
                 clearing == ClearFaults.FAILED -> "Not cleared. Stop the engine, leave the ignition on and try again."
                 confirm -> "Clear the fault memory? The codes are gone then – note them down for the workshop first. A fault that is still there comes back."
+                obd.link == ObdLink.OFF -> "OBD2 is switched off (Settings › OBD2): no fault memory is read."
                 !connected -> "The adapter is not connected: the codes are the last ones read."
                 else -> "Read from the engine control. If the bike runs badly or the warning lamp blinks, stop and have it checked."
             },

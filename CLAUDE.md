@@ -65,7 +65,10 @@ BRouter/GraphHopper, eigener JSON-Leser in `core/json/`), Ablauf in `app/…/rou
 wählt Offline oder Online immer selbst – nie automatisch umschalten. Die Route wird als `Northstar route.gpx` in die
 Trackliste geschrieben und wie ein Track verfolgt; abseits der Route wird mit demselben Router neu berechnet.
 "Start" auf einem Track routet zum Trackanfang und übergibt dort an den Track (`RouteNavigator.TrackRef`); eine
-laufende Navigation wird in den Prefs "routing" gemerkt und nach einem App-Neustart neu berechnet.
+laufende Navigation wird in den Prefs "routing" gemerkt und nach einem App-Neustart neu berechnet. "Avoid motorways"/"Avoid toll roads"
+stehen im Profil-Menü (`ProfileButton`, Prefs "routing"), Logik in core `route/RouteAvoid.kt`: BRouter bekommt die
+Schalter `avoid_motorways`/`avoid_toll` im Profiltext gesetzt (beide .brf deklarieren sie), GraphHopper ein Custom Model per
+POST (`ch.disable`). Vermeiden = starke Strafe (Faktor ~10 bzw. Priorität 0.01), nie Verbot – sonst gäbe es oft keine Route.
 
 Remote im Emulator testen (Kabel-Weg): `adb shell am broadcast -a com.thorkracing.wireddevices.keypress --ei key_press 136`
 und danach `--ei key_release 136` (19–22 Joystick, 66 A, 111 B, 136/137 Wippe). Bluetooth-Weg: `adb shell input keyevent 22`.
@@ -91,6 +94,9 @@ screen/               Kartenbildschirm: NavigationScreen (Aufbau), MapOverlays (
                       DashGauges (Kühlwasser-Skala C–H, Tank-Skala E–F mit Symbolen; Blau GAUGE_BLUE in jedem Akzent),
                       MapToolButtons (gemeinsamer ToolDialog; GPX/Lupe/Layer sitzen in der Popup-Leiste "Dock" in MapOverlays), SearchDialog (+ DestinationCard),
                       ThemeDialog (Kartenthema wählen/importieren), TopStatusBar (Statuszeile: schmaler eigener Streifen ganz oben, der Rest liegt darunter)
+                      AppsDashboard (zweites Dashboard: "Home" schaltet um – Karte + Lieblings-Apps + ein Widget, ohne Tempo/Tank/Drehzahl;
+                      Schalter Settings › Dashboard "Apps dashboard"; Logik in apps/DashApps.kt (Favoriten) und apps/DashWidget.kt
+                      (AppWidgetHost, Widget-ID in Prefs "dashWidget", nicht im Backup; Favoriten in Prefs "dashApps", im Backup))
 ui/                   Menü: MenuSheet (Rahmen, Seiten, Zurück-Logik; Karten-, Modul- und About-Unterseiten),
                       MenuTracks (GPX-Seite, "Start" → screen/TrackStartDialog: zum Trackstart navigieren oder sofort folgen;
                       "Following" → Umkehren/Stop), TrackFigures (ⓘ-Trackinfo-Kacheln),
@@ -127,7 +133,7 @@ Tankstellen/Parkplätze aus der Karte über `routing/StopFinder.kt`. Aufnahme-Kn
 Modul-API; beim Stoppen entsteht neben dem Original eine "… clean.gpx" ohne GPS-Sprünge (core `gpx/TrackCleaner.kt`).
 OBD2-Fehlerspeicher: core `obd/Dtc.kt` (`DtcMonitor`: erst nach 2 min Motorlauf, Fehler zählt nach zwei Abfragen
 in Folge), Motorlampe und Popup in `obd/EngineFault.kt` (nur auf dem Dashboard über der Temperaturskala, nicht auf der Karte;
-bei eingeschaltetem OBD2 immer da: hellgrau ohne Fehler, gelb mit Fehler), Texte in `assets/obd_dtc_en.json`.
+immer da, auch ohne OBD2: hellgrau ohne Fehler, gelb mit Fehler), Texte in `assets/obd_dtc_en.json`.
 
 Einheiten: intern ist alles metrisch; jeder angezeigte Text für Distanz, Tempo, Höhe, Temperatur, Uhrzeit, Tank und Verbrauch geht
 über `units` (core `Units.kt`: `clock()` 18:05 / 6:05 PM, `volume()`/`consumption()` L und L/100 km / US-Gallonen und mpg), nie "km",

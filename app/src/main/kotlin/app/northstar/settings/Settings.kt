@@ -65,6 +65,8 @@ class Settings(context: Context) {
     var showGpsStatus by pref(prefs.getBoolean("showGpsStatus", true)) { putBoolean("showGpsStatus", it) }
     /** Landscape: data tiles in a column next to the map instead of cards on it. */
     var dashboard by pref(prefs.getBoolean("dashboard", true)) { putBoolean("dashboard", it) }
+    /** Second dashboard: "Home" toggles to favorite apps and a widget beside the map (screen/AppsDashboard.kt). */
+    var appsDashboard by pref(prefs.getBoolean("appsDashboard", true)) { putBoolean("appsDashboard", it) }
     var elevationCard by pref(prefs.getBoolean("elevationCard", false)) { putBoolean("elevationCard", it) }
     /** Folder with elevation data (*.hgt) for hillshading and elevation profiles. Needs a map reload. */
     var demFolder by pref(prefs.getString("demFolder", null)?.let(Uri::parse)) { putString("demFolder", it?.toString()) }

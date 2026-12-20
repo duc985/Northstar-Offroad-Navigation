@@ -18,6 +18,10 @@ assign downhillcutoff = 0
 assign uphillcost = 0
 assign uphillcutoff = 0
 
+# Rider's choice ("Avoid motorways", "Avoid toll roads" at Navigate): Northstar sets these to true before sending
+assign avoid_motorways = false
+assign avoid_toll = false
+
 ---context:way
 
 assign turncost = 30
@@ -90,11 +94,17 @@ assign roadcost =
        switch route=ferry 5
        10000
 
-assign costfactor =
+assign basecost =
        if ( not caraccess ) then 10000
        else if isbadoneway then 10000
        else if caraccess_destination then add roadcost 2
        else roadcost
+
+# Avoided roads cost ten times more (as car-vario's avoid_motorways): used only when there is no sensible other way
+assign avoidcost = add ( if and avoid_motorways highway=motorway|motorway_link then 10 else 0 )
+                       ( if and avoid_toll and toll=yes not toll:motorcycle=no then 10 else 0 )
+
+assign costfactor = add basecost avoidcost
 
 assign maxspeed =
        switch highway=trunk|trunk_link 100
@@ -157,4 +167,6 @@ assign caraccess
          motorcar=yes|permissive|designated|destination
        motorcycle=yes|permissive|designated|destination
 
-assign initialcost = switch caraccess 0 1000000
+assign initialcost = if not caraccess then 1000000
+                     else if and avoid_toll barrier=toll_booth then 5000
+                     else 0

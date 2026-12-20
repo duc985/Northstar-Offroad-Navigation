@@ -10,12 +10,13 @@ import org.json.JSONObject
 /**
  * Settings to a file and back (no Play Store: survives an uninstall or a differently signed APK). Saves the settings
  * of the app and the modules – including the GraphHopper API key – as JSON, e.g. into the Northstar folder.
- * Not saved: maps, tracks, the sync folder (Android needs a new folder permission after a reinstall anyway).
+ * Not saved: maps, tracks, the sync folder (Android needs a new folder permission after a reinstall anyway), the
+ * apps dashboard's widget (its id is only valid in this installation; the favorite apps are saved).
  * A loaded file is untrusted: only the known settings files, only simple values, size-limited.
  */
 object SettingsBackup {
     const val FILE_NAME = "northstar-settings.json"
-    private val PREFS = listOf("ui", "graphhopper", "routing", "fuel", "trips", "modules", "remote", "group")
+    private val PREFS = listOf("ui", "graphhopper", "routing", "fuel", "trips", "modules", "remote", "group", "dashApps")
     private const val MAX_BYTES = 256 * 1024
 
     fun save(context: Context, uri: Uri) {

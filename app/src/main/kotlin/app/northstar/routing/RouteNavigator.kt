@@ -11,6 +11,7 @@ import app.northstar.core.nav.NavState
 import app.northstar.core.route.RerouteGate
 import app.northstar.core.route.RerouteHold
 import app.northstar.core.route.Route
+import app.northstar.core.route.RouteAvoid
 import app.northstar.core.route.RouteGpx
 import app.northstar.core.route.RouteGuidance
 import app.northstar.core.route.RouteProfile
@@ -53,6 +54,8 @@ object RouteNavigator {
         val provider: RouteProvider,
         val profile: RouteProfile,
         val route: Route,
+        /** Road types kept off when it was computed. */
+        val avoid: RouteAvoid = RouteAvoid.NONE,
         /** Approach to a track's start: this track is followed on arrival. */
         val then: TrackRef? = null,
     ) {
@@ -100,12 +103,17 @@ object RouteNavigator {
     /** Profile for the next route (kept across restarts). */
     val profile: StateFlow<RouteProfile> = _profile.asStateFlow()
 
+    private val _avoid = MutableStateFlow(RouteAvoid.NONE)
+    /** Road types to keep off ("Avoid motorways", "Avoid toll roads"), for every route and recalculation (kept across restarts). */
+    val avoid: StateFlow<RouteAvoid> = _avoid.asStateFlow()
+
     /** Called once from NorthstarApp. */
     fun init(context: Context) {
         app = context
         repo = GpxRepository(context)
         val prefs = context.getSharedPreferences("routing", Context.MODE_PRIVATE)
         _profile.value = RouteProfile.entries.firstOrNull { it.name == prefs.getString("profile", null) } ?: RouteProfile.ROAD
+        _avoid.value = RouteAvoid(prefs.getBoolean(AVOID_MOTORWAYS, false), prefs.getBoolean(AVOID_TOLLS, false))
         resume = if (routeFile().exists()) Saved.read(prefs) else null
         if (resume == null) routeFile().delete()
         scope.launch { LocationHub.state.collect { s -> if (s != null) onNavigation(s) } }
@@ -114,6 +122,13 @@ object RouteNavigator {
     fun setProfile(p: RouteProfile) {
         _profile.value = p
         app?.getSharedPreferences("routing", Context.MODE_PRIVATE)?.edit { putString("profile", p.name) }
+    }
+
+    fun setAvoid(a: RouteAvoid) {
+        _avoid.value = a
+        app?.getSharedPreferences("routing", Context.MODE_PRIVATE)?.edit {
+            putBoolean(AVOID_MOTORWAYS, a.motorways); putBoolean(AVOID_TOLLS, a.tolls)
+        }
     }
 
     /**
@@ -152,17 +167,18 @@ object RouteNavigator {
     ) {
         job?.cancel()
         _busy.value = if (reroute) "Recalculating ${provider.label.lowercase()} …" else "Routing ${provider.label.lowercase()} …"
+        val avoid = _avoid.value
         job = scope.launch {
             try {
                 val route = withContext(Dispatchers.IO) {
-                    val r = provider.route(from, GeoPoint(destination.lat, destination.lon), profile, heading)
+                    val r = provider.route(from, GeoPoint(destination.lat, destination.lon), profile, heading, avoid)
                     routeFile().writeText(RouteGpx.write(r, "Route: ${destination.name}"))
                     r
                 }
                 gate = RerouteGate(minIntervalMs = if (provider.online) 60_000 else 20_000)
                 gate.routed(SystemClock.elapsedRealtime())
                 hold = RerouteHold()
-                _active.value = Active(destination, provider, profile, route, then)
+                _active.value = Active(destination, provider, profile, route, avoid, then)
                 Saved(destination, provider.label, profile, then).write(prefs())
                 _follow.value = FollowRequest(KEY, ++requests)
             } catch (e: RoutingException) {
@@ -257,6 +273,9 @@ object RouteNavigator {
     private fun prefs() = app!!.getSharedPreferences("routing", Context.MODE_PRIVATE)
 
     private fun routeFile() = File(File(app!!.filesDir, "gpx").apply { mkdirs() }, FILE_NAME)
+
+    private const val AVOID_MOTORWAYS = "avoid_motorways"
+    private const val AVOID_TOLLS = "avoid_tolls"
 
     /** Closer to the end of the route than this: arrived. */
     private const val ARRIVED_M = 30.0
