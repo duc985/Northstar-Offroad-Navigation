@@ -20,6 +20,8 @@ class PublicLandOverlay(
     private val store: TileStore,
     private val layers: () -> List<PublicLandLayer>,
     private val alpha: () -> Float,
+    /** Size of the screen in pixels (width, height): the map's drawing canvas is larger than what the rider sees. */
+    private val screenPx: () -> Pair<Int, Int>,
 ) : MapOverlay {
 
     /** Visible area of the last drawn frame (normalized Mercator: minX, minY, maxX, maxY), for "Download visible area". */
@@ -40,7 +42,7 @@ class PublicLandOverlay(
     override fun draw(canvas: Canvas, frame: MapFrame) {
         // On a rotated map the corners reach beyond the unrotated view
         val margin = if (frame.rotationDegrees != 0f) hypot(frame.width, frame.height) / 2f else 0f
-        visible = doubleArrayOf(frame.minX(0f), frame.minY(0f), frame.maxX(0f), frame.maxY(0f))
+        visible = visibleArea(frame)
 
         val gen = generation
         if (gen != cachedGeneration) { clearCache(); cachedGeneration = gen }
@@ -49,7 +51,8 @@ class PublicLandOverlay(
         val wasFiltering = canvas.isFilterBitmap
         canvas.isFilterBitmap = true
         try {
-            for (layer in layers()) {
+            // Land areas first, the roads and trails on top of them
+            for (layer in layers().sortedBy { DRAW_ORDER.indexOf(it) }) {
                 val z = PublicLandTiles.sourceZoom(layer, frame.zoom) ?: continue
                 val n = 1 shl z
                 val tilePx = frame.worldSize / n
@@ -72,6 +75,15 @@ class PublicLandOverlay(
         }
     }
 
+    /** What the rider sees: the screen-sized middle of the drawing canvas (normalized Mercator). */
+    private fun visibleArea(frame: MapFrame): DoubleArray {
+        val (sw, sh) = screenPx()
+        val w = (if (sw > 0) minOf(sw.toFloat(), frame.width) else frame.width) / 2.0
+        val h = (if (sh > 0) minOf(sh.toFloat(), frame.height) else frame.height) / 2.0
+        val cx = (frame.originX + frame.width / 2.0); val cy = (frame.originY + frame.height / 2.0)
+        return doubleArrayOf((cx - w) / frame.worldSize, (cy - h) / frame.worldSize, (cx + w) / frame.worldSize, (cy + h) / frame.worldSize)
+    }
+
     private fun bitmap(layer: PublicLandLayer, t: TileKey, frame: MapFrame): Bitmap? {
         val key = "${layer.key}/${t.z}/${t.x}/${t.y}"
         if (cache.containsKey(key)) return cache[key]
@@ -91,5 +103,6 @@ class PublicLandOverlay(
     private companion object {
         const val MAX_CACHED = 80
         const val MAX_DRAWN = 120
+        val DRAW_ORDER = listOf(PublicLandLayer.SMA, PublicLandLayer.MVUM)
     }
 }

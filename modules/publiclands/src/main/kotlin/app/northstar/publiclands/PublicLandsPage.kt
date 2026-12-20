@@ -136,7 +136,10 @@ internal fun PublicLandsPage() {
         AlertDialog(
             onDismissRequest = { confirm = null },
             title = { Text("Large download") },
-            text = { Text("${m.tilesFor(box)} tiles – this may take a while and use some 100 MB. Better on Wi-Fi. Download now?") },
+            text = {
+                val n = m.tilesFor(box)
+                Text("$n tiles, roughly ${mb(n * BYTES_PER_TILE)} (more where there are many forest roads) – takes a few minutes, better on Wi-Fi. Download now?")
+            },
             confirmButton = { Button(onClick = { confirm = null; m.startDownload(box) }) { Text("Download") } },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
         )
@@ -164,5 +167,8 @@ private val SMA_COLORS = listOf(
     "Tribal" to 0xFFFDB46C,
     "Defense" to 0xFFFBB4CE,
 )
+
+/** Average tile size seen around Moab (8.1 MB for 2,463 tiles), rounded up. */
+private const val BYTES_PER_TILE = 4_000L
 
 private fun mb(bytes: Long) = String.format(Locale.US, "%.1f MB", bytes / 1_000_000.0)

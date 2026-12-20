@@ -68,7 +68,10 @@ object PublicLandsModule : NorthstarModule() {
         _opacity.value = p.getInt(KEY_OPACITY, DEFAULT_OPACITY).coerceIn(OPACITIES.first(), OPACITIES.last())
         val s = TileStore(host.context)
         store = s
-        val ov = PublicLandOverlay(s, layers = { PublicLandLayer.entries.filter { it in _shown.value } }, alpha = { _opacity.value / 100f })
+        val ov = PublicLandOverlay(
+            s, layers = { PublicLandLayer.entries.filter { it in _shown.value } }, alpha = { _opacity.value / 100f },
+            screenPx = { host.context.resources.displayMetrics.let { it.widthPixels to it.heightPixels } },
+        )
         overlay = ov
         download = TileDownload(s) { ov.tilesChanged(); _changes.value++; host.redrawMap() }
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
