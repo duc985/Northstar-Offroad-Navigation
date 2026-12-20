@@ -131,6 +131,7 @@ internal fun SettingsPage(
             ToggleGrid(
                 { m -> ToggleTile(NorthstarIcons.Cockpit, "Dashboard", "Landscape: map, speed and fuel panels", s.dashboard, m) { s.dashboard = it } },
                 { m -> ToggleTile(NorthstarIcons.Clock, "Status bar", "Bar at the very top: clock, battery, altitude", s.showStatusLine, m) { s.showStatusLine = it } },
+                { m -> ToggleTile(NorthstarIcons.Apps, "Apps dashboard", "\"Home\" toggles to favorite apps and a widget", s.appsDashboard, m, enabled = s.dashboard) { s.appsDashboard = it } },
             )
             Card {
                 Segments(

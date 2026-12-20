@@ -158,6 +158,8 @@ internal fun MapOverlays(
 
     // Dashboard shows the map alone ("Map" in its button bar) instead of map + panels ("Home")
     var fullMap by rememberSaveable { mutableStateOf(false) }
+    // Second dashboard: favorite apps and a widget instead of speed, fuel and rev bar ("Home" toggles, screen/AppsDashboard.kt)
+    var appsPage by rememberSaveable { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var choosingTheme by rememberSaveable { mutableStateOf(false) }
     var backToTrack by rememberSaveable { mutableStateOf(false) }
@@ -185,7 +187,12 @@ internal fun MapOverlays(
     val panels = dash && !fullMap
     // "Map" view: the map alone over the whole screen – the rev bar and button bar hide (back via the dock or Back)
     val barShown = dash && !fullMap
+    val apps = appsPage && settings.appsDashboard
+    // Speed, curve and GPS state are in the riding dashboard's panels; the apps dashboard puts curve and GPS problems back on the map
+    val dataPanels = panels && !apps
     androidx.activity.compose.BackHandler(enabled = dash && fullMap) { fullMap = false }
+    // Back on the apps dashboard: to the riding dashboard
+    androidx.activity.compose.BackHandler(enabled = dash && !fullMap && apps) { appsPage = false }
     // Portrait (or too small) has no dashboard and so no Back to it: leaving the "Map" view there means turning
     // the device back to landscape lands on the dashboard again instead of a map with no way back
     LaunchedEffect(dash) { if (!dash) fullMap = false }
@@ -194,7 +201,8 @@ internal fun MapOverlays(
     // phone in landscape when the dashboard is on (there is no room for the panels)
     val portraitBar = !dash && (maxHeight > maxWidth || settings.dashboard)
     val portraitBarHeight = portraitBarHeight()
-    val upperHeight = maxHeight - if (barShown) DASH_BAR_HEIGHT else if (portraitBar) portraitBarHeight else 0.dp
+    val barHeight = if (apps) DASH_BUTTONS_HEIGHT else DASH_BAR_HEIGHT
+    val upperHeight = maxHeight - if (barShown) barHeight else if (portraitBar) portraitBarHeight else 0.dp
     val mapWidth = if (panels) maxWidth * 0.40f else maxWidth
     val gap = if (panels) 8.dp else 0.dp
     val topGap = if (panels && statusShown) 3.dp else gap
@@ -245,7 +253,7 @@ internal fun MapOverlays(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // Top: speed (optional) – GPS problems are always shown; below it the next curve
-            if (!panels && (settings.showSpeed || !gps.gpsOk)) SpeedCard(nav, gps)
+            if ((!panels && settings.showSpeed) || (!dataPanels && !gps.gpsOk)) SpeedCard(nav, gps)
             // Navigation to the destination: next turn, then destination with Navigate offline/online (screen/RouteUi.kt)
             RouteTurnCard(nav, tracks, Modifier.fillMaxWidth())
             destination?.let { d ->
@@ -256,7 +264,7 @@ internal fun MapOverlays(
                 }, modifier = Modifier.fillMaxWidth())
                 if (routeChoice) RoutePanel(d, onOpenModule, Modifier.fillMaxWidth())
             }
-            if (gps.gpsOk && !panels) nav?.nextCurve?.takeIf { it.distanceM <= 1500 }?.let { CurveCard(it, Modifier.fillMaxWidth()) }
+            if (gps.gpsOk && !dataPanels) nav?.nextCurve?.takeIf { it.distanceM <= 1500 }?.let { CurveCard(it, Modifier.fillMaxWidth()) }
 
             Spacer(Modifier.weight(1f))
 
@@ -324,7 +332,10 @@ internal fun MapOverlays(
             }
         }
     }
-    if (panels) DashPanels(
+    if (panels && apps) AppsPanels(
+        Modifier.align(Alignment.TopEnd).width(maxWidth - mapWidth).height(upperHeight).padding(start = gap, top = topGap, end = gap, bottom = gap),
+    )
+    if (panels && !apps) DashPanels(
         nav, gps, tracks, settings.showGpsStatus, settings.showStatusLine, { -camera.rotation.floatValue }, onSettingsAt,
         Modifier.align(Alignment.TopEnd).width(maxWidth - mapWidth).height(upperHeight).padding(start = gap, top = topGap, end = gap, bottom = gap),
         onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
@@ -334,8 +345,10 @@ internal fun MapOverlays(
     if (backToTrack) BackToTrackDialog(tracks, onOpenModule) { backToTrack = false }
     if (portraitBar) PortraitBar(onMenuAt, onSettingsAt, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
     if (barShown) DashBar(
-        fullMap, settings, { fullMap = false }, { fullMap = true }, onMenuAt, onSettingsAt,
-        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(DASH_BAR_HEIGHT),
+        fullMap, settings, if (settings.appsDashboard) (if (apps) 1 else 0) else null, !apps,
+        // Home: from the "Map" view back to the dashboard shown last, on a dashboard to the other one
+        { if (fullMap) fullMap = false else if (settings.appsDashboard) appsPage = !appsPage }, { fullMap = true }, onMenuAt, onSettingsAt,
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(barHeight),
     )
     }
 }

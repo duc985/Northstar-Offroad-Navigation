@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,14 +53,18 @@ import kotlin.math.roundToInt
 
 /** Height of the dashboard's bottom part (rev bar + buttons). */
 internal val DASH_BAR_HEIGHT = 136.dp
+/** The apps dashboard has no rev bar: only the buttons. */
+internal val DASH_BUTTONS_HEIGHT = 72.dp
 
 /**
  * Bottom of the dashboard: the rev bar (filled by the OBD2 adapter, [ObdHub]) and the
  * button bar: Home (dashboard), Map (map alone), GPX manager, SOS (position for rescue, [SosCard]), Apps (Android home screen), Settings, Exit.
+ * With the apps dashboard on, Home toggles between the riding dashboard and the apps dashboard ([homePage] 0 / 1,
+ * shown as two dots; null = no second dashboard); on the apps dashboard the rev bar is left out ([showRev]).
  */
 @Composable
 internal fun DashBar(
-    fullMap: Boolean, settings: Settings, onHome: () -> Unit, onMap: () -> Unit, onMenuAt: (MenuPage) -> Unit, onSettings: (SettingsSection?) -> Unit, modifier: Modifier,
+    fullMap: Boolean, settings: Settings, homePage: Int?, showRev: Boolean, onHome: () -> Unit, onMap: () -> Unit, onMenuAt: (MenuPage) -> Unit, onSettings: (SettingsSection?) -> Unit, modifier: Modifier,
 ) {
     val context = LocalContext.current
     Column(modifier.padding(horizontal = 8.dp).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -67,13 +73,13 @@ internal fun DashBar(
         var sos by remember { mutableStateOf(false) }
         if (sos) SosCard { sos = false }
         if (picking) ObdPickerDialog(settings) { picking = false }
-        RevBar(
+        if (showRev) RevBar(
             rpm = obd.rpm, maxRpm = settings.maxRpm, link = obd.link.takeIf { settings.obdEnabled } ?: ObdLink.OFF, onObd = { picking = true },
             modifier = Modifier.fillMaxWidth().height(58.dp).clickable(onClickLabel = "OBD2 settings") { onSettings(SettingsSection.OBD) },
         )
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val m = Modifier.weight(1f).fillMaxHeight()
-            BarButton(NorthstarIcons.Home, "Home", !fullMap, m, onHome)
+            BarButton(NorthstarIcons.Home, "Home", !fullMap, m, onHome, dots = homePage)
             BarButton(NorthstarIcons.Map, "Map", fullMap, m, onMap)
             BarButton(NorthstarIcons.Route, "GPX", false, m) { onMenuAt(MenuPage.TRACKS) }
             BarButton(NorthstarIcons.Sos, "SOS", false, m) { sos = true }
@@ -90,7 +96,7 @@ internal fun DashBar(
 }
 
 @Composable
-private fun BarButton(icon: ImageVector, label: String, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun BarButton(icon: ImageVector, label: String, active: Boolean, modifier: Modifier, onClick: () -> Unit, dots: Int? = null) {
     Row(
         modifier.depth(RoundedCornerShape(14.dp), if (active) MaterialTheme.colorScheme.primary else NorthstarColors.Tile, pressed = active)
             .clip(RoundedCornerShape(14.dp))
@@ -101,5 +107,9 @@ private fun BarButton(icon: ImageVector, label: String, active: Boolean, modifie
         val fg = if (active) MaterialTheme.colorScheme.onPrimary else Color.White
         Icon(icon, label, tint = fg, modifier = Modifier.size(28.dp))
         Text(label, color = fg, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp), maxLines = 1)
+        // Which of the two dashboards is shown: the filled dot
+        if (dots != null) Column(Modifier.padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (i in 0..1) Box(Modifier.size(7.dp).clip(CircleShape).background(if (active && i == dots) fg else fg.copy(alpha = 0.3f)))
+        }
     }
 }
