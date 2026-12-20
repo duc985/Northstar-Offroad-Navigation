@@ -63,7 +63,7 @@ internal fun NoMapsHint(onAddMaps: () -> Unit, downloads: DownloadUi) {
  * map screen (new map file / hillshading).
  */
 @Composable
-internal fun rememberDownloadUi(storage: MapStorage, maps: List<MapStorage.MapEntry>, reload: () -> Unit): DownloadUi {
+internal fun rememberDownloadUi(storage: MapStorage, maps: List<MapStorage.MapEntry>, usgs: Boolean, reload: () -> Unit): DownloadUi {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val jobs by DownloadHub.jobs.collectAsState()
@@ -77,6 +77,10 @@ internal fun rememberDownloadUi(storage: MapStorage, maps: List<MapStorage.MapEn
     var terrainVersion by remember { mutableIntStateOf(0) }
     val terrain by produceState(emptyMap<String, Long>(), installedCount, terrainVersion) {
         value = withContext(Dispatchers.IO) { Terrain.downloaded(context).mapValues { it.value.length() } }
+    }
+    // 3DEP tiles: converted ones, and those 3DEP has no data for (then SRTM)
+    val usgsState by produceState(emptySet<String>() to emptySet<String>(), installedCount, terrainVersion, jobs) {
+        value = withContext(Dispatchers.IO) { Terrain.usgsDone(context) to Terrain.usgsStored(context) }
     }
     // Partial downloads – refreshed whenever the job list changes (cancel/finish) or something was deleted
     var partialsVersion by remember { mutableIntStateOf(0) }
@@ -106,6 +110,9 @@ internal fun rememberDownloadUi(storage: MapStorage, maps: List<MapStorage.MapEn
     return DownloadUi(
         jobs = jobs, catalog = catalog, installed = installedMaps,
         terrainSizes = terrain,
+        usgs = usgs,
+        usgsDone = usgsState.first,
+        usgsStored = usgsState.second,
         partials = partials,
         onDeletePartial = { key -> scope.launch { withContext(Dispatchers.IO) { DownloadService.deletePartial(context, key) }; partialsVersion++ } },
         onDownload = { DownloadService.enqueue(context, it) },
@@ -113,7 +120,7 @@ internal fun rememberDownloadUi(storage: MapStorage, maps: List<MapStorage.MapEn
         onClearFinished = { DownloadHub.clearFinished() },
         onDeleteTerrain = {
             scope.launch {
-                withContext(Dispatchers.IO) { Terrain.downloadDir(context).listFiles()?.forEach { it.delete() } }
+                withContext(Dispatchers.IO) { Terrain.downloadDir(context).listFiles()?.forEach { it.deleteRecursively() } }
                 terrainVersion++
                 reload()
             }

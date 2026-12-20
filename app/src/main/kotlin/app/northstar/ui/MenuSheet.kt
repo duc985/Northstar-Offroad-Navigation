@@ -217,8 +217,13 @@ fun MenuSheet(
                     MenuPage.MAPS -> MapsPage(maps, onAddMaps, onRemoveMap, settings, onReload, onPickDem, downloads, { onPage(MenuPage.DOWNLOAD) }, up)
                     MenuPage.DOWNLOAD -> DownloadPage(downloads, up)
                     MenuPage.MODULES -> ModulesPage(modules, settings, up) { id ->
-                        // The remote has its own settings section instead of a page
-                        if (id == REMOTE_MODULE) onSettings(SettingsSection.REMOTE) else if (id == GROUP_MODULE) onSettings(SettingsSection.LORA) else { modules.onOpen(id); onPage(MenuPage.MODULE) }
+                        // Remote, group ride and US public lands live in settings sections instead of a page
+                        when (id) {
+                            REMOTE_MODULE -> onSettings(SettingsSection.REMOTE)
+                            GROUP_MODULE -> onSettings(SettingsSection.LORA)
+                            PUBLIC_LANDS_MODULE -> onSettings(SettingsSection.MAP)
+                            else -> { modules.onOpen(id); onPage(MenuPage.MODULE) }
+                        }
                     }
                     MenuPage.MODULE -> ModulePage(modules, up)
                     MenuPage.ABOUT -> AboutPage(up)
@@ -432,11 +437,21 @@ private fun AboutPage(onBack: () -> Unit) {
         }
         Card {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("US public lands", style = MaterialTheme.typography.titleSmall)
+                AboutText(
+                    "Motor Vehicle Use Map: U.S. Forest Service (apps.fs.usda.gov). Surface Management Agency: Bureau of Land " +
+                        "Management (gis.blm.gov). U.S. government works, public domain; downloaded only when you ask for it.",
+                )
+            }
+        }
+        Card {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Other components", style = MaterialTheme.typography.titleSmall)
                 AboutText(
                     "Map engine Mapsforge (LGPL-3.0) · Font Inter (SIL Open Font License 1.1) · Elevation data: " +
                         "Mapzen Terrain Tiles on AWS (SRTM, EU-DEM, GMTED and others)",
                 )
+                AboutText("US elevation data (optional): USGS 3D Elevation Program (3DEP), U.S. Geological Survey – public domain.")
             }
         }
     }

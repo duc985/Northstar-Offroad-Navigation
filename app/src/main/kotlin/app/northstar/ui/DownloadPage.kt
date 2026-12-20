@@ -39,8 +39,8 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import app.northstar.core.download.CatalogMap
-import app.northstar.core.download.DemTiles
 import app.northstar.core.download.OamCatalog
+import app.northstar.core.download.TerrainTiles
 import app.northstar.download.DownloadJob
 import app.northstar.download.DownloadRequest
 import app.northstar.download.MapDownloads
@@ -126,6 +126,12 @@ class DownloadUi(
     val installed: Map<String, Long>,
     /** Downloaded elevation tiles (e.g. "N46E013") → bytes. */
     val terrainSizes: Map<String, Long>,
+    /** US tiles come from USGS 3DEP (Settings "usgsElevation"). */
+    val usgs: Boolean = false,
+    /** Tiles 3DEP is done with: converted, or known to have no 3DEP data. */
+    val usgsDone: Set<String> = emptySet(),
+    /** Tiles stored from 3DEP. */
+    val usgsStored: Set<String> = emptySet(),
     /** Partial map downloads (catalog key → bytes loaded) – e.g. after Northstar was closed by the system. */
     val partials: Map<String, Long>,
     val onDeletePartial: (String) -> Unit,
@@ -144,6 +150,12 @@ class DownloadUi(
     val terrainTiles: Set<String> get() = terrainSizes.keys
     val terrainBytes: Long get() = terrainSizes.values.sum()
     fun job(id: String) = jobs.firstOrNull { it.id == id }
+
+    /** Elevation tiles of a map area (with 3DEP also Alaska north of 60°). */
+    fun terrainNeeded(bounds: DoubleArray): List<String> = TerrainTiles.forBounds(bounds, usgs)
+    fun terrainMissing(tiles: Collection<String>): List<String> = TerrainTiles.missing(tiles, terrainTiles, usgsDone, usgs)
+    fun terrainEstimate(missing: Collection<String>): Long = TerrainTiles.estimateBytes(missing, usgs)
+    fun terrainRequest(forMap: String, tiles: List<String>) = DownloadRequest.Terrain(forMap, tiles, usgs)
 }
 
 /** Readable reason for a failed request – most often no internet or network access blocked for Northstar. */
@@ -339,11 +351,12 @@ internal fun JobsCard(d: DownloadUi) {
 @Composable
 internal fun TerrainAction(map: MapStorage.MapEntry, d: DownloadUi) {
     val b = map.bounds ?: return
-    val tiles = DemTiles.tilesFor(b[0], b[1], b[2], b[3])
+    val tiles = d.terrainNeeded(b)
     if (tiles.isEmpty()) return
     val name = catalogKey(map.name).replace('_', ' ')
     val job = d.job("dem:$name")
-    val missing = tiles.count { it !in d.terrainTiles }
+    val missingTiles = d.terrainMissing(tiles)
+    val missing = missingTiles.size
     when {
         job != null && job.active -> Text(
             if (job.total > 0) "${job.done}/${job.total}" else "…",
@@ -353,9 +366,9 @@ internal fun TerrainAction(map: MapStorage.MapEntry, d: DownloadUi) {
             Icon(NorthstarIcons.Terrain, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(4.dp))
             Text("Terrain ✓", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
         }
-        else -> TextButton(onClick = { d.onDownload(DownloadRequest.Terrain(name, tiles)) }) {
+        else -> TextButton(onClick = { d.onDownload(d.terrainRequest(name, tiles)) }) {
             Icon(NorthstarIcons.Terrain, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp))
-            Text("Terrain · ${mb(missing * 9_000_000L)}")
+            Text("Terrain · ${mb(d.terrainEstimate(missingTiles))}")
         }
     }
 }

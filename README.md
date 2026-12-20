@@ -27,7 +27,7 @@ Download the APK from [Releases](../../releases) and install it (Android 10 or n
 source). Northstar needs the location permission; notifications are used for the background GPS and downloads.
 
 Northstar goes online only for downloads you start: the map list and maps from the OpenAndroMaps mirror (GWDG) and
-elevation tiles from AWS Open Data. Nothing else is sent anywhere – no analytics, no crash reports.
+elevation tiles from AWS Open Data (optionally USGS 3DEP for the USA, also on AWS). Nothing else is sent anywhere – no analytics, no crash reports.
 
 Northstar is young (0.1.x). It is tested with unit and fuzz tests, on phones, a tablet and real rides; the long field test on
 a dedicated navigation tablet is still ahead. Reports of anything odd are welcome (see below).

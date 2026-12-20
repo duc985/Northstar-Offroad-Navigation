@@ -180,6 +180,7 @@ internal fun SettingsPage(
                     ) { s.hidePois = !it; onReload() }
                 },
             )
+            PublicLandsSection(modules)
         }
 
         Section(SettingsSection.TRACKS) {

@@ -25,6 +25,7 @@ complete (the whole ZIP), and nothing may be charged for the OpenAndroMaps maps.
 | Maps (`*.map`) | [OpenAndroMaps](https://www.openandromaps.org) via the GWDG mirror | Maps by OpenAndroMaps: [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) ([license page](https://www.openandromaps.org/en/license)). Map data © OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/). OpenAndroMaps is free and financed by donations. |
 | Overview maps (`*.mbtiles`, raster, low zoom levels) | [OpenAndroMaps overview maps](https://www.openandromaps.org/downloads/ubersichts-karten) via the GWDG mirror | By Michael Bechtold / OpenAndroMaps, CC BY-SA as stated on the download page (OpenAndroMaps' general license page: CC BY-NC-ND 4.0 – nothing may be charged for them either way). Contains Natural Earth, OpenTopoMap, OpenStreetMap (openstreetmap.de), GIScience Heidelberg and GEBCO data; ZL 8+ rendered from OpenAndroMaps with Elevate. |
 | Elevation tiles (`*.hgt`) | [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS Open Data | Attribution as listed by the [data sources](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) (SRTM, EU-DEM, GMTED and others) |
+| US elevation tiles (optional, Settings › Maps & terrain "USGS 3DEP for the USA"; converted to `*.hgt` on the device) | [USGS 3D Elevation Program (3DEP)](https://www.usgs.gov/3d-elevation-program), 1 arc-second DEM from the USGS National Map bucket on AWS (`prd-tnm.s3.amazonaws.com`) | U.S. Geological Survey data: public domain. Credit requested as "U.S. Geological Survey, 3D Elevation Program". |
 
 ## Services and apps used by optional modules (only when switched on)
 
@@ -32,5 +33,6 @@ complete (the whole ZIP), and nothing may be charged for the OpenAndroMaps maps.
 |--------|---------------|-------|
 | Offline routing | [BRouter app](https://f-droid.org/packages/btools.routingapp) (installed by the user, it downloads its own routing data) | BRouter: MIT. Routing data from OpenStreetMap, © OpenStreetMap contributors, ODbL |
 | Online routing | [GraphHopper Directions API](https://www.graphhopper.com) (route, geocode) with the user's own API key | GraphHopper's terms; the free plan is for non-commercial use. Data © OpenStreetMap contributors, ODbL |
+| US public lands | [USFS Motor Vehicle Use Map](https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer) (map export per tile) and [BLM Surface Management Agency](https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer) (cached tiles), downloaded per area when the rider asks | U.S. government works, public domain. Credited as U.S. Forest Service and Bureau of Land Management |
 
 Northstar names all of these in the app ("About", the download pages and the module pages).

@@ -16,7 +16,7 @@ import org.json.JSONObject
  */
 object SettingsBackup {
     const val FILE_NAME = "northstar-settings.json"
-    private val PREFS = listOf("ui", "graphhopper", "routing", "fuel", "trips", "modules", "remote", "group", "dashApps")
+    private val PREFS = listOf("ui", "graphhopper", "routing", "fuel", "trips", "modules", "remote", "group", "publiclands", "dashApps")
     private const val MAX_BYTES = 256 * 1024
 
     fun save(context: Context, uri: Uri) {
