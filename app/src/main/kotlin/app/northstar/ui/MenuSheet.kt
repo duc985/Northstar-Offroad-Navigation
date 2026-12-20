@@ -217,8 +217,13 @@ fun MenuSheet(
                     MenuPage.MAPS -> MapsPage(maps, onAddMaps, onRemoveMap, settings, onReload, onPickDem, downloads, { onPage(MenuPage.DOWNLOAD) }, up)
                     MenuPage.DOWNLOAD -> DownloadPage(downloads, up)
                     MenuPage.MODULES -> ModulesPage(modules, settings, up) { id ->
-                        // The remote has its own settings section instead of a page
-                        if (id == REMOTE_MODULE) onSettings(SettingsSection.REMOTE) else if (id == GROUP_MODULE) onSettings(SettingsSection.LORA) else { modules.onOpen(id); onPage(MenuPage.MODULE) }
+                        // Remote, group ride and US public lands live in settings sections instead of a page
+                        when (id) {
+                            REMOTE_MODULE -> onSettings(SettingsSection.REMOTE)
+                            GROUP_MODULE -> onSettings(SettingsSection.LORA)
+                            PUBLIC_LANDS_MODULE -> onSettings(SettingsSection.MAP)
+                            else -> { modules.onOpen(id); onPage(MenuPage.MODULE) }
+                        }
                     }
                     MenuPage.MODULE -> ModulePage(modules, up)
                     MenuPage.ABOUT -> AboutPage(up)

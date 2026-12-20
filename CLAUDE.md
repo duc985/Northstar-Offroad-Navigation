@@ -55,7 +55,8 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
 :modules:publiclands US-Overlays: USFS Motor Vehicle Use Map (MapServer-Export je Kachel, Zoom 11–14, 512 px) und BLM Surface
                     Management (Kachelcache, Zoom 6–12), beide Overlays standardmäßig aus, halbtransparent (30–60 %, Standard 40 %) über `mapOverlay`; nur offline aus
                     `<files>/publiclands/<layer>/<z>/<x>/<y>.img`, geladen per "Download visible area" (sichtbarer Kartenausschnitt aus dem
-                    letzten Overlay-Frame); Kachel-Logik in core `publiclands/PublicLandTiles.kt`, Prefs "publiclands" (im Backup)
+                    letzten Overlay-Frame); Kachel-Logik in core `publiclands/PublicLandTiles.kt`, Prefs "publiclands" (im Backup);
+                    gezeigt am Ende von Settings › Map (ui/PublicLandsSection.kt), "Functions" springt dorthin
 :modules:group      Gruppenfahrt über LoRa: eigener Meshtastic-Node per Bluetooth LE (MeshLink.kt, GATT-Phone-API Firmware 2.x),
                     Mitfahrer als Marker (letzte Position bleibt, wird blasser/grau), 4 Schnellmeldungen + Treffpunkt im
                     MapPanel über der Kartenleiste, Mitglieder (Node-ID → Name/Farbe) in Prefs "group" (im Backup);
