@@ -43,8 +43,8 @@ object PublicLandsModule : NorthstarModule() {
     private var scope: CoroutineScope? = null
     private var job: Job? = null
 
-    private val _shown = MutableStateFlow(setOf(PublicLandLayer.MVUM, PublicLandLayer.SMA))
-    /** Layers drawn on the map. */
+    private val _shown = MutableStateFlow(emptySet<PublicLandLayer>())
+    /** Layers drawn on the map: both off until the rider switches them on (stored in prefs "publiclands", in the backup). */
     val shown: StateFlow<Set<PublicLandLayer>> = _shown.asStateFlow()
 
     private val _opacity = MutableStateFlow(DEFAULT_OPACITY)
@@ -64,7 +64,7 @@ object PublicLandsModule : NorthstarModule() {
     override fun onEnable(host: ModuleHost) {
         this.host = host
         val p = prefs(host.context)
-        _shown.value = PublicLandLayer.entries.filter { p.getBoolean(it.key, true) }.toSet()
+        _shown.value = PublicLandLayer.entries.filter { p.getBoolean(it.key, false) }.toSet()
         _opacity.value = p.getInt(KEY_OPACITY, DEFAULT_OPACITY).coerceIn(OPACITIES.first(), OPACITIES.last())
         val s = TileStore(host.context)
         store = s
