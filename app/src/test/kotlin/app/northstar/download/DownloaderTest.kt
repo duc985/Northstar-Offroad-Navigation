@@ -1,6 +1,7 @@
 package app.northstar.download
 
 import app.northstar.core.download.DemTiles
+import app.northstar.core.download.Usgs3dep
 import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.io.TempDir
@@ -59,13 +60,23 @@ class DownloaderTest {
             ex.sendResponseHeaders(200, data.size.toLong())
             ex.responseBody.use { it.write(data) }
         }
+        server.createContext("/usgs/") { ex ->
+            val name = ex.requestURI.path.substringAfterLast('/')
+            val data = usgs[name]
+            if (data == null) { ex.sendResponseHeaders(404, -1); ex.close(); return@createContext }
+            ex.sendResponseHeaders(200, data.size.toLong())
+            ex.responseBody.use { it.write(data) }
+        }
         server.start()
     }
+
+    /** 3DEP GeoTIFFs by file name, e.g. USGS_1_n40w106.tif. */
+    val usgs = HashMap<String, ByteArray>()
 
     @AfterEach fun stop() = server.stop(0)
 
     private fun downloader(check: () -> Unit = {}) = Downloader(
-        open = { url, from -> Http.open(url.replace(DemTiles.BASE_URL, "$base/skadi/"), from) },
+        open = { url, from -> Http.open(url.replace(DemTiles.BASE_URL, "$base/skadi/").replace(Usgs3dep.BASE_URL, "$base/usgs/"), from) },
         check = check, sleep = {}, freeBytes = { Long.MAX_VALUE },
     )
 
@@ -210,5 +221,64 @@ class DownloaderTest {
         assertContentEquals(byteArrayOf(1, 2), Http.readLimited(byteArrayOf(1, 2).inputStream(), 2))
         assertFailsWith<IllegalStateException> { Http.readLimited(ByteArray(3).inputStream(), 2) }
         assertEquals("a_b_..__c.zip", Downloader.safeName("a b/..\\:c.zip"))
+    }
+
+    // ---------------------------------------------------------------- USGS 3DEP
+
+    @Test
+    fun `a 3DEP tile is converted to hgt and replaces the SRTM tile`() {
+        File(tmp, "N39W106.zip").writeText("srtm")
+        usgs["USGS_1_n40w106.tif"] = geoTiff(south = 39, west = -106, height = 1234f)
+        assertTrue(downloader().fetchUsgsTile("N39W106", tmp))
+        assertFalse(File(tmp, "N39W106.zip").exists(), "SRTM tile removed")
+        val stored = File(tmp, "usgs/N39W106.zip")
+        ZipFile(stored).use { z ->
+            val e = z.getEntry("N39W106.hgt")
+            assertEquals(3601L * 3601 * 2, e.size)
+            val b = z.getInputStream(e).use { it.readBytes() }
+            assertEquals(1234, (b[0].toInt() shl 8) or (b[1].toInt() and 0xFF))
+        }
+        assertEquals(listOf("N39W106.zip"), File(tmp, "usgs").list()!!.toList(), "no leftovers")
+    }
+
+    @Test
+    fun `no 3DEP data or an unreadable file leaves a marker and keeps SRTM`() {
+        File(tmp, "N39W107.zip").writeText("srtm")
+        assertFalse(downloader().fetchUsgsTile("N39W107", tmp))
+        assertTrue(File(tmp, "usgs/N39W107.none").exists())
+        assertTrue(File(tmp, "N39W107.zip").exists())
+
+        usgs["USGS_1_n41w106.tif"] = "<html>broken</html>".toByteArray()
+        assertFalse(downloader().fetchUsgsTile("N40W106", tmp))
+        assertTrue(File(tmp, "usgs/N40W106.none").exists())
+        assertEquals(setOf("N39W107.none", "N40W106.none"), File(tmp, "usgs").list()!!.toSet())
+    }
+
+    /** Minimal 3DEP-like GeoTIFF: 4 × 4 float pixels of 0.5° around the tile, one strip, uncompressed, big-endian. */
+    private fun geoTiff(south: Int, west: Int, height: Float): ByteArray {
+        val n = 4
+        val pixels = java.nio.ByteBuffer.allocate(n * n * 4).apply { repeat(n * n) { putFloat(height) } }.array()
+        val doubles = java.nio.ByteBuffer.allocate(9 * 8).apply {
+            putDouble(0.5); putDouble(0.5); putDouble(0.0)
+            putDouble(0.0); putDouble(0.0); putDouble(0.0); putDouble(west - 0.5); putDouble(south + 1.5); putDouble(0.0)
+        }.array()
+        val keys = shortArrayOf(1, 1, 0, 1, 1024, 0, 1, 2)
+        // header 8, directory at 8 (2 + 12 × 12 + 4 bytes), then keys, doubles, pixels
+        val tags = 12
+        val extra = 8 + 2 + tags * 12 + 4
+        val keysAt = extra; val doublesAt = keysAt + keys.size * 2; val pixelsAt = doublesAt + doubles.size
+        val b = java.nio.ByteBuffer.allocate(pixelsAt + pixels.size)
+        b.put("MM".toByteArray()); b.putShort(42); b.putInt(8); b.putShort(tags.toShort())
+        fun short(tag: Int, v: Int) { b.putShort(tag.toShort()); b.putShort(3); b.putInt(1); b.putShort(v.toShort()); b.putShort(0) }
+        fun long(tag: Int, v: Int) { b.putShort(tag.toShort()); b.putShort(4); b.putInt(1); b.putInt(v) }
+        short(256, n); short(257, n); short(258, 32); short(259, 1); long(273, pixelsAt); short(277, 1); short(278, n)
+        long(279, pixels.size); short(339, 3)
+        b.putShort(33550.toShort()); b.putShort(12); b.putInt(3); b.putInt(doublesAt)
+        b.putShort(33922.toShort()); b.putShort(12); b.putInt(6); b.putInt(doublesAt + 24)
+        b.putShort(34735.toShort()); b.putShort(3); b.putInt(keys.size); b.putInt(keysAt)
+        b.putInt(0)
+        keys.forEach { b.putShort(it) }
+        b.put(doubles); b.put(pixels)
+        return b.array()
     }
 }

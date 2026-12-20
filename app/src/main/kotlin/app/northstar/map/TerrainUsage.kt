@@ -5,12 +5,13 @@ package app.northstar.map
  * [maps]: map title → the tiles its area needs; [tiles]: downloaded tile → bytes. A tile under two maps (border
  * regions) counts for both.
  */
-class TerrainUsage(maps: List<Pair<String, List<String>>>, tiles: Map<String, Long>) {
-    class ForMap(val name: String, val have: Int, val needed: Int, val bytes: Long)
+class TerrainUsage(maps: List<Pair<String, List<String>>>, tiles: Map<String, Long>, usgs: Set<String> = emptySet()) {
+    /** [usgs]: how many of the tiles there came from USGS 3DEP. */
+    class ForMap(val name: String, val have: Int, val needed: Int, val bytes: Long, val usgs: Int = 0)
 
     val perMap: List<ForMap> = maps.filter { it.second.isNotEmpty() }.map { (name, need) ->
         val have = need.distinct().filter { it in tiles }
-        ForMap(name, have.size, need.distinct().size, have.sumOf { tiles.getValue(it) })
+        ForMap(name, have.size, need.distinct().size, have.sumOf { tiles.getValue(it) }, have.count { it in usgs })
     }
 
     /** Tiles no map needs, with their size. */

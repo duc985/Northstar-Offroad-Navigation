@@ -16,6 +16,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import app.northstar.MainActivity
 import app.northstar.R
+import app.northstar.core.download.TerrainTiles
 import app.northstar.map.MapStorage
 import app.northstar.map.Terrain
 import kotlinx.coroutines.CoroutineScope
@@ -222,13 +223,17 @@ class DownloadService : Service() {
     private fun downloadTerrain(req: DownloadRequest.Terrain) {
         val dir = Terrain.downloadDir(this)
         val have = Terrain.downloaded(this).keys
+        val usgsDone = Terrain.usgsDone(this)
+        val usgsTodo = if (req.usgs) req.tiles.filter { TerrainTiles.wantsUsgs(it) && it !in usgsDone } else emptyList()
         val todo = req.tiles.filter { it !in have }
-        require(StatFs(dir.path).availableBytes > todo.size * 20_000_000L) { "not enough free storage" }
+        // SRTM ~10 MB per tile; a 3DEP tile keeps ~25 MB and needs room for the GeoTIFF while it is converted
+        require(StatFs(dir.path).availableBytes > todo.size * 20_000_000L + usgsTodo.size * 30_000_000L) { "not enough free storage" }
         val d = downloader(req)
         req.tiles.forEachIndexed { i, tile ->
             checkCancel(req)
             DownloadHub.put(DownloadJob(req, Phase.DOWNLOADING, i.toLong(), req.tiles.size.toLong()))
             notify("${req.title}: tile ${i + 1} / ${req.tiles.size}", i * 100 / req.tiles.size, 100)
+            if (tile in usgsTodo && d.fetchUsgsTile(tile, dir)) return@forEachIndexed
             if (tile !in have) d.fetchTile(tile, dir)
         }
     }

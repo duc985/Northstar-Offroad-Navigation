@@ -1,6 +1,10 @@
 package app.northstar.download
 
+import app.northstar.core.dem.FileSource
+import app.northstar.core.dem.GeoTiffDem
+import app.northstar.core.dem.GeoTiffException
 import app.northstar.core.download.DemTiles
+import app.northstar.core.download.Usgs3dep
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -135,6 +139,73 @@ class Downloader(
         }
     }
 
+    /**
+     * One US tile from USGS 3DEP: GeoTIFF from the server → converted to an SRTM-style .hgt → stored as
+     * `usgs/<tile>.zip` in [dir], replacing the SRTM tile. Returns false if 3DEP has no (usable) data for it: then
+     * `usgs/<tile>.none` remembers that and the SRTM tile is used.
+     */
+    fun fetchUsgsTile(tile: String, dir: File): Boolean {
+        val (south, west) = requireNotNull(Usgs3dep.corner(tile)) { "bad tile name $tile" }
+        val usgsDir = File(dir, USGS_DIR).apply { mkdirs() }
+        val part = File(usgsDir, "$tile.tif.part")
+        val tmp = File(usgsDir, "$tile.zip.tmp")
+        val url = Usgs3dep.url(tile)
+        try {
+            part.delete()
+            val c = open(url, 0)
+            var total = -1L
+            try {
+                val code = c.responseCode
+                if (code == 404 || code == 403) return noUsgs(usgsDir, tile)
+                require(code == 200) { "HTTP $code" }
+                total = c.contentLengthLong
+                if (total > Usgs3dep.MAX_BYTES) throw IOException("3DEP tile $tile too large")
+                require(freeBytes(usgsDir) > total.coerceAtLeast(Usgs3dep.MAX_BYTES / 2) + USGS_RESERVE) { "not enough free storage" }
+                (c.getHeaderField("ETag") ?: c.getHeaderField("Last-Modified"))?.let { File(part.path + ".version").writeText(it) }
+                try {
+                    c.inputStream.use { input ->
+                        part.outputStream().use { out ->
+                            var size = 0L
+                            copy(input, out) { n -> size += n; if (size > Usgs3dep.MAX_BYTES) throw IOException("3DEP tile $tile too large") }
+                        }
+                    }
+                } catch (e: IOException) {
+                    // Broken off: continue below where it broke (only with a known size)
+                    if (e is Cancelled || e is Stopped || total <= 0 || part.length() > Usgs3dep.MAX_BYTES) throw e
+                }
+            } finally {
+                c.disconnect()
+            }
+            if (total > 0 && part.length() != total) fetchResumable(url, part, total)
+            check()
+            val share = try {
+                FileSource(part).use { src ->
+                    val dem = GeoTiffDem.open(src)
+                    ZipOutputStream(tmp.outputStream().buffered()).use { zip ->
+                        zip.putNextEntry(ZipEntry("$tile.hgt"))
+                        val s = dem.toHgt(south, west, zip, check = check)
+                        zip.closeEntry()
+                        s
+                    }
+                }
+            } catch (e: GeoTiffException) {
+                return noUsgs(usgsDir, tile) // a file this reader can't use: SRTM instead, no endless retries
+            }
+            if (share < USGS_MIN_SHARE) return noUsgs(usgsDir, tile)
+            if (!tmp.renameTo(File(usgsDir, "$tile.zip"))) throw IOException("cannot store $tile")
+            File(dir, "$tile.zip").delete() // the SRTM tile of the same name: Mapsforge would pick either
+            File(usgsDir, "$tile$NO_USGS").delete()
+            return true
+        } finally {
+            tmp.delete(); part.delete(); File(part.path + ".version").delete()
+        }
+    }
+
+    private fun noUsgs(usgsDir: File, tile: String): Boolean {
+        File(usgsDir, "$tile$NO_USGS").writeText("")
+        return false
+    }
+
     /** Copies block by block, checking [check] before each block. */
     private fun copy(input: InputStream, out: OutputStream, onBlock: (Int) -> Unit = {}) {
         val buf = ByteArray(BLOCK)
@@ -152,6 +223,14 @@ class Downloader(
         private const val BLOCK = 256 * 1024
         /** Free space kept when unpacking. */
         const val UNPACK_RESERVE = 50_000_000L
+
+        /** Subfolder for 3DEP tiles and the marker of a tile without 3DEP data (as in [app.northstar.map.Terrain]). */
+        const val USGS_DIR = "usgs"
+        const val NO_USGS = ".none"
+        /** Free space kept besides a 3DEP download (the converted tile, up to ~25 MB, is written next to it). */
+        const val USGS_RESERVE = 80_000_000L
+        /** Share of points with data below which a 3DEP tile is not used (SRTM instead). */
+        const val USGS_MIN_SHARE = 0.9
 
         /** A file name from a URL or archive, reduced to safe characters. */
         fun safeName(name: String) = name.replace(Regex("[^A-Za-z0-9._()+-]"), "_")

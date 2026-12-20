@@ -69,6 +69,8 @@ class Settings(context: Context) {
     var appsDashboard by pref(prefs.getBoolean("appsDashboard", true)) { putBoolean("appsDashboard", it) }
     var elevationCard by pref(prefs.getBoolean("elevationCard", false)) { putBoolean("elevationCard", it) }
     /** Folder with elevation data (*.hgt) for hillshading and elevation profiles. Needs a map reload. */
+    /** Elevation download: US tiles from USGS 3DEP (bare-earth lidar, ~50 MB per tile) instead of SRTM. */
+    var usgsElevation by pref(prefs.getBoolean("usgsElevation", false)) { putBoolean("usgsElevation", it) }
     var demFolder by pref(prefs.getString("demFolder", null)?.let(Uri::parse)) { putString("demFolder", it?.toString()) }
 
     /** Units of distances, speeds and heights, and of temperatures; by default those of the device ([applyUnits]). The screen is built anew. */
