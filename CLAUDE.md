@@ -133,7 +133,7 @@ Tankstellen/Parkplätze aus der Karte über `routing/StopFinder.kt`. Aufnahme-Kn
 Modul-API; beim Stoppen entsteht neben dem Original eine "… clean.gpx" ohne GPS-Sprünge (core `gpx/TrackCleaner.kt`).
 OBD2-Fehlerspeicher: core `obd/Dtc.kt` (`DtcMonitor`: erst nach 2 min Motorlauf, Fehler zählt nach zwei Abfragen
 in Folge), Motorlampe und Popup in `obd/EngineFault.kt` (nur auf dem Dashboard über der Temperaturskala, nicht auf der Karte;
-bei eingeschaltetem OBD2 immer da: hellgrau ohne Fehler, gelb mit Fehler), Texte in `assets/obd_dtc_en.json`.
+immer da, auch ohne OBD2: hellgrau ohne Fehler, gelb mit Fehler), Texte in `assets/obd_dtc_en.json`.
 
 Einheiten: intern ist alles metrisch; jeder angezeigte Text für Distanz, Tempo, Höhe, Temperatur, Uhrzeit, Tank und Verbrauch geht
 über `units` (core `Units.kt`: `clock()` 18:05 / 6:05 PM, `volume()`/`consumption()` L und L/100 km / US-Gallonen und mpg), nie "km",
