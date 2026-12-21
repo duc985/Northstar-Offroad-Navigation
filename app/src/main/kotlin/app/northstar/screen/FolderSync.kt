@@ -27,6 +27,9 @@ internal class FolderSyncState(private val context: Context, private val tracks:
         private set
     var status by mutableStateOf<String?>(null)
         private set
+    /** Subfolder of each synced file that lies in one (local file name → "Day 1"): groups on the GPX page. */
+    var folders by mutableStateOf(folder.folders)
+        private set
 
     /** Takes the picked folder and syncs it right away. */
     suspend fun choose(uri: Uri) {
@@ -43,6 +46,7 @@ internal class FolderSyncState(private val context: Context, private val tracks:
     /** Renames a file of the track list (and its copy in the sync folder). Returns a message for the rider. */
     suspend fun rename(entry: GpxRepository.Entry, title: String): String {
         val r = withContext(Dispatchers.IO) { runCatching { folder.rename(entry, title) } }
+        folders = folder.folders
         tracks.reloadAll()
         return r.fold(
             { inFolder -> if (inFolder) "Renamed: ${title.trim()}" else "Renamed here – the sync folder's copy couldn't be changed" },
@@ -97,6 +101,7 @@ internal class FolderSyncState(private val context: Context, private val tracks:
             val r = withContext(Dispatchers.IO) { runCatching { folder.sync(TrackRecorder.list(context), RideLogModule.logFiles(context)) } }
                 .onFailure { Log.w(TAG, "sync failed", it) }.getOrNull()
             status = if (r == null) "Sync failed" else describe(r)
+            folders = folder.folders
             if (r != null && r.changedTracks) tracks.reloadAll()
         } finally {
             busy = false

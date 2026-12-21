@@ -138,6 +138,8 @@ class TrackActions(
     val onShowPoi: (app.northstar.core.gpx.Waypoint) -> Unit = {},
     /** File name of "My POIs": its row has no buttons of its own, only its POIs do. */
     val ownPoiFile: String? = null,
+    /** Subfolder of a file in the sync folder (local file name → "Day 1"): such files are grouped under it. */
+    val folders: Map<String, String> = emptyMap(),
     /** Color of the own POIs on the map (Settings › POIs), also for their symbols in the list. */
     val poiColor: Int = 0xFFF57C00.toInt(),
     /** Shows or hides one POI of a file, or all of them (null). */
