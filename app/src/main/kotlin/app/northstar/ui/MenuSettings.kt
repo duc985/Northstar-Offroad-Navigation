@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,7 +88,8 @@ internal fun SettingsPage(
 ) {
     PageHeader("Settings", onBack) { RoundButton(NorthstarIcons.Info, "About Northstar") { onPage(MenuPage.ABOUT) } }
     val compact = settingsRailCompact()
-    var category by remember(section) { mutableStateOf(section?.category ?: lastSettingsCategory) }
+    // Saveable: turning the screen recreates the activity with the same [section]; the category chosen since stays
+    var category by rememberSaveable(section) { mutableStateOf(section?.category ?: lastSettingsCategory) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 16.dp)) {
         SettingsRail(category, compact) { category = it; lastSettingsCategory = it }
         // One category at a time: it starts at the top, or at the section a gear asked for
@@ -324,7 +326,17 @@ private fun ObdSettings(s: Settings) {
             obd.link == app.northstar.obd.ObdLink.CONNECTED -> "Connected: ${obd.device}"
             else -> "Searching …"
         }
-        LinkRow(NorthstarIcons.Settings, "Adapter: ${s.obdName ?: "automatic"}", status) { picking = true }
+        // A row of the card, not a tile (a tile inside the card drew a second frame on its edge)
+        Row(
+            Modifier.fillMaxWidth().clickable(onClickLabel = "Choose adapter") { picking = true }.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Adapter: ${s.obdName ?: "automatic"}", style = MaterialTheme.typography.titleMedium)
+                Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(NorthstarIcons.Open, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Divider()
         StepRow("Max RPM", "${s.maxRpm} rpm", { set(s.maxRpm - Settings.MAX_RPM_STEP) }, { set(s.maxRpm + Settings.MAX_RPM_STEP) })
         Spacer(Modifier.size(8.dp))
