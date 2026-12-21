@@ -85,13 +85,16 @@ internal fun SettingsPage(
     onTheme: () -> Unit,
     onPage: (MenuPage) -> Unit,
     onBack: () -> Unit,
+    /** Sets the section the page opens at; a tap in the rail clears it (else turning the screen went back to it). */
+    onSection: (SettingsSection?) -> Unit = {},
 ) {
     PageHeader("Settings", onBack) { RoundButton(NorthstarIcons.Info, "About Northstar") { onPage(MenuPage.ABOUT) } }
     val compact = settingsRailCompact()
     // Saveable: turning the screen recreates the activity with the same [section]; the category chosen since stays
     var category by rememberSaveable(section) { mutableStateOf(section?.category ?: lastSettingsCategory) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 16.dp)) {
-        SettingsRail(category, compact) { category = it; lastSettingsCategory = it }
+        // The menu sheet loses its saved state when the screen turns: the gear's section must not win again
+        SettingsRail(category, compact) { lastSettingsCategory = it; category = it; onSection(null) }
         // One category at a time: it starts at the top, or at the section a gear asked for
         key(category) {
             lastSettingsCategory = category
