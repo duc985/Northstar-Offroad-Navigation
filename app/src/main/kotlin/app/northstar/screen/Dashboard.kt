@@ -262,12 +262,12 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
         val trips by TripMeters.state.collectAsState()
         TripRow(1, trips.trip1Km)
         TripRow(2, trips.trip2Km)
-        // Next fuel: distance (+ detour off the track) and what is left of the range there; green/amber/red
+        // Next fuel: distance (+ detour off the track); green/amber/red = what is left of the range there
         InfoRow(
             NorthstarIcons.Fuel, "Next fuel" + (fuel?.item?.name?.let { " · $it" } ?: if (ahead != null) " · none on track" else ""),
             when {
-                fuel != null -> units.distance(fuel.distanceM, 1) + (if (fuel.offsetM >= 100) " +${fmt(units.fromKm(fuel.offsetM / 1000), 1)}" else "") +
-                    (ahead?.let { "  ${if (it.marginKm >= 0) "+" else "−"}${units.fromKm(kotlin.math.abs(it.marginKm)).roundToInt()}" } ?: "")
+                // Distance on the track, plus the detour off it; whether the range reaches it shows in the color
+                fuel != null -> units.distance(fuel.distanceM, 1) + (if (fuel.offsetM >= 100) " +${units.distance(fuel.offsetM, 1)}" else "")
                 ahead != null -> "${if (ahead.marginKm >= 0) "+" else "−"}${units.fromKm(kotlin.math.abs(ahead.marginKm)).roundToInt()} ${units.distanceUnit} at end"
                 else -> NO_VALUE
             },
@@ -340,5 +340,3 @@ private fun WideButton(text: String, color: Color, textColor: Color, modifier: M
 
 private fun cardinal(deg: Double): String =
     listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")[(((deg % 360 + 360) % 360 + 22.5) / 45).toInt() % 8]
-
-private fun fmt(v: Double, decimals: Int): String = String.format(Locale.US, "%.${decimals}f", v)
