@@ -99,10 +99,10 @@ fun TextButton(
 
 /** A choice of a row (sort, section, filter): raised, the [selected] one pressed in and in the accent color. */
 @Composable
-fun RaisedChip(text: String, selected: Boolean, modifier: Modifier = Modifier, height: Dp = 44.dp, shape: Shape = CircleShape, onClick: () -> Unit) {
+fun RaisedChip(text: String, selected: Boolean, modifier: Modifier = Modifier, height: Dp = 44.dp, onClick: () -> Unit) {
     val bg = if (selected) MaterialTheme.colorScheme.primary else SecondaryColor
     Box(
-        modifier.height(height).depth(shape, bg, pressed = selected).clip(shape)
+        modifier.height(height).depth(CircleShape, bg, pressed = selected).clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {

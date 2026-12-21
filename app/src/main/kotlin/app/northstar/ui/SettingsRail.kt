@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -106,7 +106,7 @@ internal fun SettingsRail(selected: SettingsCategory, compact: Boolean, modifier
 
 @Composable
 private fun RailItem(c: SettingsCategory, selected: Boolean, compact: Boolean, onClick: () -> Unit) {
-    val shape = SegmentShape
+    val shape = CircleShape
     val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh
     val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Box(
@@ -139,7 +139,7 @@ internal fun ThemeChoice(s: Settings, compact: Boolean, onReload: () -> Unit, on
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (row in buttons.chunked(perRow)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (b in row) RaisedChip(b.label, b.selected, Modifier.weight(1f), height = 52.dp, shape = SegmentShape, onClick = b.onClick)
+                for (b in row) RaisedChip(b.label, b.selected, Modifier.weight(1f), height = 52.dp, onClick = b.onClick)
                 repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }

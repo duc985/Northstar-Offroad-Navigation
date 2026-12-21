@@ -541,14 +541,11 @@ internal fun <T> Segments(title: String, options: List<T>, selected: T, label: (
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
         // Raised buttons side by side, the chosen one pressed in (like the dashboard buttons)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (o in options) RaisedChip(label(o), o == selected, Modifier.weight(1f), shape = SegmentShape) { if (o != selected) onSelect(o) }
+            for (o in options) RaisedChip(label(o), o == selected, Modifier.weight(1f)) { if (o != selected) onSelect(o) }
         }
         note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp)) }
     }
 }
-
-/** Corners of the segment buttons in the settings: those of the dashboard buttons, not round pills. */
-internal val SegmentShape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
 
 internal fun percent(f: Float) = "${(f * 100).roundToInt()} %"
 
