@@ -144,7 +144,7 @@ Tankbalken: 50-km-Segmente aus core `Fuel.kt` (`FuelGauge.segments`). Ruhe beim 
 Tankstellen/Parkplätze aus der Karte über `routing/StopFinder.kt`. Aufnahme-Knopf in der Dock-Leiste = `mapButton` der
 Modul-API; beim Stoppen entsteht neben dem Original eine "… clean.gpx" ohne GPS-Sprünge (core `gpx/TrackCleaner.kt`).
 OBD2-Fehlerspeicher: core `obd/Dtc.kt` (`DtcMonitor`: erst nach 2 min Motorlauf, Fehler zählt nach zwei Abfragen
-in Folge), Motorlampe und Popup in `obd/EngineFault.kt` (nur auf dem Dashboard rechts neben Kühlwasser und Batterie unten im Tempo-Panel, nicht auf der Karte;
+in Folge), Motorlampe und Popup in `obd/EngineFault.kt` (nur auf dem Dashboard mittig unter Kühlwasser und Batterie unten im Tempo-Panel, nicht auf der Karte;
 immer da, auch ohne OBD2: hellgrau ohne Fehler, gelb mit Fehler), Texte in `assets/obd_dtc_en.json`.
 
 Einheiten: intern ist alles metrisch; jeder angezeigte Text für Distanz, Tempo, Höhe, Temperatur, Uhrzeit, Tank und Verbrauch geht

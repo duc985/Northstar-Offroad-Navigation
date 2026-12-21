@@ -131,7 +131,7 @@ private fun SpeedPanel(nav: NavState?, match: TrackMatch?, screenUpDeg: () -> Fl
 
 /**
  * Coolant temperature and battery voltage from the OBD2 adapter as plain values with their symbols, the engine light
- * (OBD2 fault memory) at the right; "–" while the adapter is not connected. Coolant: blue below [COLD_C] (still cold),
+ * (OBD2 fault memory) centered below them; "–" while the adapter is not connected. Coolant: blue below [COLD_C] (still cold),
  * red and blinking over [HOT_C]. Battery: red below [LOW_V] or above [HIGH_V] (battery failing / charging regulator).
  */
 @Composable
@@ -155,9 +155,12 @@ private fun EngineLine(modifier: Modifier) {
         volts < LOW_V || volts > HIGH_V -> NorthstarColors.Danger
         else -> Color.White
     }
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        EngineValue(NorthstarIcons.Thermometer, "Coolant", coolant?.let { units.temperature(it) }, coolantColor.copy(alpha = alpha), Modifier.weight(1f))
-        EngineValue(NorthstarIcons.Battery, "Battery", volts?.let { String.format(Locale.US, "%.1f V", it) }, voltColor, Modifier.weight(1f))
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            EngineValue(NorthstarIcons.Thermometer, "Coolant", coolant?.let { units.temperature(it) }, coolantColor.copy(alpha = alpha), Modifier.weight(1f))
+            EngineValue(NorthstarIcons.Battery, "Battery", volts?.let { String.format(Locale.US, "%.1f V", it) }, voltColor, Modifier.weight(1f))
+        }
+        // Engine light centered below the two values
         app.northstar.obd.EngineFaultLight()
     }
 }
