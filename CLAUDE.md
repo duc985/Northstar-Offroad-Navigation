@@ -98,7 +98,9 @@ screen/               Kartenbildschirm: NavigationScreen (Aufbau), MapOverlays (
                       Dashboard (7"-Querformat: Tempo- und Tankpanel; Tempo-Panel ohne Uhr/GPS – die stehen in der Statuszeile –, Kühlwasser/Batterie nur als farbige Werte: <60 °C blau, >105 °C rot; <12,5 V oder >14,7 V rot; Tank-Zeilen mit grauen Symbolen, Reichweite mit "~" als Schätzung), DashBar (untere Knöpfe), PortraitBar (dieselben Knöpfe ohne Drehzahl/Tank: im Hochformat immer, auf Handys im Querformat bei eingeschaltetem Dashboard – das braucht ≥ 480 dp Höhe), RevScale (Drehzahlskala mit Tausender-Ziffern),
                       DashGauges (Tank-Skala E–F mit Symbolen; Blau GAUGE_BLUE in jedem Akzent),
                       MapToolButtons (gemeinsamer ToolDialog; GPX/Lupe/Layer sitzen in der Popup-Leiste "Dock" in MapOverlays), SearchDialog (+ DestinationCard),
-                      ThemeDialog (Kartenthema wählen/importieren), TopStatusBar (Statuszeile: schmaler eigener Streifen ganz oben, der Rest liegt darunter)
+                      ThemeDialog (Kartenthema wählen/importieren), TopStatusBar (Statuszeile: schmaler eigener Streifen ganz oben, der Rest liegt darunter; links Akku, Uhr, Modul-Marker,
+                      Sonnenuntergang, Mitte GPS + Höhe, rechts Bluetooth-Geräte: OBD2 aus den Settings, Module über `device` (Remote, LoRa),
+                      blau = verbunden, grau = nicht; Darstellung in ui/StatusLine.kt. Kein "OBD2" mehr an der Drehzahlskala, Adapter in Settings › OBD2)
                       AppsDashboard (zweites Dashboard: "Home" schaltet um – Karte + Lieblings-Apps + ein Widget, ohne Tempo/Tank/Drehzahl;
                       Schalter Settings › Dashboard "Apps dashboard"; Logik in apps/DashApps.kt (Favoriten) und apps/DashWidget.kt
                       (AppWidgetHost, Widget-ID in Prefs "dashWidget", nicht im Backup; Favoriten in Prefs "dashApps", im Backup))
