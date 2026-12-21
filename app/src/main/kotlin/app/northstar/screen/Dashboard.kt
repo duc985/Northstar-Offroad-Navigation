@@ -52,7 +52,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -69,7 +68,6 @@ import app.northstar.fuel.TripMeters
 import app.northstar.location.NavService
 import app.northstar.ui.CurveShape
 import app.northstar.ui.DirectionArrow
-import app.northstar.ui.GpsQuality
 import app.northstar.ui.NorthstarColors
 import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.SettingsSection
@@ -90,52 +88,51 @@ private fun Modifier.panel(color: Color = NorthstarColors.Tile) =
     depth(PANEL_SHAPE, color)
 
 /**
- * The dashboard's panels right of the map: speed in the middle (with clock, heading and the next
- * curve or the way back to the track), the fuel estimate on the right.
+ * The dashboard's panels right of the map: speed in the middle (heading, the next curve or the way back to the track,
+ * coolant and battery), the fuel estimate on the right. Clock and GPS are in the status line at the top (TopStatusBar).
  */
 @Composable
 internal fun DashPanels(
-    nav: NavState?, gps: GpsStatus, tracks: TrackController, showGps: Boolean, statusLine: Boolean, screenUpDeg: () -> Float, onSettings: (SettingsSection?) -> Unit, modifier: Modifier,
+    nav: NavState?, gps: GpsStatus, tracks: TrackController, screenUpDeg: () -> Float, onSettings: (SettingsSection?) -> Unit, modifier: Modifier,
     /** Off track: a tap on the red guidance box routes back to the track (riding aid); null = not offered. */
     onBackToTrack: (() -> Unit)? = null,
 ) {
     val match = nav?.match?.takeIf { tracks.activeKey != null }
     val ok = gps.gpsOk && nav != null
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SpeedPanel(nav.takeIf { ok }, match, gps, showGps, statusLine, screenUpDeg, { onSettings(SettingsSection.DASHBOARD) }, Modifier.weight(0.42f).fillMaxHeight(), onBackToTrack)
+        SpeedPanel(nav.takeIf { ok }, match, screenUpDeg, { onSettings(SettingsSection.DASHBOARD) }, Modifier.weight(0.42f).fillMaxHeight(), onBackToTrack)
         FuelPanel(nav, match, tracks, { onSettings(SettingsSection.FUEL) }, Modifier.weight(0.58f).fillMaxHeight())
     }
 }
 
 // ---------------------------------------------------------------- speed
 
+/** Heading (gear at its right), speed, the next curve / way back to the track, then coolant, battery and the engine light. */
 @Composable
-private fun SpeedPanel(nav: NavState?, match: TrackMatch?, gps: GpsStatus, showGps: Boolean, statusLine: Boolean, screenUpDeg: () -> Float, onSettings: () -> Unit, modifier: Modifier, onBackToTrack: (() -> Unit)? = null) {
+private fun SpeedPanel(nav: NavState?, match: TrackMatch?, screenUpDeg: () -> Float, onSettings: () -> Unit, modifier: Modifier, onBackToTrack: (() -> Unit)? = null) {
     BoxWithConstraints(modifier.panel().padding(12.dp)) {
         val h = maxHeight
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            ClockLine(gps, if (showGps) GpsQuality(nav != null, nav?.fix?.accuracyM) else null, statusLine, onSettings)
-            Spacer(Modifier.weight(1f))
-            // Compass above the speed, engine values right below it (the line keeps its height without a heading)
-            val heading = nav?.let { it.display.headingDeg ?: it.fix.bearingDeg }
-            Text(heading?.let { "${cardinal(it)}  ${it.roundToInt() % 360}°" } ?: NO_VALUE, color = Color.White, fontSize = 24.sp, style = MapNumber, maxLines = 1)
-            Text(nav?.let { "${units.speed(it.speedMps)}" } ?: NO_VALUE, color = Color.White, fontSize = (h.value * 0.24f).coerceIn(56f, 140f).sp, style = MapNumber, maxLines = 1)
-            // Engine fault (OBD2) at the left, right above the temperature scale; the unit stays centered
+            // Compass centered, the gear at the right (the line keeps its height without a heading)
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(if (nav?.fix?.simulated == true) "${units.speedUnit} · SIM" else units.speedUnit, color = NorthstarColors.Muted, fontSize = 16.sp)
-                app.northstar.obd.EngineFaultLight(Modifier.align(Alignment.CenterStart))
+                val heading = nav?.let { it.display.headingDeg ?: it.fix.bearingDeg }
+                Text(heading?.let { "${cardinal(it)}  ${it.roundToInt() % 360}°" } ?: NO_VALUE, color = Color.White, fontSize = 24.sp, style = MapNumber, maxLines = 1)
+                GearButton("Dashboard settings", Modifier.align(Alignment.CenterEnd), onClick = onSettings)
             }
-            EngineLine(Modifier.fillMaxWidth())
+            Spacer(Modifier.weight(1f))
+            Text(nav?.let { "${units.speed(it.speedMps)}" } ?: NO_VALUE, color = Color.White, fontSize = (h.value * 0.24f).coerceIn(56f, 140f).sp, style = MapNumber, maxLines = 1)
+            Text(if (nav?.fix?.simulated == true) "${units.speedUnit} · SIM" else units.speedUnit, color = NorthstarColors.Muted, fontSize = 16.sp)
             Spacer(Modifier.weight(1f))
             Guidance(nav, match, screenUpDeg, Modifier.fillMaxWidth().height((h * 0.3f).coerceIn(84.dp, 140.dp)), onBackToTrack)
+            EngineLine(Modifier.fillMaxWidth().padding(top = 6.dp))
         }
     }
 }
 
 /**
- * Coolant temperature and battery voltage from the OBD2 adapter, under the speed; "–" while it is not connected.
- * Over 105 °C the temperature blinks red; the voltage is red below 12.0 V or above 15.0 V (charging regulator /
- * battery failing).
+ * Coolant temperature and battery voltage from the OBD2 adapter as plain values with their symbols, the engine light
+ * (OBD2 fault memory) at the right; "–" while the adapter is not connected. Coolant: blue below [COLD_C] (still cold),
+ * red and blinking over [HOT_C]. Battery: red below [LOW_V] or above [HIGH_V] (battery failing / charging regulator).
  */
 @Composable
 private fun EngineLine(modifier: Modifier) {
@@ -147,52 +144,35 @@ private fun EngineLine(modifier: Modifier) {
     val alpha = if (hot) rememberInfiniteTransition(label = "hot").animateFloat(
         1f, 0.15f, infiniteRepeatable(tween(450), RepeatMode.Reverse), label = "blink",
     ).value else 1f
-    Row(modifier) {
-        // Colored scale C → H with the thermometer (screen/DashGauges.kt)
-        CoolantScale(coolant?.toDouble(), coolant?.let { units.temperature(it) }, hot, alpha, Modifier.weight(1.5f).padding(end = 10.dp))
-        EngineValue("Battery", volts?.let { String.format(Locale.US, "%.1f V", it) }, volts != null && (volts < 12.0 || volts > 15.0), Modifier.weight(1f))
+    val coolantColor = when {
+        coolant == null -> NorthstarColors.Muted
+        hot -> NorthstarColors.Danger
+        coolant < COLD_C -> GAUGE_BLUE
+        else -> Color.White
+    }
+    val voltColor = when {
+        volts == null -> NorthstarColors.Muted
+        volts < LOW_V || volts > HIGH_V -> NorthstarColors.Danger
+        else -> Color.White
+    }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        EngineValue(NorthstarIcons.Thermometer, "Coolant", coolant?.let { units.temperature(it) }, coolantColor.copy(alpha = alpha), Modifier.weight(1f))
+        EngineValue(NorthstarIcons.Battery, "Battery", volts?.let { String.format(Locale.US, "%.1f V", it) }, voltColor, Modifier.weight(1f))
+        app.northstar.obd.EngineFaultLight()
     }
 }
 
-@Composable
-private fun EngineValue(label: String, value: String?, alarm: Boolean, modifier: Modifier, alpha: Float = 1f) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            value ?: NO_VALUE, color = (if (alarm) NorthstarColors.Danger else if (value == null) NorthstarColors.Muted else Color.White).copy(alpha = alpha),
-            fontSize = 26.sp, style = MapNumber, maxLines = 1,
-        )
-        Text(label, color = NorthstarColors.Muted, fontSize = 14.sp, maxLines = 1)
-    }
-}
+/** Coolant below this is still cold (blue). */
+private const val COLD_C = 60.0
+/** Battery voltage outside [LOW_V, HIGH_V] is red. */
+private const val LOW_V = 12.5
+private const val HIGH_V = 14.7
 
-
-/**
- * Clock and battery in their own scope: they tick every second without recomposing the panel. With the
- * status line on ([TopStatusBar] shows them at the top of the screen) only the gear is left here.
- */
 @Composable
-private fun ClockLine(gps: GpsStatus, quality: GpsQuality?, statusLine: Boolean, onSettings: () -> Unit) {
-    val (level, charging) = gps.battery
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (statusLine) { Spacer(Modifier.weight(1f)); GearButton("Dashboard settings", onClick = onSettings); return@Row }
-        // "6:41 PM" with a small "PM", so it is no wider than "18:41"
-        val clock = units.clock(gps.nowMs)
-        Text(
-            androidx.compose.ui.text.buildAnnotatedString {
-                append(clock.substringBefore(' '))
-                if (' ' in clock) withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 12.sp)) { append(" " + clock.substringAfter(' ')) }
-            },
-            color = Color.White, fontSize = 20.sp, style = MapNumber, maxLines = 1,
-        )
-        // GPS quality, else the battery (both together don't fit beside the clock and the gear); it takes the room
-        // left and is cut rather than pushing the gear out ("12:40 PM" is much wider than "12:40")
-        val side = Modifier.weight(1f).padding(start = 8.dp)
-        when {
-            quality != null -> Text(quality.text, color = quality.color, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = side)
-            level != null -> Text("$level %${if (charging) " ⚡" else ""}", color = NorthstarColors.Muted, fontSize = 15.sp, maxLines = 1, textAlign = TextAlign.End, modifier = side)
-            else -> Spacer(side)
-        }
-        GearButton("Dashboard settings", Modifier.padding(start = 6.dp), onClick = onSettings)
+private fun EngineValue(icon: ImageVector, description: String, value: String?, color: Color, modifier: Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        Icon(icon, description, tint = color, modifier = Modifier.size(26.dp))
+        Text(value ?: NO_VALUE, color = color, fontSize = 26.sp, style = MapNumber, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
     }
 }
 

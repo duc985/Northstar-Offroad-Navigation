@@ -95,8 +95,8 @@ settings/             Settings (alle Einstellungen als SharedPreferences), Scree
                       Tablets: Manifest-Property PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY hebt das auf, solange targetSdk ≤ 36.
                       Der Tablet-Emulator ignoriert sie trotzdem (Display-Flag): `adb shell wm set-ignore-orientation-request false`
 screen/               Kartenbildschirm: NavigationScreen (Aufbau), MapOverlays (was über der Karte liegt),
-                      Dashboard (7"-Querformat: Tempo- und Tankpanel), DashBar (untere Knöpfe), PortraitBar (dieselben Knöpfe ohne Drehzahl/Tank: im Hochformat immer, auf Handys im Querformat bei eingeschaltetem Dashboard – das braucht ≥ 480 dp Höhe), RevScale (Drehzahlskala mit Tausender-Ziffern),
-                      DashGauges (Kühlwasser-Skala C–H, Tank-Skala E–F mit Symbolen; Blau GAUGE_BLUE in jedem Akzent),
+                      Dashboard (7"-Querformat: Tempo- und Tankpanel; Tempo-Panel ohne Uhr/GPS – die stehen in der Statuszeile –, Kühlwasser/Batterie nur als farbige Werte: <60 °C blau, >105 °C rot; <12,5 V oder >14,7 V rot), DashBar (untere Knöpfe), PortraitBar (dieselben Knöpfe ohne Drehzahl/Tank: im Hochformat immer, auf Handys im Querformat bei eingeschaltetem Dashboard – das braucht ≥ 480 dp Höhe), RevScale (Drehzahlskala mit Tausender-Ziffern),
+                      DashGauges (Tank-Skala E–F mit Symbolen; Blau GAUGE_BLUE in jedem Akzent),
                       MapToolButtons (gemeinsamer ToolDialog; GPX/Lupe/Layer sitzen in der Popup-Leiste "Dock" in MapOverlays), SearchDialog (+ DestinationCard),
                       ThemeDialog (Kartenthema wählen/importieren), TopStatusBar (Statuszeile: schmaler eigener Streifen ganz oben, der Rest liegt darunter)
                       AppsDashboard (zweites Dashboard: "Home" schaltet um – Karte + Lieblings-Apps + ein Widget, ohne Tempo/Tank/Drehzahl;
@@ -142,7 +142,7 @@ Tankbalken: 50-km-Segmente aus core `Fuel.kt` (`FuelGauge.segments`). Ruhe beim 
 Tankstellen/Parkplätze aus der Karte über `routing/StopFinder.kt`. Aufnahme-Knopf in der Dock-Leiste = `mapButton` der
 Modul-API; beim Stoppen entsteht neben dem Original eine "… clean.gpx" ohne GPS-Sprünge (core `gpx/TrackCleaner.kt`).
 OBD2-Fehlerspeicher: core `obd/Dtc.kt` (`DtcMonitor`: erst nach 2 min Motorlauf, Fehler zählt nach zwei Abfragen
-in Folge), Motorlampe und Popup in `obd/EngineFault.kt` (nur auf dem Dashboard über der Temperaturskala, nicht auf der Karte;
+in Folge), Motorlampe und Popup in `obd/EngineFault.kt` (nur auf dem Dashboard rechts neben Kühlwasser und Batterie unten im Tempo-Panel, nicht auf der Karte;
 immer da, auch ohne OBD2: hellgrau ohne Fehler, gelb mit Fehler), Texte in `assets/obd_dtc_en.json`.
 
 Einheiten: intern ist alles metrisch; jeder angezeigte Text für Distanz, Tempo, Höhe, Temperatur, Uhrzeit, Tank und Verbrauch geht
