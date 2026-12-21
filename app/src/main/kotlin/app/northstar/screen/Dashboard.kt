@@ -248,18 +248,20 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
             Text(units.volumeNumber(g.leftL, 1), color = Color.White, fontSize = 40.sp, style = MapNumber)
             Text(" ${units.volumeUnit}", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
             Spacer(Modifier.weight(1f))
+            // "~": the range is an estimate from tank size and consumption, not measured
+            Text("~ ", color = level, fontSize = 28.sp, style = MapNumber, modifier = Modifier.padding(bottom = 4.dp))
             Text("${units.fromKm(g.rangeKm).roundToInt()}", color = level, fontSize = 40.sp, style = MapNumber)
             Text(" ${units.distanceUnit} range", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
         }
-        InfoRow("Since fill-up", units.distance(trip.sinceRefuelKm * 1000, 1))
-        InfoRow("Today", units.distance(trip.todayKm * 1000, 1))
+        InfoRow(NorthstarIcons.Fuel, "Since fill-up", units.distance(trip.sinceRefuelKm * 1000, 1))
+        InfoRow(NorthstarIcons.Calendar, "Today", units.distance(trip.todayKm * 1000, 1))
         // Trip 1 / Trip 2: tap once, then tap "Reset?" to set it back to 0 (screen/TripRow.kt)
         val trips by TripMeters.state.collectAsState()
         TripRow(1, trips.trip1Km)
         TripRow(2, trips.trip2Km)
         // Next fuel: distance (+ detour off the track) and what is left of the range there; green/amber/red
         InfoRow(
-            "Next fuel" + (fuel?.item?.name?.let { " · $it" } ?: if (ahead != null) " · none on track" else ""),
+            NorthstarIcons.Fuel, "Next fuel" + (fuel?.item?.name?.let { " · $it" } ?: if (ahead != null) " · none on track" else ""),
             when {
                 fuel != null -> units.distance(fuel.distanceM, 1) + (if (fuel.offsetM >= 100) " +${fmt(units.fromKm(fuel.offsetM / 1000), 1)}" else "") +
                     (ahead?.let { "  ${if (it.marginKm >= 0) "+" else "−"}${units.fromKm(kotlin.math.abs(it.marginKm)).roundToInt()}" } ?: "")
@@ -275,7 +277,7 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
         )
         val secs = match?.let { eta.secondsFor(it.remainingM) }
         InfoRow(
-            "Track end" + (match?.let { " · ${units.distance(it.remainingM, 0)}" } ?: ""),
+            NorthstarIcons.Flag, "Track end" + (match?.let { " · ${units.distance(it.remainingM, 0)}" } ?: ""),
             secs?.let { units.clock(System.currentTimeMillis() + it.toLong() * 1000) } ?: NO_VALUE,
         )
         Spacer(Modifier.weight(1f))
@@ -297,13 +299,20 @@ internal fun zoneColor(zone: FuelZone) = when (zone) {
 }
 
 @Composable
-private fun InfoRow(label: String, value: String, valueColor: Color = Color.White) {
+private fun InfoRow(icon: ImageVector, label: String, value: String, valueColor: Color = Color.White) {
     Row(verticalAlignment = Alignment.CenterVertically) {
+        RowIcon(icon)
         Text(label, color = NorthstarColors.Muted, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Text(value, color = valueColor, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
+
+/** Small gray symbol in front of a fuel panel row (decorative: the label next to it says the same). */
+@Composable
+internal fun RowIcon(icon: ImageVector) {
+    Icon(icon, null, tint = NorthstarColors.Muted, modifier = Modifier.padding(end = 10.dp).size(20.dp))
+}
 
 @Composable
 private fun PanelIcon(icon: ImageVector, description: String, active: Boolean, size: Dp = 44.dp, onClick: () -> Unit) {

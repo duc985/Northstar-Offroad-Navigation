@@ -146,6 +146,11 @@ object NorthstarIcons {
             "v-7.5h1.5v5c0,1.38 1.12,2.5 2.5,2.5s2.5,-1.12 2.5,-2.5V9c0,-0.69 -0.28,-1.32 -0.73,-1.77zM12,10H6V5h6v5zM18,10" +
             "c-0.55,0 -1,-0.45 -1,-1s0.45,-1 1,-1 1,0.45 1,1 -0.45,1 -1,1z",
     )
+    /** Calendar page ("Today" on the fuel panel). */
+    val Calendar = icon(
+        "Calendar",
+        "M20,3h-1V1h-2v2H7V1H5v2H4c-1.1,0 -2,0.9 -2,2v16c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2zM20,21H4V8h16v13z",
+    )
     /** Gate: two posts, two bars. */
     val Gate = icon("Gate", "M4,4h2v16H4zM18,4h2v16h-2zM6,8h12v2H6zM6,14h12v2H6z")
     val Speed = icon(
