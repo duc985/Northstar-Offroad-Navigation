@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -77,5 +78,7 @@ internal fun RevBar(rpm: Int?, maxRpm: Int, link: ObdLink, modifier: Modifier) {
                 drawText(text, topLeft = Offset(tx, size.height - text.size.height))
             }
         }
+        // Room after the last thousand digit (it would sit at the screen edge)
+        Spacer(Modifier.width(4.dp))
     }
 }

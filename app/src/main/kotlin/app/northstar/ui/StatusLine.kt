@@ -7,6 +7,8 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -67,26 +69,33 @@ fun StatusLine(
             if (soon) withStyle(SpanStyle(color = NorthstarColors.Warn)) { append(text) } else append(text)
         }
     }
-    val middle = buildAnnotatedString {
-        gps?.let { withStyle(SpanStyle(color = it.color)) { append(it.text) } }
-        altitudeM?.let { next(); append("⛰ ${units.heightText(it)}") }
-    }
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        // Equal room left and right, so the middle stays centered
-        Box(Modifier.weight(1f)) { LineText(left, fontSize, Color.White) }
-        if (middle.isNotEmpty()) LineText(middle, fontSize, Color.White, Modifier.padding(horizontal = 12.dp))
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            for (d in devices) {
-                val color = if (d.connected) BLUETOOTH_BLUE else NorthstarColors.Muted
-                Text(d.name, color = color, fontSize = fontSize, lineHeight = fontSize * 1.2f, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(start = 10.dp))
-                Icon(
-                    NorthstarIcons.Bluetooth, if (d.connected) "${d.name} connected" else "${d.name} not connected",
-                    tint = color, modifier = Modifier.size(with(LocalDensity.current) { (fontSize * 1.2f).toDp() }),
-                )
+    BoxWithConstraints(modifier) {
+        // Narrow (phone upright): no altitude, the devices take the room they need and the left part is shortened
+        val narrow = maxWidth < NARROW
+        val middle = buildAnnotatedString {
+            gps?.let { withStyle(SpanStyle(color = it.color)) { append(it.text) } }
+            if (!narrow) altitudeM?.let { next(); append("⛰ ${units.heightText(it)}") }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // Wide: equal room left and right, so the middle stays centered
+            Box(Modifier.weight(1f)) { LineText(left, fontSize, Color.White) }
+            if (middle.isNotEmpty()) LineText(middle, fontSize, Color.White, Modifier.padding(horizontal = if (narrow) 8.dp else 12.dp))
+            Row(if (narrow) Modifier else Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                for (d in devices) {
+                    val color = if (d.connected) BLUETOOTH_BLUE else NorthstarColors.Muted
+                    Text(d.name, color = color, fontSize = fontSize, lineHeight = fontSize * 1.2f, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = if (narrow) 6.dp else 10.dp))
+                    Icon(
+                        NorthstarIcons.Bluetooth, if (d.connected) "${d.name} connected" else "${d.name} not connected",
+                        tint = color, modifier = Modifier.size(with(LocalDensity.current) { (fontSize * 1.2f).toDp() }),
+                    )
+                }
             }
         }
     }
 }
+
+/** Below this width the status line is laid out for a phone held upright. */
+private val NARROW = 600.dp
 
 /** Blue of a connected Bluetooth device in the status line. */
 private val BLUETOOTH_BLUE = Color(0xFF4A9BFF)
