@@ -51,7 +51,7 @@ internal fun OverlaysPage() {
                 NorthstarIcons.Route, "${p.title}: ${p.region}", "Data: ${p.dataDate} · map zoom ${p.minZoom}+", p.key in shown,
                 Modifier.fillMaxWidth(), legend = { LineLegend(p) },
             ) { on -> if (on) confirm = p else m.show(p, false) }
-            Hint(warning(p.kind))
+            Hint(warning(p))
             if (p.demo.size > 1) {
                 OutlinedButton(onClick = { m.startDemo(p) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Simulated ride in ${p.region}") }
             }
@@ -73,7 +73,7 @@ internal fun OverlaysPage() {
         AlertDialog(
             onDismissRequest = { confirm = null },
             title = { Text("${p.title}: ${p.region}") },
-            text = { Text(warning(p.kind)) },
+            text = { Text(warning(p)) },
             confirmButton = { Button(onClick = { confirm = null; m.show(p, true) }) { Text("Show on map") } },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
         )
@@ -87,6 +87,8 @@ private fun LineLegend(p: OverlayPack) {
         Text(p.lineLabel, style = MaterialTheme.typography.labelSmall)
     }
 }
+
+private fun warning(p: OverlayPack): String = listOf(warning(p.kind), p.note).filter { it.isNotEmpty() }.joinToString(" ")
 
 private fun warning(kind: OverlayKind): String = when (kind) {
     OverlayKind.RIGHTS ->

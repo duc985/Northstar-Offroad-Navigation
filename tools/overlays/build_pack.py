@@ -3,11 +3,13 @@
 
     python3 tools/overlays/build_pack.py uk-hampshire --kml original.kml --out app/src/overlaytest/assets/overlays
 
-Per dataset (datasets.json, with the license approval): keep only the wanted types, drop double lines, draw
-transparent PNG tiles, leave empty tiles out, write <key>.mbtiles and manifest.json (read by core overlay/OverlayPack.kt).
+Per dataset (datasets.json, with the license approval): keep only the wanted types, leave out routes that are known to
+be closed ("closed", each with its source), drop double lines, draw transparent PNG tiles, leave empty tiles out, write
+<key>.mbtiles and manifest.json (read by core overlay/OverlayPack.kt).
+A dataset of several authorities ("files") takes a folder with one <code>.kml per authority as --kml.
 Needs Python 3.10+ and Pillow. Downloads nothing: the KML is passed in and must match the approved checksum.
 """
-import argparse, hashlib, io, json, math, sqlite3, sys
+import argparse, hashlib, io, json, math, re, sqlite3, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -29,20 +31,53 @@ def approved(key):
     return d
 
 
-def read_lines(path, field, types):
-    """Lines of the wanted types as lists of (lon, lat), every line once."""
-    seen, lines, types = set(), [], set(types)
+def fields(placemark):
+    """Attributes of a placemark: SimpleData (original files) or Data/value (files converted by rowmaps)."""
+    d = {e.get("name"): e.text for e in placemark.iter(KML + "SimpleData")}
+    d.update((e.get("name"), e.findtext(KML + "value")) for e in placemark.iter(KML + "Data"))
+    return d
+
+
+# "prohibits use of this route by any motor vehicle", but not "... having three or more wheels" or "... except motorcycles"
+FULL_BAN = re.compile(r"prohibits?\b.*\b(motor(ised)? vehicles?|all vehicles|any vehicles|all users)", re.I | re.S)
+PARTIAL_BAN = re.compile(r"wheels|exc?ept motor", re.I)
+
+
+def read_lines(path, d, prefix=""):
+    """Lines of the wanted types as (route id, points). The route id is the value of routeField, with [prefix] before it."""
+    lines, types = [], set(d["types"])
     for _, p in ET.iterparse(path):
         if p.tag != KML + "Placemark":
             continue
-        if next((s.text for s in p.iter(KML + "SimpleData") if s.get("name") == field), None) in types:
+        f = fields(p)
+        if f.get(d["typeField"]) in types:
+            route = prefix + "|".join(f.get(k) or "" for k in d["routeFields"])
             for ls in p.iter(KML + "LineString"):
                 pts = tuple(tuple(map(float, q.split(",")[:2])) for q in ls.find(KML + "coordinates").text.split())
-                if len(pts) > 1 and pts not in seen:
-                    seen.add(pts)
-                    lines.append(pts)
+                if len(pts) > 1:
+                    lines.append((route, pts, f.get(d.get("noteField")) or ""))
         p.clear()
     return lines
+
+
+def without_closed(lines, closed, still_open):
+    """Every open line once. Stops when an entry of [closed] matches nothing or the data name a closure that is in neither list."""
+    routes = {route for c in closed for route in c["routes"]}
+    if missing := routes - {route for route, _, _ in lines}:
+        sys.exit(f"closed routes not in the data: {sorted(missing)}")
+    if unlisted := {r for r, _, note in lines if r not in routes and r not in still_open and FULL_BAN.search(note) and not PARTIAL_BAN.search(note)}:
+        sys.exit(f"the data name a closure for motor vehicles, but it is not listed as closed: {sorted(unlisted)}")
+    shut = {pts for route, pts, _ in lines if route in routes}
+    shut |= {pts[::-1] for pts in shut}
+    print(f"left out as closed: {len(routes)} routes, {sum(map(length_m, {min(p, p[::-1]) for p in shut})) / 1000:.1f} km")
+    return list(dict.fromkeys(pts for _, pts, _ in lines if pts not in shut))
+
+
+def checked(path, sha256):
+    sha = hashlib.sha256(path.read_bytes()).hexdigest()
+    if sha != sha256:
+        sys.exit(f"{path}: not the approved file (sha256 {sha}) - check license, date and closures again, then update datasets.json")
+    return path
 
 
 def merc(lon, lat):
@@ -95,10 +130,11 @@ def main():
     ap.add_argument("--demo", action="store_true", help="add the longest line for a simulated ride (test packs)")
     args = ap.parse_args()
     d = approved(args.key)
-    sha = hashlib.sha256(args.kml.read_bytes()).hexdigest()
-    if sha != d["sha256"]:
-        sys.exit(f"{args.key}: the data is not the approved file (sha256 {sha}) - check license and date again, then update datasets.json")
-    lines = read_lines(args.kml, d["typeField"], d["types"])
+    if "files" in d:
+        lines = [l for f in d["files"] for l in read_lines(checked(args.kml / f"{f['code']}.kml", f["sha256"]), d, f["code"] + "|")]
+    else:
+        lines = read_lines(checked(args.kml, d["sha256"]), d)
+    lines = without_closed(lines, d["closed"], d.get("stillOpen", {}))
     if not lines:
         sys.exit("no lines of the wanted types")
     lons, lats = [p[0] for l in lines for p in l], [p[1] for l in lines for p in l]
@@ -130,6 +166,8 @@ def main():
     pack = {"key": args.key, **{k: d[k] for k in ("title", "region", "kind", "source", "dataDate", "license", "attribution", "color", "lineLabel")},
             "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "tilePx": TILE, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
             "bounds": [min(lats), min(lons), max(lats), max(lons)]}
+    if d.get("note"):
+        pack["note"] = d["note"]
     if args.demo:
         pack["demo"] = [[lat, lon] for lon, lat in max(lines, key=length_m)][:2000]
     manifest = args.out / "manifest.json"

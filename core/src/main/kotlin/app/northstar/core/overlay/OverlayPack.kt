@@ -37,6 +37,8 @@ data class OverlayPack(
     val color: Int,
     /** What the line is, for the legend. */
     val lineLabel: String,
+    /** What is missing or was left out of the data, shown with the warning; empty = nothing to say. */
+    val note: String,
     /** A line inside the pack for a simulated ride (test packs only), latitude/longitude; empty = none. */
     val demo: List<Pair<Double, Double>>,
 ) {
@@ -87,6 +89,7 @@ object OverlayManifest {
                 (0xFF000000L or c.substring(1).toLong(16)).toInt()
             },
             lineLabel = o.text("lineLabel", 80),
+            note = if (o["note"] == null) "" else o.text("note", 400),
             demo = demo(o["demo"]),
         )
     }

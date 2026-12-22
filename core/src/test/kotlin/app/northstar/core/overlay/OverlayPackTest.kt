@@ -22,6 +22,8 @@ class OverlayPackTest {
         assertEquals(OverlayKind.RIGHTS, p.kind)
         assertEquals(0xFFAEEA00.toInt(), p.color)
         assertEquals(2, p.demo.size)
+        assertEquals("", p.note)
+        assertEquals("Closed routes left out", OverlayManifest.parse(good.replace("\"lineLabel\"", "\"note\":\"Closed routes left out\",\"lineLabel\"")).single().note)
         assertNull(p.sourceZoom(7)); assertEquals(12, p.sourceZoom(12)); assertEquals(14, p.sourceZoom(18))
     }
 
@@ -31,7 +33,7 @@ class OverlayPackTest {
             "uk-hampshire" to "../evil", "\"rights\"" to "\"allowed\"", "\"maxZoom\":14" to "\"maxZoom\":7",
             "\"bytes\":1234" to "\"bytes\":1e30", sha to "xyz", "[50.7,-1.96,51.4,-0.73]" to "[51.4,-1.96,50.7,-0.73]",
             "#AEEA00" to "green", "\"version\":1" to "\"version\":2", "\"tilePx\":512" to "\"tilePx\":100000",
-            "[51.0,-1.3]" to "[510,-1.3]", "\"attribution\":\"Contains …\"," to "",
+            "[51.0,-1.3]" to "[510,-1.3]", "\"lineLabel\"" to "\"note\":7,\"lineLabel\"", "\"attribution\":\"Contains …\"," to "",
         )) {
             assertTrue(from in good, from)
             assertFailsWith<IllegalArgumentException>(to) { OverlayManifest.parse(good.replace(from, to)) }

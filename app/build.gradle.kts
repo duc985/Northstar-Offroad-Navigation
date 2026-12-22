@@ -49,7 +49,7 @@ android {
         create("overlaytest") {
             initWith(getByName("fieldtest"))
             applicationIdSuffix = ".overlaytest"
-            versionNameSuffix = "-byways2"
+            versionNameSuffix = "-byways3"
             matchingFallbacks += listOf("release")
         }
     }
