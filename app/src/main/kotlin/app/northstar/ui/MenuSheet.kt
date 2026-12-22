@@ -213,7 +213,7 @@ fun MenuSheet(
             Column(Modifier.fillMaxWidth()) {
                 when (p) {
                     MenuPage.TRACKS -> TracksPage(entries, hidden, activeKey, tracks, up, onSettings)
-                    MenuPage.SETTINGS -> SettingsPage(settings, hasCompass, section, modules, onReload, onTheme, onPage, up)
+                    MenuPage.SETTINGS -> SettingsPage(settings, hasCompass, section, modules, onReload, onTheme, onPage, up, onSettings)
                     MenuPage.MAPS -> MapsPage(maps, onAddMaps, onRemoveMap, settings, onReload, onPickDem, downloads, { onPage(MenuPage.DOWNLOAD) }, up)
                     MenuPage.DOWNLOAD -> DownloadPage(downloads, up)
                     MenuPage.MODULES -> ModulesPage(modules, settings, up) { id ->

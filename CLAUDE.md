@@ -107,7 +107,8 @@ screen/               Kartenbildschirm: NavigationScreen (Aufbau), MapOverlays (
 ui/                   Menü: MenuSheet (Rahmen, Seiten, Zurück-Logik; Karten-, Modul- und About-Unterseiten),
                       MenuTracks (GPX-Seite, "Start" → screen/TrackStartDialog: zum Trackstart navigieren oder sofort folgen;
                       "Following" → Umkehren/Stop), TrackFigures (ⓘ-Trackinfo-Kacheln),
-                      MenuSettings (zentrale Einstellungsseite, ⓘ oben rechts = About), DownloadPage, NavPanel, StatusLine,
+                      MenuSettings (zentrale Einstellungsseite, ⓘ oben rechts = About; links Kategorien-Leiste `ui/SettingsRail.kt`,
+                      im Hochformat nur Icons; Werte als große Segment-Tasten, keine Schieberegler), DownloadPage, NavPanel, StatusLine,
                       TerrainCard (Höhendaten: "für alle Karten laden", Stand pro Karte, eigener .hgt-Ordner als Experten-Option).
                       Schalter "USGS 3DEP for the USA" (`Settings.usgsElevation`, Standard aus): US-Kacheln als 3DEP-1"-GeoTIFF laden,
                       auf dem Gerät in .hgt umwandeln (core `dem/GeoTiffDem.kt`, nicht vertrauenswürdig → GeoTiffFuzzTest), Ablage
