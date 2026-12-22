@@ -44,6 +44,14 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
         }
+        // Test app for the region overlays, installed next to Northstar (own id and data). Its packs are built with
+        // tools/overlays/build_pack.py into src/overlaytest/assets/overlays (not in the repo).
+        create("overlaytest") {
+            initWith(getByName("fieldtest"))
+            applicationIdSuffix = ".overlaytest"
+            versionNameSuffix = "-byways1"
+            matchingFallbacks += listOf("release")
+        }
     }
 
     compileOptions {
@@ -71,6 +79,7 @@ dependencies {
     implementation(project(":modules:graphhopper"))
     implementation(project(":modules:group"))
     implementation(project(":modules:publiclands"))
+    implementation(project(":modules:overlays"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

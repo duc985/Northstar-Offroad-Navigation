@@ -1,0 +1,77 @@
+package app.northstar.core.overlay
+
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class OverlayPackTest {
+    private val sha = "ab".repeat(32)
+    private val good = """{"version":1,"packs":[{"key":"uk-hampshire","title":"UK byways","region":"Hampshire","kind":"rights",
+        "minZoom":8,"maxZoom":14,"tilePx":512,"bytes":1234,"sha256":"$sha","bounds":[50.7,-1.96,51.4,-0.73],
+        "source":"Hampshire County Council","dataDate":"August 2025","license":"OGL v3","attribution":"Contains …",
+        "color":"#AEEA00","lineLabel":"BOAT","demo":[[51.0,-1.3],[51.01,-1.3]]}]}"""
+
+    @Test
+    fun `reads a pack`() {
+        val p = OverlayManifest.parse(good).single()
+        assertEquals("uk-hampshire", p.key)
+        assertEquals(OverlayKind.RIGHTS, p.kind)
+        assertEquals(0xFFAEEA00.toInt(), p.color)
+        assertEquals(2, p.demo.size)
+        assertNull(p.sourceZoom(7)); assertEquals(12, p.sourceZoom(12)); assertEquals(14, p.sourceZoom(18))
+    }
+
+    @Test
+    fun `rejects values that make no sense`() {
+        for ((from, to) in listOf(
+            "uk-hampshire" to "../evil", "\"rights\"" to "\"allowed\"", "\"maxZoom\":14" to "\"maxZoom\":7",
+            "\"bytes\":1234" to "\"bytes\":1e30", sha to "xyz", "[50.7,-1.96,51.4,-0.73]" to "[51.4,-1.96,50.7,-0.73]",
+            "#AEEA00" to "green", "\"version\":1" to "\"version\":2", "\"tilePx\":512" to "\"tilePx\":100000",
+            "[51.0,-1.3]" to "[510,-1.3]", "\"attribution\":\"Contains …\"," to "",
+        )) {
+            assertTrue(from in good, from)
+            assertFailsWith<IllegalArgumentException>(to) { OverlayManifest.parse(good.replace(from, to)) }
+        }
+    }
+
+    @Test
+    fun `mutated manifests are read or rejected, never crash`() {
+        val n = System.getProperty("fuzz.iterations")?.toIntOrNull() ?: 300
+        for (i in 0 until n) {
+            val r = Random(i); val s = StringBuilder(good)
+            repeat(1 + r.nextInt(4)) {
+                val at = r.nextInt(s.length)
+                when (r.nextInt(3)) {
+                    0 -> s.setCharAt(at, r.nextInt(32, 127).toChar())
+                    1 -> s.delete(at, minOf(s.length, at + 1 + r.nextInt(20)))
+                    else -> s.insert(at, listOf("[", "{", "null", "-1e999", "\"").random(r))
+                }
+            }
+            try { OverlayManifest.parse(s.toString()) } catch (e: IllegalArgumentException) { /* rejected: fine */ }
+        }
+    }
+
+    @Test
+    fun `only png tiles of the expected size`() {
+        val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 2, 0, 0, 0, 2, 0) + ByteArray(40)
+        assertTrue(OverlayTile.isValid(png, 512))
+        assertFalse(OverlayTile.isValid(png, 256))
+        assertFalse(OverlayTile.isValid(png.copyOf(20), 512))
+        assertFalse(OverlayTile.isValid(ByteArray(100), 512))
+        // claims 0x7F000200 pixels in width
+        assertFalse(OverlayTile.isValid(png.copyOf().also { it[16] = 0x7F }, 512))
+    }
+
+    @Test
+    fun `demo ride keeps speed and direction`() {
+        val f = DemoRide.fixes(listOf(51.0 to -1.3, 51.0 to -1.3, 51.01 to -1.3))
+        assertEquals(112, f.size) // 1113 m at 10 m/s
+        assertEquals(0.0, f[0].bearingDeg!!, 1e-6)
+        assertTrue(f.zipWithNext().all { (a, b) -> b.timeMillis - a.timeMillis == 1000L && b.lat > a.lat })
+        assertTrue(DemoRide.fixes(emptyList()).isEmpty())
+    }
+}

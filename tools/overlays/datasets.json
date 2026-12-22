@@ -1,0 +1,23 @@
+{
+  "uk-hampshire": {
+    "title": "UK byways",
+    "region": "Hampshire",
+    "kind": "rights",
+    "url": "https://www.rowmaps.com/kmls/HP/original.kml",
+    "sha256": "e493496903f1bbd0a992875ed03872420b85ce6e5241f6d2e506194f1a5f9d31",
+    "typeField": "ROW_TYPE",
+    "types": ["BOAT"],
+    "lineLabel": "Byway open to all traffic (BOAT)",
+    "color": "#AEEA00",
+    "source": "Hampshire County Council, public rights of way (via rowmaps.com)",
+    "dataDate": "22 August 2025",
+    "license": "Open Government Licence v3.0",
+    "attribution": "Data provided by Hampshire County Council. Contains public sector information licensed under the Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right 2025. For information only, an interpretation of the Definitive Map and no replacement for it; not to be relied on for the position or alignment of any right of way.",
+    "approval": {
+      "licenseUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "evidence": "License statement and data date in the description of the KML file itself",
+      "checked": "2026-12-22",
+      "approvedFor": "test"
+    }
+  }
+}
