@@ -194,6 +194,13 @@ object NorthstarIcons {
     /** Engine outline: fault in the engine control. */
     val Engine = icon("Engine", "M8,4h8v2h-3v2h4l2,3h2v-1h2v8h-2v-2h-2v3h-9l-3,-3H5v2H3v-8h2v2h2V8h4V6H8z")
 
+    /** Handlebar remote: a hand-held remote with signal arcs. */
+    val Remote = icon(
+        "Remote",
+        "M15,9H9c-0.55,0 -1,0.45 -1,1v12c0,0.55 0.45,1 1,1h6c0.55,0 1,-0.45 1,-1V10c0,-0.55 -0.45,-1 -1,-1zM12,15c-1.1,0 -2,-0.9 -2,-2s0.9,-2 2,-2 2,0.9 2,2 -0.9,2 -2,2z" +
+            "M7.05,6.05l1.41,1.41C9.37,6.56 10.62,6 12,6s2.63,0.56 3.54,1.46l1.41,-1.41C15.68,4.78 13.93,4 12,4s-3.68,0.78 -4.95,2.05z" +
+            "M12,0C8.96,0 6.21,1.23 4.22,3.22l1.41,1.41C7.26,3.01 9.51,2 12,2s4.74,1.01 6.36,2.64l1.41,-1.41C17.79,1.23 15.04,0 12,0z",
+    )
     /** Two riders: group ride. */
     val Group = icon(
         "Group",

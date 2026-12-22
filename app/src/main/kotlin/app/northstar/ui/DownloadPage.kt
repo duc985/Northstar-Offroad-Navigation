@@ -368,7 +368,7 @@ internal fun TerrainAction(map: MapStorage.MapEntry, d: DownloadUi) {
         }
         else -> TextButton(onClick = { d.onDownload(d.terrainRequest(name, tiles)) }) {
             Icon(NorthstarIcons.Terrain, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp))
-            Text("Terrain · ${mb(d.terrainEstimate(missingTiles))}")
+            Text("Download terrain · ${mb(d.terrainEstimate(missingTiles))}")
         }
     }
 }
@@ -384,6 +384,7 @@ fun DownloadSheet(d: DownloadUi, onDismiss: () -> Unit) {
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
+            HideSystemBarsInSheet()
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) {
                 DownloadPage(d, onDismiss)
             }

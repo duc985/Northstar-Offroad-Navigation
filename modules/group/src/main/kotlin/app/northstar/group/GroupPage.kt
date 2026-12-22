@@ -157,7 +157,7 @@ internal fun GroupPage(host: ModuleHost) {
                     }
                 }
                 Text(
-                    "Sooner after a move of 500 m. 868 MHz allows little airtime – 60 s suits a small group.",
+                    "Sooner after a move of ${units.shortDistance(500.0)}. 868 MHz allows little airtime – 60 s suits a small group.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

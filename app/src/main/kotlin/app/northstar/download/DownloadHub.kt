@@ -19,7 +19,7 @@ sealed class DownloadRequest {
     /** OpenAndroMaps overview map (raster, low zoom levels) – replaces an installed one. */
     data class Overview(val choice: OverviewMaps.Choice) : DownloadRequest() {
         override val id get() = "overview:" + choice.file
-        override val title get() = "Overview map · " + choice.title
+        override val title get() = "World map · " + choice.title
     }
 
     /** [usgs]: US tiles from USGS 3DEP (Settings "usgsElevation"), the rest from SRTM. */
