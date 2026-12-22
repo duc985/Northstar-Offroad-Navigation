@@ -336,7 +336,7 @@ internal fun MapOverlays(
         Modifier.align(Alignment.TopEnd).width(maxWidth - mapWidth).height(upperHeight).padding(start = gap, top = topGap, end = gap, bottom = gap),
     )
     if (panels && !apps) DashPanels(
-        nav, gps, tracks, settings.showGpsStatus, settings.showStatusLine, { -camera.rotation.floatValue }, onSettingsAt,
+        nav, gps, tracks, { -camera.rotation.floatValue }, onSettingsAt,
         Modifier.align(Alignment.TopEnd).width(maxWidth - mapWidth).height(upperHeight).padding(start = gap, top = topGap, end = gap, bottom = gap),
         onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
     )

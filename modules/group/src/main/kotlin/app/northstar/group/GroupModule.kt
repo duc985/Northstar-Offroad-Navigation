@@ -13,6 +13,7 @@ import app.northstar.module.ModuleAttention
 import app.northstar.module.ModuleHost
 import app.northstar.module.NorthstarModule
 import app.northstar.module.StatusChip
+import app.northstar.module.DeviceLink
 import app.northstar.ui.NorthstarIcons
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +21,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.mapsforge.core.graphics.Canvas
 import org.mapsforge.core.graphics.FontFamily
@@ -77,10 +79,15 @@ object GroupModule : NorthstarModule() {
         when {
             demo -> StatusChip("◉ $near DEMO", GroupGreen)
             link.status == LinkStatus.CONNECTED -> StatusChip("◉ $near", GroupGreen)
-            link.status == LinkStatus.OFF || link.status == LinkStatus.NO_NODE -> null
-            else -> StatusChip("◉ –", Color(0xFF9AA0A6))
+            // Not connected: the gray "LoRa" device at the right of the status line says it
+            else -> null
         }
     }.stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** The own Meshtastic node: "LoRa" in the status line, blue while connected. */
+    override val device: StateFlow<DeviceLink?> = MeshLink.state
+        .map { DeviceLink("LoRa", it.status == LinkStatus.CONNECTED) }
+        .stateIn(scope, SharingStarted.Eagerly, DeviceLink("LoRa", false))
 
     /**
      * Opens the quick messages over the map (red while a breakdown is open). Only with a node chosen (or the demo):

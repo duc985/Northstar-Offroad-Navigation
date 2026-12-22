@@ -72,6 +72,9 @@ abstract class NorthstarModule {
     /** Short marker in the status line at the top (e.g. "● REC"); null = none. */
     open val statusChip: StateFlow<StatusChip?> get() = ModuleDefaults.noChip
 
+    /** Bluetooth device of the module, shown at the right of the status line (gray / blue = connected); null = none. */
+    open val device: StateFlow<DeviceLink?> get() = ModuleDefaults.noDevice
+
     /** Text of the GPS notification while it matters (e.g. "Recording ride · 42.3 km"); null = default. */
     open val notificationText: StateFlow<String?> get() = ModuleDefaults.noText
 
@@ -179,6 +182,9 @@ data class FrameStats(
 /** Marker in the status line. */
 data class StatusChip(val text: String, val color: Color)
 
+/** A device in the status line: its short name (e.g. "LoRa") with the Bluetooth symbol, blue while [connected]. */
+data class DeviceLink(val name: String, val connected: Boolean)
+
 /** Button in the bar on the map. [color]: filled with it (something is running); [confirm]: question asked before the tap counts. */
 data class MapButton(val icon: ImageVector, val description: String, val color: Color? = null, val confirm: String? = null)
 
@@ -242,6 +248,7 @@ class MapFrame(
 
 object ModuleDefaults {
     val noChip: StateFlow<StatusChip?> = MutableStateFlow(null)
+    val noDevice: StateFlow<DeviceLink?> = MutableStateFlow(null)
     val noButton: StateFlow<MapButton?> = MutableStateFlow(null)
     val noText: StateFlow<String?> = MutableStateFlow(null)
     val off: StateFlow<Boolean> = MutableStateFlow(false)

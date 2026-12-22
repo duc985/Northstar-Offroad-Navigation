@@ -34,6 +34,7 @@ fails if it reaches into the core. The core does not know any module except for 
 | Card on the menu start page | `MenuCard()` | start/stop |
 | Own page in Menu → Modules | `Page()` | start/stop + recordings list |
 | Marker in the status line | `statusChip` | red "● REC" (also pushes the corner cards down on narrow phones) |
+| Bluetooth device at the right of the status line | `device` | – (group: "LoRa", remote: "Remote"; blue = connected) |
 | Button in the bar on the map | `mapButton`, `onMapButton()` | start/stop the recording (stopping asks first) |
 | Layer on the map (above tracks, below the followed track) | `mapOverlay` | red breadcrumb |
 | Text of the GPS notification | `notificationText` | "Recording ride · 42.3 km" |

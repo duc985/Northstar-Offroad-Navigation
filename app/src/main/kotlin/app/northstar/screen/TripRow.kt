@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.northstar.fuel.TripMeters
 import app.northstar.ui.NorthstarColors
+import app.northstar.ui.NorthstarIcons
 import kotlinx.coroutines.delay
 
 /**
@@ -41,6 +42,7 @@ internal fun TripRow(trip: Int, km: Double) {
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        RowIcon(NorthstarIcons.Route)
         Text("Trip $trip", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.weight(1f))
         if (armed) {
             Text("Reset?", color = NorthstarColors.Attention, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
