@@ -250,6 +250,7 @@ fun MenuSheet(
             contentColor = MaterialTheme.colorScheme.onSurface,
             dragHandle = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.outline) },
         ) {
+            HideSystemBarsInSheet()
             // Back on a sub-page returns to the page above instead of closing the menu
             BackHandler(enabled = page.depth > 0) { back(page) }
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 20.dp)) { pages() }
@@ -342,7 +343,8 @@ private fun MapsPage(
             }
         }
         Hint("Several maps are shown together. Their elevation data is loaded below.")
-        OverviewMapCard(downloads)
+        // The world map is fetched on the download page; here only while one is installed (to see or remove it)
+        if (downloads.overview != null) OverviewMapCard(downloads)
         TerrainSection(maps, settings, downloads, onReload, onPickDem)
     }
 }
@@ -476,7 +478,7 @@ private fun ModulesPage(ui: ModulesUi, settings: Settings, onBack: () -> Unit, o
         // Remote, LoRa and US public lands are switched on and set up in their own settings (rail), not here
         val (debug, features) = ui.listed.partition { it.debug }
         for (m in features) ModuleCard(m, ui, onOpen) { confirm = it }
-        Hint("Handlebar remote, LoRa group ride and US public lands: in their own settings (Remote, LoRa, Map).")
+        Hint("Handlebar remote, LoRa group ride and US public lands have their own settings: Remote, LoRa and Map.")
         if (debug.isNotEmpty()) {
             SectionTitle("Debug")
             for (m in debug) ModuleCard(m, ui, onOpen) { confirm = it }
@@ -517,7 +519,7 @@ private fun ModuleCard(m: NorthstarModule, ui: ModulesUi, onOpen: (String) -> Un
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(m.icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-                Text("Open", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = 12.dp))
+                Text("${m.title}: settings", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = 12.dp))
                 Icon(NorthstarIcons.Chevron, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

@@ -1,7 +1,6 @@
 package app.northstar.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
@@ -9,8 +8,8 @@ import androidx.compose.ui.Modifier
 internal const val PUBLIC_LANDS_MODULE = "publiclands"
 
 /**
- * Settings › Map, at the end. Off: the module's switch. On: its page (one switch per overlay, opacity, offline
- * tiles) – no second switch above the overlay switches; the module is switched off by the button at the end.
+ * Settings › Map, at the end: the module's switch at the top and, while on, its page below (one switch per
+ * overlay, opacity, offline tiles).
  */
 @Composable
 internal fun PublicLandsSection(modules: ModulesUi) {
@@ -18,10 +17,6 @@ internal fun PublicLandsSection(modules: ModulesUi) {
     val on = m in modules.enabled
     val toggle = rememberModuleToggle(m, modules)
     SectionTitle("US public lands overlays (offline)")
-    if (!on) {
-        ToggleTile(m.icon, m.title, m.description, false, Modifier.fillMaxWidth(), onChange = toggle)
-        return
-    }
-    m.Page(modules.host)
-    TextButton(onClick = { toggle(false) }) { Text("Switch US public lands off") }
+    ToggleTile(m.icon, m.title, m.description, on, Modifier.fillMaxWidth(), onChange = toggle)
+    if (on) m.Page(modules.host)
 }

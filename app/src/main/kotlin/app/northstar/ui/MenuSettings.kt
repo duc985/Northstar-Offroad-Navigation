@@ -9,7 +9,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -183,14 +183,14 @@ private fun SettingsContent(
                 Spacer(Modifier.size(6.dp))
             }
             ToggleGrid(
-                { m -> ToggleTile(NorthstarIcons.Speed, "Speed card", "Large, top left", s.showSpeed, m) { s.showSpeed = it } },
-                { m -> ToggleTile(NorthstarIcons.Chart, "Elevation", "Profile ahead", s.elevationCard, m) { s.elevationCard = it } },
-                { m -> ToggleTile(NorthstarIcons.Map, "Overview map", "Whole track, bottom left", s.overviewMap, m) { s.overviewMap = it } },
+                { m -> ToggleTile(NorthstarIcons.Speed, "Speed card", if (s.dashboard) "Map without dashboard: large, top left (the dashboard shows its own)" else "Large, top left", s.showSpeed, m) { s.showSpeed = it } },
+                { m -> ToggleTile(NorthstarIcons.Chart, "Elevation", if (s.dashboard) "Profile ahead · on the map without dashboard" else "Profile ahead", s.elevationCard, m) { s.elevationCard = it } },
+                { m -> ToggleTile(NorthstarIcons.Map, "Track overview", "Small map of the whole track, bottom left", s.overviewMap, m) { s.overviewMap = it } },
                 { m -> ToggleTile(NorthstarIcons.AutoZoom, "Auto-zoom", "Close when slow, wider when fast", s.autoZoom, m) { s.autoZoom = it } },
                 { m -> ToggleTile(NorthstarIcons.Contrast, "High contrast", "Stronger colors for bright sunlight", s.highContrast, m) { s.highContrast = it } },
                 { m ->
                     ToggleTile(
-                        NorthstarIcons.Visible, "Map POIs", "Fuel, food … of the map itself · gear: choose categories", !s.hidePois, m,
+                        NorthstarIcons.Visible, "Map POIs", "Symbols of the map: fuel, food, lodging … (gear: which ones)", !s.hidePois, m,
                         action = { GearButton("Map POI categories") { choosingPois = true } },
                     ) { s.hidePois = !it; onReload() }
                 },
@@ -352,7 +352,7 @@ private fun ObdSettings(s: Settings) {
 private fun ColorRow(title: String, colors: List<Int>, selected: Int, autoLabel: String?, onSelect: (Int) -> Unit) {
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             for (c in colors) {
                 val sel = c == selected
                 val ring = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
@@ -390,7 +390,7 @@ private fun MapPoiPreview(theme: String?, scale: Float) {
     }
     if (symbols.isEmpty()) return
     Text("POIs of the map · colors of the map theme", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (c in MapPoiCategory.entries) symbols[c]?.let { bmp ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 MapSymbol(bmp, (28 * scale).dp)
@@ -416,7 +416,7 @@ private fun PoiPreview(color: Int, scale: Float) {
     val bitmaps by produceState<Map<PoiKind, ImageBitmap>>(emptyMap(), color, px) {
         value = withContext(Dispatchers.Default) { val icons = PoiIcons(); PoiKind.entries.associateWith { icons.androidBitmap(it, color, px).asImageBitmap() } }
     }
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (k in PoiKind.entries) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 val bmp = bitmaps[k]

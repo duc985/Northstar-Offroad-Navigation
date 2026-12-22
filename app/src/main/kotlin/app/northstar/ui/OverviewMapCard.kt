@@ -31,7 +31,7 @@ internal fun OverviewMapCard(d: DownloadUi) {
     var confirm by remember { mutableStateOf(false) }
     Card {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
-            Text("Overview map (fast zooming out)", style = MaterialTheme.typography.titleMedium)
+            Text("World map (fast zooming out)", style = MaterialTheme.typography.titleMedium)
             Text(
                 if (installed == null) "Pre-rendered world map for the low zoom levels – zooming far out gets much faster. Detail maps take over above its top zoom level."
                 else "Installed: ${OverviewMaps.byFile(installed.name)?.title ?: installed.name} · ${mb(installed.length())}",

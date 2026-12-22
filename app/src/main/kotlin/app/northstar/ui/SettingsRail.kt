@@ -1,5 +1,6 @@
 package app.northstar.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,13 +19,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -48,7 +51,7 @@ internal enum class SettingsCategory(val title: String, val heading: String) {
     POIS("POIs", "POIs"),
     GPS_FUEL("GPS & Fuel", "GPS & fuel"),
     OBD("OBD2", "OBD2 engine"),
-    REMOTE("Remote", "Remote control"),
+    REMOTE("Remote", "Handlebar remote"),
     LORA("LoRa", "LoRa group ride"),
     SYSTEM("System", "Units & system");
 
@@ -59,7 +62,7 @@ internal enum class SettingsCategory(val title: String, val heading: String) {
         POIS -> NorthstarIcons.Flag
         GPS_FUEL -> NorthstarIcons.Fuel
         OBD -> NorthstarIcons.Engine
-        REMOTE -> RemoteIcon
+        REMOTE -> NorthstarIcons.Remote
         LORA -> NorthstarIcons.Group
         SYSTEM -> NorthstarIcons.Settings
     }
@@ -91,18 +94,42 @@ internal fun settingsRailCompact(): Boolean =
 /** Width of the rail: icon and a short name on the 7" landscape screen (about a sixth), only icons when narrow. */
 internal fun settingsRailWidth(compact: Boolean): Dp = if (compact) 64.dp else 164.dp
 
-/** The categories one below the other; the chosen one pressed in and in the accent color (like [RaisedChip]). */
+/**
+ * The categories one below the other; the chosen one pressed in and in the accent color (like [RaisedChip]). Opens
+ * scrolled so the chosen one is in sight (e.g. "System" after coming back from "Functions"); while more entries are
+ * below the edge, a fade with an arrow says so.
+ */
 @Composable
 internal fun SettingsRail(selected: SettingsCategory, compact: Boolean, modifier: Modifier = Modifier, onSelect: (SettingsCategory) -> Unit) {
-    Column(
-        // Room around the items for their shadow (the scrolling column clips)
-        modifier.width(settingsRailWidth(compact)).verticalScroll(rememberScrollState()).padding(4.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        for (c in SettingsCategory.entries) RailItem(c, c == selected, compact) { onSelect(c) }
-        Spacer(Modifier.height(8.dp))
+    val scroll = rememberScrollState()
+    val density = LocalDensity.current
+    LaunchedEffect(Unit) {
+        withFrameNanos { } // measured first, so the scroll range is known
+        val step = with(density) { (RAIL_ITEM + RAIL_GAP).roundToPx() }
+        scroll.scrollTo(((selected.ordinal - 1) * step).coerceAtLeast(0))
+    }
+    Box(modifier.width(settingsRailWidth(compact))) {
+        Column(
+            // Room around the items for their shadow (the scrolling column clips)
+            Modifier.verticalScroll(scroll).padding(4.dp),
+            verticalArrangement = Arrangement.spacedBy(RAIL_GAP),
+        ) {
+            for (c in SettingsCategory.entries) RailItem(c, c == selected, compact) { onSelect(c) }
+            Spacer(Modifier.height(8.dp))
+        }
+        if (scroll.canScrollForward) {
+            // Not clickable: taps go through to the entry below
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(36.dp)
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.surface))),
+                contentAlignment = Alignment.BottomCenter,
+            ) { Icon(NorthstarIcons.Chevron, "More below", Modifier.size(22.dp).rotate(90f), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
     }
 }
+
+private val RAIL_ITEM = 48.dp
+private val RAIL_GAP = 6.dp
 
 @Composable
 private fun RailItem(c: SettingsCategory, selected: Boolean, compact: Boolean, onClick: () -> Unit) {
@@ -110,7 +137,7 @@ private fun RailItem(c: SettingsCategory, selected: Boolean, compact: Boolean, o
     val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh
     val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Box(
-        Modifier.fillMaxWidth().height(54.dp).depth(shape, bg, if (selected) null else MaterialTheme.colorScheme.outlineVariant, pressed = selected)
+        Modifier.fillMaxWidth().height(RAIL_ITEM).depth(shape, bg, if (selected) null else MaterialTheme.colorScheme.outlineVariant, pressed = selected)
             .clip(shape).clickable(role = Role.Tab, onClickLabel = c.title, onClick = onClick),
         contentAlignment = if (compact) Alignment.Center else Alignment.CenterStart,
     ) {
@@ -163,15 +190,3 @@ internal fun StepSegments(title: String, steps: List<Float>, value: Float, label
     val nearest = steps.minBy { abs(it - value) }
     Segments(title, steps, nearest, label, note) { if (it != value) onSelect(it) }
 }
-
-/** Remote control (a hand-held remote with signal arcs), for the rail. */
-private val RemoteIcon: ImageVector = ImageVector.Builder("Remote", 24.dp, 24.dp, 24f, 24f)
-    .addPath(
-        addPathNodes(
-            "M15,9H9c-0.55,0 -1,0.45 -1,1v12c0,0.55 0.45,1 1,1h6c0.55,0 1,-0.45 1,-1V10c0,-0.55 -0.45,-1 -1,-1zM12,15c-1.1,0 -2,-0.9 -2,-2s0.9,-2 2,-2 2,0.9 2,2 -0.9,2 -2,2z" +
-                "M7.05,6.05l1.41,1.41C9.37,6.56 10.62,6 12,6s2.63,0.56 3.54,1.46l1.41,-1.41C15.68,4.78 13.93,4 12,4s-3.68,0.78 -4.95,2.05z" +
-                "M12,0C8.96,0 6.21,1.23 4.22,3.22l1.41,1.41C7.26,3.01 9.51,2 12,2s4.74,1.01 6.36,2.64l1.41,-1.41C17.79,1.23 15.04,0 12,0z",
-        ),
-        fill = SolidColor(Color.Black),
-    )
-    .build()

@@ -49,7 +49,7 @@ object RemoteModule : NorthstarModule() {
     override val id = "remote"
     override val title = "Handlebar remote"
     override val description = "Zoom and move the map, work the menus – DMD Remote 2 or any other, its buttons can be taught"
-    override val icon = NorthstarIcons.Map
+    override val icon = NorthstarIcons.Remote
 
     private var host: ModuleHost? = null
     private val input = RemoteInput()

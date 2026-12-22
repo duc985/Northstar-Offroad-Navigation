@@ -40,7 +40,7 @@ internal val AlertRed = Color(0xF0D50000)
  */
 object GroupModule : NorthstarModule() {
     override val id = "group"
-    override val title = "Group ride"
+    override val title = "LoRa group ride"
     override val description = "Your group on the map over LoRa (Meshtastic node via Bluetooth) – quick messages, meeting point"
     override val icon = NorthstarIcons.Group
 
