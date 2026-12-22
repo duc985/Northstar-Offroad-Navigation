@@ -201,6 +201,7 @@ internal fun NavMenu(
                 menu.close()
             },
             ownPoiFile = ownPoiFile,
+            folders = folderSync.folders,
             poiColor = settings.poiColor,
             onPoiVisible = { entry, w, visible -> tracks.setPoiVisible(entry, w, visible) },
             onChangePoi = { entry, old, new -> scope.launch { Toast.makeText(context, folderSync.changePoi(entry, old, new), Toast.LENGTH_SHORT).show() } },

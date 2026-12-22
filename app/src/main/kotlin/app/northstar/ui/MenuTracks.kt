@@ -69,6 +69,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.northstar.core.gpx.BoundingBox
+import app.northstar.core.gpx.GpxFolders
 import app.northstar.core.gpx.NaturalOrder
 import app.northstar.core.gpx.PoiVisibility
 import androidx.compose.ui.focus.focusRequester
@@ -132,34 +133,77 @@ internal fun TracksPage(
     val listState = rememberLazyListState()
     /** POI files opened or closed by hand (against their default). */
     var poisToggled by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    // Files from subfolders of the sync folder (e.g. one per day) in groups; folders start closed
+    val folderOf: (GpxRepository.Entry) -> String = { actions.folders[it.file.name].orEmpty() }
+    val trackGroups = GpxFolders.group(shownEntries, folderOf)
+    val poiGroups = GpxFolders.group(poiFiles, folderOf)
+    var trackFoldersOpen by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var poiFoldersOpen by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val folderLine = MaterialTheme.colorScheme.outlineVariant
     var knownFiles by remember { mutableStateOf<Set<String>?>(null) }
     LaunchedEffect(entries) {
         val names = entries.map { it.file.name }
         val known = knownFiles
         knownFiles = names.toSet()
         if (known == null) return@LaunchedEffect
-        val added = shownEntries.indexOfFirst { it.file.name !in known }
+        // Imports by hand have no folder: they are among the loose files, right below the title
+        val added = trackGroups.firstOrNull { it.first.isEmpty() }?.second.orEmpty().indexOfFirst { it.file.name !in known }
         if (added >= 0) listState.animateScrollToItem(added + 1) // + the section title
     }
     LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(key = "tracksTitle") { TitleWithGear("Tracks", extra = { AddButton("Track", actions.onImport) }) { onSettings(SettingsSection.TRACKS) } }
-        items(shownEntries, key = { it.file.name }) { entry -> FileCard(entry, hidden, activeKey, query.trim(), actions) }
+        for ((folder, files) in trackGroups) {
+            if (folder.isEmpty()) {
+                items(files, key = { it.file.name }) { entry -> FileCard(entry, hidden, activeKey, query.trim(), actions) }
+            } else {
+                // While searching, folders with a match are open
+                val open = folder in trackFoldersOpen || query.isNotBlank()
+                item(key = "dir:tracks:$folder") {
+                    val keys = files.flatMap { e -> e.gpx.tracks.indices.map { e.trackKey(it) } }
+                    val shown = keys.count { it !in hidden }
+                    FolderRow(
+                        folder, plural(files.size, "file") + " · " + plural(keys.size, "track"), open, visibilityOf(shown, keys.size),
+                        onVisible = { actions.onToggle(keys, shown < keys.size) }, active = !open && activeKey in keys,
+                    ) { trackFoldersOpen = if (folder in trackFoldersOpen) trackFoldersOpen - folder else trackFoldersOpen + folder }
+                }
+                if (open) items(files, key = { it.file.name }) { entry ->
+                    Box(Modifier.inFolder(folderLine)) { FileCard(entry, hidden, activeKey, query.trim(), actions) }
+                }
+            }
+        }
         if (shownEntries.isEmpty()) item(key = "noTracks") { Hint(if (trackFiles.isEmpty()) "No tracks yet. Add a GPX or ZIP file with “+ Track” – or open one with “Northstar” from another app (e.g. a download or a messenger)." else "No track matches.") }
         item(key = "poisTitle") {
             TitleWithGear("POIs", extra = actions.onAddPoi?.let { add -> { AddButton("POI", add) } }) { onSettings(SettingsSection.POIS) }
         }
         // Each file with its POIs as single entries below it ("My POIs" opened, imported files on demand)
-        for (entry in poiFiles) {
-            val name = entry.file.name
-            val own = name == actions.ownPoiFile
-            val open = own != (name in poisToggled)
-            item(key = "poi:$name") { PoiCard(entry, own, hidden, actions, open) { poisToggled = if (name in poisToggled) poisToggled - name else poisToggled + name } }
-            if (open) itemsIndexed(entry.gpx.waypoints, key = { i, _ -> "poi:$name:$i" }) { _, w ->
-                PoiRow(
-                    w, PoiVisibility.isShown(hidden, entry.poiKey, w), actions.poiColor, actions.onPoiInfo,
-                    onShow = { actions.onShowPoi(w) }, onVisible = { actions.onPoiVisible(entry, w, it) },
-                    onChange = { actions.onChangePoi(entry, w, it) }, onDelete = { actions.onDeletePoi(entry, w) },
-                )
+        for ((folder, files) in poiGroups) {
+            val inFolder = folder.isNotEmpty()
+            if (inFolder) item(key = "dir:poi:$folder") {
+                val total = files.sumOf { it.gpx.waypoints.size }
+                val shown = files.sumOf { e -> e.gpx.waypoints.count { PoiVisibility.isShown(hidden, e.poiKey, it) } }
+                FolderRow(
+                    folder, plural(files.size, "file") + " · " + plural(total, "POI"), folder in poiFoldersOpen, visibilityOf(shown, total),
+                    onVisible = { files.forEach { actions.onPoiVisible(it, null, shown < total) } },
+                ) { poiFoldersOpen = if (folder in poiFoldersOpen) poiFoldersOpen - folder else poiFoldersOpen + folder }
+            }
+            if (inFolder && folder !in poiFoldersOpen) continue
+            val indent = if (inFolder) Modifier.inFolder(folderLine) else Modifier
+            for (entry in files) {
+                val name = entry.file.name
+                val own = name == actions.ownPoiFile
+                val open = own != (name in poisToggled)
+                item(key = "poi:$name") {
+                    Box(indent) { PoiCard(entry, own, hidden, actions, open) { poisToggled = if (name in poisToggled) poisToggled - name else poisToggled + name } }
+                }
+                if (open) itemsIndexed(entry.gpx.waypoints, key = { i, _ -> "poi:$name:$i" }) { _, w ->
+                    Box(indent) {
+                        PoiRow(
+                            w, PoiVisibility.isShown(hidden, entry.poiKey, w), actions.poiColor, actions.onPoiInfo,
+                            onShow = { actions.onShowPoi(w) }, onVisible = { actions.onPoiVisible(entry, w, it) },
+                            onChange = { actions.onChangePoi(entry, w, it) }, onDelete = { actions.onDeletePoi(entry, w) },
+                        )
+                    }
+                }
             }
         }
         if (poiFiles.isEmpty()) item(key = "noPois") { Hint("No POIs yet. “+ POI” adds one from the search; a GPX file with waypoints (e.g. fuel, camping, viewpoints) comes in with “+ Track”.") }
