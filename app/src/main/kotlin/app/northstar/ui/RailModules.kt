@@ -19,19 +19,13 @@ internal val RAIL_MODULES = setOf(REMOTE_MODULE, GROUP_MODULE, PUBLIC_LANDS_MODU
 internal val ModulesUi.listed: List<NorthstarModule> get() = all.filter { it.id !in RAIL_MODULES }
 
 /**
- * The switch of a rail module, as on the "Functions" page: asks before switching off when the module warns
- * ([NorthstarModule.disableWarning], e.g. a running download), and right after switching on shows what it still
- * needs ([NorthstarModule.attention], e.g. a permission).
+ * The switch of a rail module: asks before switching off when the module warns ([NorthstarModule.disableWarning], e.g.
+ * a running download). What a module still needs (e.g. LoRa's Bluetooth permission) is asked by its own page, shown
+ * right below the switch – no second dialog here.
  */
 @Composable
 internal fun rememberModuleToggle(m: NorthstarModule, modules: ModulesUi): (Boolean) -> Unit {
-    val on = m in modules.enabled
     var confirm by remember(m) { mutableStateOf<String?>(null) }
-    var justOn by remember(m) { mutableStateOf(false) }
-    if (justOn && on) {
-        val a = runCatching { m.attention() }.getOrNull()
-        if (a != null) ModuleAttentionDialog(m, a) { justOn = false } else justOn = false
-    }
     confirm?.let { text ->
         AlertDialog(
             onDismissRequest = { confirm = null },
@@ -43,14 +37,6 @@ internal fun rememberModuleToggle(m: NorthstarModule, modules: ModulesUi): (Bool
     }
     return { want ->
         val warning = if (!want) runCatching { m.disableWarning() }.getOrNull() else null
-        if (warning != null) confirm = warning else { modules.onToggle(m, want); justOn = want }
+        if (warning != null) confirm = warning else modules.onToggle(m, want)
     }
-}
-
-/** While a rail module is on and still needs something: the red line with its button, in a card. */
-@Composable
-internal fun RailModuleAttention(m: NorthstarModule, modules: ModulesUi) {
-    val on = m in modules.enabled
-    val a = rememberAttention(m, on)
-    if (on && a != null) Card { ModuleAttentionRow(a) }
 }

@@ -17,6 +17,5 @@ internal fun LoraSection(modules: ModulesUi) {
     val on = m in modules.enabled
     val toggle = rememberModuleToggle(m, modules)
     ToggleTile(m.icon, "LoRa group ride", m.description, on, Modifier.fillMaxWidth(), onChange = toggle)
-    RailModuleAttention(m, modules)
     if (on) m.Page(modules.host)
 }

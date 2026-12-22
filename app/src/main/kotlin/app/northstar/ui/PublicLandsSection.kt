@@ -22,7 +22,6 @@ internal fun PublicLandsSection(modules: ModulesUi) {
         ToggleTile(m.icon, m.title, m.description, false, Modifier.fillMaxWidth(), onChange = toggle)
         return
     }
-    RailModuleAttention(m, modules)
     m.Page(modules.host)
     TextButton(onClick = { toggle(false) }) { Text("Switch US public lands off") }
 }
