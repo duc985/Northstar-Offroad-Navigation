@@ -24,3 +24,4 @@ keystore.properties
 *.pem
 .env
 .emulator.log
+__pycache__/
