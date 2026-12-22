@@ -60,6 +60,7 @@ internal fun EngineFaultLight(modifier: Modifier = Modifier) {
     Box(
         modifier.size(56.dp).clip(RoundedCornerShape(12.dp))
             .clickable(role = Role.Button, onClickLabel = if (fault) "Engine fault" else "Fault memory", onClick = { open = true }),
+        contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(30.dp).depth(shape, if (fault) NorthstarColors.Attention else LampOff, null), contentAlignment = Alignment.Center) {
             Icon(

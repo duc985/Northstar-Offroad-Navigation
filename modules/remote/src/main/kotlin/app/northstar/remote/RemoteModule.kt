@@ -5,9 +5,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.hardware.input.InputManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.InputDevice
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +29,7 @@ import app.northstar.core.remote.RemoteKeyMap
 import app.northstar.module.NorthstarModule
 import app.northstar.module.ModuleHost
 import app.northstar.module.StatusChip
+import app.northstar.module.DeviceLink
 import app.northstar.ui.Hint
 import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.SectionTitle
@@ -53,6 +56,26 @@ object RemoteModule : NorthstarModule() {
     private val handler = Handler(Looper.getMainLooper())
     private val chip = MutableStateFlow<StatusChip?>(null)
     override val statusChip: StateFlow<StatusChip?> = chip
+
+    private val _device = MutableStateFlow(DeviceLink("Remote", false))
+    /** "Remote" in the status line: blue while a Bluetooth keyboard (remote) is connected, or once DMD's cable has sent a key. */
+    override val device: StateFlow<DeviceLink?> = _device
+    private var cableSeen = false
+
+    private val inputListener = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) = updateDevice()
+        override fun onInputDeviceRemoved(deviceId: Int) = updateDevice()
+        override fun onInputDeviceChanged(deviceId: Int) = updateDevice()
+    }
+
+    /** An external (Bluetooth/USB) keyboard-type input device: what a handlebar remote is to Android. */
+    private fun updateDevice() {
+        val external = (InputDevice.getDeviceIds() ?: IntArray(0)).any { id ->
+            val d = InputDevice.getDevice(id) ?: return@any false
+            d.isExternal && !d.isVirtual && (d.sources and InputDevice.SOURCE_KEYBOARD) == InputDevice.SOURCE_KEYBOARD
+        }
+        _device.value = DeviceLink("Remote", external || cableSeen)
+    }
 
     private val _keys = MutableStateFlow(RemoteKeyMap())
     /** Which key does what. */
@@ -118,6 +141,7 @@ object RemoteModule : NorthstarModule() {
             val release = code("key_release")
             val use = press?.let { _keys.value.button(it) }?.let { " → $it" } ?: if (press != null) " → not used" else ""
             seen("cable: $extras$use")
+            if (!cableSeen) { cableSeen = true; updateDevice() }
             press?.let { key(it, true, "cable") }
             release?.let { key(it, false, "cable") }
         }
@@ -128,10 +152,14 @@ object RemoteModule : NorthstarModule() {
         _keys.value = RemoteKeyMap.parse(prefs(host.context).getString(PREF_KEYS, null))
         // Exported: DMD's own service sends it; no permission is set on its side
         ContextCompat.registerReceiver(host.context, receiver, IntentFilter(DMD_ACTION), ContextCompat.RECEIVER_EXPORTED)
+        host.context.getSystemService(InputManager::class.java)?.registerInputDeviceListener(inputListener, handler)
+        updateDevice()
     }
 
     override fun onDisable() {
         host?.context?.let { runCatching { it.unregisterReceiver(receiver) } }
+        host?.context?.getSystemService(InputManager::class.java)?.unregisterInputDeviceListener(inputListener)
+        cableSeen = false
         handler.removeCallbacks(ticker)
         _learning.value = null
         send(input.leaveMenuMode())

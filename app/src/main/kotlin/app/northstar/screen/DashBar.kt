@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.sp
 import app.northstar.location.NavService
 import app.northstar.obd.ObdHub
 import app.northstar.obd.ObdLink
-import app.northstar.obd.ObdPickerDialog
 import app.northstar.settings.Settings
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -69,12 +68,10 @@ internal fun DashBar(
     val context = LocalContext.current
     Column(modifier.padding(horizontal = 8.dp).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val obd by ObdHub.state.collectAsState()
-        var picking by remember { mutableStateOf(false) }
         var sos by remember { mutableStateOf(false) }
         if (sos) SosCard { sos = false }
-        if (picking) ObdPickerDialog(settings) { picking = false }
         if (showRev) RevBar(
-            rpm = obd.rpm, maxRpm = settings.maxRpm, link = obd.link.takeIf { settings.obdEnabled } ?: ObdLink.OFF, onObd = { picking = true },
+            rpm = obd.rpm, maxRpm = settings.maxRpm, link = obd.link.takeIf { settings.obdEnabled } ?: ObdLink.OFF,
             modifier = Modifier.fillMaxWidth().height(58.dp).clickable(onClickLabel = "OBD2 settings") { onSettings(SettingsSection.OBD) },
         )
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

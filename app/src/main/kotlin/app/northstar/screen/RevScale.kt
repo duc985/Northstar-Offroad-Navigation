@@ -1,23 +1,20 @@
 package app.northstar.screen
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -36,11 +33,11 @@ private const val RED_FROM = 0.8f
 /**
  * Rev scale at the bottom of the dashboard: the rpm as a big number, a wedge of segments up to [maxRpm] in three ranges
  * (blue, amber from 60 %, red from 80 %, a white line where red starts) and the thousands under it, red in the
- * red range. Unlit segments keep a dim tint of their range, so the scale reads also without data. "OBD2" at the end is
- * green when the adapter is connected (amber while searching); a tap on it opens the adapter choice.
+ * red range. Unlit segments keep a dim tint of their range, so the scale reads also without data. Whether the OBD2
+ * adapter is connected shows in the status line; a tap on the bar opens Settings › OBD2 (adapter choice there).
  */
 @Composable
-internal fun RevBar(rpm: Int?, maxRpm: Int, link: ObdLink, onObd: () -> Unit, modifier: Modifier) {
+internal fun RevBar(rpm: Int?, maxRpm: Int, link: ObdLink, modifier: Modifier) {
     val live = rpm?.takeIf { link == ObdLink.CONNECTED }
     val measurer = rememberTextMeasurer()
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -81,12 +78,7 @@ internal fun RevBar(rpm: Int?, maxRpm: Int, link: ObdLink, onObd: () -> Unit, mo
                 drawText(text, topLeft = Offset(tx, size.height - text.size.height))
             }
         }
-        val obdColor = when (link) { ObdLink.CONNECTED -> Color(0xFF43A047); ObdLink.SEARCHING -> Color(0xFFFFB300); ObdLink.OFF -> NorthstarColors.Muted }
-        Column(
-            Modifier.width(64.dp).fillMaxHeight().clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClickLabel = "Choose OBD2 adapter", onClick = onObd),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-        ) {
-            Text("OBD2", color = obdColor, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        }
+        // Room after the last thousand digit (it would sit at the screen edge)
+        Spacer(Modifier.width(4.dp))
     }
 }

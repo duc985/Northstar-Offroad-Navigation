@@ -23,6 +23,7 @@ import app.northstar.module.MapButton
 import app.northstar.module.ModuleHost
 import app.northstar.module.ReplayStep
 import app.northstar.module.StatusChip
+import app.northstar.module.DeviceLink
 import app.northstar.autostart.AutostartModule
 import app.northstar.recording.RecordingModule
 import app.northstar.ridelog.RideLogModule
@@ -145,6 +146,11 @@ open class ModuleRegistry(
     /** Status line markers of the switched-on modules. */
     val statusChips: Flow<List<StatusChip>> = _enabled.flatMapLatest { list ->
         if (list.isEmpty()) flowOf(emptyList()) else combine(list.map { it.statusChip }) { it.filterNotNull() }
+    }
+
+    /** Bluetooth devices of the switched-on modules, for the right of the status line. */
+    val devices: Flow<List<DeviceLink>> = _enabled.flatMapLatest { list ->
+        if (list.isEmpty()) flowOf(emptyList()) else combine(list.map { it.device }) { it.filterNotNull() }
     }
 
     /** Buttons of the switched-on modules in the button bar on the map. */
