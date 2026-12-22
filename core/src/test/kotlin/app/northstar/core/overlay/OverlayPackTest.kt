@@ -74,4 +74,15 @@ class OverlayPackTest {
         assertTrue(f.zipWithNext().all { (a, b) -> b.timeMillis - a.timeMillis == 1000L && b.lat > a.lat })
         assertTrue(DemoRide.fixes(emptyList()).isEmpty())
     }
+
+    @Test
+    fun `a rotated screen needs only the margin its corners reach`() {
+        assertEquals(0f to 0f, rotationMargins(1200f, 800f, 0f))
+        val (x90, y90) = rotationMargins(1200f, 800f, 90f)
+        assertEquals(0f, x90, 0.5f); assertEquals(200f, y90, 0.5f)
+        for (deg in 0..360 step 5) {
+            val (x, y) = rotationMargins(1200f, 800f, deg.toFloat())
+            assertTrue(x in 0f..122f && y in 0f..322f, "$deg: $x $y") // never beyond the diagonal (1442)
+        }
+    }
 }

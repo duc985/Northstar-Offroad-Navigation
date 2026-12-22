@@ -12,6 +12,14 @@ internal class PackTiles(val pack: OverlayPack, file: File) : Closeable {
     private val db = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS)
     private var closed = false
 
+    /** The tiles that exist. Read once: looking for the many empty ones costs nothing while drawing. */
+    val keys: Set<TileKey> = try {
+        db.rawQuery("SELECT zoom_level, tile_column, tile_row FROM tiles WHERE zoom_level BETWEEN ? AND ? LIMIT $MAX_TILES", arrayOf(pack.minZoom.toString(), pack.maxZoom.toString()))
+            .use { c -> HashSet<TileKey>().apply { while (c.moveToNext()) c.getInt(0).let { z -> add(TileKey(z, c.getInt(1), (1 shl z) - 1 - c.getInt(2))) } } }
+    } catch (e: Exception) {
+        db.close(); throw e
+    }
+
     /** PNG of the tile, null if the pack has none there (nothing to draw) or it is not a tile image. */
     @Synchronized
     fun read(t: TileKey): ByteArray? {
@@ -27,5 +35,9 @@ internal class PackTiles(val pack: OverlayPack, file: File) : Closeable {
     @Synchronized
     override fun close() {
         if (!closed) { closed = true; db.close() }
+    }
+
+    private companion object {
+        const val MAX_TILES = 300_000
     }
 }

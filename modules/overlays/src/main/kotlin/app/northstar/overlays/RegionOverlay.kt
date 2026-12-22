@@ -1,13 +1,13 @@
 package app.northstar.overlays
 
 import android.util.Log
+import app.northstar.core.overlay.rotationMargins
 import app.northstar.core.publiclands.TileKey
 import app.northstar.module.MapFrame
 import app.northstar.module.MapOverlay
 import org.mapsforge.core.graphics.Bitmap
 import org.mapsforge.core.graphics.Canvas
 import kotlin.math.floor
-import kotlin.math.hypot
 
 /**
  * Draws the tiles of the switched-on packs over the map. Zoom levels above a pack's last one scale its tiles up.
@@ -22,9 +22,14 @@ internal class RegionOverlay(
             (size > MAX_CACHED).also { if (it) eldest.value?.decrementRefCount() }
     }
 
+    /** Map zoom of the last drawn frame; null before the first one. */
+    @Volatile var lastZoom: Int? = null
+        private set
+
     override fun draw(canvas: Canvas, frame: MapFrame) {
+        lastZoom = frame.zoom
         // On a rotated map the corners reach beyond the unrotated view
-        val margin = if (frame.rotationDegrees != 0f) hypot(frame.width, frame.height) / 2f else 0f
+        val (mx, my) = rotationMargins(frame.width, frame.height, frame.rotationDegrees)
         val a = alpha()
         val wasFiltering = canvas.isFilterBitmap
         canvas.isFilterBitmap = true
@@ -33,13 +38,15 @@ internal class RegionOverlay(
                 val z = tiles.pack.sourceZoom(frame.zoom) ?: continue
                 val n = 1 shl z
                 val tilePx = frame.worldSize / n
-                val x0 = floor(frame.minX(margin) * n).toInt().coerceIn(0, n - 1)
-                val x1 = floor(frame.maxX(margin) * n).toInt().coerceIn(0, n - 1)
-                val y0 = floor(frame.minY(margin) * n).toInt().coerceIn(0, n - 1)
-                val y1 = floor(frame.maxY(margin) * n).toInt().coerceIn(0, n - 1)
-                if ((x1 - x0 + 1).toLong() * (y1 - y0 + 1) > MAX_DRAWN) continue
+                val x0 = floor(frame.minX(mx) * n).toInt().coerceIn(0, n - 1)
+                val x1 = floor(frame.maxX(mx) * n).toInt().coerceIn(0, n - 1)
+                val y0 = floor(frame.minY(my) * n).toInt().coerceIn(0, n - 1)
+                val y1 = floor(frame.maxY(my) * n).toInt().coerceIn(0, n - 1)
+                if ((x1 - x0 + 1).toLong() * (y1 - y0 + 1) > MAX_VISITED) continue
                 for (x in x0..x1) for (y in y0..y1) {
-                    val bmp = bitmap(tiles, TileKey(z, x, y), frame) ?: continue
+                    val key = TileKey(z, x, y)
+                    if (key !in tiles.keys) continue // most tiles of a pack are empty: no query, no place in the cache
+                    val bmp = bitmap(tiles, key, frame) ?: continue
                     val left = x * tilePx - frame.originX; val top = y * tilePx - frame.originY
                     // Edges rounded the same way on both sides: neighbors meet without a gap or a double-drawn seam
                     canvas.drawBitmap(
@@ -59,12 +66,14 @@ internal class RegionOverlay(
         val bmp = runCatching {
             tiles.read(t)?.let { frame.graphics.createTileBitmap(it.inputStream(), tiles.pack.tilePx, true) }
         }.onFailure { Log.w("Overlays", "unreadable tile $key", it) }.getOrNull()
-        cache[key] = bmp // also "not there": most tiles of a pack are empty
+        cache[key] = bmp // also "unreadable": not tried again with every frame
         return bmp
     }
 
     private companion object {
-        const val MAX_CACHED = 80
-        const val MAX_DRAWN = 120
+        const val MAX_CACHED = 96
+
+        /** Tiles looked at per frame – only a lookup each, so far more than a large rotated screen needs (about 200). */
+        const val MAX_VISITED = 2_000
     }
 }

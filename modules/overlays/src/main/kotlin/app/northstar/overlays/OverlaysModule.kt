@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.core.content.edit
 import app.northstar.core.overlay.DemoRide
 import app.northstar.core.overlay.OverlayPack
+import app.northstar.core.remote.RemoteAction
 import app.northstar.module.MapOverlay
 import app.northstar.module.ModuleHost
 import app.northstar.module.NorthstarModule
@@ -112,14 +113,17 @@ object OverlaysModule : NorthstarModule() {
         host?.let { h -> prefs(h.context).edit { putInt(KEY_OPACITY, percent) }; h.redrawMap() }
     }
 
-    /** Test packs: rides along a byway, so the overlay can be looked at from anywhere ("Stop simulation" on the map ends it). */
+    /** Test packs: rides along a byway, so the overlay can be looked at from anywhere ("Stop replay" on the map ends it). */
     fun startDemo(pack: OverlayPack) {
+        // Without a map for the region Northstar starts zoomed out to the world – there the lines are not drawn
+        overlay?.lastZoom?.let { z -> repeat((DEMO_ZOOM - z).coerceIn(0, 20)) { host?.remote(RemoteAction.ZoomIn) } }
         host?.replay(DemoRide.fixes(pack.demo).mapIndexed { i, f -> ReplayStep.Fix(f, if (i == 0) 0 else 1000) }, 1.0)
     }
 
     @Composable
     override fun Page(host: ModuleHost) = OverlaysPage()
 
+    private const val DEMO_ZOOM = 14
     private const val KEY_OPACITY = "opacity"
 
     /** Lines need to be stronger than the area overlays of "US public lands". */
