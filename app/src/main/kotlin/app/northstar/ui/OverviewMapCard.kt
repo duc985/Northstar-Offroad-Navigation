@@ -59,7 +59,7 @@ internal fun OverviewMapCard(d: DownloadUi) {
                     }
                     isInstalled -> {
                         Text("Installed", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        IconButton(onClick = { confirm = true }) { Icon(NorthstarIcons.Delete, "Remove overview map", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        IconButton(onClick = { confirm = true }) { Icon(NorthstarIcons.Delete, "Remove world map", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     partial != null -> FilledTonalButton(onClick = { d.onDownload(DownloadRequest.Overview(c)) }) { Text("Resume (${mb(partial)})") }
                     else -> FilledTonalButton(onClick = { d.onDownload(DownloadRequest.Overview(c)) }) { Text(if (installed == null) "Download" else "Switch") }
@@ -67,7 +67,7 @@ internal fun OverviewMapCard(d: DownloadUi) {
             }
         }
         Text(
-            "Overview maps by OpenAndroMaps (openandromaps.org) – raster tiles, ZL 8+ rendered from OAM maps with Elevate; backgrounds from Natural Earth, OpenTopoMap, OpenStreetMap, GIScience Heidelberg, GEBCO.",
+            "World maps (overview maps) by OpenAndroMaps (openandromaps.org) – raster tiles, ZL 8+ rendered from OAM maps with Elevate; backgrounds from Natural Earth, OpenTopoMap, OpenStreetMap, GIScience Heidelberg, GEBCO.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
         )

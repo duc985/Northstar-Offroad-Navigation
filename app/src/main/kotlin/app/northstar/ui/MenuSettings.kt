@@ -183,14 +183,14 @@ private fun SettingsContent(
                 Spacer(Modifier.size(6.dp))
             }
             ToggleGrid(
-                { m -> ToggleTile(NorthstarIcons.Speed, "Speed card", if (s.dashboard) "Map without dashboard: large, top left (the dashboard shows its own)" else "Large, top left", s.showSpeed, m) { s.showSpeed = it } },
-                { m -> ToggleTile(NorthstarIcons.Chart, "Elevation", if (s.dashboard) "Profile ahead · on the map without dashboard" else "Profile ahead", s.elevationCard, m) { s.elevationCard = it } },
-                { m -> ToggleTile(NorthstarIcons.Map, "Track overview", "Small map of the whole track, bottom left", s.overviewMap, m) { s.overviewMap = it } },
+                { m -> ToggleTile(NorthstarIcons.Speed, "Speed card", "On the map, top left", s.showSpeed, m) { s.showSpeed = it } },
+                { m -> ToggleTile(NorthstarIcons.Chart, "Elevation", "On the map, while following", s.elevationCard, m) { s.elevationCard = it } },
+                { m -> ToggleTile(NorthstarIcons.Map, "Track overview", "Whole track, bottom left", s.overviewMap, m) { s.overviewMap = it } },
                 { m -> ToggleTile(NorthstarIcons.AutoZoom, "Auto-zoom", "Close when slow, wider when fast", s.autoZoom, m) { s.autoZoom = it } },
                 { m -> ToggleTile(NorthstarIcons.Contrast, "High contrast", "Stronger colors for bright sunlight", s.highContrast, m) { s.highContrast = it } },
                 { m ->
                     ToggleTile(
-                        NorthstarIcons.Visible, "Map POIs", "Symbols of the map: fuel, food, lodging … (gear: which ones)", !s.hidePois, m,
+                        NorthstarIcons.Visible, "Map POIs", "Fuel, food, lodging …", !s.hidePois, m,
                         action = { GearButton("Map POI categories") { choosingPois = true } },
                     ) { s.hidePois = !it; onReload() }
                 },
