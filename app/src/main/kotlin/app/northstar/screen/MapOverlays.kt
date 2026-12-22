@@ -110,6 +110,8 @@ private const val ROUTE_CHOICE_VISIBLE_MS = 20_000L
 private val DOCK_MAX_WIDTH = 640.dp
 private val DOCK_MARGIN = 8.dp
 private val DOCK_PADDING = 8.dp
+/** Width the map scale needs beside the menu bar; less room and the scale moves up over the bar. */
+private val SCALE_BAR_ROOM = 160.dp
 /** The dashboard needs this much height: speed and fuel panels above the rev bar and the button bar. */
 private val DASH_MIN_HEIGHT = 480.dp
 
@@ -236,6 +238,10 @@ internal fun MapOverlays(
         val dockWidth = minOf(DOCK_MAX_WIDTH, maxWidth - DOCK_MARGIN * 2)
         val density = LocalDensity.current
         val layoutDir = LocalLayoutDirection.current
+        // The scale (bottom right) moves above the menu bar while the bar covers that corner (portrait, narrow maps)
+        val scaleLift = if (dock.visible && (maxWidth - dockWidth) / 2 < SCALE_BAR_ROOM) buttonSize + 44.dp else 0.dp
+        val scaleLiftPx = with(density) { scaleLift.roundToPx() }
+        LaunchedEffect(scaleLiftPx) { map.liftScaleBar(scaleLiftPx) }
         val sideInset = with(density) {
             val i = WindowInsets.safeDrawing
             maxOf(i.getLeft(this, layoutDir), i.getRight(this, layoutDir)).toDp()

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import app.northstar.core.remote.RemoteAction
+import app.northstar.core.units
 import app.northstar.core.remote.RemoteButton
 import app.northstar.core.remote.RemoteInput
 import app.northstar.core.remote.RemoteKeyMap
@@ -106,13 +108,12 @@ object RemoteModule : NorthstarModule() {
     private fun prefs(context: Context) = context.getSharedPreferences("remote", Context.MODE_PRIVATE)
     private const val PREF_KEYS = "keys"
 
-    private val _monitor = MutableStateFlow<List<String>>(emptyList())
-    /** Key monitor: the last inputs seen, newest first, with "→ button" when Northstar uses them (module page). */
-    val monitor: StateFlow<List<String>> = _monitor
+    private val _monitor = MutableStateFlow<List<Pair<Long, String>>>(emptyList())
+    /** Key monitor: the last inputs seen (time, text), newest first, with "→ button" when Northstar uses them (module page). */
+    val monitor: StateFlow<List<Pair<Long, String>>> = _monitor
 
     private fun seen(line: String) {
-        val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())
-        _monitor.value = (listOf("$time  $line") + _monitor.value).take(MONITOR_LINES)
+        _monitor.value = (listOf(System.currentTimeMillis() to line) + _monitor.value).take(MONITOR_LINES)
         android.util.Log.i("Remote", line)
     }
 
@@ -197,6 +198,8 @@ object RemoteModule : NorthstarModule() {
     @Composable
     override fun Page(host: ModuleHost) {
         val lines by monitor.collectAsState()
+        // The monitor shows only what was pressed while this page is open
+        LaunchedEffect(Unit) { _monitor.value = emptyList() }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             KeyList()
             SectionTitle("How it works")
@@ -205,7 +208,7 @@ object RemoteModule : NorthstarModule() {
             SectionTitle("Key monitor")
             Hint("Press each button of the remote with this page open: every input appears here (newest on top). “not used” = a button without a function – assign one above.")
             if (lines.isEmpty()) Text("Nothing received yet.", style = MaterialTheme.typography.bodyMedium)
-            for (l in lines.take(8)) Text(l, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+            for ((time, l) in lines.take(8)) Text("${units.clock(time, seconds = true)}  $l", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
         }
     }
 }
