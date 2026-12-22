@@ -77,6 +77,13 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
         touchGestureHandler.isRotationEnabled = true
     }
 
+    /** Moves the scale (bottom right) up by [px], e.g. above the menu bar; 0 puts it back at the bottom. */
+    fun liftScaleBar(px: Int) {
+        if (view.mapScaleBar.marginVertical == px) return
+        view.mapScaleBar.marginVertical = px
+        view.repaint()
+    }
+
     /** All map files as one data store (also used to read fuel stations/surfaces along tracks). */
     // Overlapping maps (e.g. Balkan contains Slovenia) are de-duplicated, not rendered twice
     val dataStore = OverlapAwareDataStore()

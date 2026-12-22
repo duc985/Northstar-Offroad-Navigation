@@ -116,8 +116,9 @@ internal fun SearchDialog(
             SourceChip("Maps (offline)", online == null) { sourceLabel = null }
             for (s in onlineSearches) SourceChip(s.label, online === s) { sourceLabel = s.label; category = null }
         }
-        // Categories: the nearest fuel station, café, hotel first (no typing needed)
-        if (online == null) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Categories: the nearest fuel station, café, hotel first (no typing needed). Hidden while typing: with the
+        // keyboard open in landscape they would leave room for only one result
+        if (online == null && query.isEmpty()) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (c in SearchCategory.entries) {
                 CategoryChip(c, c == category) {
                     category = if (category == c) null else c

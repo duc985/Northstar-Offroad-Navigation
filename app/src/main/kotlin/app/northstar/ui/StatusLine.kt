@@ -5,9 +5,20 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -15,12 +26,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.northstar.module.DeviceLink
 import app.northstar.module.StatusChip
 
 /**
- * Clock, battery and GPS altitude – the system status bar is hidden in full screen. Markers of modules
- * (e.g. a red "● REC") come first; with [chipsOnly] (status line switched off) only they are shown.
+ * The status line in three parts – the system status bar is hidden in full screen. Left: phone battery, clock, module
+ * markers (e.g. a red "● REC") and sunset; middle: GPS and altitude; right: the Bluetooth devices ([devices]: OBD2,
+ * remote, LoRa – each with the Bluetooth symbol, blue when connected, gray when not). With [chipsOnly] (status line
+ * switched off) only the module markers are shown, centered.
  */
 @Composable
 fun StatusLine(
@@ -31,38 +46,63 @@ fun StatusLine(
     fontSize: TextUnit = 12.sp,
     /** Sunset and daylight left (text, true = less than an hour: amber); null = not shown. */
     daylight: Pair<String, Boolean>? = null,
+    devices: List<DeviceLink> = emptyList(),
 ) {
     val sep = " · "
-    val time = units.clock(nowMs)
-    val parts = if (chipsOnly) emptyList() else buildList {
-        add(time)
-        battery?.let { add("${if (charging) "⚡" else "🔋"} $it %") }
-        altitudeM?.let { add("⛰ ${units.heightText(it)}") }
+    fun AnnotatedString.Builder.next() { if (length > 0) append(sep) }
+    val chipText = buildAnnotatedString {
+        for (c in chips) { next(); withStyle(SpanStyle(color = c.color)) { append(c.text) } }
     }
-    val text = buildAnnotatedString {
-        for (c in chips) {
-            if (length > 0) append(sep)
-            withStyle(SpanStyle(color = c.color)) { append(c.text) }
+    if (chipsOnly) {
+        Box(modifier, contentAlignment = Alignment.Center) { LineText(chipText, fontSize, Color.White) }
+        return
+    }
+    val left = buildAnnotatedString {
+        battery?.let {
+            val low = it <= 15 && !charging
+            withStyle(SpanStyle(color = if (low) NorthstarColors.Danger else Color.White)) { append("${if (charging) "⚡" else "🔋"} $it %") }
         }
-        if (!chipsOnly && gps != null) {
-            if (length > 0) append(sep)
-            withStyle(SpanStyle(color = gps.color)) { append(gps.text) }
-        }
-        for (p in parts) {
-            if (length > 0) append(sep)
-            append(p)
-        }
-        if (!chipsOnly && daylight != null) {
-            if (length > 0) append(sep)
-            if (daylight.second) withStyle(SpanStyle(color = NorthstarColors.Warn)) { append(daylight.first) } else append(daylight.first)
+        next(); append(units.clock(nowMs))
+        if (chipText.isNotEmpty()) { next(); append(chipText) }
+        daylight?.let { (text, soon) ->
+            next()
+            if (soon) withStyle(SpanStyle(color = NorthstarColors.Warn)) { append(text) } else append(text)
         }
     }
-    Text(
-        text,
-        fontSize = fontSize, lineHeight = fontSize * 1.2f, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        color = if (battery != null && battery <= 15 && !charging && !chipsOnly) NorthstarColors.Danger else Color.White,
-        modifier = modifier,
-    )
+    BoxWithConstraints(modifier) {
+        // Narrow (phone upright): no altitude, the devices take the room they need and the left part is shortened
+        val narrow = maxWidth < NARROW
+        val middle = buildAnnotatedString {
+            gps?.let { withStyle(SpanStyle(color = it.color)) { append(it.text) } }
+            if (!narrow) altitudeM?.let { next(); append("⛰ ${units.heightText(it)}") }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // Wide: equal room left and right, so the middle stays centered
+            Box(Modifier.weight(1f)) { LineText(left, fontSize, Color.White) }
+            if (middle.isNotEmpty()) LineText(middle, fontSize, Color.White, Modifier.padding(horizontal = if (narrow) 8.dp else 12.dp))
+            Row(if (narrow) Modifier else Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                for (d in devices) {
+                    val color = if (d.connected) BLUETOOTH_BLUE else NorthstarColors.Muted
+                    Text(d.name, color = color, fontSize = fontSize, lineHeight = fontSize * 1.2f, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = if (narrow) 6.dp else 10.dp))
+                    Icon(
+                        NorthstarIcons.Bluetooth, if (d.connected) "${d.name} connected" else "${d.name} not connected",
+                        tint = color, modifier = Modifier.size(with(LocalDensity.current) { (fontSize * 1.2f).toDp() }),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Below this width the status line is laid out for a phone held upright. */
+private val NARROW = 600.dp
+
+/** Blue of a connected Bluetooth device in the status line. */
+private val BLUETOOTH_BLUE = Color(0xFF4A9BFF)
+
+@Composable
+private fun LineText(text: AnnotatedString, fontSize: TextUnit, color: Color, modifier: Modifier = Modifier) {
+    Text(text, fontSize = fontSize, lineHeight = fontSize * 1.2f, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, color = color, modifier = modifier)
 }
 
 /** GPS state for the status line: no fix, or the fix with its accuracy (green ≤ 10 m, amber ≤ 25 m, red above). */

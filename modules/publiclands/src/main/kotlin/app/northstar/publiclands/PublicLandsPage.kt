@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -32,11 +34,11 @@ import app.northstar.core.publiclands.PublicLandLayer
 import app.northstar.core.publiclands.PublicLandTiles
 import app.northstar.core.units
 import app.northstar.ui.Button
+import app.northstar.ui.Card
 import app.northstar.ui.Hint
 import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.OutlinedButton
 import app.northstar.ui.RaisedChip
-import app.northstar.ui.SectionTitle
 import app.northstar.ui.TextButton
 import app.northstar.ui.ToggleGrid
 import app.northstar.ui.ToggleTile
@@ -82,48 +84,61 @@ internal fun PublicLandsPage() {
             },
         )
 
-        SectionTitle("Opacity")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (p in PublicLandsModule.OPACITIES) RaisedChip("$p %", p == opacity) { m.setOpacity(p) }
-        }
-
-        SectionTitle("Offline tiles")
-        val a = area
-        when {
-            progress != null -> {
-                Text("Downloading … ${progress.done} of ${progress.total} tiles", style = MaterialTheme.typography.bodyMedium)
-                LinearProgressIndicator(
-                    progress = { if (progress.total > 0) progress.done / progress.total.toFloat() else 0f },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedButton(onClick = { m.stopDownload() }) { Text("Stop") }
-            }
-            a == null -> Hint("Open the map once with this module on – then the visible area can be downloaded here.")
-            !PublicLandTiles.touchesUs(a) -> Hint("The visible map area is outside the USA – the services only cover the United States.")
-            else -> {
-                val n = shown.sumOf { PublicLandTiles.count(it, a) }
-                val size = PublicLandTiles.sizeMeters(a)
-                Text(
-                    "Visible area: about ${units.longDistance(size[0])} × ${units.longDistance(size[1])} · $n tiles",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                if (n > PublicLandTiles.MAX_TILES) Hint("Too large – zoom the map in (or switch one overlay off) and come back.")
-                Button(
-                    onClick = { if (n > PublicLandTiles.WARN_TILES) confirm = a else m.startDownload(a) },
-                    enabled = n in 1..PublicLandTiles.MAX_TILES,
-                ) { Text("Download visible area") }
+        // Large buttons side by side over the full width (gloves), like the other settings
+        Card {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Overlay opacity", style = MaterialTheme.typography.titleMedium)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (p in PublicLandsModule.OPACITIES) RaisedChip("$p %", p == opacity, Modifier.weight(1f), height = 52.dp) { m.setOpacity(p) }
+                }
+                Text("How strongly the overlays cover the map below", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
 
-        for (l in PublicLandLayer.entries) {
-            val (count, bytes) = usage[l] ?: (0 to 0L)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "${l.title}: " + if (count == 0) "nothing on the device" else "$count tiles · ${mb(bytes)}",
-                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f),
-                )
-                if (count > 0 && progress == null) TextButton(onClick = { scope.launch { m.delete(l) } }) { Text("Delete") }
+        Card {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Offline tiles", style = MaterialTheme.typography.titleMedium)
+                val a = area
+                when {
+                    progress != null -> {
+                        val pct = if (progress.total > 0) progress.done * 100 / progress.total else 0
+                        Text("Downloading … $pct % (${progress.done} of ${progress.total} tiles)", style = MaterialTheme.typography.bodyMedium)
+                        LinearProgressIndicator(
+                            progress = { if (progress.total > 0) progress.done / progress.total.toFloat() else 0f },
+                            modifier = Modifier.fillMaxWidth().height(8.dp),
+                        )
+                        OutlinedButton(onClick = { m.stopDownload() }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Stop download") }
+                    }
+                    a == null -> Hint("Open the map once with this module on – then the visible area can be downloaded here.")
+                    !PublicLandTiles.touchesUs(a) -> Hint("The visible map area is outside the USA – the services only cover the United States.")
+                    else -> {
+                        val n = shown.sumOf { PublicLandTiles.count(it, a) }
+                        val size = PublicLandTiles.sizeMeters(a)
+                        Text(
+                            "Visible area: about ${units.longDistance(size[0])} × ${units.longDistance(size[1])} · $n tiles",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        if (n > PublicLandTiles.MAX_TILES) Hint("Too large – zoom the map in (or switch one overlay off) and come back.")
+                        Button(
+                            onClick = { if (n > PublicLandTiles.WARN_TILES) confirm = a else m.startDownload(a) },
+                            enabled = n in 1..PublicLandTiles.MAX_TILES,
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                        ) { Text(if (n in 1..PublicLandTiles.MAX_TILES) "Download visible area (≈ ${mb(n * BYTES_PER_TILE)})" else "Download visible area") }
+                    }
+                }
+                message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+
+                // What is on the device, per overlay, with its delete button
+                for (l in PublicLandLayer.entries) {
+                    val (count, bytes) = usage[l] ?: (0 to 0L)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Saved · ${l.title}: " + if (count == 0) "nothing on the device" else "$count tiles · ${mb(bytes)}",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+                        )
+                        if (count > 0 && progress == null) TextButton(onClick = { scope.launch { m.delete(l) } }) { Text("Delete") }
+                    }
+                }
             }
         }
 

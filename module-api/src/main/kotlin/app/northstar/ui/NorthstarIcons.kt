@@ -132,12 +132,30 @@ object NorthstarIcons {
         "M15,13V5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v8c-1.21,0.91 -2,2.37 -2,4 0,2.76 2.24,5 5,5s5,-2.24 5,-5c0,-1.63 -0.79,-3.09 -2,-4z" +
             "M11,5c0,-0.55 0.45,-1 1,-1s1,0.45 1,1h-1v1h1v2h-1v1h1v2h-2V5z",
     )
+    /** 12-V battery (two terminals, − and +) for the voltage on the dashboard. */
+    val Battery = icon(
+        "Battery",
+        "M4,7h3V5h3v2h4V5h3v2h3v13H4z" +
+            "M6,12v1.5h4V12z" +
+            "M14,12v1.5h1.25V15h1.5v-1.5H18V12h-1.25V10.5h-1.5V12z",
+    )
     val Fuel = icon(
         "Fuel",
         "M19.77,7.23l0.01,-0.01 -3.72,-3.72L15,4.56l2.11,2.11c-0.94,0.36 -1.61,1.26 -1.61,2.33 0,1.38 1.12,2.5 2.5,2.5 0.36,0 0.69,-0.08" +
             " 1,-0.21v7.21c0,0.55 -0.45,1 -1,1s-1,-0.45 -1,-1V14c0,-1.1 -0.9,-2 -2,-2h-1V5c0,-1.1 -0.9,-2 -2,-2H6c-1.1,0 -2,0.9 -2,2v16h10" +
             "v-7.5h1.5v5c0,1.38 1.12,2.5 2.5,2.5s2.5,-1.12 2.5,-2.5V9c0,-0.69 -0.28,-1.32 -0.73,-1.77zM12,10H6V5h6v5zM18,10" +
             "c-0.55,0 -1,-0.45 -1,-1s0.45,-1 1,-1 1,0.45 1,1 -0.45,1 -1,1z",
+    )
+    /** Bluetooth rune (devices in the status line). */
+    val Bluetooth = icon(
+        "Bluetooth",
+        "M17.71,7.71L12,2h-1v7.59L6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 11,14.41V22h1l5.71,-5.71 -4.3,-4.29 4.3,-4.29z" +
+            "M13,5.83l1.88,1.88L13,9.59V5.83zM14.88,16.29L13,18.17v-3.76l1.88,1.88z",
+    )
+    /** Calendar page ("Today" on the fuel panel). */
+    val Calendar = icon(
+        "Calendar",
+        "M20,3h-1V1h-2v2H7V1H5v2H4c-1.1,0 -2,0.9 -2,2v16c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2zM20,21H4V8h16v13z",
     )
     /** Gate: two posts, two bars. */
     val Gate = icon("Gate", "M4,4h2v16H4zM18,4h2v16h-2zM6,8h12v2H6zM6,14h12v2H6z")
@@ -179,6 +197,13 @@ object NorthstarIcons {
     /** Engine outline: fault in the engine control. */
     val Engine = icon("Engine", "M8,4h8v2h-3v2h4l2,3h2v-1h2v8h-2v-2h-2v3h-9l-3,-3H5v2H3v-8h2v2h2V8h4V6H8z")
 
+    /** Handlebar remote: a hand-held remote with signal arcs. */
+    val Remote = icon(
+        "Remote",
+        "M15,9H9c-0.55,0 -1,0.45 -1,1v12c0,0.55 0.45,1 1,1h6c0.55,0 1,-0.45 1,-1V10c0,-0.55 -0.45,-1 -1,-1zM12,15c-1.1,0 -2,-0.9 -2,-2s0.9,-2 2,-2 2,0.9 2,2 -0.9,2 -2,2z" +
+            "M7.05,6.05l1.41,1.41C9.37,6.56 10.62,6 12,6s2.63,0.56 3.54,1.46l1.41,-1.41C15.68,4.78 13.93,4 12,4s-3.68,0.78 -4.95,2.05z" +
+            "M12,0C8.96,0 6.21,1.23 4.22,3.22l1.41,1.41C7.26,3.01 9.51,2 12,2s4.74,1.01 6.36,2.64l1.41,-1.41C17.79,1.23 15.04,0 12,0z",
+    )
     /** Two riders: group ride. */
     val Group = icon(
         "Group",

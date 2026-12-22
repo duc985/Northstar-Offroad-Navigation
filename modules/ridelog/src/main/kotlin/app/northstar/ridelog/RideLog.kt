@@ -16,6 +16,8 @@ import app.northstar.core.ridelog.RideLogFormat
 import app.northstar.module.FrameStats
 import java.io.File
 import java.io.Writer
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -142,7 +144,8 @@ internal object RideLog {
                 val file = File(dir(appContext), "ride-log_$day.jsonl")
                 RideLogFormat.endLastLine(file)
                 writerFile = file
-                writer = java.io.FileOutputStream(file, true).bufferedWriter(Charsets.UTF_8)
+                // NIO opens the file shareable for deletion (Windows too), so deleting it while open works everywhere
+                writer = Files.newBufferedWriter(file.toPath(), Charsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND)
                 writerDay = day
                 // Each file must be replayable on its own: unless this starts a session, repeat who/what at its top
                 if (!line.startsWith("{\"type\":\"session\"")) {

@@ -56,7 +56,7 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     Management (Kachelcache, Zoom 6–12), beide Overlays standardmäßig aus, halbtransparent (30–60 %, Standard 40 %) über `mapOverlay`; nur offline aus
                     `<files>/publiclands/<layer>/<z>/<x>/<y>.img`, geladen per "Download visible area" (sichtbarer Kartenausschnitt aus dem
                     letzten Overlay-Frame); Kachel-Logik in core `publiclands/PublicLandTiles.kt`, Prefs "publiclands" (im Backup);
-                    gezeigt am Ende von Settings › Map (ui/PublicLandsSection.kt), "Functions" springt dorthin
+                    gezeigt am Ende von Settings › Map (ui/PublicLandsSection.kt); wie Remote und LoRa nicht auf der Seite "Functions" (`ui/RailModules.kt`)
 :modules:group      Gruppenfahrt über LoRa: eigener Meshtastic-Node per Bluetooth LE (MeshLink.kt, GATT-Phone-API Firmware 2.x),
                     Mitfahrer als Marker (letzte Position bleibt, wird blasser/grau), 4 Schnellmeldungen + Treffpunkt im
                     MapPanel über der Kartenleiste, Mitglieder (Node-ID → Name/Farbe) in Prefs "group" (im Backup);
@@ -95,17 +95,20 @@ settings/             Settings (alle Einstellungen als SharedPreferences), Scree
                       Tablets: Manifest-Property PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY hebt das auf, solange targetSdk ≤ 36.
                       Der Tablet-Emulator ignoriert sie trotzdem (Display-Flag): `adb shell wm set-ignore-orientation-request false`
 screen/               Kartenbildschirm: NavigationScreen (Aufbau), MapOverlays (was über der Karte liegt),
-                      Dashboard (7"-Querformat: Tempo- und Tankpanel), DashBar (untere Knöpfe), PortraitBar (dieselben Knöpfe ohne Drehzahl/Tank: im Hochformat immer, auf Handys im Querformat bei eingeschaltetem Dashboard – das braucht ≥ 480 dp Höhe), RevScale (Drehzahlskala mit Tausender-Ziffern),
-                      DashGauges (Kühlwasser-Skala C–H, Tank-Skala E–F mit Symbolen; Blau GAUGE_BLUE in jedem Akzent),
+                      Dashboard (7"-Querformat: Tempo- und Tankpanel; Tempo-Panel ohne Uhr/GPS – die stehen in der Statuszeile –, Kühlwasser/Batterie nur als farbige Werte: <60 °C blau, >105 °C rot; <12,5 V oder >14,7 V rot; Tank-Zeilen mit grauen Symbolen, Reichweite mit "~" als Schätzung), DashBar (untere Knöpfe), PortraitBar (dieselben Knöpfe ohne Drehzahl/Tank: im Hochformat immer, auf Handys im Querformat bei eingeschaltetem Dashboard – das braucht ≥ 480 dp Höhe), RevScale (Drehzahlskala mit Tausender-Ziffern),
+                      DashGauges (Tank-Skala E–F mit Symbolen; Blau GAUGE_BLUE in jedem Akzent),
                       MapToolButtons (gemeinsamer ToolDialog; GPX/Lupe/Layer sitzen in der Popup-Leiste "Dock" in MapOverlays), SearchDialog (+ DestinationCard),
-                      ThemeDialog (Kartenthema wählen/importieren), TopStatusBar (Statuszeile: schmaler eigener Streifen ganz oben, der Rest liegt darunter)
+                      ThemeDialog (Kartenthema wählen/importieren), TopStatusBar (Statuszeile: schmaler eigener Streifen ganz oben, der Rest liegt darunter; links Akku, Uhr, Modul-Marker,
+                      Sonnenuntergang, Mitte GPS + Höhe, rechts Bluetooth-Geräte: OBD2 aus den Settings, Module über `device` (Remote, LoRa),
+                      blau = verbunden, grau = nicht; Darstellung in ui/StatusLine.kt. Kein "OBD2" mehr an der Drehzahlskala, Adapter in Settings › OBD2)
                       AppsDashboard (zweites Dashboard: "Home" schaltet um – Karte + Lieblings-Apps + ein Widget, ohne Tempo/Tank/Drehzahl;
                       Schalter Settings › Dashboard "Apps dashboard"; Logik in apps/DashApps.kt (Favoriten) und apps/DashWidget.kt
                       (AppWidgetHost, Widget-ID in Prefs "dashWidget", nicht im Backup; Favoriten in Prefs "dashApps", im Backup))
 ui/                   Menü: MenuSheet (Rahmen, Seiten, Zurück-Logik; Karten-, Modul- und About-Unterseiten),
                       MenuTracks (GPX-Seite, "Start" → screen/TrackStartDialog: zum Trackstart navigieren oder sofort folgen;
                       "Following" → Umkehren/Stop), TrackFigures (ⓘ-Trackinfo-Kacheln),
-                      MenuSettings (zentrale Einstellungsseite, ⓘ oben rechts = About), DownloadPage, NavPanel, StatusLine,
+                      MenuSettings (zentrale Einstellungsseite, ⓘ oben rechts = About; links Kategorien-Leiste `ui/SettingsRail.kt`,
+                      im Hochformat nur Icons; Werte als große Segment-Tasten, keine Schieberegler), DownloadPage, NavPanel, StatusLine,
                       TerrainCard (Höhendaten: "für alle Karten laden", Stand pro Karte, eigener .hgt-Ordner als Experten-Option).
                       Schalter "USGS 3DEP for the USA" (`Settings.usgsElevation`, Standard aus): US-Kacheln als 3DEP-1"-GeoTIFF laden,
                       auf dem Gerät in .hgt umwandeln (core `dem/GeoTiffDem.kt`, nicht vertrauenswürdig → GeoTiffFuzzTest), Ablage
@@ -145,7 +148,7 @@ Tankbalken: 50-km-Segmente aus core `Fuel.kt` (`FuelGauge.segments`). Ruhe beim 
 Tankstellen/Parkplätze aus der Karte über `routing/StopFinder.kt`. Aufnahme-Knopf in der Dock-Leiste = `mapButton` der
 Modul-API; beim Stoppen entsteht neben dem Original eine "… clean.gpx" ohne GPS-Sprünge (core `gpx/TrackCleaner.kt`).
 OBD2-Fehlerspeicher: core `obd/Dtc.kt` (`DtcMonitor`: erst nach 2 min Motorlauf, Fehler zählt nach zwei Abfragen
-in Folge), Motorlampe und Popup in `obd/EngineFault.kt` (nur auf dem Dashboard über der Temperaturskala, nicht auf der Karte;
+in Folge), Motorlampe und Popup in `obd/EngineFault.kt` (nur auf dem Dashboard mittig unter Kühlwasser und Batterie unten im Tempo-Panel, nicht auf der Karte;
 immer da, auch ohne OBD2: hellgrau ohne Fehler, gelb mit Fehler), Texte in `assets/obd_dtc_en.json`.
 
 Einheiten: intern ist alles metrisch; jeder angezeigte Text für Distanz, Tempo, Höhe, Temperatur, Uhrzeit, Tank und Verbrauch geht

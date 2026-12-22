@@ -15,6 +15,7 @@ internal const val GROUP_MODULE = "group"
 internal fun LoraSection(modules: ModulesUi) {
     val m = modules.all.firstOrNull { it.id == GROUP_MODULE } ?: return
     val on = m in modules.enabled
-    ToggleTile(m.icon, "LoRa group ride", m.description, on, Modifier.fillMaxWidth()) { modules.onToggle(m, it) }
+    val toggle = rememberModuleToggle(m, modules)
+    ToggleTile(m.icon, m.title, m.description, on, Modifier.fillMaxWidth(), onChange = toggle)
     if (on) m.Page(modules.host)
 }

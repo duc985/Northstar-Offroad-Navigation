@@ -62,7 +62,15 @@ internal class MenuState(open: MutableState<Boolean>, page: MutableState<MenuPag
     /** Opens the settings page at [at] (a gear next to a panel or list). */
     fun showSettings(at: SettingsSection?) { section = at; page = MenuPage.SETTINGS; isOpen = true }
     /** Opens the page of the function [id] (shows its switch while it is off). */
-    fun showModule(id: String) { openModule = id; page = MenuPage.MODULE; isOpen = true }
+    fun showModule(id: String) {
+        // Remote, LoRa and US public lands live in the settings rail, not on a module page
+        when (id) {
+            app.northstar.ui.REMOTE_MODULE -> showSettings(SettingsSection.REMOTE)
+            app.northstar.ui.GROUP_MODULE -> showSettings(SettingsSection.LORA)
+            app.northstar.ui.PUBLIC_LANDS_MODULE -> showSettings(SettingsSection.MAP)
+            else -> { openModule = id; page = MenuPage.MODULE; isOpen = true }
+        }
+    }
     fun close() { isOpen = false }
 }
 
