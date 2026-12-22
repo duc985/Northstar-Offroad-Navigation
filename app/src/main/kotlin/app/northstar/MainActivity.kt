@@ -1,5 +1,6 @@
 package app.northstar
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -84,7 +85,10 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
     }
 
-    // Keys and joystick of a Bluetooth remote go to the modules first – here and in every popup (RemoteKeyRouter)
+    // Keys and joystick of a Bluetooth remote go to the modules first – here and in every popup (RemoteKeyRouter).
+    // RestrictedApi: lint false positive – androidx.core's ComponentActivity marks its override @RestrictTo, yet this
+    // is the public Activity.dispatchKeyEvent
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean = RemoteKeyRouter.key(event) || super.dispatchKeyEvent(event)
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean = RemoteKeyRouter.motion(ev) || super.dispatchGenericMotionEvent(ev)

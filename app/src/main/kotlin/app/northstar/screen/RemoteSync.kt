@@ -9,7 +9,7 @@ import android.view.inspector.WindowInspector
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.platform.LocalFocusManager
 import app.northstar.core.remote.RemoteAction
 import app.northstar.core.remote.RemoteButton
@@ -34,7 +34,7 @@ private const val POPUP_STEP_MS = 300L
 @Composable
 internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings, dialogs: MapDialogs, onWaypoint: () -> Unit) {
     val focus = LocalFocusManager.current
-    val activity = LocalContext.current as Activity
+    val activity = LocalActivity.current ?: return
     LaunchedEffect(map) {
         var lastPopupStep = 0L
         Modules.host.remoteActions.collect { a ->

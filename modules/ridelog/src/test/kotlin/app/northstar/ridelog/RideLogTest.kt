@@ -11,6 +11,7 @@ import app.northstar.core.ridelog.JsonLine
 import app.northstar.core.ridelog.RideLogFormat
 import app.northstar.module.FrameStats
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.text.SimpleDateFormat
@@ -71,7 +72,8 @@ class RideLogTest {
         assertEquals(listOf("session", "track", "nav"), types(tomorrow))
         assertEquals(true, JsonLine.parse(tomorrow.readLines()[0])["cont"])
         assertEquals(RideLogFormat.fingerprint(track), JsonLine.parse(tomorrow.readLines()[1])["fp"])
-        tomorrow.delete()
+        // The log keeps the file open; a file system that can't delete open files can't run this part
+        assumeTrue(tomorrow.delete() && !tomorrow.exists(), "open file can't be deleted on this file system")
         RideLog.onNavigation(nav(now + 86_400_000L))
         RideLog.awaitWritten()
         assertEquals(listOf("session", "track", "nav"), types(tomorrow))
