@@ -13,8 +13,8 @@ android {
         applicationId = "app.northstar"
         minSdk = 29
         targetSdk = 36
-        versionCode = 30
-        versionName = "0.6.3"
+        versionCode = 31
+        versionName = "0.6.4"
     }
 
     // Release signing from a local, unversioned file (keystore/keystore.properties)
