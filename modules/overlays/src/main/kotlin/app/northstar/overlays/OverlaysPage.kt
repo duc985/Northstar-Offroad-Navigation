@@ -46,12 +46,14 @@ internal fun OverlaysPage() {
     var confirm by remember { mutableStateOf<OverlayPack?>(null) }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // The same warning for every pack: once at the top, each pack only adds what is special about it
+        for (kind in packs.map { it.kind }.distinct()) Hint(warning(kind))
         for (p in packs) {
             ToggleTile(
                 NorthstarIcons.Route, "${p.title}: ${p.region}", "Data: ${p.dataDate} · map zoom ${p.minZoom}+", p.key in shown,
                 Modifier.fillMaxWidth(), legend = { LineLegend(p) },
             ) { on -> if (on) confirm = p else m.show(p, false) }
-            Hint(warning(p))
+            if (p.note.isNotEmpty()) Hint(p.note)
             if (p.demo.size > 1) {
                 OutlinedButton(onClick = { m.startDemo(p) }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Simulated ride in ${p.region}") }
             }
