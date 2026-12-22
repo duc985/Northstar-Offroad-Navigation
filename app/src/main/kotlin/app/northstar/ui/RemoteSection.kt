@@ -12,6 +12,8 @@ internal const val REMOTE_MODULE = "remote"
 internal fun RemoteSection(modules: ModulesUi) {
     val m = modules.all.firstOrNull { it.id == REMOTE_MODULE } ?: return
     val on = m in modules.enabled
-    ToggleTile(m.icon, m.title, m.description, on, Modifier.fillMaxWidth()) { modules.onToggle(m, it) }
+    val toggle = rememberModuleToggle(m, modules)
+    ToggleTile(m.icon, m.title, m.description, on, Modifier.fillMaxWidth(), onChange = toggle)
+    RailModuleAttention(m, modules)
     if (on) m.Page(modules.host)
 }

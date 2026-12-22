@@ -465,11 +465,12 @@ internal fun ModulesTile(modules: ModulesUi, onClick: () -> Unit) {
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 Text("Functions", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (modules.enabled.isEmpty()) "All off" else "${modules.enabled.size} of ${modules.all.size} on",
+                    // Counts what the page lists (the rail modules are in their own settings)
+                    modules.listed.count { it in modules.enabled }.let { n -> if (n == 0) "All off" else "$n of ${modules.listed.size} on" },
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                 )
             }
-            for (m in modules.enabled) key(m.id) { ModuleChip(m) }
+            for (m in modules.enabled) if (m.id !in RAIL_MODULES) key(m.id) { ModuleChip(m) }
             Icon(NorthstarIcons.Open, null, Modifier.padding(start = 6.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

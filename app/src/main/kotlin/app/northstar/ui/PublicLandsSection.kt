@@ -16,11 +16,13 @@ internal const val PUBLIC_LANDS_MODULE = "publiclands"
 internal fun PublicLandsSection(modules: ModulesUi) {
     val m = modules.all.firstOrNull { it.id == PUBLIC_LANDS_MODULE } ?: return
     val on = m in modules.enabled
+    val toggle = rememberModuleToggle(m, modules)
     SectionTitle("US public lands overlays (offline)")
     if (!on) {
-        ToggleTile(m.icon, m.title, m.description, false, Modifier.fillMaxWidth()) { modules.onToggle(m, it) }
+        ToggleTile(m.icon, m.title, m.description, false, Modifier.fillMaxWidth(), onChange = toggle)
         return
     }
+    RailModuleAttention(m, modules)
     m.Page(modules.host)
-    TextButton(onClick = { modules.onToggle(m, false) }) { Text("Switch US public lands off") }
+    TextButton(onClick = { toggle(false) }) { Text("Switch US public lands off") }
 }
