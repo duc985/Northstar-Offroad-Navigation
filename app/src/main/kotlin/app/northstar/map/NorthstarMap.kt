@@ -22,6 +22,7 @@ import org.mapsforge.core.util.LatLongUtils
 import org.mapsforge.core.util.MercatorProjection
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.layer.hills.DemFolder
+import org.mapsforge.map.android.input.TouchGestureHandler
 import org.mapsforge.map.android.util.AndroidUtil
 import org.mapsforge.map.android.view.MapView
 import org.mapsforge.map.datastore.MapDataStore
@@ -71,10 +72,14 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
         model.displayModel.setUserScaleFactor(look.mapScale)
         model.mapViewPosition.zoomLevelMin = 5
         model.mapViewPosition.zoomLevelMax = 20
-        // Track-up: larger buffer so rotating doesn't leave empty corners
-        model.frameBufferModel.overdrawFactor = 1.5
+        // The buffer edge is the screen diagonal times this: corners are covered at any rotation, 1.2 leaves room for
+        // panning. Every map frame draws all of it, a larger one costs CPU and graphics memory while riding
+        model.frameBufferModel.overdrawFactor = 1.2
         // Two-finger twist rotates the map (off by default in Mapsforge)
         touchGestureHandler.isRotationEnabled = true
+        // Mapsforge drops the turn of every touch event less than this (25 ms) after the last one – at 60 events a second
+        // about every other, so the map turned less far than the fingers. Below 0: every event counts
+        TouchGestureHandler.DELTA_TIME = -1
     }
 
     /** Moves the scale (bottom right) up by [px], e.g. above the menu bar; 0 puts it back at the bottom. */
