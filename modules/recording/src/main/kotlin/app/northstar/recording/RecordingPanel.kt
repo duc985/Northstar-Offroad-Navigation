@@ -45,6 +45,8 @@ import app.northstar.ui.NorthstarColors
 import app.northstar.ui.NorthstarIcons
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** The panel closes after this long untouched. */
 private const val PANEL_OPEN_MS = 15_000L
@@ -62,15 +64,21 @@ internal fun RecordingMapPanel(host: ModuleHost) {
     val recording by TrackRecorder.recording.collectAsState()
     if (!open || !recording) return
     val paused by TrackRecorder.paused.collectAsState()
+    val failed by remember { TrackRecorder.stats.map { it?.failed == true }.distinctUntilChanged() }.collectAsState(false)
     var finishing by remember { mutableStateOf(false) }
     LaunchedEffect(paused, finishing) { delay(PANEL_OPEN_MS); panelOpen.value = false }
     RecordingControls(
-        paused, finishing,
+        paused, finishing, failed && !paused,
         onPause = { TrackRecorder.setPaused(!paused); if (paused) host.startGps() },
         onFinish = { finishing = true },
         onWaypoint = {
             val name = TrackRecorder.addWaypoint()
-            Toast.makeText(host.context, if (name != null) "Waypoint added: $name" else "No GPS position – waypoint not added", Toast.LENGTH_SHORT).show()
+            val text = when {
+                name != null -> "Waypoint added: $name"
+                TrackRecorder.stats.value?.failed == true -> "Storage full? Waypoint not added"
+                else -> "No GPS position – waypoint not added"
+            }
+            Toast.makeText(host.context, text, Toast.LENGTH_SHORT).show()
             host.redrawMap()
             if (name != null) panelOpen.value = false
         },
@@ -83,14 +91,15 @@ internal fun RecordingMapPanel(host: ModuleHost) {
 /** Stops and saves the recording and says so. */
 internal fun finishRecording(host: ModuleHost) {
     panelOpen.value = false
+    val failed = TrackRecorder.stats.value?.failed == true
     val saved = TrackRecorder.stop() != null
     host.redrawMap()
-    Toast.makeText(host.context, if (saved) SAVED else NOTHING_YET, Toast.LENGTH_SHORT).show()
+    Toast.makeText(host.context, if (!saved) NOTHING_YET else if (failed) SAVED_SO_FAR else SAVED, Toast.LENGTH_SHORT).show()
 }
 
 @Composable
 internal fun RecordingControls(
-    paused: Boolean, finishing: Boolean,
+    paused: Boolean, finishing: Boolean, failed: Boolean,
     onPause: () -> Unit, onFinish: () -> Unit, onWaypoint: () -> Unit, onConfirm: () -> Unit, onCancel: () -> Unit, onClose: () -> Unit,
 ) {
     Column(
@@ -100,11 +109,11 @@ internal fun RecordingControls(
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                val color = if (paused) NorthstarColors.Warn else RecordRed
+                val color = if (paused || failed) NorthstarColors.Warn else RecordRed
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (paused) NorthstarIcons.Pause else NorthstarIcons.Record, null, Modifier.size(14.dp), tint = color)
                     Spacer(Modifier.width(6.dp))
-                    Text(if (paused) "Paused" else "Recording", color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(if (paused) "Paused" else if (failed) STORAGE_FULL else "Recording", color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
                 RecordedDistance()
             }

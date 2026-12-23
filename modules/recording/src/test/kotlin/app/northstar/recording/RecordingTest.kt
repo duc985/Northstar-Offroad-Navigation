@@ -11,6 +11,7 @@ import app.northstar.core.nav.GpsFix
 import app.northstar.module.MapFrame
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,9 +60,20 @@ class RecordingTest {
 
     /** The cleaned copy is written in the background – before the folder is removed. */
     @AfterTest
-    fun waitCleaned() { TrackRecorder.cleaning?.join() }
+    fun waitCleaned() {
+        TrackRecorder.append = GpxRecording::append
+        TrackRecorder.stop()
+        TrackRecorder.cleaning?.join()
+    }
 
     private fun fix(i: Int, accuracy: Double = 5.0) = GpsFix(46.0 + i * 0.0002, 14.0, 10.0, 0.0, accuracy, 1_000_000L + i * 2000L, altitudeM = 300.0 + i)
+
+    /** The GPS started 20 s before [fix] number [i] – the fixes of its first 20 s are not recorded. */
+    private fun gpsRunning(i: Int = 0) {
+        val t = 1_000_000L + i * 2000L
+        TrackRecorder.onFix(fix(i).copy(timeMillis = 0, receivedAtMs = 0)) // whatever ran before: a new start follows
+        for (s in t - 20_000 until t step 1000) TrackRecorder.onFix(fix(i).copy(timeMillis = s, receivedAtMs = s))
+    }
 
     private fun waitResumed() {
         val t0 = System.currentTimeMillis()
@@ -75,6 +87,7 @@ class RecordingTest {
         assertFalse(TrackRecorder.recording.value)
         TrackRecorder.start()
         assertTrue(TrackRecorder.recording.value)
+        gpsRunning()
         for (i in 0 until 5) TrackRecorder.onFix(fix(i))
         TrackRecorder.onFix(fix(5, accuracy = 80.0))
         TrackRecorder.onFix(fix(6).copy(simulated = true))
@@ -102,6 +115,7 @@ class RecordingTest {
     fun `a GPS jump stays in the original and is missing in the cleaned copy`() {
         TrackRecorder.init(Ctx(tmp))
         TrackRecorder.start()
+        gpsRunning()
         for (i in 0 until 30) TrackRecorder.onFix(fix(i).let { if (i == 12) it.copy(lon = it.lon + 0.0012) else it }) // 93 m
         val file = assertNotNull(TrackRecorder.stop())
         TrackRecorder.cleaning!!.join()
@@ -114,6 +128,7 @@ class RecordingTest {
     fun `a recording without points is not kept`() {
         TrackRecorder.init(Ctx(tmp))
         TrackRecorder.start()
+        gpsRunning()
         TrackRecorder.onFix(fix(0))
         assertNull(TrackRecorder.stop())
         assertTrue(File(tmp, "files/recordings").list()!!.isEmpty())
@@ -175,6 +190,7 @@ class RecordingTest {
         waitResumed()
         assertEquals(3, TrackRecorder.stats.value!!.points)
         assertEquals(5L, TrackRecorder.stats.value!!.startedAtMs)
+        gpsRunning(10)
         for (i in 10 until 13) TrackRecorder.onFix(fix(i))
         val done = assertNotNull(TrackRecorder.stop())
         val segments = done.bufferedReader().useLines { GpxRecording.readSegments(it) }
@@ -188,6 +204,7 @@ class RecordingTest {
         TrackRecorder.setPaused(true)
         assertFalse(TrackRecorder.paused.value, "nothing to pause")
         TrackRecorder.start()
+        gpsRunning()
         for (i in 0 until 5) TrackRecorder.onFix(fix(i))
         TrackRecorder.setPaused(true)
         assertTrue(TrackRecorder.paused.value)
@@ -212,6 +229,7 @@ class RecordingTest {
             assertNull(TrackRecorder.addWaypoint(), "no recording")
             TrackRecorder.start()
             now = 100_000L
+            gpsRunning()
             for (i in 0 until 5) TrackRecorder.onFix(fix(i))
             assertTrue(assertNotNull(TrackRecorder.addWaypoint()).startsWith("WP "))
             // Also while paused, at the place where the rider is now
@@ -237,6 +255,7 @@ class RecordingTest {
     fun `a recording with only a waypoint is kept`() {
         TrackRecorder.init(Ctx(tmp))
         TrackRecorder.start()
+        gpsRunning()
         TrackRecorder.onFix(fix(0))
         assertNotNull(TrackRecorder.addWaypoint())
         val file = assertNotNull(TrackRecorder.stop())
@@ -258,6 +277,7 @@ class RecordingTest {
         TrackRecorder.onFix(fix(10))
         assertEquals(3, TrackRecorder.stats.value!!.points)
         TrackRecorder.setPaused(false)
+        gpsRunning(20)
         for (i in 20 until 23) TrackRecorder.onFix(fix(i))
         val done = assertNotNull(TrackRecorder.stop())
         assertEquals(listOf(3, 3), done.useLines { GpxRecording.readSegments(it) }.map { it.size })
@@ -290,5 +310,146 @@ class RecordingTest {
         assertEquals(MapFrame.mercatorX(14.0) to MapFrame.mercatorY(46.1), last)
         p.reset(emptyList())
         assertEquals(0 to 0, visit(10))
+    }
+
+    @Test
+    fun `the first 20 s after a GPS start are not recorded - the receiver can be far off then`() {
+        TrackRecorder.init(Ctx(tmp))
+        TrackRecorder.start()
+        // 16 s 2 km off with a good claimed accuracy, a minute without fixes, then the right place
+        val off = 0.018
+        TrackRecorder.onFix(fix(0).copy(timeMillis = 0, receivedAtMs = 0))
+        for (s in 0 until 16) TrackRecorder.onFix(fix(s).copy(lat = 46.0 + off + s * 1e-5, timeMillis = 100_000L + s * 1000, receivedAtMs = 100_000L + s * 1000))
+        assertEquals(0, TrackRecorder.stats.value!!.points)
+        // Back after 60 s: a new start again – recorded from 20 s on
+        val t = 176_000L
+        for (s in 0 until 30) TrackRecorder.onFix(fix(s).copy(timeMillis = t + s * 1000, receivedAtMs = t + s * 1000))
+        val lats = assertNotNull(TrackRecorder.stop()).useLines { GpxRecording.readPoints(it) }.map { it.lat }
+        assertEquals(10, lats.size, "20 s settling, then 10 fixes 1 s apart")
+        assertTrue(lats.all { it < 46.0 + off / 2 }, "none of the wrong positions")
+
+        // The GPS kept running while not recording: a recording started then records at once
+        TrackRecorder.start()
+        TrackRecorder.onFix(fix(29).copy(timeMillis = t + 30_000, receivedAtMs = t + 30_000))
+        assertEquals(1, TrackRecorder.stats.value!!.points)
+    }
+
+    /** A storage with [free] bytes left; writes beyond that fail like a full disk. */
+    private class Storage(var free: Int = Int.MAX_VALUE) {
+        fun append(f: File, text: String) {
+            if (text.length > free) throw IOException("ENOSPC")
+            GpxRecording.append(f, text); free -= text.length
+        }
+    }
+
+    private fun parse(f: File) = f.inputStream().use { GpxParser.parse(it, "x") }
+    private fun points(f: File) = parse(f).tracks.flatMap { it.points }.size
+
+    @Test
+    fun `a full storage is shown, and the recording goes on in a new segment when there is space`() {
+        val storage = Storage()
+        TrackRecorder.append = storage::append
+        TrackRecorder.init(Ctx(tmp))
+        assertTrue(TrackRecorder.start())
+        gpsRunning()
+        for (i in 0 until 5) TrackRecorder.onFix(fix(i))
+        storage.free = 10
+        for (i in 5 until 10) TrackRecorder.onFix(fix(i))
+        val full = TrackRecorder.stats.value!!
+        assertTrue(full.failed); assertTrue(TrackRecorder.recording.value, "still wanted")
+        assertEquals(5, full.points); assertEquals(4 * 22.2, full.distanceM, 1.0)
+        storage.free = Int.MAX_VALUE
+        for (i in 10 until 13) TrackRecorder.onFix(fix(i))
+        val s = TrackRecorder.stats.value!!
+        assertFalse(s.failed); assertEquals(8, s.points)
+        assertEquals(6 * 22.2, s.distanceM, 1.0, "nothing counted across the gap")
+        val file = assertNotNull(TrackRecorder.stop())
+        assertEquals(listOf(5, 3), file.useLines { GpxRecording.readSegments(it) }.map { it.size })
+        assertEquals(8, points(file), "valid GPX")
+    }
+
+    @Test
+    fun `pausing and resuming on a full storage loses nothing recorded before`() {
+        val storage = Storage()
+        TrackRecorder.append = storage::append
+        TrackRecorder.init(Ctx(tmp)); TrackRecorder.start(); gpsRunning()
+        for (i in 0 until 5) TrackRecorder.onFix(fix(i))
+        storage.free = 0
+        for (i in 5 until 7) TrackRecorder.onFix(fix(i))
+        TrackRecorder.setPaused(true); TrackRecorder.onFix(fix(7)); TrackRecorder.setPaused(false)
+        TrackRecorder.onFix(fix(8))
+        assertTrue(TrackRecorder.stats.value!!.failed)
+        storage.free = Int.MAX_VALUE
+        for (i in 9 until 12) TrackRecorder.onFix(fix(i))
+        assertEquals(listOf(5, 3), TrackRecorder.stop()!!.useLines { GpxRecording.readSegments(it) }.map { it.size })
+    }
+
+    @Test
+    fun `stopped on a full storage the file is still valid GPX, or is finished later with its waypoints`() {
+        val ctx = Ctx(tmp)
+        val storage = Storage()
+        TrackRecorder.append = storage::append
+        TrackRecorder.init(ctx); TrackRecorder.start(); gpsRunning()
+        for (i in 0 until 5) TrackRecorder.onFix(fix(i))
+        var tries = 0
+        TrackRecorder.append = { f, text -> if (tries++ == 0) throw IOException("ENOSPC") else GpxRecording.append(f, text) }
+        assertEquals(4, points(assertNotNull(TrackRecorder.stop())), "the last point made room for the footer")
+
+        // Not even that fits: finished when the recordings are listed with space again
+        TrackRecorder.append = storage::append
+        TrackRecorder.start()
+        for (i in 5 until 10) TrackRecorder.onFix(fix(i))
+        storage.free = 0
+        val file = assertNotNull(TrackRecorder.stop())
+        assertFalse(GpxRecording.isFinished(file))
+        assertTrue(file in TrackRecorder.list(ctx)); assertFalse(GpxRecording.isFinished(file))
+        // A waypoint file that could not be moved in yet
+        RecordedWaypoints.fileFor(file).writeText(RecordedWaypoints.line(46.0, 14.0, null, 0L, "WP 1", "x"))
+        storage.free = Int.MAX_VALUE
+        assertTrue(file in TrackRecorder.list(ctx)); assertTrue(GpxRecording.isFinished(file))
+        assertEquals(4, points(file)); assertEquals("WP 1", parse(file).waypoints.single().name)
+        assertFalse(RecordedWaypoints.fileFor(file).exists())
+    }
+
+    @Test
+    fun `a waypoint that does not fit is not added, the ones before stay`() {
+        var now = 0L
+        TrackRecorder.clock = { now }
+        try {
+            val storage = Storage()
+            TrackRecorder.append = storage::append
+            TrackRecorder.init(Ctx(tmp)); TrackRecorder.start(); gpsRunning()
+            now = 1000L
+            for (i in 0 until 5) TrackRecorder.onFix(fix(i))
+            assertNotNull(TrackRecorder.addWaypoint())
+            storage.free = 0
+            assertNull(TrackRecorder.addWaypoint())
+            assertTrue(TrackRecorder.stats.value!!.failed); assertEquals(1, TrackRecorder.waypoints.size)
+            storage.free = Int.MAX_VALUE
+            TrackRecorder.onFix(fix(6))
+            assertFalse(TrackRecorder.stats.value!!.failed)
+            assertEquals(1, parse(TrackRecorder.stop()!!).waypoints.size)
+        } finally { TrackRecorder.clock = { 0L } }
+    }
+
+    @Test
+    fun `listing the recordings leaves the running one alone`() {
+        val ctx = Ctx(tmp)
+        TrackRecorder.init(ctx); TrackRecorder.start(); gpsRunning()
+        for (i in 0 until 3) TrackRecorder.onFix(fix(i))
+        assertTrue(TrackRecorder.list(ctx).isEmpty())
+        assertFalse(GpxRecording.isFinished(TrackRecorder.stats.value!!.file))
+        for (i in 3 until 5) TrackRecorder.onFix(fix(i))
+        assertEquals(5, points(TrackRecorder.stop()!!))
+    }
+
+    @Test
+    fun `without space a recording does not start`() {
+        TrackRecorder.append = Storage(10)::append
+        val ctx = Ctx(tmp)
+        TrackRecorder.init(ctx)
+        assertFalse(TrackRecorder.start())
+        assertFalse(TrackRecorder.recording.value)
+        assertTrue(TrackRecorder.dir(ctx).list()!!.isEmpty(), "no empty file left")
     }
 }

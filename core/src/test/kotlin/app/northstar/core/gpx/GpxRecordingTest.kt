@@ -2,6 +2,7 @@ package app.northstar.core.gpx
 
 import app.northstar.core.GeoPoint
 import app.northstar.core.destination
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -122,5 +123,32 @@ class GpxRecordingTest {
         assertEquals(60, points(1000L)) // 1 Hz: every fix as before
         // 10 Hz: one point every 0.9–1 s (900 ms leave room for the jitter of 1 Hz receivers)
         assertTrue(points(100L) in 60..67, "10 Hz: ${points(100L)} points a minute")
+    }
+
+    @Test
+    fun `the last point can make room for the footer`() {
+        val f = File.createTempFile("ride", ".gpx")
+        try {
+            val head = GpxRecording.header("Ride") + GpxRecording.point(46.0, 14.0, 300.0, 0L)
+            f.writeText(head + GpxRecording.point(46.1, 14.0, 300.0, 1000L))
+            GpxRecording.dropLastPoint(f)
+            assertEquals(head, f.readText())
+            // Not a point: left alone
+            f.writeText(head + GpxRecording.SEGMENT_BREAK)
+            GpxRecording.dropLastPoint(f)
+            assertEquals(head + GpxRecording.SEGMENT_BREAK, f.readText())
+        } finally { f.delete() }
+    }
+
+    @Test
+    fun `after a point that could not be written a new segment starts at the old distance`() {
+        val f = RecordingFilter()
+        f.accept(46.0, 14.0, 5.0, 0); f.accept(46.001, 14.0, 5.0, 10_000)
+        val d = f.distanceM
+        f.accept(46.002, 14.0, 5.0, 20_000)
+        f.interrupt(d)
+        assertEquals(d, f.distanceM); assertTrue(f.startsSegment)
+        assertTrue(f.accept(46.01, 14.0, 5.0, 20_100))
+        assertEquals(d, f.distanceM, "no distance across the gap")
     }
 }

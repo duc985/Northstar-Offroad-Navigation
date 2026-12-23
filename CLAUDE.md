@@ -117,7 +117,7 @@ settings/             Settings (alle Einstellungen als SharedPreferences), Scree
                       Tablets: Manifest-Property PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY hebt das auf, solange targetSdk ≤ 36.
                       Der Tablet-Emulator ignoriert sie trotzdem (Display-Flag): `adb shell wm set-ignore-orientation-request false`
 screen/               Kartenbildschirm: NavigationScreen (Aufbau), MapOverlays (was über der Karte liegt),
-                      Dashboard (7"-Querformat: Tempo- und Tankpanel; Tempo-Panel ohne Uhr/GPS – die stehen in der Statuszeile –, Kühlwasser/Batterie nur als farbige Werte: <60 °C blau, >105 °C rot; <12,5 V oder >14,7 V rot; Tank-Zeilen mit grauen Symbolen, Reichweite mit "~" als Schätzung), DashBar (untere Knöpfe), PortraitBar (dieselben Knöpfe ohne Drehzahl/Tank: im Hochformat immer, auf Handys im Querformat bei eingeschaltetem Dashboard – das braucht ≥ 480 dp Höhe), RevScale (Drehzahlskala mit Tausender-Ziffern),
+                      Dashboard (7"-Querformat: Tempo- und Tankpanel; Tempo-Panel ohne Uhr/GPS – die stehen in der Statuszeile –, Kühlwasser/Batterie nur als farbige Werte: <60 °C blau, ab der Warntemperatur rot (Settings › OBD2 "Coolant warning", Standard 105 °C, Logik core `obd/CoolantWarning.kt`); <12,5 V oder >14,7 V rot; Tank-Zeilen mit grauen Symbolen, Reichweite mit "~" als Schätzung), DashBar (untere Knöpfe), PortraitBar (dieselben Knöpfe ohne Drehzahl/Tank: im Hochformat immer, auf Handys im Querformat bei eingeschaltetem Dashboard – das braucht ≥ 480 dp Höhe), RevScale (Drehzahlskala mit Tausender-Ziffern),
                       DashGauges (Tank-Skala E–F mit Symbolen; Blau GAUGE_BLUE in jedem Akzent),
                       MapToolButtons (gemeinsamer ToolDialog; GPX/Lupe/Layer sitzen in der Popup-Leiste "Dock" in MapOverlays), SearchDialog (+ DestinationCard),
                       ThemeDialog (Kartenthema wählen/importieren), TopStatusBar (Statuszeile: schmaler eigener Streifen ganz oben, der Rest liegt darunter; links Akku, Uhr, Modul-Marker,
@@ -174,7 +174,7 @@ Tankbalken: 50-km-Segmente aus core `Fuel.kt` (`FuelGauge.segments`). Ruhe beim 
 Tankstellen/Parkplätze aus der Karte über `routing/StopFinder.kt`. Aufnahme-Knopf in der Dock-Leiste = `mapButton` der
 Modul-API: startet; läuft die Aufnahme, öffnet er das Feld `RecordingPanel.kt` (Distanz, Pause/Resume, Finish mit Rückfrage, Add waypoint).
 Pause = neues GPX-Segment, übersteht einen Neustart; Wegpunkte liegen bis zum Stoppen neben der Aufnahme (`.gpx.wpt`) und kommen dann
-vor den Track in die Datei (core `gpx/RecordedWaypoints.kt`). Beim Stoppen entsteht neben dem Original eine "… clean.gpx" ohne GPS-Sprünge (core `gpx/TrackCleaner.kt`).
+vor den Track in die Datei (core `gpx/RecordedWaypoints.kt`). Speicher voll: Chip "NOT RECORDING", jeder neue Punkt versucht es wieder (neues Segment); geschrieben wird nur über `GpxRecording.append` (ganz oder gar nicht), eine Datei ohne Ende wird beim nächsten Auflisten fertig geschrieben. Beim Stoppen entsteht neben dem Original eine "… clean.gpx" ohne GPS-Sprünge (core `gpx/TrackCleaner.kt`).
 OBD2-Fehlerspeicher: core `obd/Dtc.kt` (`DtcMonitor`: erst nach 2 min Motorlauf, Fehler zählt nach zwei Abfragen
 in Folge), Motorlampe und Popup in `obd/EngineFault.kt` (nur auf dem Dashboard mittig unter Kühlwasser und Batterie unten im Tempo-Panel, nicht auf der Karte;
 immer da, auch ohne OBD2: hellgrau ohne Fehler, gelb mit Fehler), Texte in `assets/obd_dtc_en.json`.
@@ -187,6 +187,10 @@ Einheiten: intern ist alles metrisch; jeder angezeigte Text für Distanz, Tempo,
 "°C", "L" oder ein eigenes "HH:mm" direkt schreiben. Auswahl in Settings › Units (`ui/UnitChoice.kt`), Geräte-Automatik in
 `settings/UnitSettings.kt` (Uhr: 24-h-Einstellung des Geräts, Gallonen: nur US-System, nicht UK); nach einer Änderung wird der
 Bildschirm neu aufgebaut. Gespeichert wird immer in Litern; die Gallonen-/mpg-Knöpfe rasten auf 0,1 gal / 1 mpg.
+
+GPS-Start (core `nav/GpsStart.kt`): in den ersten 20 s nach dem Einschalten oder einer Lücke ab 10 s kann der Empfänger kilometerweit falsch liegen –
+die Aufnahme lässt sie aus, und `nav/AltitudeFilter.kt` hält unplausible Höhen zurück. Angezeigt und aufgezeichnet wird `NavState.altitudeM`, nie
+`fix.altitudeM` (Rohwert, nur fürs Ride-Log).
 
 Adresse eines POI (ⓘ in `ui/PoiRow.kt` → `ui/PoiInfoDialog.kt`): offline aus den Karten, gelesen in `search/SpotReader.kt`, Logik in core
 `search/SpotLookup.kt`. Schalter in den Settings sind flache Kacheln (`ToggleTile` in `ToggleGrid`: breit zwei nebeneinander, sonst eine).

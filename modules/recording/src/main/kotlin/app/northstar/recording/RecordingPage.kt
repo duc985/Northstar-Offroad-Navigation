@@ -56,6 +56,18 @@ import java.util.Locale
 
 internal const val SAVED = "Recording saved (original + cleaned)"
 internal const val NOTHING_YET = "Nothing recorded yet – discarded"
+internal const val SAVED_SO_FAR = "Storage full – saved is what was recorded before"
+internal const val STORAGE_FULL = "Not recording – storage full?"
+
+/** Starts a recording, or says that there is no room for one. */
+internal fun startRecording(host: ModuleHost): Boolean {
+    if (!TrackRecorder.start()) {
+        Toast.makeText(host.context, "Can't record – storage full?", Toast.LENGTH_LONG).show()
+        return false
+    }
+    host.startGps(); host.redrawMap()
+    return true
+}
 
 /** A finished ride recording in the list. */
 private class RecordingFile(val file: File, val lengthM: Double, val modifiedMs: Long) {
@@ -87,20 +99,23 @@ internal fun RecordingCard(host: ModuleHost, idleTitle: String = "Ride recording
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
+                    val failed = s.failed && !paused
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        val color = if (paused) NorthstarColors.Warn else RecordRed
+                        val color = if (paused || failed) NorthstarColors.Warn else RecordRed
                         Icon(if (paused) NorthstarIcons.Pause else NorthstarIcons.Record, null, tint = color, modifier = Modifier.size(14.dp))
-                        Text(if (paused) " Paused" else " Recording", style = MaterialTheme.typography.titleMedium, color = color, fontWeight = FontWeight.Bold)
+                        Text(if (paused) " Paused" else if (failed) " Not recording" else " Recording", style = MaterialTheme.typography.titleMedium, color = color, fontWeight = FontWeight.Bold)
                     }
                     Text(
-                        if (s.resuming) "continuing …" else "${units.distance(s.distanceM, 1)} · ${duration(nowMs - s.startedAtMs)}",
+                        if (s.resuming) "continuing …"
+                        else if (failed) "Can't write – storage full? ${units.distance(s.distanceM, 1)} are saved, it goes on as soon as there is space."
+                        else "${units.distance(s.distanceM, 1)} · ${duration(nowMs - s.startedAtMs)}",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             if (c == null) {
                 Button(
-                    onClick = { TrackRecorder.start(); host.startGps(); host.redrawMap() },
+                    onClick = { startRecording(host) },
                     colors = ButtonDefaults.buttonColors(containerColor = RecordRed, contentColor = NorthstarColors.Night),
                 ) {
                     Icon(NorthstarIcons.Record, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp)); Text("Start")
