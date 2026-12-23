@@ -86,7 +86,7 @@ internal fun SosCard(onDismiss: () -> Unit) {
                             "NO GPS NOW – last fix".takeIf { trust == PositionTrust.LAST_FIX },
                             "GPS " + units.clock(fix.timeMillis, seconds = true),
                             fix.accuracyM?.let { "±${units.heightText(it)}" },
-                            fix.altitudeM?.let { "${units.heightText(it)} altitude" },
+                            nav?.altitudeM?.let { "${units.heightText(it)} altitude" },
                         ).joinToString(" · ") else "NO GPS FIX – last known map position"
                         Text(
                             info, color = if (trust == PositionTrust.CURRENT) Color.LightGray else Color(0xFFFFB300),

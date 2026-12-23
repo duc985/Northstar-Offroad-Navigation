@@ -55,8 +55,9 @@ object Navigation {
 
     @Synchronized
     fun onFix(fix: GpsFix) {
-        Modules.onFix(fix)
         val state = engine.update(fix)
+        // Modules (recording, group) get the plausible altitude only; the ride log takes the raw one from the state
+        Modules.onFix(if (state.altitudeM == fix.altitudeM) fix else fix.copy(altitudeM = state.altitudeM))
         LocationHub.publish(state)
         Modules.onNavigation(state)
     }

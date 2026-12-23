@@ -20,7 +20,7 @@ class SettingsTest {
     fun `all switches are off by default`() {
         val s = Settings(FakeContext(tmp))
         for (on in listOf(s.highContrast, s.hidePois, s.colorBySurface, s.overviewMap, s.autoZoom, s.compassWhenStanding, s.showSpeed, s.showStatusLine, s.elevationCard)) assertFalse(on)
-        assertEquals(10, s.crosshairSeconds)
+        assertEquals(10, s.crosshairSeconds); assertEquals(105, s.coolantWarnC)
         assertEquals(MapPoiCategory.DEFAULT, s.mapPoiCategories)
         assertEquals(MapPoiCategory.entries.toSet() - MapPoiCategory.DEFAULT, s.hiddenMapPois)
         assertEquals(NightMode.OFF, s.nightMode)
@@ -35,13 +35,13 @@ class SettingsTest {
     fun `changes are kept for the next start`() {
         val ctx = FakeContext(tmp)
         Settings(ctx).apply {
-            autoZoom = true; trackUp = false; crosshairSeconds = 0; mapPoiCategories = setOf(MapPoiCategory.PARKING); nightMode = NightMode.AUTO; accent = NorthstarAccent.entries.last(); mapScale = 1.4f
+            autoZoom = true; trackUp = false; crosshairSeconds = 0; coolantWarnC = 115; mapPoiCategories = setOf(MapPoiCategory.PARKING); nightMode = NightMode.AUTO; accent = NorthstarAccent.entries.last(); mapScale = 1.4f
             saveLastPosition(46.5, 14.2, 12)
         }
         val s = Settings(ctx)
         assertEquals(true, s.autoZoom); assertFalse(s.trackUp); assertEquals(NightMode.AUTO, s.nightMode); assertEquals(NorthstarAccent.entries.last(), s.accent)
         assertEquals(1.4f, s.mapScale)
-        assertEquals(0, s.crosshairSeconds); assertEquals(setOf(MapPoiCategory.PARKING), s.mapPoiCategories)
+        assertEquals(0, s.crosshairSeconds); assertEquals(115, s.coolantWarnC); assertEquals(setOf(MapPoiCategory.PARKING), s.mapPoiCategories)
         s.hidePois = true
         assertEquals(MapPoiCategory.entries.toSet(), s.hiddenMapPois)
         val (lat, lon, z) = s.lastPosition()!!

@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.hypot
 
 /** Auto-zoom resumes this long after a manual zoom (like DMD2). */
 private const val RESUME_AFTER_MS = 10_000L
@@ -120,9 +122,14 @@ private class AppliedCamera(var pose: DisplayPose? = null, var follow: Boolean? 
 internal fun MapCameraEffects(camera: MapCamera, map: NorthstarMap, settings: Settings) {
     // Panning or turning the map by hand pauses follow mode (resumes automatically)
     DisposableEffect(map) {
+        // By distance, not by batched events (not every device batches them): a shaky tap keeps following
+        val slop = ViewConfiguration.get(map.view.context).scaledTouchSlop
+        var downX = 0f
+        var downY = 0f
         map.view.setOnTouchListener { _, ev ->
             camera.lastTouch = SystemClock.elapsedRealtime()
-            if (ev.actionMasked == MotionEvent.ACTION_MOVE && ev.historySize > 0) camera.follow = false
+            if (ev.actionMasked == MotionEvent.ACTION_DOWN) { downX = ev.x; downY = ev.y }
+            if (ev.actionMasked == MotionEvent.ACTION_MOVE && (ev.pointerCount > 1 || hypot(ev.x - downX, ev.y - downY) > slop)) camera.follow = false
             if (ev.actionMasked == MotionEvent.ACTION_MOVE || ev.actionMasked == MotionEvent.ACTION_UP) {
                 camera.rotation.floatValue = map.currentRotation
             }
@@ -189,7 +196,7 @@ internal fun MapCameraEffects(camera: MapCamera, map: NorthstarMap, settings: Se
             if (s !== leg) {
                 leg = s
                 animation.newLeg(s.display, s.predicted, LocationHub.publishedAtNanos, LocationHub.arrivalIntervalMs)
-                if (useCompass) compass.setLocation(s.fix.lat, s.fix.lon, s.fix.altitudeM)
+                if (useCompass) compass.setLocation(s.fix.lat, s.fix.lon, s.altitudeM)
                 // Auto-zoom (option) is paused after a manual zoom and resumes only while riding (not when standing and looking around)
                 if (camera.zoomPausedUntil != 0L && SystemClock.elapsedRealtime() >= camera.zoomPausedUntil && s.speedMps > 1.4) camera.zoomPausedUntil = 0L
             }

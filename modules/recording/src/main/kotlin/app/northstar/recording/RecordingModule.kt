@@ -18,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.mapsforge.core.graphics.Canvas
@@ -43,10 +44,13 @@ object RecordingModule : NorthstarModule() {
 
     private var host: ModuleHost? = null
 
-    private enum class State { OFF, RUNNING, PAUSED }
+    /** FAILED: wanted, but the storage is full. */
+    private enum class State { OFF, RUNNING, PAUSED, FAILED }
 
-    private val state = combine(TrackRecorder.recording, TrackRecorder.paused) { on, paused ->
-        if (!on) State.OFF else if (paused) State.PAUSED else State.RUNNING
+    private val state = combine(
+        TrackRecorder.recording, TrackRecorder.paused, TrackRecorder.stats.map { it?.failed == true }.distinctUntilChanged(),
+    ) { on, paused, failed ->
+        if (!on) State.OFF else if (paused) State.PAUSED else if (failed) State.FAILED else State.RUNNING
     }
 
     override fun onEnable(host: ModuleHost) {
@@ -68,18 +72,25 @@ object RecordingModule : NorthstarModule() {
     override fun onFix(fix: GpsFix) { if (host?.replaying?.value != true) TrackRecorder.onFix(fix) }
 
     override val statusChip: StateFlow<StatusChip?> = state
-        .map { if (it == State.OFF) null else if (it == State.PAUSED) StatusChip("REC PAUSED", NorthstarColors.Warn) else StatusChip("● REC", RecordRed) }
+        .map {
+            when (it) {
+                State.OFF -> null
+                State.RUNNING -> StatusChip("● REC", RecordRed)
+                State.PAUSED -> StatusChip("REC PAUSED", NorthstarColors.Warn)
+                State.FAILED -> StatusChip("NOT RECORDING", NorthstarColors.Warn)
+            }
+        }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
     // Updated every 100 m
     override val notificationText: StateFlow<String?> = combine(TrackRecorder.stats, TrackRecorder.paused) { s, paused ->
         val title = if (paused) "Recording paused" else "Recording ride"
-        s?.let { if (it.resuming) title else title + " · " + units.distance(it.distanceM, 1) }
+        s?.let { if (it.failed && !paused) STORAGE_FULL else if (it.resuming) title else title + " · " + units.distance(it.distanceM, 1) }
     }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
     // Paused in the background nothing needs positions (battery)
-    override val keepsGpsRunning: StateFlow<Boolean> = state.map { it == State.RUNNING }
+    override val keepsGpsRunning: StateFlow<Boolean> = state.map { it == State.RUNNING || it == State.FAILED }
         .stateIn(scope, SharingStarted.Eagerly, false)
 
     /** Starts a recording; while one runs it opens the panel with pause, finish and waypoint ([RecordingMapPanel]). */
@@ -89,6 +100,7 @@ object RecordingModule : NorthstarModule() {
                 State.OFF -> MapButton(NorthstarIcons.Record, "Record ride")
                 State.RUNNING -> MapButton(NorthstarIcons.Record, "Recording", RecordRed)
                 State.PAUSED -> MapButton(NorthstarIcons.Pause, "Recording paused", NorthstarColors.Warn)
+                State.FAILED -> MapButton(NorthstarIcons.Record, STORAGE_FULL, NorthstarColors.Warn)
             }
         }
         .stateIn(scope, SharingStarted.Eagerly, null)
@@ -96,10 +108,7 @@ object RecordingModule : NorthstarModule() {
     override fun onMapButton() {
         val host = host ?: return
         if (TrackRecorder.recording.value) { panelOpen.value = !panelOpen.value; return }
-        TrackRecorder.start(); host.startGps()
-        val text = if (TrackRecorder.recording.value) "Recording started" else "Can't start the recording"
-        host.redrawMap()
-        android.widget.Toast.makeText(host.context, text, android.widget.Toast.LENGTH_SHORT).show()
+        if (startRecording(host)) android.widget.Toast.makeText(host.context, "Recording started", android.widget.Toast.LENGTH_SHORT).show()
     }
 
     override val mapOverlay: MapOverlay = BreadcrumbOverlay()

@@ -60,6 +60,7 @@ import androidx.compose.runtime.key
 import app.northstar.map.PoiIcons
 import app.northstar.map.TracksLayer
 import app.northstar.settings.NightMode
+import app.northstar.core.obd.CoolantWarning
 import app.northstar.settings.Settings
 import app.northstar.ui.UiStyle
 import java.util.Locale
@@ -342,6 +343,13 @@ private fun ObdSettings(s: Settings) {
             Icon(NorthstarIcons.Open, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Divider()
+        // Numbers only on the buttons (six in a row), the unit in the title
+        fun degrees(c: Int) = units.temperature(c).split(' ')
+        Segments(
+            "Coolant warning (${degrees(CoolantWarning.DEFAULT_C)[1]})", CoolantWarning.CHOICES_C, s.coolantWarnC,
+            { if (it == CoolantWarning.OFF) "Off" else degrees(it)[0] },
+            note = "From here on the coolant is red and blinks on the dashboard",
+        ) { s.coolantWarnC = it }
         StepRow("Max RPM", "${s.maxRpm} rpm", { set(s.maxRpm - Settings.MAX_RPM_STEP) }, { set(s.maxRpm + Settings.MAX_RPM_STEP) })
         Spacer(Modifier.size(8.dp))
     }

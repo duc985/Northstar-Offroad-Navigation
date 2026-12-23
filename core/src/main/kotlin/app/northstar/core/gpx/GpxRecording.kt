@@ -3,6 +3,7 @@ package app.northstar.core.gpx
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
 import java.io.File
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -69,6 +70,41 @@ ${waypoints.joinToString("") { it + "\n" }}<trk><name>${escape(name)}</name><trk
         }
     }
 
+    /**
+     * Appends [text] completely or not at all: on a full storage it throws and the file ends where it ended before
+     * (half a line would make the GPX invalid).
+     */
+    fun append(file: File, text: String) {
+        RandomAccessFile(file, "rw").use { f ->
+            val end = f.length()
+            try {
+                f.seek(end); f.write(text.toByteArray(Charsets.UTF_8))
+            } catch (e: IOException) {
+                runCatching { f.setLength(end) }
+                throw e
+            }
+        }
+    }
+
+    /** Removes the last line if it is a point (the file must end with a complete line, see [repairTail]). */
+    fun dropLastPoint(file: File) {
+        RandomAccessFile(file, "rw").use { f ->
+            val len = f.length()
+            val tail = ByteArray(minOf(len, 1024L).toInt())
+            f.seek(len - tail.size); f.readFully(tail)
+            val text = String(tail, Charsets.ISO_8859_1) // one char per byte
+            val start = text.lastIndexOf('\n', text.length - 2) + 1
+            if (text.startsWith("<trkpt", start)) f.setLength(len - tail.size + start)
+        }
+    }
+
+    /** The file is a finished recording (reads only its end). */
+    fun isFinished(file: File): Boolean = RandomAccessFile(file, "r").use { f ->
+        val tail = ByteArray(minOf(f.length(), 64L).toInt())
+        f.seek(f.length() - tail.size); f.readFully(tail)
+        isFinished(String(tail, Charsets.UTF_8))
+    }
+
     fun escape(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
     internal fun fmt(v: Double, decimals: Int) = String.format(java.util.Locale.US, "%.${decimals}f", v)
@@ -105,6 +141,12 @@ class RecordingFilter(
     fun pause() {
         last = null
         lastTimeMs = null
+    }
+
+    /** The last accepted point could not be written: back to [distanceM], and the next point starts a new segment. */
+    fun interrupt(distanceM: Double) {
+        pause()
+        this.distanceM = distanceM
     }
 
     fun accept(lat: Double, lon: Double, accuracyM: Double?, timeMs: Long? = null): Boolean {

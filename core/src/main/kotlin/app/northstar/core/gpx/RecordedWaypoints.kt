@@ -2,6 +2,7 @@ package app.northstar.core.gpx
 
 import app.northstar.core.GeoPoint
 import java.io.File
+import java.io.IOException
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
@@ -40,11 +41,24 @@ object RecordedWaypoints {
     /**
      * Ends the unfinished [recording] (complete lines only, see [GpxRecording.repairTail]) and moves its waypoints into
      * it. The finished file replaces the unfinished one in one step, so an interruption leaves the recording as it was.
+     * [makeRoom]: on a full storage the last point makes room for the end – a readable recording is worth more than one
+     * point. Throws if not even that fits; the recording and its waypoints then stay as they were, to be finished later.
+     * [append] is replaced in tests (full storage).
      */
-    fun finish(recording: File) {
+    fun finish(recording: File, makeRoom: Boolean = false, append: (File, String) -> Unit = GpxRecording::append) {
+        try {
+            end(recording, append)
+        } catch (e: IOException) {
+            if (!makeRoom) throw e
+            GpxRecording.dropLastPoint(recording)
+            end(recording, append)
+        }
+    }
+
+    private fun end(recording: File, append: (File, String) -> Unit) {
         val side = fileFor(recording)
         val waypoints = if (side.exists()) side.readLines().filter(::isWaypoint) else emptyList()
-        if (waypoints.isEmpty()) recording.appendText(GpxRecording.FOOTER) else {
+        if (waypoints.isEmpty()) append(recording, GpxRecording.FOOTER) else {
             val tmp = File(recording.parentFile, recording.name + ".tmp")
             try {
                 tmp.bufferedWriter().use { out ->
@@ -60,7 +74,7 @@ object RecordedWaypoints {
             } catch (e: Exception) {
                 // E.g. no room for a second copy: waypoints after the track – every reader takes that too
                 tmp.delete()
-                recording.appendText("</trkseg></trk>\n" + waypoints.joinToString("\n", postfix = "\n") + "</gpx>\n")
+                append(recording, "</trkseg></trk>\n" + waypoints.joinToString("\n", postfix = "\n") + "</gpx>\n")
             }
         }
         side.delete()
