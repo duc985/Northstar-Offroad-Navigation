@@ -131,9 +131,9 @@ internal class TrackDots(private val scope: CoroutineScope, private val redraw: 
 
     private companion object {
         const val MIN_ZOOM = 10
-        const val RADIUS_DP = 3.2f
+        const val RADIUS_DP = 4.5f
         const val EDGE_DP = 1.3f
-        const val SPACING_DP = 20f
+        const val SPACING_DP = 24f
         const val EDGE = 0xFF142800.toInt()
         const val MARGIN = 20f
         const val EARTH_M = 40_075_016.7
