@@ -20,3 +20,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "northstar"
 include(":core", ":module-api", ":app", ":modules:recording", ":modules:ridelog", ":modules:autostart", ":modules:remote", ":modules:brouter", ":modules:graphhopper", ":modules:group", ":modules:publiclands", ":modules:overlays")
+
+// Field test for controlling Insta360 cameras – an app of its own, not part of Northstar
+include(":cameratest")
+project(":cameratest").projectDir = file("tools/cameratest")

@@ -69,6 +69,8 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     MapPanel über der Kartenleiste, Mitglieder (Node-ID → Name/Farbe) in Prefs "group" (im Backup);
                     Protokoll und Logik in core `mesh/` (eigener Protobuf-Leser, Funkpakete = nicht vertrauenswürdig → MeshFuzzTest);
                     Debug-Build: "Demo riders" auf der Modulseite simuliert Mitfahrer ohne Funk. Kein USB-Serial (bewusst).
+:cameratest         eigene kleine App in `tools/cameratest/` (nicht Teil von Northstar): prüft Insta360 X5/Ace Pro 2 per Bluetooth LE (Start/Stop,
+                    Status, Akku) mit Bericht zum Zurückschicken; Protokoll und Ablauf in core `camera/` (inoffiziell, Quellen im README dort)
 ```
 
 Routing zum Ziel: Logik in `core/…/core/route/` (Route, Maneuver, RouteGuidance, RerouteGate, Antwort-Formate von
