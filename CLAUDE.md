@@ -132,6 +132,10 @@ Fadenkreuz in der Kartenmitte; Tipp darauf, Remote A oder langer Druck auf die K
 "Save as POI", "Navigate here" = Ziel setzen + Route); Remote: A erneut/B schließt bzw. zurück zur Position. Start-Dialog: Richtung (Forward/Reverse) und Einstieg (From the start/From here). Auto-Zoom
 behält eigene Zoomschritte als Offset (`MapCamera.zoomOffset`). Vor neuen Funktionen prüfen, ob es sie schon gibt.
 
+Dashboard ausgeschaltet, Querformat (`mapOnly` in `screen/MapOverlays.kt`): nur Karte, keine Knopfleiste. Der Dock (Tipp auf die Karte) ist der
+einzige Weg zurück und hat dort zusätzlich "Back to dashboard" (schaltet die Einstellung wieder ein, nur wo das Dashboard Platz hat)
+und "Settings"; er erscheint von selbst, sobald das Menü geschlossen ist.
+
 Fadenkreuz: springt nach `Settings.crosshairSeconds` (Aus/10/30/60 s) ohne Bedienung zur Position zurück, auch im Stand
 (`MapCamera.autoResume`; Menü oder Dialog offen = Countdown wartet). Karten-POIs: Kachel "Map POIs" mit Zahnrad
 (`screen/PoiCategoriesDialog.kt`), Kategorien in core `search/MapPoiCategory.kt`, ausgeblendet in `map/PoiHidingDataStore.kt`.
