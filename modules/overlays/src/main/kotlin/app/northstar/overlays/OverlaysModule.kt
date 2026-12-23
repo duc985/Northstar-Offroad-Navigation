@@ -26,6 +26,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import kotlin.coroutines.cancellation.CancellationException
 
 /** A region in the list: its pack and what is on the device. */
@@ -206,7 +209,9 @@ object OverlaysModule : NorthstarModule() {
             throw e
         } catch (e: Exception) {
             Log.w("Overlays", "download $key", e)
-            _message.value = "“$name” could not be downloaded. Is the device online? (${e.message?.take(80)})"
+            val offline = e is UnknownHostException || e is SocketException || e is SocketTimeoutException
+            val reason = if (offline) "Is the device online?" else "Reason: ${e.message ?: "unknown"}."
+            _message.value = "“$name” could not be downloaded. $reason"
             return false
         } finally {
             update(key) { it.copy(progress = null) }

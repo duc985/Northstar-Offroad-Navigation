@@ -196,7 +196,8 @@ fun MenuSheet(
         when (p) {
             MenuPage.TRACKS, MenuPage.SETTINGS -> onDismiss()
             MenuPage.MAPS, MenuPage.DOWNLOAD -> onSettings(SettingsSection.MAP)
-            MenuPage.MODULES, MenuPage.ABOUT -> onSettings(SettingsSection.SYSTEM)
+            MenuPage.MODULES -> onSettings(SettingsSection.SYSTEM)
+            MenuPage.ABOUT -> onSettings(null) // its ⓘ is on every settings page: back to the one it was opened from
             MenuPage.MODULE -> onPage(MenuPage.MODULES)
         }
     }
