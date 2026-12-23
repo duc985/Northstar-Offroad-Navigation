@@ -224,6 +224,7 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
      * dimmed; high contrast = stronger contrast and saturation against glare (like DMD2 "High Contrast").
      */
     fun setLook(night: Boolean, highContrast: Boolean) {
+        tracks.night = night
         val m = ColorMatrix()
         if (highContrast && !night) {
             val c = 1.25f; val t = (1 - c) * 128
@@ -231,15 +232,7 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
             m.postConcat(ColorMatrix().apply { setSaturation(1.15f) })
         }
         if (night) {
-            val k = 0.85f
-            m.set(
-                floatArrayOf(
-                    0.574f * k, -1.430f * k, -0.144f * k, 0f, 255f * k,
-                    -0.426f * k, -0.430f * k, -0.144f * k, 0f, 255f * k,
-                    -0.426f * k, -1.430f * k, 0.856f * k, 0f, 255f * k,
-                    0f, 0f, 0f, 1f, 0f,
-                ),
-            )
+            m.set(app.northstar.core.overlay.NightLook.matrix())
         }
         if (night || highContrast) {
             view.setLayerType(View.LAYER_TYPE_HARDWARE, android.graphics.Paint().apply { colorFilter = ColorMatrixColorFilter(m) })

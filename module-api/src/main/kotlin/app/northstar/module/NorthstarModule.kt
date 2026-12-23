@@ -232,6 +232,8 @@ class MapFrame(
     /** Map rotation in degrees (track-up); 0 = north up. */
     var rotationDegrees = 0f
         set(value) { field = if (value.isFinite()) value else 0f }
+    /** The finished map gets the night filter (brightness inverted); see core `overlay/NightLook.kt` for matching colors. */
+    var night = false
 
     fun x(mercX: Double) = (mercX * worldSize - originX).toFloat()
     fun y(mercY: Double) = (mercY * worldSize - originY).toFloat()

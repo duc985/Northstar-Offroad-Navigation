@@ -3,6 +3,7 @@ package app.northstar.overlays
 import android.graphics.BitmapFactory
 import android.util.Log
 import app.northstar.core.gpx.Track
+import app.northstar.core.overlay.NightLook
 import app.northstar.core.overlay.OverlayKind
 import app.northstar.core.overlay.Stretch
 import app.northstar.core.overlay.TrackStretches
@@ -57,13 +58,14 @@ internal class TrackDots(private val scope: CoroutineScope, private val redraw: 
         }
         if (frame.zoom < MIN_ZOOM) return
         val inner = fill ?: frame.graphics.createPaint().apply { setStyle(Style.FILL) }.also { fill = it }
-        val outer = edge ?: frame.graphics.createPaint().apply { setStyle(Style.FILL); setColor(EDGE) }.also { edge = it }
+        val outer = edge ?: frame.graphics.createPaint().apply { setStyle(Style.FILL) }.also { edge = it }
+        outer.setColor(if (frame.night) NightLook.counter(EDGE) else EDGE)
         val radius = (RADIUS_DP * frame.density).toInt().coerceAtLeast(2)
         val rim = (EDGE_DP * frame.density).toInt().coerceAtLeast(1)
         val found = r.found
         for (t in tracks) for (f in found[t].orEmpty()) {
             if (f.zoom != frame.zoom) place(f, frame)
-            inner.setColor(f.color)
+            inner.setColor(if (frame.night) NightLook.counter(f.color) else f.color)
             for (i in f.dots.indices step 2) {
                 val x = frame.x(f.dots[i]); val y = frame.y(f.dots[i + 1])
                 if (x < -MARGIN || y < -MARGIN || x > frame.width + MARGIN || y > frame.height + MARGIN) continue

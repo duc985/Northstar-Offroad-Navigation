@@ -1,6 +1,7 @@
 package app.northstar.overlays
 
 import android.util.Log
+import app.northstar.core.overlay.NightLook
 import app.northstar.core.overlay.rotationMargins
 import app.northstar.core.publiclands.TileKey
 import app.northstar.module.MapFrame
@@ -59,10 +60,10 @@ internal class RegionOverlay(
     }
 
     private fun bitmap(tiles: PackTiles, t: TileKey, frame: MapFrame): Bitmap? {
-        val key = "${tiles.name}/${t.z}/${t.x}/${t.y}"
+        val key = "${tiles.name}/${t.z}/${t.x}/${t.y}/${frame.night}"
         if (cache.containsKey(key)) return cache[key]
         val bmp = runCatching {
-            tiles.read(t)?.let { frame.graphics.createTileBitmap(it.inputStream(), tiles.pack.tilePx, true) }
+            tiles.read(t)?.let { if (frame.night) NightLook.counterPalette(it) else it }?.let { frame.graphics.createTileBitmap(it.inputStream(), tiles.pack.tilePx, true) }
         }.onFailure { Log.w("Overlays", "unreadable tile $key", it) }.getOrNull()
         cache[key] = bmp // also "unreadable": not tried again with every frame
         return bmp
