@@ -13,8 +13,8 @@ android {
         applicationId = "app.northstar"
         minSdk = 29
         targetSdk = 36
-        versionCode = 37
-        versionName = "0.7.2"
+        versionCode = 38
+        versionName = "0.7.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
