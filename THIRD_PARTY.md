@@ -12,6 +12,8 @@ licenses.
 | [Inter](https://rsms.me/inter/) font by The Inter Project Authors | UI font, `module-api/src/main/res/font/inter.ttf` (subset to Latin) | SIL Open Font License 1.1 (`module-api/licenses/Inter-OFL.txt`) |
 | [AndroidSVG](https://github.com/BigBadaboom/androidsvg) 1.4 | SVG symbols of the map theme | Apache-2.0 |
 | AndroidX / Jetpack Compose, Kotlin, kotlinx.coroutines | App framework | Apache-2.0 |
+| [ZXing](https://github.com/zxing/zxing) core 3.5.3 | QR code of a LoRa group (module "Group ride") | Apache-2.0 |
+| [ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded) 4.3.0 | Camera scan of a group's QR code (module "Group ride") | Apache-2.0 |
 | Geoid grid `core/src/main/resources/app/northstar/core/geoid-1deg.bin` | Sea-level heights before Android 14; sampled from Android's `AltitudeConverter` (EGM2008) | Apache-2.0 (Android Open Source Project) |
 | [BRouter](https://github.com/abrensch/brouter) service interface (`modules/brouter/src/main/aidl`) and parts of its `car-vario.brf` profile (access/oneway logic, voice-hint classifiers in `modules/brouter/src/main/assets/brouter/*.brf`) | Offline routing module: talks to the separately installed BRouter app | MIT, Copyright (c) 2019 BRouter contributors |
 

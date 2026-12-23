@@ -77,6 +77,13 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     MapPanel über der Kartenleiste, Mitglieder (Node-ID → Name/Farbe) in Prefs "group" (im Backup);
                     Protokoll und Logik in core `mesh/` (eigener Protobuf-Leser, Funkpakete = nicht vertrauenswürdig → MeshFuzzTest);
                     Debug-Build: "Demo riders" auf der Modulseite simuliert Mitfahrer ohne Funk. Kein USB-Serial (bewusst).
+                    Gruppe = Meshtastic-Kanal (Name + eigener 256-bit-Schlüssel) als SECONDARY in einem freien Slot des
+                    Nodes (GroupSetup.kt, core `mesh/MeshChannels.kt`): "Create group" schreibt per AdminMessage set_channel
+                    (vom verbundenen Telefon ohne Session-Key, Primärkanal bleibt), QR-Code/Link im Meshtastic-Format
+                    `meshtastic.org/e/?add=true#…` (ZXing; auch mit der Meshtastic-App scanbar), "Leave group" leert den Slot.
+                    Nur der Gruppenname liegt in Prefs "group" (groupName), der Schlüssel nur auf dem Node. Positionen,
+                    Schnellmeldungen und Treffpunkte gehen auf den Gruppenkanal, sonst Kanal 0. Links = nicht vertrauenswürdig
+                    (MeshFuzzTest). Mit echtem Node ungetestet (Testgerät: Elecrow ThinkNode M1, 868 MHz, ab Januar 2027).
 ```
 
 Routing zum Ziel: Logik in `core/…/core/route/` (Route, Maneuver, RouteGuidance, RerouteGate, Antwort-Formate von

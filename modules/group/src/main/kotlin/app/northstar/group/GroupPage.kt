@@ -117,6 +117,10 @@ internal fun GroupPage(host: ModuleHost) {
             }
         }
 
+        // The group: create, share as QR code, join, leave
+        SectionTitle("Group")
+        GroupSetupCard(host)
+
         // LoRa users nearby: search, then add them to the group with a name
         SectionTitle(if (all.isEmpty()) "LoRa users nearby" else "LoRa users nearby · ${all.size}")
         val searchingUntil by GroupHub.searchingUntil.collectAsState()
@@ -140,7 +144,7 @@ internal fun GroupPage(host: ModuleHost) {
                 all.forEach { v -> Divider(); RiderRow(v) { editing = v } }
             }
         }
-        if (all.isEmpty()) Hint("Nobody heard yet. All riders need the same channel and key – set them in the Meshtastic app. A node also appears here by itself with its first packet.")
+        if (all.isEmpty()) Hint("Nobody heard yet. Riders in the same group hear each other – create or join one above. A node also appears here by itself with its first packet.")
         Hint("“Add to group” gives a node a name and a color – stored on this tablet only (part of the settings backup), no account, no server.")
 
         SectionTitle("Settings")
