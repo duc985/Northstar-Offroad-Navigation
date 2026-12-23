@@ -14,9 +14,11 @@ jobs:
   emulator:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'device-tests'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     env:
       IMAGE: system-images;android-34;default;x86_64
+      # avdmanager writes to $XDG_CONFIG_HOME, the emulator looks in $HOME: name the folder for both
+      ANDROID_AVD_HOME: /home/runner/avd
     steps:
       - uses: actions/checkout@v7
         with:
@@ -27,7 +29,9 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - name: Start emulator
+        timeout-minutes: 8
         run: |
+          mkdir -p "$ANDROID_AVD_HOME"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
@@ -35,13 +39,19 @@ jobs:
           yes | "$TOOLS/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
           echo no | "$TOOLS/avdmanager" create avd --force --name test --package "$IMAGE" --device "Nexus 7 2013"
           nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          EMULATOR=$!
           ADB="$ANDROID_HOME/platform-tools/adb"
-          timeout 420 bash -c "until [ \"\$($ADB shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')\" = 1 ]; do sleep 3; done"
+          until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            kill -0 $EMULATOR 2>/dev/null || { echo "The emulator has stopped"; exit 1; }
+            sleep 3
+          done
           for s in window_animation_scale transition_animation_scale animator_duration_scale; do "$ADB" shell settings put global $s 0; done
       - name: Device tests
+        timeout-minutes: 18
         run: tools/device-tests.sh
       - name: Log
         if: failure()
+        timeout-minutes: 1
         run: |
-          "$ANDROID_HOME/platform-tools/adb" logcat -d -t 2000 '*:W' || true
           tail -50 "$RUNNER_TEMP/emulator.log"
+          timeout 20 "$ANDROID_HOME/platform-tools/adb" logcat -d -t 2000 '*:W' || true  # waits for ever without a device
