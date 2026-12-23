@@ -39,33 +39,34 @@ data class OverlayPack(
     val lineLabel: String,
     /** What is missing or was left out of the data, shown with the warning; empty = nothing to say. */
     val note: String,
-    /** A line inside the pack for a simulated ride (test packs only), latitude/longitude; empty = none. */
-    val demo: List<Pair<Double, Double>>,
 ) {
     /** Zoom level whose tiles are drawn at [mapZoom]; null = nothing. */
     fun sourceZoom(mapZoom: Int): Int? = if (mapZoom < minZoom) null else minOf(mapZoom, maxZoom)
 }
 
+/** The list of packs; [updated] is its date (2026-12-23), so the newer one of two lists is known. */
+data class OverlayCatalog(val updated: String, val packs: List<OverlayPack>)
+
 /**
- * The list of packs (`manifest.json`). Packs are meant to come from a download later, so nothing in it is trusted:
- * every value is checked, anything unexpected throws [IllegalArgumentException].
+ * Reads the list of packs (`manifest.json`). It is downloaded, so nothing in it is trusted: every value is checked, anything unexpected throws [IllegalArgumentException].
  */
 object OverlayManifest {
     const val VERSION = 1
     const val MAX_PACKS = 500
-    const val MAX_PACK_BYTES = 2_000_000_000L
-    private const val MAX_DEMO = 2_000
+    const val MAX_PACK_BYTES = 100_000_000L
     private val KEY = Regex("[a-z0-9][a-z0-9_-]{0,39}")
+    private val DATE = Regex("20[0-9]{2}-[01][0-9]-[0-3][0-9]")
     private val SHA = Regex("[0-9a-f]{64}")
 
-    fun parse(text: String): List<OverlayPack> {
+    fun parse(text: String): OverlayCatalog {
         val root = Json.parse(text).obj("manifest")
         require(root.int("version", 1..1_000) == VERSION) { "unknown manifest version" }
         val list = root["packs"] as? List<*> ?: throw IllegalArgumentException("no packs")
         require(list.size <= MAX_PACKS) { "too many packs" }
         val packs = list.map { pack(it.obj("pack")) }
         require(packs.distinctBy { it.key }.size == packs.size) { "pack key twice" }
-        return packs
+        val updated = root.text("updated", 10).also { require(DATE.matches(it)) { "bad date" } }
+        return OverlayCatalog(updated, packs)
     }
 
     private fun pack(o: Map<*, *>): OverlayPack {
@@ -90,18 +91,7 @@ object OverlayManifest {
             },
             lineLabel = o.text("lineLabel", 80),
             note = if (o["note"] == null) "" else o.text("note", 400),
-            demo = demo(o["demo"]),
         )
-    }
-
-    private fun demo(v: Any?): List<Pair<Double, Double>> {
-        if (v == null) return emptyList()
-        require(v is List<*> && v.size <= MAX_DEMO) { "bad demo line" }
-        return v.map { p ->
-            val lat = (p as? List<*>)?.getOrNull(0) as? Double; val lon = (p as? List<*>)?.getOrNull(1) as? Double
-            require(lat != null && lon != null && lat in -90.0..90.0 && lon in -180.0..180.0) { "bad demo point" }
-            lat to lon
-        }
     }
 
     private fun Any?.obj(what: String): Map<*, *> = this as? Map<*, *> ?: throw IllegalArgumentException("$what is no object")

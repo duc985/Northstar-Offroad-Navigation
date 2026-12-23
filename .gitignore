@@ -8,7 +8,6 @@ local.properties
 testdata
 *.map
 *.mbtiles
-app/src/overlaytest/assets/
 *.hgt
 *.gpx
 dist

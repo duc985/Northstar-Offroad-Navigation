@@ -25,12 +25,7 @@ internal class RegionOverlay(
     /** The lines often lie exactly on a track and would hide it. */
     override val belowTracks get() = true
 
-    /** Map zoom of the last drawn frame; null before the first one. */
-    @Volatile var lastZoom: Int? = null
-        private set
-
     override fun draw(canvas: Canvas, frame: MapFrame) {
-        lastZoom = frame.zoom
         // On a rotated map the corners reach beyond the unrotated view
         val (mx, my) = rotationMargins(frame.width, frame.height, frame.rotationDegrees)
         val a = alpha()
@@ -64,7 +59,7 @@ internal class RegionOverlay(
     }
 
     private fun bitmap(tiles: PackTiles, t: TileKey, frame: MapFrame): Bitmap? {
-        val key = "${tiles.pack.key}/${t.z}/${t.x}/${t.y}"
+        val key = "${tiles.name}/${t.z}/${t.x}/${t.y}"
         if (cache.containsKey(key)) return cache[key]
         val bmp = runCatching {
             tiles.read(t)?.let { frame.graphics.createTileBitmap(it.inputStream(), tiles.pack.tilePx, true) }

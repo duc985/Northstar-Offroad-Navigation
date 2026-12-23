@@ -38,6 +38,12 @@ abstract class NorthstarModule {
     /** Switched off: finish whatever is running (keep the user's data). Main thread. */
     open fun onDisable() {}
 
+    /**
+     * Sources and licenses of data the module shows, for the "About" page – the one thing asked of a module that is
+     * switched off. Any thread, may read files, never the network; null = nothing to say (or "About" says it).
+     */
+    open fun credits(context: Context): ModuleCredits? = null
+
     /** Asked before switching off if that ends something (e.g. a running recording); null = no question. */
     open fun disableWarning(): String? = null
 
@@ -123,6 +129,9 @@ abstract class NorthstarModule {
     @Composable
     abstract fun Page(host: ModuleHost)
 }
+
+/** A card on the "About" page. */
+data class ModuleCredits(val title: String, val paragraphs: List<String>)
 
 /** What Northstar offers a module. */
 interface ModuleHost {

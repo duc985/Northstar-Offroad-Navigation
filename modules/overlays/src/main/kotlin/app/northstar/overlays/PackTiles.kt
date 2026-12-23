@@ -10,6 +10,8 @@ import java.io.File
 /** Reads the transparent tiles of an installed pack (MBTiles: a SQLite file). Safe to close while the map draws. */
 internal class PackTiles(val pack: OverlayPack, file: File) : Closeable {
     private val db = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS)
+    /** Differs between two versions of a pack. */
+    val name: String = file.name
     private var closed = false
 
     /** The tiles that exist. Read once: looking for the many empty ones costs nothing while drawing. */

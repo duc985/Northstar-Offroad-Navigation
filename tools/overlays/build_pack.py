@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Builds the tile packs of the module "Region overlays" from open rights-of-way data (KML).
 
-    python3 tools/overlays/build_pack.py uk-hampshire --kml original.kml --out app/src/overlaytest/assets/overlays
+    python3 tools/overlays/build_pack.py uk-hampshire --kml original.kml --out ../northstar-overlays
 
 Per dataset (datasets.json, with the license approval): keep only the wanted types, leave out routes that are known to
 be closed ("closed", each with its source), drop double lines, draw transparent PNG tiles, leave empty tiles out, write
-<key>.mbtiles and manifest.json (read by core overlay/OverlayPack.kt).
+packs/<key>-<checksum>.mbtiles and manifest.json (read by core overlay/OverlayPack.kt) into a checkout of the public
+repository northstar-overlays, from where the app downloads them. Copy manifest.json to
+modules/overlays/src/main/assets/overlays/ before a release: it is the list the app knows without a network.
 A dataset of several authorities ("files") takes a folder with one <code>.kml per authority as --kml.
 Needs Python 3.10+ and Pillow. Downloads nothing: the KML is passed in and must match the approved checksum.
 """
-import argparse, hashlib, io, json, math, re, sqlite3, sys
+import argparse, datetime, hashlib, io, json, math, re, sqlite3, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from PIL import Image, ImageDraw
@@ -127,7 +129,6 @@ def main():
     ap.add_argument("key")
     ap.add_argument("--kml", required=True, type=Path)
     ap.add_argument("--out", required=True, type=Path)
-    ap.add_argument("--demo", action="store_true", help="add the longest line for a simulated ride (test packs)")
     args = ap.parse_args()
     d = approved(args.key)
     if "files" in d:
@@ -140,8 +141,9 @@ def main():
     lons, lats = [p[0] for l in lines for p in l], [p[1] for l in lines for p in l]
     print(f"{len(lines)} lines, {sum(map(length_m, lines)) / 1000:.0f} km")
 
-    args.out.mkdir(parents=True, exist_ok=True)
-    file = args.out / f"{args.key}.mbtiles"
+    packs = args.out / "packs"
+    packs.mkdir(parents=True, exist_ok=True)
+    file = packs / f"{args.key}.mbtiles"
     file.unlink(missing_ok=True)
     db = sqlite3.connect(file)
     db.executescript("CREATE TABLE metadata(name TEXT, value TEXT); CREATE TABLE tiles(zoom_level INTEGER, tile_column INTEGER, tile_row INTEGER, tile_data BLOB);"
@@ -168,11 +170,13 @@ def main():
             "bounds": [min(lats), min(lons), max(lats), max(lons)]}
     if d.get("note"):
         pack["note"] = d["note"]
-    if args.demo:
-        pack["demo"] = [[lat, lon] for lon, lat in max(lines, key=length_m)][:2000]
+    # The checksum in the name: a list and a pack of different dates never meet
+    for old in packs.glob(f"{args.key}-{'[0-9a-f]' * 12}.mbtiles"):
+        old.unlink()
+    file = file.rename(packs / f"{args.key}-{pack['sha256'][:12]}.mbtiles")
     manifest = args.out / "manifest.json"
     others = [p for p in json.loads(manifest.read_text("utf-8"))["packs"] if p["key"] != args.key] if manifest.exists() else []
-    manifest.write_text(json.dumps({"version": 1, "packs": others + [pack]}, ensure_ascii=False, indent=1), "utf-8")
+    manifest.write_text(json.dumps({"version": 1, "updated": datetime.date.today().isoformat(), "packs": others + [pack]}, ensure_ascii=False, indent=1), "utf-8")
     print(f"{file}: {len(data) / 1e6:.2f} MB")
 
 

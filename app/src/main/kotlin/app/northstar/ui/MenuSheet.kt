@@ -223,12 +223,12 @@ fun MenuSheet(
                         when (id) {
                             REMOTE_MODULE -> onSettings(SettingsSection.REMOTE)
                             GROUP_MODULE -> onSettings(SettingsSection.LORA)
-                            PUBLIC_LANDS_MODULE -> onSettings(SettingsSection.MAP)
+                            PUBLIC_LANDS_MODULE, OVERLAYS_MODULE -> onSettings(SettingsSection.MAP)
                             else -> { modules.onOpen(id); onPage(MenuPage.MODULE) }
                         }
                     }
                     MenuPage.MODULE -> ModulePage(modules, up)
-                    MenuPage.ABOUT -> AboutPage(up)
+                    MenuPage.ABOUT -> AboutPage(modules, up)
                 }
             }
         }
@@ -376,7 +376,7 @@ private fun MapRow(map: MapStorage.MapEntry, onRemove: (MapStorage.MapEntry) -> 
 // ---------------------------------------------------------------- about
 
 @Composable
-private fun AboutPage(onBack: () -> Unit) {
+private fun AboutPage(modules: ModulesUi, onBack: () -> Unit) {
     PageHeader("About", onBack)
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Card {
@@ -448,6 +448,7 @@ private fun AboutPage(onBack: () -> Unit) {
                 )
             }
         }
+        ModuleCreditCards(modules)
         Card {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Other components", style = MaterialTheme.typography.titleSmall)

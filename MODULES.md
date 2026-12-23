@@ -21,8 +21,9 @@ code and shows nothing.
 :modules:graphhopper online routing and address search via the GraphHopper Directions API (own API key)
 :modules:publiclands US public lands: USFS Motor Vehicle Use Map and BLM Surface Management as semi-transparent
                     tile overlays (mapOverlay), downloaded for the visible map area on request, drawn from the device
-:modules:overlays   region overlays from MBTiles packs (first: UK byways, test build "overlaytest" only); packs and their
-                    manifest come from tools/overlays/build_pack.py, checked by core overlay/OverlayPack.kt
+:modules:overlays   "UK byways": region overlays from MBTiles packs, downloaded per region from the public repository
+                    northstar-overlays; packs and their manifest come from tools/overlays/build_pack.py, checked by core
+                    overlay/OverlayPack.kt; the app brings the manifest of its release (assets/overlays)
 ```
 
 A feature module depends on `:module-api` only (which brings `:core`), never on `:app` – the build
@@ -40,6 +41,7 @@ fails if it reaches into the core. The core does not know any module except for 
 | Button in the bar on the map | `mapButton`, `onMapButton()` | start/stop the recording (stopping asks first) |
 | Layer on the map (above tracks, below the followed track; `belowTracks`: below all) | `mapOverlay` | red breadcrumb |
 | Marks on the shown tracks, above all of them | `trackOverlay` | – (region overlays: green dots where a track runs on a byway) |
+| Sources and licenses in "About" (asked also while the module is off) | `credits()` | – (region overlays) |
 | Text of the GPS notification | `notificationText` | "Recording ride · 42.3 km" |
 | GPS stays on in the background | `keepsGpsRunning` | while recording |
 | Every GPS fix | `onFix()` | writes points |

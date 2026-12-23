@@ -13,17 +13,17 @@ class OverlayPackTest {
     private val good = """{"version":1,"packs":[{"key":"uk-hampshire","title":"UK byways","region":"Hampshire","kind":"rights",
         "minZoom":8,"maxZoom":14,"tilePx":512,"bytes":1234,"sha256":"$sha","bounds":[50.7,-1.96,51.4,-0.73],
         "source":"Hampshire County Council","dataDate":"August 2025","license":"OGL v3","attribution":"Contains …",
-        "color":"#AEEA00","lineLabel":"BOAT","demo":[[51.0,-1.3],[51.01,-1.3]]}]}"""
+        "color":"#AEEA00","lineLabel":"BOAT"}],"updated":"2026-12-23"}"""
 
     @Test
     fun `reads a pack`() {
-        val p = OverlayManifest.parse(good).single()
+        val p = OverlayManifest.parse(good).packs.single()
         assertEquals("uk-hampshire", p.key)
         assertEquals(OverlayKind.RIGHTS, p.kind)
         assertEquals(0xFFAEEA00.toInt(), p.color)
-        assertEquals(2, p.demo.size)
+        assertEquals("2026-12-23", OverlayManifest.parse(good).updated)
         assertEquals("", p.note)
-        assertEquals("Closed routes left out", OverlayManifest.parse(good.replace("\"lineLabel\"", "\"note\":\"Closed routes left out\",\"lineLabel\"")).single().note)
+        assertEquals("Closed routes left out", OverlayManifest.parse(good.replace("\"lineLabel\"", "\"note\":\"Closed routes left out\",\"lineLabel\"")).packs.single().note)
         assertNull(p.sourceZoom(7)); assertEquals(12, p.sourceZoom(12)); assertEquals(14, p.sourceZoom(18))
     }
 
@@ -33,7 +33,7 @@ class OverlayPackTest {
             "uk-hampshire" to "../evil", "\"rights\"" to "\"allowed\"", "\"maxZoom\":14" to "\"maxZoom\":7",
             "\"bytes\":1234" to "\"bytes\":1e30", sha to "xyz", "[50.7,-1.96,51.4,-0.73]" to "[51.4,-1.96,50.7,-0.73]",
             "#AEEA00" to "green", "\"version\":1" to "\"version\":2", "\"tilePx\":512" to "\"tilePx\":100000",
-            "[51.0,-1.3]" to "[510,-1.3]", "\"lineLabel\"" to "\"note\":7,\"lineLabel\"", "\"attribution\":\"Contains …\"," to "",
+            "2026-12-23" to "tomorrow", "\"lineLabel\"" to "\"note\":7,\"lineLabel\"", "\"attribution\":\"Contains …\"," to "",
         )) {
             assertTrue(from in good, from)
             assertFailsWith<IllegalArgumentException>(to) { OverlayManifest.parse(good.replace(from, to)) }
@@ -69,12 +69,18 @@ class OverlayPackTest {
     }
 
     @Test
-    fun `demo ride keeps speed and direction`() {
-        val f = DemoRide.fixes(listOf(51.0 to -1.3, 51.0 to -1.3, 51.01 to -1.3))
-        assertEquals(112, f.size) // 1113 m at 10 m/s
-        assertEquals(0.0, f[0].bearingDeg!!, 1e-6)
-        assertTrue(f.zipWithNext().all { (a, b) -> b.timeMillis - a.timeMillis == 1000L && b.lat > a.lat })
-        assertTrue(DemoRide.fixes(emptyList()).isEmpty())
+    fun `credits say common sentences once and keep all others`() {
+        val a = OverlayManifest.parse(good).packs.single().copy(note = "Closed routes are left out.", attribution = "Data by A. Contains public data.")
+        val b = a.copy(region = "Wales", source = "18 councils", attribution = "Data by B, see www.b.org. Contains public data.", note = "Closed routes are left out. No data for Cardiff.")
+        assertEquals(
+            listOf(
+                "Closed routes are left out. Contains public data. License: OGL v3.",
+                "Hampshire: Hampshire County Council, data of August 2025. Data by A.",
+                "Wales: 18 councils, data of August 2025. No data for Cardiff. Data by B, see www.b.org.",
+            ),
+            OverlayCredits.paragraphs(listOf(a, b)),
+        )
+        assertEquals(1, OverlayCredits.paragraphs(listOf(a)).size)
     }
 
     @Test

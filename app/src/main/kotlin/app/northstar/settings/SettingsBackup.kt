@@ -16,7 +16,10 @@ import org.json.JSONObject
  */
 object SettingsBackup {
     const val FILE_NAME = "northstar-settings.json"
-    private val PREFS = listOf("ui", "graphhopper", "routing", "fuel", "trips", "modules", "remote", "group", "publiclands", "overlays", "dashApps")
+    private val PREFS = listOf("ui", "graphhopper", "routing", "fuel", "trips", "modules", "remote", "group", "publiclands", "overlays", "dashApps", "tracks")
+    /** Files that also hold other things than settings: only these keys (the followed and hidden tracks stay out). */
+    private val ONLY = mapOf("tracks" to setOf("sort_by_date"))
+    private fun wanted(name: String, key: String) = ONLY[name]?.contains(key) ?: true
     private const val MAX_BYTES = 256 * 1024
 
     fun save(context: Context, uri: Uri) {
@@ -24,6 +27,7 @@ object SettingsBackup {
         for (name in PREFS) {
             val o = JSONObject()
             for ((k, v) in context.getSharedPreferences(name, Context.MODE_PRIVATE).all) {
+                if (!wanted(name, k)) continue
                 val e = when (v) {
                     is Boolean -> JSONObject().put("t", "b").put("v", v)
                     is Int -> JSONObject().put("t", "i").put("v", v)
@@ -54,7 +58,7 @@ object SettingsBackup {
             val o = root.optJSONObject(name) ?: continue
             context.getSharedPreferences(name, Context.MODE_PRIVATE).edit(commit = true) {
                 for (k in o.keys()) {
-                    val e = o.optJSONObject(k) ?: continue
+                    val e = o.optJSONObject(k)?.takeIf { wanted(name, k) } ?: continue
                     val taken = when (e.optString("t")) {
                         "b" -> { putBoolean(k, e.getBoolean("v")); true }
                         "i" -> { putInt(k, e.getInt("v")); true }

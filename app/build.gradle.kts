@@ -13,8 +13,8 @@ android {
         applicationId = "app.northstar"
         minSdk = 29
         targetSdk = 36
-        versionCode = 34
-        versionName = "0.6.7"
+        versionCode = 35
+        versionName = "0.7.0"
     }
 
     // Release signing from a local, unversioned file (keystore/keystore.properties)
@@ -42,14 +42,6 @@ android {
         create("fieldtest") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
-            matchingFallbacks += listOf("release")
-        }
-        // Test app for the region overlays, installed next to Northstar (own id and data). Its packs are built with
-        // tools/overlays/build_pack.py into src/overlaytest/assets/overlays (not in the repo).
-        create("overlaytest") {
-            initWith(getByName("fieldtest"))
-            applicationIdSuffix = ".overlaytest"
-            versionNameSuffix = "-byways5"
             matchingFallbacks += listOf("release")
         }
     }
