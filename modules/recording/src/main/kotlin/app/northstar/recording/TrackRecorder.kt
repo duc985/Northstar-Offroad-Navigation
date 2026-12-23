@@ -1,12 +1,16 @@
 package app.northstar.recording
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
+import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
 import app.northstar.core.gpx.GpxRecording
+import app.northstar.core.gpx.RecordedWaypoints
 import app.northstar.core.gpx.RecordingFilter
 import app.northstar.core.gpx.TrackCleaner
 import app.northstar.core.nav.GpsFix
+import app.northstar.core.units
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,7 +26,8 @@ import androidx.core.content.edit
  * Records the ridden track as GPX into `files/recordings/`. Runs with every fix of the GPS service,
  * so it continues with the screen off and in the background. Every point is written and flushed at
  * once; a recording interrupted by a crash or an empty battery continues in the same file (new
- * segment) at the next start, until the rider stops it.
+ * segment) at the next start, until the rider stops it. Paused, it takes no points and goes on in a new
+ * segment; the pause survives a restart too. Waypoints: core RecordedWaypoints.
  *
  * Threads: fixes, start and stop come from the main thread; continuing a recording at app start reads
  * the file in the background. The UI never waits for that: the recording shows as running ("continuing")
@@ -33,6 +38,9 @@ object TrackRecorder {
     private const val PREFS = "recording"
     private const val KEY_FILE = "file"
     private const val KEY_STARTED = "startedAt"
+    private const val KEY_PAUSED = "paused"
+    /** A waypoint needs a position not older than this. */
+    private const val WAYPOINT_FIX_MS = 15_000L
     private const val LENGTHS = "recording_lengths"
     const val CLEAN_SUFFIX = " clean"
 
@@ -46,8 +54,15 @@ object TrackRecorder {
     /** Only on/off – for screens that don't need the numbers (no recomposition per point). */
     val recording: StateFlow<Boolean> = _recording.asStateFlow()
 
+    private val _paused = MutableStateFlow(false)
+    /** The running recording is paused (never true without one). */
+    val paused: StateFlow<Boolean> = _paused.asStateFlow()
+
     /** Recorded positions for the map (breadcrumb). */
     val path = RecordedPath()
+    /** Waypoints of the running recording for the map. */
+    @Volatile var waypoints: List<GeoPoint> = emptyList()
+        private set
 
     /** Record simulated rides too (debug builds, for testing). */
     var recordSimulated = false
@@ -55,6 +70,10 @@ object TrackRecorder {
     private var writer: Writer? = null
     private var filter = RecordingFilter()
     private val lock = Any()
+    /** Latest position, recorded or not, and when it arrived. */
+    private var lastFix: GpsFix? = null
+    private var lastFixAtMs = 0L
+    internal var clock: () -> Long = SystemClock::elapsedRealtime
 
     fun dir(context: Context) = File(context.filesDir, "recordings").apply { mkdirs() }
 
@@ -68,19 +87,22 @@ object TrackRecorder {
         val started = prefs().getLong(KEY_STARTED, file.lastModified())
         // Shown as running right away; reading a long recording back takes a moment – in the background
         _stats.value = Stats(file, started, 0.0, 0, resuming = true)
+        _paused.value = prefs().getBoolean(KEY_PAUSED, false)
         _recording.value = true
         thread(name = "recording-resume") {
             val segments = runCatching {
                 GpxRecording.repairTail(file)
                 file.bufferedReader().useLines { GpxRecording.readSegments(it) }
             }.onFailure { Log.e(TAG, "cannot read recording $file", it) }.getOrDefault(emptyList())
+            val marks = runCatching { RecordedWaypoints.fileFor(file).takeIf { it.exists() }?.useLines { RecordedWaypoints.positions(it) } }.getOrNull().orEmpty()
             synchronized(lock) {
                 // Stopped while it was being read? Then stop() has finished the file already
                 if (_stats.value?.file != file) return@thread
                 runCatching {
                     filter = RecordingFilter().apply { resume(segments) }
                     path.reset(segments)
-                    writer = file.appendingWriter().apply { if (segments.isNotEmpty()) { write(GpxRecording.SEGMENT_BREAK); flush() } }
+                    if (waypoints.isEmpty()) waypoints = marks // else one was set meanwhile: that read the file itself
+                    writer = file.appendingWriter()
                     _stats.value = Stats(file, started, filter.distanceM, segments.sumOf { it.size })
                 }.onFailure { Log.e(TAG, "cannot continue recording $file", it) }
             }
@@ -101,33 +123,65 @@ object TrackRecorder {
             }
             filter = RecordingFilter()
             path.reset(emptyList())
+            waypoints = emptyList()
             prefs().edit { putString(KEY_FILE, file.name).putLong(KEY_STARTED, now) }
             _stats.value = Stats(file, now, 0.0, 0)
+            _paused.value = false
             _recording.value = true
         }
+    }
+
+    /** Pauses the running recording or goes on with it: no points meanwhile, no line and no distance across the gap. */
+    fun setPaused(on: Boolean) {
+        synchronized(lock) {
+            if (!_recording.value || _paused.value == on) return
+            if (on) filter.pause()
+            prefs().edit { putBoolean(KEY_PAUSED, on) }
+            _paused.value = on
+        }
+    }
+
+    /**
+     * Marks the current position in the running recording (also while it is paused), named by the time like the remote's
+     * waypoints: "WP 14:32". Returns the name, or null without a current position.
+     */
+    fun addWaypoint(): String? = synchronized(lock) {
+        val s = _stats.value ?: return null
+        val fix = lastFix?.takeIf { clock() - lastFixAtMs <= WAYPOINT_FIX_MS } ?: return null
+        val now = System.currentTimeMillis()
+        val name = "WP ${units.clock(now)}"
+        val description = "Marked " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(now))
+        try {
+            val side = RecordedWaypoints.fileFor(s.file)
+            if (side.exists()) GpxRecording.repairTail(side)
+            side.appendText(RecordedWaypoints.line(fix.lat, fix.lon, fix.altitudeM, fix.timeMillis, name, description))
+            waypoints = side.useLines { RecordedWaypoints.positions(it) }
+        } catch (e: Exception) {
+            Log.e(TAG, "writing waypoint", e); return null
+        }
+        name
     }
 
     /** Finishes the file (valid GPX). Returns it, or null if nothing was recorded (then it is deleted). */
     fun stop(): File? = synchronized(lock) {
         val s = _stats.value ?: return null
+        val marked = RecordedWaypoints.fileFor(s.file).exists()
         runCatching {
-            val w = writer
-            if (w != null) {
-                w.write(GpxRecording.FOOTER); w.close()
-            } else {
-                // Still being continued in the background: finish the file directly
-                GpxRecording.repairTail(s.file)
-                s.file.appendText(GpxRecording.FOOTER)
-            }
+            // No writer: still being continued in the background – finish the file directly
+            writer?.close() ?: GpxRecording.repairTail(s.file)
+            RecordedWaypoints.finish(s.file)
         }.onFailure { Log.e(TAG, "closing recording", it) }
         writer = null
         prefs().edit { clear() }
         _stats.value = null
         _recording.value = false
+        _paused.value = false
+        waypoints = emptyList()
         path.reset(emptyList())
         // Still being continued: count what the file holds (unreadable → keep the file rather than lose a ride)
         val points = if (s.resuming) runCatching { s.file.bufferedReader().useLines { GpxRecording.readPoints(it) }.size }.getOrDefault(2) else s.points
-        if (points < 2) { s.file.delete(); null } else s.file.also(::writeCleaned)
+        // A ride without a track but with a waypoint is worth keeping
+        if (points < 2 && !marked) { s.file.delete(); null } else s.file.also(::writeCleaned)
     }
 
     /** Writes the cleaned copy of the last finished recording (tests wait for it). */
@@ -155,10 +209,14 @@ object TrackRecorder {
     fun onFix(fix: GpsFix) {
         if (!_recording.value || (fix.simulated && !recordSimulated)) return
         synchronized(lock) {
+            lastFix = fix; lastFixAtMs = clock()
+            if (_paused.value) return
             val w = writer ?: return // not started or still being continued
             val newSegment = filter.startsSegment
             if (!filter.accept(fix.lat, fix.lon, fix.accuracyM, fix.timeMillis)) return
             try {
+                // After a pause or a restart (the very first segment is opened by the header)
+                if (newSegment && path.size > 0) w.write(GpxRecording.SEGMENT_BREAK)
                 w.write(GpxRecording.point(fix.lat, fix.lon, fix.altitudeM, fix.timeMillis))
                 w.flush()
             } catch (e: Exception) {
