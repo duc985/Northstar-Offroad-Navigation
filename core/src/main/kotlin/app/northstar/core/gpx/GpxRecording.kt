@@ -10,18 +10,19 @@ import java.time.temporal.ChronoUnit
 /**
  * GPX for a ride recording, written point by point: [header] once, then one [point] line per fix
  * (flushed right away, so a crash or empty battery loses nothing), [SEGMENT_BREAK] when a recording
- * continues after an interruption, [FOOTER] when it is stopped. Every line except the header is a
+ * continues after an interruption or a pause, [FOOTER] when it is stopped. Every line except the header is a
  * single line, so an unfinished file can be read back with [readPoints].
  */
 object GpxRecording {
     const val SEGMENT_BREAK = "</trkseg><trkseg>\n"
     const val FOOTER = "</trkseg></trk></gpx>\n"
 
-    fun header(name: String): String =
+    /** Start of the file; [waypoints]: finished lines of [RecordedWaypoints], they belong before the track. */
+    fun header(name: String, waypoints: List<String> = emptyList()): String =
         """<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="Northstar – the navigator" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata><name>${escape(name)}</name></metadata>
-<trk><name>${escape(name)}</name><trkseg>
+${waypoints.joinToString("") { it + "\n" }}<trk><name>${escape(name)}</name><trkseg>
 """
 
     fun point(lat: Double, lon: Double, eleM: Double?, timeMs: Long): String = buildString {
@@ -70,7 +71,7 @@ object GpxRecording {
 
     fun escape(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
-    private fun fmt(v: Double, decimals: Int) = String.format(java.util.Locale.US, "%.${decimals}f", v)
+    internal fun fmt(v: Double, decimals: Int) = String.format(java.util.Locale.US, "%.${decimals}f", v)
 }
 
 /**
@@ -96,9 +97,14 @@ class RecordingFilter(
      * segments only, and the next point starts a new segment – no line or distance across the gap.
      */
     fun resume(segments: List<List<GeoPoint>>) {
+        pause()
+        distanceM = segments.sumOf { s -> s.zipWithNext { a, b -> distanceMeters(a, b) }.sum() }
+    }
+
+    /** Recording paused: the next point starts a new segment, the way in between doesn't count. */
+    fun pause() {
         last = null
         lastTimeMs = null
-        distanceM = segments.sumOf { s -> s.zipWithNext { a, b -> distanceMeters(a, b) }.sum() }
     }
 
     fun accept(lat: Double, lon: Double, accuracyM: Double?, timeMs: Long? = null): Boolean {

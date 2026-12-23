@@ -70,8 +70,8 @@ private class RecordingFile(val file: File, val lengthM: Double, val modifiedMs:
  */
 @Composable
 internal fun RecordingCard(host: ModuleHost, idleTitle: String = "Ride recording") {
-    val context = LocalContext.current
     val c by TrackRecorder.stats.collectAsState()
+    val paused by TrackRecorder.paused.collectAsState()
     // Clock for the duration (only while recording)
     val nowMs by produceState(System.currentTimeMillis(), c != null) {
         while (c != null) { value = System.currentTimeMillis(); delay(1000) }
@@ -88,11 +88,12 @@ internal fun RecordingCard(host: ModuleHost, idleTitle: String = "Ride recording
                     )
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(NorthstarIcons.Record, null, tint = RecordRed, modifier = Modifier.size(14.dp))
-                        Text(" Recording", style = MaterialTheme.typography.titleMedium, color = RecordRed, fontWeight = FontWeight.Bold)
+                        val color = if (paused) NorthstarColors.Warn else RecordRed
+                        Icon(if (paused) NorthstarIcons.Pause else NorthstarIcons.Record, null, tint = color, modifier = Modifier.size(14.dp))
+                        Text(if (paused) " Paused" else " Recording", style = MaterialTheme.typography.titleMedium, color = color, fontWeight = FontWeight.Bold)
                     }
                     Text(
-                        if (s.resuming) "continuing …" else "${units.longDistance(s.distanceM)} · ${duration(nowMs - s.startedAtMs)}",
+                        if (s.resuming) "continuing …" else "${units.distance(s.distanceM, 1)} · ${duration(nowMs - s.startedAtMs)}",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -105,11 +106,7 @@ internal fun RecordingCard(host: ModuleHost, idleTitle: String = "Ride recording
                     Icon(NorthstarIcons.Record, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp)); Text("Start")
                 }
             } else {
-                Button(onClick = {
-                    val f = TrackRecorder.stop()
-                    host.redrawMap()
-                    Toast.makeText(context, if (f != null) SAVED else NOTHING_YET, Toast.LENGTH_SHORT).show()
-                }) {
+                Button(onClick = { finishRecording(host) }) {
                     Icon(NorthstarIcons.Stop, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Stop")
                 }
             }

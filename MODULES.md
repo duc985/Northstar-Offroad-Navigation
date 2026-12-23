@@ -38,7 +38,7 @@ fails if it reaches into the core. The core does not know any module except for 
 | Own page in Menu → Modules | `Page()` | start/stop + recordings list |
 | Marker in the status line | `statusChip` | red "● REC" (also pushes the corner cards down on narrow phones) |
 | Bluetooth device at the right of the status line | `device` | – (group: "LoRa", remote: "Remote"; blue = connected) |
-| Button in the bar on the map | `mapButton`, `onMapButton()` | start/stop the recording (stopping asks first) |
+| Button in the bar on the map | `mapButton`, `onMapButton()` | starts the recording; while it runs it opens the panel |
 | Layer on the map (above tracks, below the followed track; `belowTracks`: below all) | `mapOverlay` | red breadcrumb |
 | Marks on the shown tracks, above all of them | `trackOverlay` | – (region overlays: green dots where a track runs on a byway) |
 | Sources and licenses in "About" (asked also while the module is off) | `credits()` | – (region overlays) |
