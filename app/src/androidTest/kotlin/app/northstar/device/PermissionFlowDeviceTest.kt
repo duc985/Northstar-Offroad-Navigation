@@ -65,7 +65,8 @@ class PermissionFlowDeviceTest {
             tap(ALLOW)
             tap("$DENY|permission_deny_and_dont_ask_again_button")
             waitUntil("GPS service runs") { granted() && gpsRuns() }
-            assertEquals(Lifecycle.State.RESUMED, app.state)
+            // GPS may start while the notification dialog is still closing
+            waitUntil("app back in front") { app.state == Lifecycle.State.RESUMED }
         }
         waitUntil("GPS service stops with the app") { !gpsRuns() }
     }
