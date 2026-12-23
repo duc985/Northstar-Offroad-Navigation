@@ -65,6 +65,7 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -101,6 +102,7 @@ import app.northstar.ui.MapNumber
 import app.northstar.ui.NavPanel
 import app.northstar.ui.mapCard
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /** Map buttons stay visible this long after a tap on the map or a button press. */
 private const val CONTROLS_VISIBLE_MS = 10_000L
@@ -185,7 +187,8 @@ internal fun MapOverlays(
     BoxWithConstraints(Modifier.fillMaxSize().background(NorthstarColors.Night)) {
     // Landscape dashboard: map, speed and fuel panels side by side, rev bar and button bar below. Made for 7" tablets:
     // a phone in landscape (~390dp high) has no room for the panels above the bars – it gets the map and the button bar
-    val dash = settings.dashboard && maxWidth > maxHeight && maxWidth >= 640.dp && maxHeight >= DASH_MIN_HEIGHT
+    val dashFits = maxWidth > maxHeight && maxWidth >= 640.dp && maxHeight >= DASH_MIN_HEIGHT
+    val dash = settings.dashboard && dashFits
     val panels = dash && !fullMap
     // "Map" view: the map alone over the whole screen – the rev bar and button bar hide (back via the dock or Back)
     val barShown = dash && !fullMap
@@ -202,6 +205,10 @@ internal fun MapOverlays(
     // The dashboard's buttons as the main screen's bottom row (screen/PortraitBar.kt): always in portrait, and on a
     // phone in landscape when the dashboard is on (there is no room for the panels)
     val portraitBar = !dash && (maxHeight > maxWidth || settings.dashboard)
+    // Dashboard turned off, landscape: the map alone without any bar. The dock is the only way back, so it shows up as
+    // soon as the menu is closed and carries "Back to dashboard" (where it fits) and "Settings"
+    val mapOnly = !dash && !portraitBar
+    LaunchedEffect(mapOnly) { if (mapOnly) { snapshotFlow { camera.menuOpen }.first { !it }; dock.show() } }
     val portraitBarHeight = portraitBarHeight()
     val barHeight = if (apps) DASH_BUTTONS_HEIGHT else DASH_BAR_HEIGHT
     val upperHeight = maxHeight - if (barShown) barHeight else if (portraitBar) portraitBarHeight else 0.dp
@@ -218,8 +225,13 @@ internal fun MapOverlays(
         // Landscape/small screens: slightly smaller buttons; on narrow maps (dashboard) small enough that all fit
         val moduleButtons by app.northstar.modules.Modules.mapButtons.collectAsState(emptyList())
         val compact = maxHeight < 520.dp || maxWidth < 440.dp
-        val dockBack: (() -> Unit)? = if (dash && fullMap) ({ fullMap = false }) else null
-        val fit = (minOf(DOCK_MAX_WIDTH, maxWidth - DOCK_MARGIN * 2) - DOCK_PADDING * 2) / (7 + moduleButtons.size + (if (dockBack != null) 1 else 0)) - 1.dp
+        val dockBack: (() -> Unit)? = when {
+            dash && fullMap -> ({ fullMap = false })
+            mapOnly && dashFits -> ({ settings.dashboard = true })
+            else -> null
+        }
+        val dockSettings: (() -> Unit)? = if (mapOnly) ({ onSettingsAt(null) }) else null
+        val fit = (minOf(DOCK_MAX_WIDTH, maxWidth - DOCK_MARGIN * 2) - DOCK_PADDING * 2) / (7 + moduleButtons.size + listOfNotNull(dockBack, dockSettings).size) - 1.dp
         val buttonSize = minOf(if (compact) 60.dp else 72.dp, fit).coerceAtLeast(40.dp)
         // Height of the menu bar while it is visible (other bottom elements move up by this much)
         val barLift by animateDpAsState(if (dock.visible) buttonSize + 44.dp else 0.dp, label = "barLift")
@@ -301,7 +313,7 @@ internal fun MapOverlays(
         Dock(
             dock, camera, map, settings, buttonSize,
             onMenu = { onMenuAt(app.northstar.ui.MenuPage.TRACKS) }, onSearch = { searching = true }, onLayers = { choosingTheme = true },
-            onBack = dockBack, moduleButtons = moduleButtons,
+            onBack = dockBack, onSettings = dockSettings, moduleButtons = moduleButtons,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
         // Dashboard: gear on the map opens the map settings
@@ -404,8 +416,10 @@ private fun SpeedCard(nav: NavState?, gps: GpsStatus) {
 private fun Dock(
     dock: DockState, camera: MapCamera, map: NorthstarMap, settings: Settings, buttonSize: Dp,
     onMenu: () -> Unit, onSearch: () -> Unit, onLayers: () -> Unit, modifier: Modifier,
-    /** "Map" view of the dashboard: back to the dashboard, leftmost. */
+    /** "Map" view of the dashboard, or dashboard turned off: back to the dashboard, leftmost. */
     onBack: (() -> Unit)? = null,
+    /** No button bar on screen (dashboard turned off): the way into the settings. */
+    onSettings: (() -> Unit)? = null,
     moduleButtons: List<Pair<NorthstarModule, MapButton>> = emptyList(),
 ) {
     val context = LocalContext.current
@@ -442,6 +456,7 @@ private fun Dock(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 onBack?.let { back -> DockButton(NorthstarIcons.Back, "Back to dashboard", buttonSize, raised, onClick = back) }
+                onSettings?.let { open -> DockButton(NorthstarIcons.Settings, "Settings", buttonSize, raised, onClick = open) }
                 // GPX/POI manager (opens the menu's GPX page), search, map theme – then the map controls
                 DockButton(NorthstarIcons.Route, "GPX tracks and POIs", buttonSize, MaterialTheme.colorScheme.primary, iconColor = MaterialTheme.colorScheme.onPrimary, onClick = onMenu)
                 DockButton(NorthstarIcons.Search, "Search place", buttonSize, raised) { dock.show(); onSearch() }

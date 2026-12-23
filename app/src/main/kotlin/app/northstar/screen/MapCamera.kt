@@ -59,7 +59,7 @@ internal class MapCamera(context: Context, private val map: NorthstarMap, settin
     /** The map goes back to the position this long after that (setting "Crosshair off after"); 0 = only by the button. */
     var resumeAfterMs = 10_000L
     /** The menu or a dialog is open: the countdown starts again once it is closed. */
-    var menuOpen = false
+    var menuOpen by mutableStateOf(false)
     var dialogOpen = false
     /** Auto-zoom is paused until then after a manual zoom (0 = not paused). */
     var zoomPausedUntil = 0L
