@@ -75,11 +75,13 @@ object TrackCleaner {
 
     /**
      * Cleaned copy of a recording written by [GpxRecording]; kept points stay exactly as they were recorded, segment
-     * by segment. Null if fewer than two points are left.
+     * by segment, and so do the waypoints. Null if fewer than two points are left.
      */
     fun clean(lines: Sequence<String>, name: String): Cleaned? {
         val segments = mutableListOf(mutableListOf<Pair<Point, String>>())
+        val waypoints = mutableListOf<String>()
         for (l in lines) {
+            if (RecordedWaypoints.isWaypoint(l)) { waypoints += l; continue }
             if (l.startsWith("</trkseg><trkseg>")) { if (segments.last().isNotEmpty()) segments += mutableListOf<Pair<Point, String>>(); continue }
             val m = POINT.find(l) ?: continue
             val lat = m.groupValues[1].toDoubleOrNull()?.takeIf { it in -90.0..90.0 } ?: continue
@@ -92,7 +94,7 @@ object TrackCleaner {
         val left = kept.sumOf { it.size }
         if (left < 2) return null
         val gpx = buildString {
-            append(GpxRecording.header(name))
+            append(GpxRecording.header(name, waypoints))
             kept.forEachIndexed { i, s ->
                 if (i > 0) append(GpxRecording.SEGMENT_BREAK)
                 for (l in s) append(l).append('\n')

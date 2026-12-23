@@ -1,0 +1,70 @@
+package app.northstar.core.gpx
+
+import app.northstar.core.GeoPoint
+import java.io.File
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+
+/**
+ * Waypoints set during a ride recording. GPX wants them before the track, but the track is written point by point – so
+ * while recording they are kept in a file beside it, one [line] each (appended right away: a crash loses nothing), and
+ * [finish] puts them in their place when the recording is stopped.
+ */
+object RecordedWaypoints {
+    private val LINE = Regex("""<wpt lat="(-?[0-9.]+)" lon="(-?[0-9.]+)">.*</wpt>""")
+
+    /** The file beside [recording]; not a ".gpx", so it never shows up as a recording. */
+    fun fileFor(recording: File) = File(recording.parentFile, recording.name + ".wpt")
+
+    /** One waypoint as a single line. */
+    fun line(lat: Double, lon: Double, eleM: Double?, timeMs: Long, name: String, description: String): String = buildString {
+        append("<wpt lat=\"").append(GpxRecording.fmt(lat, 7)).append("\" lon=\"").append(GpxRecording.fmt(lon, 7)).append("\">")
+        if (eleM != null && eleM.isFinite()) append("<ele>").append(GpxRecording.fmt(eleM, 1)).append("</ele>")
+        append("<time>").append(Instant.ofEpochMilli(timeMs).truncatedTo(ChronoUnit.SECONDS)).append("</time>")
+        append("<name>").append(oneLine(name)).append("</name><desc>").append(oneLine(description)).append("</desc></wpt>\n")
+    }
+
+    /** True if [line] is a complete waypoint with a possible position (half a line after a power loss is not). */
+    fun isWaypoint(line: String): Boolean = position(line) != null
+
+    /** Positions of the complete waypoints in [lines]. */
+    fun positions(lines: Sequence<String>): List<GeoPoint> = lines.mapNotNull(::position).toList()
+
+    private fun position(line: String): GeoPoint? {
+        val m = LINE.matchEntire(line) ?: return null
+        val lat = m.groupValues[1].toDoubleOrNull()?.takeIf { it in -90.0..90.0 } ?: return null
+        val lon = m.groupValues[2].toDoubleOrNull()?.takeIf { it in -180.0..180.0 } ?: return null
+        return GeoPoint(lat, lon)
+    }
+
+    /**
+     * Ends the unfinished [recording] (complete lines only, see [GpxRecording.repairTail]) and moves its waypoints into
+     * it. The finished file replaces the unfinished one in one step, so an interruption leaves the recording as it was.
+     */
+    fun finish(recording: File) {
+        val side = fileFor(recording)
+        val waypoints = if (side.exists()) side.readLines().filter(::isWaypoint) else emptyList()
+        if (waypoints.isEmpty()) recording.appendText(GpxRecording.FOOTER) else {
+            val tmp = File(recording.parentFile, recording.name + ".tmp")
+            try {
+                tmp.bufferedWriter().use { out ->
+                    var placed = false
+                    recording.forEachLine { l ->
+                        if (!placed && l.startsWith("<trk>")) { waypoints.forEach { out.append(it).append('\n') }; placed = true }
+                        out.append(l).append('\n')
+                    }
+                    check(placed) { "no track in ${recording.name}" }
+                    out.append(GpxRecording.FOOTER)
+                }
+                check(tmp.renameTo(recording)) { "rename failed" }
+            } catch (e: Exception) {
+                // E.g. no room for a second copy: waypoints after the track – every reader takes that too
+                tmp.delete()
+                recording.appendText("</trkseg></trk>\n" + waypoints.joinToString("\n", postfix = "\n") + "</gpx>\n")
+            }
+        }
+        side.delete()
+    }
+
+    private fun oneLine(s: String) = GpxRecording.escape(s.replace(Regex("\\s+"), " "))
+}

@@ -108,7 +108,7 @@ abstract class NorthstarModule {
     /** Offers address/place search in the search dialog (besides the offline map search); null = none. */
     open val placeSearch: PlaceSearchProvider? get() = null
 
-    /** A button in the button bar on the map (e.g. start/stop recording); null = none. Few: the bar is narrow. */
+    /** A button in the button bar on the map (e.g. record the ride); null = none. Few: the bar is narrow. */
     open val mapButton: StateFlow<MapButton?> get() = ModuleDefaults.noButton
 
     /** The [mapButton] was tapped (and confirmed, if it asks). Main thread. */

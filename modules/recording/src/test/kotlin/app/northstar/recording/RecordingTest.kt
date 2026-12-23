@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import app.northstar.core.GeoPoint
 import app.northstar.core.gpx.GpxParser
 import app.northstar.core.gpx.GpxRecording
+import app.northstar.core.gpx.RecordedWaypoints
 import app.northstar.core.nav.GpsFix
 import app.northstar.module.MapFrame
 import org.junit.jupiter.api.io.TempDir
@@ -179,6 +180,88 @@ class RecordingTest {
         val segments = done.bufferedReader().useLines { GpxRecording.readSegments(it) }
         assertEquals(listOf(3, 3), segments.map { it.size })
         assertEquals(6, done.inputStream().use { GpxParser.parse(it, "x") }.tracks.flatMap { it.points }.size, "valid GPX")
+    }
+
+    @Test
+    fun `a pause leaves a gap without distance`() {
+        TrackRecorder.init(Ctx(tmp))
+        TrackRecorder.setPaused(true)
+        assertFalse(TrackRecorder.paused.value, "nothing to pause")
+        TrackRecorder.start()
+        for (i in 0 until 5) TrackRecorder.onFix(fix(i))
+        TrackRecorder.setPaused(true)
+        assertTrue(TrackRecorder.paused.value)
+        for (i in 5 until 50) TrackRecorder.onFix(fix(i))
+        assertEquals(5, TrackRecorder.stats.value!!.points)
+        TrackRecorder.setPaused(false)
+        for (i in 50 until 55) TrackRecorder.onFix(fix(i))
+        assertEquals(8 * 22.2, TrackRecorder.stats.value!!.distanceM, 1.0)
+        TrackRecorder.setPaused(true)
+        val file = assertNotNull(TrackRecorder.stop())
+        assertFalse(TrackRecorder.paused.value)
+        assertEquals(listOf(5, 5), file.useLines { GpxRecording.readSegments(it) }.map { it.size })
+        assertEquals(2, file.inputStream().use { GpxParser.parse(it, "x") }.tracks.size, "no line across the gap")
+    }
+
+    @Test
+    fun `waypoints land in the recording and its cleaned copy`() {
+        var now = 0L
+        TrackRecorder.clock = { now }
+        try {
+            TrackRecorder.init(Ctx(tmp))
+            assertNull(TrackRecorder.addWaypoint(), "no recording")
+            TrackRecorder.start()
+            now = 100_000L
+            for (i in 0 until 5) TrackRecorder.onFix(fix(i))
+            assertTrue(assertNotNull(TrackRecorder.addWaypoint()).startsWith("WP "))
+            // Also while paused, at the place where the rider is now
+            TrackRecorder.setPaused(true)
+            TrackRecorder.onFix(fix(8))
+            assertNotNull(TrackRecorder.addWaypoint())
+            now += 60_000L
+            assertNull(TrackRecorder.addWaypoint(), "the last position is a minute old")
+            assertEquals(2, TrackRecorder.waypoints.size)
+            val file = assertNotNull(TrackRecorder.stop())
+            TrackRecorder.cleaning!!.join()
+            assertTrue(TrackRecorder.waypoints.isEmpty())
+            for (f in listOf(file, File(file.parentFile, file.nameWithoutExtension + " clean.gpx"))) {
+                val gpx = f.inputStream().use { GpxParser.parse(it, "x") }
+                assertEquals(listOf(46.0008, 46.0016), gpx.waypoints.map { it.lat }, f.name)
+                assertEquals(5, gpx.tracks.single().points.size)
+            }
+            assertEquals(2, file.parentFile!!.list()!!.size, "no other files left")
+        } finally { TrackRecorder.clock = { 0L } }
+    }
+
+    @Test
+    fun `a recording with only a waypoint is kept`() {
+        TrackRecorder.init(Ctx(tmp))
+        TrackRecorder.start()
+        TrackRecorder.onFix(fix(0))
+        assertNotNull(TrackRecorder.addWaypoint())
+        val file = assertNotNull(TrackRecorder.stop())
+        assertEquals(1, file.inputStream().use { GpxParser.parse(it, "x") }.waypoints.size)
+    }
+
+    @Test
+    fun `a paused recording is still paused after a restart and keeps its waypoints`() {
+        val ctx = Ctx(tmp)
+        val file = File(TrackRecorder.dir(ctx), "Ride_p.gpx").apply {
+            writeText(GpxRecording.header("Ride") + (0 until 3).joinToString("") { GpxRecording.point(46.0 + it * 0.0002, 14.0, null, 1000L * it) })
+        }
+        RecordedWaypoints.fileFor(file).writeText(RecordedWaypoints.line(46.0, 14.0, null, 0L, "WP 1", "x"))
+        ctx.getSharedPreferences("recording", 0).edit().putString("file", file.name).putLong("startedAt", 5L).putBoolean("paused", true).apply()
+        TrackRecorder.init(ctx)
+        assertTrue(TrackRecorder.paused.value)
+        waitResumed()
+        assertEquals(1, TrackRecorder.waypoints.size)
+        TrackRecorder.onFix(fix(10))
+        assertEquals(3, TrackRecorder.stats.value!!.points)
+        TrackRecorder.setPaused(false)
+        for (i in 20 until 23) TrackRecorder.onFix(fix(i))
+        val done = assertNotNull(TrackRecorder.stop())
+        assertEquals(listOf(3, 3), done.useLines { GpxRecording.readSegments(it) }.map { it.size })
+        assertEquals("WP 1", done.inputStream().use { GpxParser.parse(it, "x") }.waypoints.single().name)
     }
 
     @Test
