@@ -12,6 +12,7 @@ import app.northstar.module.MapOverlay
 import app.northstar.module.ModuleHost
 import app.northstar.module.NorthstarModule
 import app.northstar.module.ReplayStep
+import app.northstar.module.TrackOverlay
 import app.northstar.ui.NorthstarIcons
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,7 @@ object OverlaysModule : NorthstarModule() {
 
     private var host: ModuleHost? = null
     private var overlay: RegionOverlay? = null
+    private var dots: TrackDots? = null
     private var scope: CoroutineScope? = null
 
     /** Open tiles of the shown packs – read by the drawing thread. */
@@ -51,6 +53,10 @@ object OverlaysModule : NorthstarModule() {
     private val _opacity = MutableStateFlow(DEFAULT_OPACITY)
     val opacity: StateFlow<Int> = _opacity.asStateFlow()
 
+    private val _trackDots = MutableStateFlow(true)
+    /** Green dots on the tracks where they run on a byway. */
+    val trackDots: StateFlow<Boolean> = _trackDots.asStateFlow()
+
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
@@ -60,9 +66,11 @@ object OverlaysModule : NorthstarModule() {
         this.host = host
         val p = prefs(host.context)
         _opacity.value = p.getInt(KEY_OPACITY, DEFAULT_OPACITY).coerceIn(OPACITIES.first(), OPACITIES.last())
+        _trackDots.value = p.getBoolean(KEY_DOTS, true)
         overlay = RegionOverlay({ open }, { _opacity.value / 100f })
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         scope = s
+        dots = TrackDots(s) { s.launch { this@OverlaysModule.host?.redrawMap() } }
         s.launch {
             val list = withContext(Dispatchers.IO) { runCatching { PackStore(host.context).packs() } }
                 .onFailure { Log.w("Overlays", "no packs", it); _message.value = "No overlay packs in this version." }.getOrDefault(emptyList())
@@ -76,12 +84,22 @@ object OverlaysModule : NorthstarModule() {
         scope?.cancel(); scope = null
         val old = open
         open = emptyList()
+        dots?.setPacks(emptyList()); dots = null
         old.forEach { it.close() }
         overlay = null; host = null
         _message.value = null
     }
 
     override val mapOverlay: MapOverlay? get() = overlay
+    override val trackOverlay: TrackOverlay? get() = dots
+
+    private fun packsChanged() { dots?.setPacks(if (_trackDots.value) open else emptyList()) }
+
+    fun setTrackDots(on: Boolean) {
+        _trackDots.value = on
+        packsChanged()
+        host?.let { h -> prefs(h.context).edit { putBoolean(KEY_DOTS, on) }; h.redrawMap() }
+    }
 
     fun show(pack: OverlayPack, on: Boolean) {
         val h = host ?: return
@@ -90,6 +108,7 @@ object OverlaysModule : NorthstarModule() {
         if (on) scope?.launch { load(pack) } else {
             val (gone, stay) = open.partition { it.pack.key == pack.key }
             open = stay
+            packsChanged()
             gone.forEach { it.close() }
             h.redrawMap()
         }
@@ -105,6 +124,7 @@ object OverlaysModule : NorthstarModule() {
         // Switched off (or opened a second time) in the meantime
         if (host !== h || pack.key !in _shown.value || open.any { it.pack.key == pack.key }) { tiles.close(); return }
         open = open + tiles
+        packsChanged()
         h.redrawMap()
     }
 
@@ -125,6 +145,7 @@ object OverlaysModule : NorthstarModule() {
 
     private const val DEMO_ZOOM = 14
     private const val KEY_OPACITY = "opacity"
+    private const val KEY_DOTS = "trackDots"
 
     /** Lines need to be stronger than the area overlays of "US public lands". */
     const val DEFAULT_OPACITY = 80

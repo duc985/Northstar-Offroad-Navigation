@@ -22,6 +22,9 @@ internal class RegionOverlay(
             (size > MAX_CACHED).also { if (it) eldest.value?.decrementRefCount() }
     }
 
+    /** The lines often lie exactly on a track and would hide it. */
+    override val belowTracks get() = true
+
     /** Map zoom of the last drawn frame; null before the first one. */
     @Volatile var lastZoom: Int? = null
         private set

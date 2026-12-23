@@ -66,8 +66,11 @@ abstract class NorthstarModule {
     /** Drawing statistics, about once a minute while Northstar is visible. Main thread. */
     open fun onFrames(stats: FrameStats) {}
 
-    /** Drawn on the map above the tracks and below the followed track; null = nothing. */
+    /** Drawn on the map above the tracks and below the followed track, or below all ([MapOverlay.belowTracks]); null = nothing. */
     open val mapOverlay: MapOverlay? get() = null
+
+    /** Marks on the shown tracks themselves, drawn above all of them (e.g. dots on byways); null = nothing. */
+    open val trackOverlay: TrackOverlay? get() = null
 
     /** Short marker in the status line at the top (e.g. "● REC"); null = none. */
     open val statusChip: StateFlow<StatusChip?> get() = ModuleDefaults.noChip
@@ -191,6 +194,14 @@ data class MapButton(val icon: ImageVector, val description: String, val color: 
 /** Draws on the map; runs on the map's render thread. */
 fun interface MapOverlay {
     fun draw(canvas: Canvas, frame: MapFrame)
+
+    /** True: part of the map, drawn below all tracks. False: above the tracks, below the followed one. */
+    val belowTracks: Boolean get() = false
+}
+
+/** Like [MapOverlay], but above the tracks and with the tracks on the map, the followed one included. */
+fun interface TrackOverlay {
+    fun draw(canvas: Canvas, frame: MapFrame, tracks: List<Track>)
 }
 
 /**

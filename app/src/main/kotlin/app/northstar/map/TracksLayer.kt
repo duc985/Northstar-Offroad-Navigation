@@ -4,6 +4,7 @@ import app.northstar.core.units
 import android.util.Log
 import app.northstar.module.MapFrame
 import app.northstar.module.MapOverlay
+import app.northstar.module.TrackOverlay
 import app.northstar.core.gpx.Track
 import app.northstar.core.gpx.PoiKind
 import app.northstar.core.gpx.PoiSymbols
@@ -97,6 +98,8 @@ class TracksLayer(private val density: Float) : Layer() {
     @Volatile private var offTrackLine: DoubleArray? = null // mx0, my0, mx1, my1
     @Volatile private var pin: DoubleArray? = null // long-press marker
     @Volatile private var overlays: List<MapOverlay> = emptyList() // drawn by modules
+    @Volatile private var trackOverlays: List<TrackOverlay> = emptyList() // the same, on the tracks
+    @Volatile private var shownTracks: List<Track> = emptyList() // of [tracks], for the track overlays
 
     /** Tap on a waypoint → details; other short taps → [onMapTap]; long press anywhere → location info. */
     var onWaypointTap: ((Waypoint) -> Unit)? = null
@@ -143,6 +146,7 @@ class TracksLayer(private val density: Float) : Layer() {
     fun setTracks(items: List<Item>, activeKey: String?, reversed: Boolean, waypoints: List<Waypoint>) {
         val old = tracks.associateBy { it.item.key }
         tracks = items.map { i -> old[i.key]?.takeIf { it.item.track === i.track && it.item.color == i.color && it.item.reversed == i.reversed } ?: Prepared(i) }
+        shownTracks = tracks.map { it.item.track }
         val newActive = tracks.firstOrNull { it.item.key == activeKey }
         if (newActive !== active || reversed != activeReversed) { surfaceRuns = null; obstacles = emptyList() }
         active = newActive
@@ -179,8 +183,9 @@ class TracksLayer(private val density: Float) : Layer() {
     }
 
     /** Map overlays of the switched-on modules. */
-    fun setOverlays(list: List<MapOverlay>) {
+    fun setOverlays(list: List<MapOverlay>, onTracks: List<TrackOverlay> = emptyList()) {
         overlays = list
+        trackOverlays = onTracks
         requestRedraw()
     }
 
@@ -250,6 +255,13 @@ class TracksLayer(private val density: Float) : Layer() {
         val ox = topLeftPoint.x; val oy = topLeftPoint.y
         val w = canvas.width.toFloat(); val h = canvas.height.toFloat()
 
+        val ovl = overlays; val marks = trackOverlays
+        if (ovl.isNotEmpty() || marks.isNotEmpty()) {
+            frame.set(zoom, size, ox, oy, w, h)
+            frame.rotationDegrees = currentRotation.let { if (Rotation.noRotation(it)) 0f else it.degrees }
+        }
+        for (o in ovl) if (o.belowTracks) drawOverlay(o, canvas)
+
         val act = active
         for (t in tracks) {
             if (t === act || !t.visible(size, ox, oy, w, h)) continue
@@ -268,14 +280,10 @@ class TracksLayer(private val density: Float) : Layer() {
         }
 
         // Module overlays (e.g. the recorded ride): above the other tracks, below the active one
-        val ovl = overlays
-        if (ovl.isNotEmpty()) {
-            frame.set(zoom, size, ox, oy, w, h)
-            frame.rotationDegrees = currentRotation.let { if (Rotation.noRotation(it)) 0f else it.degrees }
-            for (o in ovl) runCatching { o.draw(canvas, frame) }.onFailure { Log.e("TracksLayer", "overlay failed", it) }
-        }
+        for (o in ovl) if (!o.belowTracks) drawOverlay(o, canvas)
 
         if (act != null) drawActive(act, zoom, canvas, size, ox, oy, w, h)
+        for (o in marks) runCatching { o.draw(canvas, frame, shownTracks) }.onFailure { Log.e("TracksLayer", "track overlay failed", it) }
 
         if (zoom >= 11) for (m in waypoints) {
             val x = (m.mx * size - ox).toFloat(); val y = (m.my * size - oy).toFloat()
@@ -309,6 +317,10 @@ class TracksLayer(private val density: Float) : Layer() {
             canvas.drawCircle(x, y, dp(9f).toInt(), markStroke)
             canvas.drawCircle(x, y, dp(2.5f).toInt(), barrierFill)
         }
+    }
+
+    private fun drawOverlay(o: MapOverlay, canvas: Canvas) {
+        runCatching { o.draw(canvas, frame) }.onFailure { Log.e("TracksLayer", "overlay failed", it) }
     }
 
     /** Start/finish symbols of [t]; left out for other tracks that are only a speck at this zoom. */

@@ -42,6 +42,7 @@ internal fun OverlaysPage() {
     val packs by m.packs.collectAsState()
     val shown by m.shown.collectAsState()
     val opacity by m.opacity.collectAsState()
+    val trackDots by m.trackDots.collectAsState()
     val message by m.message.collectAsState()
     var confirm by remember { mutableStateOf<OverlayPack?>(null) }
 
@@ -59,6 +60,14 @@ internal fun OverlaysPage() {
             }
         }
         message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+
+        if (packs.any { it.kind == OverlayKind.RIGHTS }) {
+            ToggleTile(
+                NorthstarIcons.Route, "Dots on tracks", "Green dots where a track runs on a byway shown on the map", trackDots,
+                Modifier.fillMaxWidth(),
+            ) { m.setTrackDots(it) }
+            Hint("No dots does not mean closed: ordinary roads are not in this data. Dots are no permission, signs on site take precedence.")
+        }
 
         Card {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

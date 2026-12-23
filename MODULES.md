@@ -38,7 +38,8 @@ fails if it reaches into the core. The core does not know any module except for 
 | Marker in the status line | `statusChip` | red "● REC" (also pushes the corner cards down on narrow phones) |
 | Bluetooth device at the right of the status line | `device` | – (group: "LoRa", remote: "Remote"; blue = connected) |
 | Button in the bar on the map | `mapButton`, `onMapButton()` | start/stop the recording (stopping asks first) |
-| Layer on the map (above tracks, below the followed track) | `mapOverlay` | red breadcrumb |
+| Layer on the map (above tracks, below the followed track; `belowTracks`: below all) | `mapOverlay` | red breadcrumb |
+| Marks on the shown tracks, above all of them | `trackOverlay` | – (region overlays: green dots where a track runs on a byway) |
 | Text of the GPS notification | `notificationText` | "Recording ride · 42.3 km" |
 | GPS stays on in the background | `keepsGpsRunning` | while recording |
 | Every GPS fix | `onFix()` | writes points |
