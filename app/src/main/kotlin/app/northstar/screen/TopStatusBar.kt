@@ -59,7 +59,7 @@ internal fun TopStatusBar(gps: GpsStatus, nav: NavState?, chips: List<StatusChip
         // (clipped: the map draws beyond its bounds)
         Box(Modifier.fillMaxSize().padding(top = strip).clipToBounds().consumeWindowInsets(PaddingValues(top = strip))) { content() }
         if (shown) StatusLine(
-            gps.nowMs, gps.battery.first, gps.battery.second, if (gps.gpsOk) nav?.fix?.altitudeM else null,
+            gps.nowMs, gps.battery.first, gps.battery.second, if (gps.gpsOk) nav?.altitudeM else null,
             Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = strip - line).height(line).wrapContentHeight()
                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).padding(horizontal = 8.dp),
             chips = chips, chipsOnly = !settings.showStatusLine, fontSize = TEXT_SIZE,

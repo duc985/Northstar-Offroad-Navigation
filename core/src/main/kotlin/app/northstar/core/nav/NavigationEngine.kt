@@ -22,6 +22,8 @@ data class GpsFix(
     val altitudeM: Double? = null,
     /** Monotonic receive time (e.g. SystemClock.elapsedRealtime) – independent of GPS/device clock. */
     val receivedAtMs: Long = timeMillis,
+    /** Vertical accuracy of [altitudeM] (m), where the device reports one. */
+    val verticalAccuracyM: Double? = null,
 ) {
     /**
      * The fix with impossible values removed – everything that enters Northstar goes through here (GPS, ride logs):
@@ -35,8 +37,9 @@ data class GpsFix(
         val b = bearingDeg?.takeIf { it.isFinite() }?.let(::normalizeDegrees)
         val a = accuracyM?.takeIf { it.isFinite() && it >= 0.0 }
         val alt = altitudeM?.takeIf { it.isFinite() }
-        return if (s == speedMps && b == bearingDeg && a == accuracyM && alt == altitudeM) this
-        else copy(speedMps = s, bearingDeg = b, accuracyM = a, altitudeM = alt)
+        val va = verticalAccuracyM?.takeIf { it.isFinite() && it >= 0.0 }
+        return if (s == speedMps && b == bearingDeg && a == accuracyM && alt == altitudeM && va == verticalAccuracyM) this
+        else copy(speedMps = s, bearingDeg = b, accuracyM = a, altitudeM = alt, verticalAccuracyM = va)
     }
 }
 
@@ -76,6 +79,8 @@ data class NavState(
     val nearEnd: Boolean = false,
     /** Time between fixes the receiver delivers (s): 1.0 for most phones, 0.1–0.2 for 5–10 Hz receivers. */
     val fixIntervalS: Double = 1.0,
+    /** Height above sea level to show and record: the fix's, unless implausible (see [AltitudeFilter]). */
+    val altitudeM: Double? = null,
 )
 
 /**
@@ -111,6 +116,7 @@ class NavigationEngine {
 
     private val headingFilter = HeadingFilter()
     private var autoZoom = AutoZoom()
+    private var altitudes = AltitudeFilter()
 
     private var track: Track? = null
     private var reversed = false
@@ -160,6 +166,7 @@ class NavigationEngine {
     fun reset() {
         headingFilter.reset()
         autoZoom = AutoZoom()
+        altitudes = AltitudeFilter()
         matcher?.reset()
         lastFixTime = null
         courses.clear()
@@ -198,7 +205,8 @@ class NavigationEngine {
         val gpsHeading = headingFilter.update(fix.bearingDeg, fix.speedMps, dt)
         // Raw GPS course – only while moving (below that it is noise) and right after the previous fix
         val course = fix.bearingDeg?.takeIf { speed >= COURSE_MIN_MPS && dt <= 2.0 }
-        val zoom = autoZoom.update(speed * 3.6)
+        val zoom = autoZoom.update(speed * 3.6, now)
+        val altitude = altitudes.update(fix)
         // The pose is predicted to when the next fix is due: the camera reaches it just then
         val horizon = interval
 
@@ -275,7 +283,7 @@ class NavigationEngine {
             autoZoom = zoom, match = match, nextCurve = nextCurve, nextWaypoint = nextWaypoint,
             wrongDirection = wrongDirection, reversed = reversed,
             nextFuel = nextFuel, nextObstacle = nextObstacle, surface = surfaceNow, climb = climb, nearEnd = nearEnd,
-            fixIntervalS = interval,
+            fixIntervalS = interval, altitudeM = altitude,
         )
     }
 
