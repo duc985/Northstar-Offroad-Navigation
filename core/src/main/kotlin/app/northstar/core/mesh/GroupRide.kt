@@ -125,7 +125,7 @@ class GroupRide(private val clock: () -> Long = System::currentTimeMillis) {
         val now = clock()
         when (e) {
             is MeshEvent.MyInfo -> { myNum = e.num; riders.remove(e.num) }
-            is MeshEvent.ConfigComplete -> {}
+            is MeshEvent.ConfigComplete, is MeshEvent.Channel, is MeshEvent.Lora -> {}
             is MeshEvent.Node -> if (e.num == myNum) {
                 if (e.user != null) myUser = e.user
             } else if (e.num != myNum && e.num != 0 && e.num != MeshProtocol.BROADCAST) {
