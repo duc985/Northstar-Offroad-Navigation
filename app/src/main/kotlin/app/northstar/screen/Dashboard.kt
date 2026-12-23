@@ -36,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -63,6 +64,7 @@ import app.northstar.core.nav.EtaEstimator
 import app.northstar.core.nav.FuelLevel
 import app.northstar.core.nav.NavState
 import app.northstar.core.nav.TrackMatch
+import app.northstar.core.obd.CoolantWarning
 import app.northstar.fuel.FuelTrip
 import app.northstar.fuel.TripMeters
 import app.northstar.location.NavService
@@ -93,14 +95,14 @@ private fun Modifier.panel(color: Color = NorthstarColors.Tile) =
  */
 @Composable
 internal fun DashPanels(
-    nav: NavState?, gps: GpsStatus, tracks: TrackController, screenUpDeg: () -> Float, onSettings: (SettingsSection?) -> Unit, modifier: Modifier,
+    nav: NavState?, gps: GpsStatus, tracks: TrackController, coolantWarnC: Int, screenUpDeg: () -> Float, onSettings: (SettingsSection?) -> Unit, modifier: Modifier,
     /** Off track: a tap on the red guidance box routes back to the track (riding aid); null = not offered. */
     onBackToTrack: (() -> Unit)? = null,
 ) {
     val match = nav?.match?.takeIf { tracks.activeKey != null }
     val ok = gps.gpsOk && nav != null
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SpeedPanel(nav.takeIf { ok }, match, screenUpDeg, { onSettings(SettingsSection.DASHBOARD) }, Modifier.weight(0.42f).fillMaxHeight(), onBackToTrack)
+        SpeedPanel(nav.takeIf { ok }, match, coolantWarnC, screenUpDeg, { onSettings(SettingsSection.DASHBOARD) }, Modifier.weight(0.42f).fillMaxHeight(), onBackToTrack)
         FuelPanel(nav, match, tracks, { onSettings(SettingsSection.FUEL) }, Modifier.weight(0.58f).fillMaxHeight())
     }
 }
@@ -109,7 +111,10 @@ internal fun DashPanels(
 
 /** Heading (gear at its right), speed, the next curve / way back to the track, then coolant, battery and the engine light. */
 @Composable
-private fun SpeedPanel(nav: NavState?, match: TrackMatch?, screenUpDeg: () -> Float, onSettings: () -> Unit, modifier: Modifier, onBackToTrack: (() -> Unit)? = null) {
+private fun SpeedPanel(
+    nav: NavState?, match: TrackMatch?, coolantWarnC: Int, screenUpDeg: () -> Float, onSettings: () -> Unit, modifier: Modifier,
+    onBackToTrack: (() -> Unit)? = null,
+) {
     BoxWithConstraints(modifier.panel().padding(12.dp)) {
         val h = maxHeight
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -124,7 +129,7 @@ private fun SpeedPanel(nav: NavState?, match: TrackMatch?, screenUpDeg: () -> Fl
             Text(if (nav?.fix?.simulated == true) "${units.speedUnit} · SIM" else units.speedUnit, color = NorthstarColors.Muted, fontSize = 16.sp)
             Spacer(Modifier.weight(1f))
             Guidance(nav, match, screenUpDeg, Modifier.fillMaxWidth().height((h * 0.3f).coerceIn(84.dp, 140.dp)), onBackToTrack)
-            EngineLine(Modifier.fillMaxWidth().padding(top = 6.dp))
+            EngineLine(coolantWarnC, Modifier.fillMaxWidth().padding(top = 6.dp))
         }
     }
 }
@@ -132,15 +137,17 @@ private fun SpeedPanel(nav: NavState?, match: TrackMatch?, screenUpDeg: () -> Fl
 /**
  * Coolant temperature and battery voltage from the OBD2 adapter as plain values with their symbols, the engine light
  * (OBD2 fault memory) centered below them; "–" while the adapter is not connected. Coolant: blue below [COLD_C] (still cold),
- * red and blinking over [HOT_C]. Battery: red below [LOW_V] or above [HIGH_V] (battery failing / charging regulator).
+ * red and blinking from the rider's [coolantWarnC] on (Settings › OBD2). Battery: red below [LOW_V] or above [HIGH_V] (battery failing / charging regulator).
  */
 @Composable
-private fun EngineLine(modifier: Modifier) {
+private fun EngineLine(coolantWarnC: Int, modifier: Modifier) {
     val obd by ObdHub.state.collectAsState()
     val connected = obd.link == ObdLink.CONNECTED
     val coolant = obd.coolantC.takeIf { connected }
     val volts = obd.volts.takeIf { connected }
-    val hot = coolant != null && coolant > HOT_C
+    var warned by remember { mutableStateOf(false) }
+    val hot = CoolantWarning.isHot(coolant, coolantWarnC, warned)
+    SideEffect { warned = hot }
     val alpha = if (hot) rememberInfiniteTransition(label = "hot").animateFloat(
         1f, 0.15f, infiniteRepeatable(tween(450), RepeatMode.Reverse), label = "blink",
     ).value else 1f

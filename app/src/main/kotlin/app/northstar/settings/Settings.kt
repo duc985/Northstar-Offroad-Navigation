@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import app.northstar.core.obd.CoolantWarning
 import app.northstar.core.search.MapPoiCategory
 import app.northstar.ui.NorthstarAccent
 import app.northstar.ui.UiStyle
@@ -92,6 +93,8 @@ class Settings(context: Context) {
 
     /** OBD2: highest engine speed on the dashboard's rev bar (its scale; the last fifth is red). */
     var maxRpm by pref(prefs.getInt("maxRpm", DEFAULT_MAX_RPM)) { putInt("maxRpm", it) }
+    /** Coolant temperature (°C) from which the dashboard shows it red and blinking, 0 = no warning (core CoolantWarning). */
+    var coolantWarnC by pref(prefs.getInt("coolantWarnC", CoolantWarning.DEFAULT_C)) { putInt("coolantWarnC", it) }
     /** OBD2 adapter (classic Bluetooth, ELM327): connect while the app is open. */
     var obdEnabled by pref(prefs.getBoolean("obdEnabled", false)) { putBoolean("obdEnabled", it) }
     /** MAC address and name of the adapter found or chosen (null = search the paired devices). */

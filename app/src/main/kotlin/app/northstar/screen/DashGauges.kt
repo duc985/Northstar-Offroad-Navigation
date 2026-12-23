@@ -27,8 +27,6 @@ import app.northstar.ui.MapNumber
 import app.northstar.ui.NorthstarColors
 import app.northstar.ui.NorthstarIcons
 
-/** Coolant over this is too hot (red, blinking). */
-internal const val HOT_C = 105.0
 /** Blue of the cold/normal range on the dashboard scales (coolant cold, rpm normal range) – the same in every accent. */
 internal val GAUGE_BLUE = Color(0xFF4A9BFF)
 
