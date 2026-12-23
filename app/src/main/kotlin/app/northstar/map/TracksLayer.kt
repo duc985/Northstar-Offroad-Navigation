@@ -110,6 +110,7 @@ class TracksLayer(private val density: Float) : Layer() {
     private val frame = MapFrame(gf, density)
     /** The map is shown through the night filter: overlays may pick other colors. */
     @Volatile var night = false
+        set(value) { if (field != value) { field = value; requestRedraw() } }
 
     // Reused paints (draw runs on one thread)
     private val casing = stroke(CASING, 9f)
