@@ -9,8 +9,6 @@ in a season. Council orders come first; this only adds what they do not say. Nee
 """
 import argparse, collections, math, sys
 from pathlib import Path
-import pyarrow.parquet as pq
-import shapely
 from build_pack import approved, checked, read_lines
 
 M = 111320
@@ -40,6 +38,9 @@ def denied(rules):
 
 
 def main():
+    # Here, so that the rules above can be tested without them
+    import pyarrow.parquet as pq
+    import shapely
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("segments", type=Path)
     ap.add_argument("key")

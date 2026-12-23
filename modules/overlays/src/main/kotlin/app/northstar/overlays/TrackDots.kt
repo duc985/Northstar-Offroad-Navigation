@@ -3,6 +3,7 @@ package app.northstar.overlays
 import android.graphics.BitmapFactory
 import android.util.Log
 import app.northstar.core.gpx.Track
+import app.northstar.core.overlay.LineMask
 import app.northstar.core.overlay.NightLook
 import app.northstar.core.overlay.OverlayKind
 import app.northstar.core.overlay.Stretch
@@ -20,7 +21,6 @@ import java.util.BitSet
 import java.util.IdentityHashMap
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.floor
 
 /**
  * Dots on the tracks where they run along a published right of way of a switched-on pack. The lines are looked up in the
@@ -90,7 +90,7 @@ internal class TrackDots(private val scope: CoroutineScope, private val redraw: 
         if (results !== r) return
         val list = runCatching {
             r.packs.mapNotNull { p ->
-                val lines = LineMask(p)
+                val lines = LineMask(p.pack, p.keys) { linePixels(p, it) }
                 TrackStretches.find(track, lines::covers).takeIf { it.isNotEmpty() }?.let { Found(track, it, p.pack.color) }
             }
         }.onFailure { Log.w("Overlays", "dots", it) }.getOrNull().orEmpty()
@@ -99,36 +99,19 @@ internal class TrackDots(private val scope: CoroutineScope, private val redraw: 
         if (results === r) redraw()
     }
 
-    /** Which pixels of the pack's tiles belong to a line. Keeps the last few tiles: a track goes from one to the next. */
-    private class LineMask(private val tiles: PackTiles) {
-        private val z = tiles.pack.maxZoom
-        private val px = tiles.pack.tilePx
-        private val masks = object : LinkedHashMap<TileKey, BitSet>(16, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<TileKey, BitSet>) = size > 8
+    /** The line pixels of one tile, decoded by Android. */
+    private fun linePixels(tiles: PackTiles, key: TileKey): BitSet {
+        val px = tiles.pack.tilePx
+        val out = BitSet(px * px)
+        val bytes = tiles.read(key) ?: return out // checked there: a PNG of the expected size
+        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return out
+        val row = IntArray(px)
+        if (bmp.width == px && bmp.height == px) for (j in 0 until px) {
+            bmp.getPixels(row, 0, px, 0, j, px, 1)
+            for (i in 0 until px) if (LineMask.isLine(row[i])) out.set(j * px + i)
         }
-
-        fun covers(lat: Double, lon: Double): Boolean {
-            val n = 1 shl z
-            val x = MapFrame.mercatorX(lon) * n; val y = MapFrame.mercatorY(lat) * n
-            val key = TileKey(z, floor(x).toInt(), floor(y).toInt())
-            if (key !in tiles.keys) return false
-            val mask = masks.getOrPut(key) { read(key) }
-            val i = ((x - key.x) * px).toInt().coerceIn(0, px - 1); val j = ((y - key.y) * px).toInt().coerceIn(0, px - 1)
-            return mask[j * px + i]
-        }
-
-        private fun read(key: TileKey): BitSet {
-            val out = BitSet(px * px)
-            val bytes = tiles.read(key) ?: return out // checked there: a PNG of the expected size
-            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return out
-            val row = IntArray(px)
-            if (bmp.width == px && bmp.height == px) for (j in 0 until px) {
-                bmp.getPixels(row, 0, px, 0, j, px, 1)
-                for (i in 0 until px) if (row[i] ushr 24 > 127) out.set(j * px + i)
-            }
-            bmp.recycle()
-            return out
-        }
+        bmp.recycle()
+        return out
     }
 
     private companion object {

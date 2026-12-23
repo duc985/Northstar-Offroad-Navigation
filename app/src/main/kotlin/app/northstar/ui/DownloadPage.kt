@@ -48,6 +48,8 @@ import app.northstar.download.Phase
 import app.northstar.map.MapStorage
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -76,12 +78,16 @@ class CatalogState(
     var checking by mutableStateOf(false)
         private set
 
+    // ATOMIC: a normal launch cancelled before its first step never reaches "finally" and stays "loading" for good
+    @OptIn(DelicateCoroutinesApi::class)
+    private fun launch(block: suspend CoroutineScope.() -> Unit) { scope.launch(start = CoroutineStart.ATOMIC, block = block) }
+
     /** Loads a folder unless it is loaded or loading. */
     fun load(folder: String) {
         val g = groups[folder]
         if (g is Group.Loaded || g is Group.Loading) return
         groups[folder] = Group.Loading
-        scope.launch {
+        launch {
             try {
                 groups[folder] = withContext(io) {
                     runCatching { Group.Loaded(fetch(folder)) }.getOrElse { Group.Failed(connectionError(it)) }
@@ -103,7 +109,7 @@ class CatalogState(
         if (checking) return
         checking = true
         updates = null
-        scope.launch {
+        launch {
             try {
                 val found = withContext(io) {
                     OamCatalog.GROUPS.flatMap { (f, _) ->

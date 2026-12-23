@@ -45,6 +45,10 @@ Requirements: JDK 17+, Android SDK (compileSdk 37).
 The unit tests include fuzz tests for untrusted files (GPX, ZIP, map catalog, map files) with a few hundred
 mutated inputs each; a deeper run: `./gradlew test -Pfuzz.iterations=20000`.
 
+GitHub Actions runs unit tests, lint and a debug build on every push (`.github/workflows/ci.yml`). Tests on an Android
+emulator (permissions, settings backup, restart) run on demand: Actions › Device tests, the label `device-tests` on a
+pull request, or `tools/device-tests.sh` with a running emulator.
+
 The release build is signed only if `keystore/keystore.properties` exists (not in the repository):
 
 ```properties

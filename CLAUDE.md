@@ -25,8 +25,16 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
 ```
 
 - Tests laufen auf der JVM (JUnit 5); Android-Aufrufe liefern Defaults (`unitTests.isReturnDefaultValues`).
+- Testpyramide: Logik als JVM-Test in `:core` (Regelfall). Abläufe von der Datei bis zum Ergebnis (Trackanalyse, Back to track, Dots
+  on tracks) mit den künstlichen Dateien in `core/src/test/resources/fixtures/` (erfundene Orte im Atlantik, erzeugt von
+  `tools/fixtures/make_fixtures.py`; nie echte Tracks). Kosten der BRouter-Profile rechnet `BrfProfile` in `RoutePenaltyTest` nach.
+  Byways-Werkzeuge: `python3 -m unittest discover -s tools/overlays/tests` (braucht Pillow).
+- Gerätetests (`app/src/androidTest`) nur für Android-Grenzen: Berechtigungen, Einstellungen sichern/laden, Neustart. Nur im Emulator
+  über `tools/device-tests.sh`, **nie** `connectedAndroidTest` (löscht die App samt Karten und Tracks vom Gerät; ist gesperrt).
+- CI: `.github/workflows/ci.yml` bei jedem Push (Unit-Tests, Lint, Debug-Build); `device-tests.yml` nur von Hand oder mit dem Label
+  `device-tests` am Pull Request.
 - Nach jeder Änderung an Abhängigkeiten die Checksummen erneuern:
-  `gradlew.bat --write-verification-metadata sha256 assembleDebug assembleRelease test lint`
+  `gradlew.bat --write-verification-metadata sha256 assembleDebug assembleRelease assembleDebugAndroidTest test lint`
   (sonst schlägt der Build an `gradle/verification-metadata.xml` fehl).
 - Version: bei **jeder** neuen APK hochzählen (ab 0.5: 0.5.1, 0.5.2 …) – `versionName` in `app/build.gradle.kts` und Dateiname immer
   gleich, `versionCode` jedes Mal +1. APK und zip nach `..\apk\`: `Northstar-<version>-<JJJJ-MM-TT>-<HHMM>-fieldtest.apk`.
