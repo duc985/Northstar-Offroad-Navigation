@@ -1,0 +1,21 @@
+{
+ "typeField": "ROW_TYPE",
+ "routeFields": [
+  "ROUTENO"
+ ],
+ "noteField": "NOTE",
+ "types": [
+  "BOAT"
+ ],
+ "color": "#AEEA00",
+ "closed": [
+  {
+   "name": "Fixture lane",
+   "routes": [
+    "F/5"
+   ],
+   "status": "permanent",
+   "source": "made up"
+  }
+ ]
+}

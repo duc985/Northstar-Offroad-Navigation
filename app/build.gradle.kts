@@ -15,6 +15,7 @@ android {
         targetSdk = 36
         versionCode = 37
         versionName = "0.7.2"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Release signing from a local, unversioned file (keystore/keystore.properties)
@@ -92,6 +93,18 @@ dependencies {
     testImplementation(libs.kotlin.test.junit5)
     testRuntimeOnly(libs.junit.launcher)
     testImplementation(libs.coroutines.test)
+
+    // Device tests: only through tools/device-tests.sh, see below
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.uiautomator)
+}
+
+// Gradle's own device test tasks uninstall Northstar afterwards – on a rider's tablet with all maps and tracks – and
+// can't restart the app between two tests. tools/device-tests.sh runs the tests, on emulators only.
+tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTest") }.configureEach {
+    doFirst { throw GradleException("Use tools/device-tests.sh (emulator only): this task would delete Northstar's maps and tracks from the device") }
 }
 
 tasks.withType<Test>().configureEach {
