@@ -196,7 +196,8 @@ fun MenuSheet(
         when (p) {
             MenuPage.TRACKS, MenuPage.SETTINGS -> onDismiss()
             MenuPage.MAPS, MenuPage.DOWNLOAD -> onSettings(SettingsSection.MAP)
-            MenuPage.MODULES, MenuPage.ABOUT -> onSettings(SettingsSection.SYSTEM)
+            MenuPage.MODULES -> onSettings(SettingsSection.SYSTEM)
+            MenuPage.ABOUT -> onSettings(null) // its ⓘ is on every settings page: back to the one it was opened from
             MenuPage.MODULE -> onPage(MenuPage.MODULES)
         }
     }
@@ -223,12 +224,12 @@ fun MenuSheet(
                         when (id) {
                             REMOTE_MODULE -> onSettings(SettingsSection.REMOTE)
                             GROUP_MODULE -> onSettings(SettingsSection.LORA)
-                            PUBLIC_LANDS_MODULE -> onSettings(SettingsSection.MAP)
+                            PUBLIC_LANDS_MODULE, OVERLAYS_MODULE -> onSettings(SettingsSection.MAP)
                             else -> { modules.onOpen(id); onPage(MenuPage.MODULE) }
                         }
                     }
                     MenuPage.MODULE -> ModulePage(modules, up)
-                    MenuPage.ABOUT -> AboutPage(up)
+                    MenuPage.ABOUT -> AboutPage(modules, up)
                 }
             }
         }
@@ -376,7 +377,7 @@ private fun MapRow(map: MapStorage.MapEntry, onRemove: (MapStorage.MapEntry) -> 
 // ---------------------------------------------------------------- about
 
 @Composable
-private fun AboutPage(onBack: () -> Unit) {
+private fun AboutPage(modules: ModulesUi, onBack: () -> Unit) {
     PageHeader("About", onBack)
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Card {
@@ -448,6 +449,7 @@ private fun AboutPage(onBack: () -> Unit) {
                 )
             }
         }
+        ModuleCreditCards(modules)
         Card {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Other components", style = MaterialTheme.typography.titleSmall)
@@ -477,10 +479,10 @@ private fun ModulesPage(ui: ModulesUi, settings: Settings, onBack: () -> Unit, o
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // Built-in riding aids first (settings), then the modules
         RidingAidsCard(settings)
-        // Remote, LoRa and US public lands are switched on and set up in their own settings (rail), not here
+        // Remote, LoRa, US public lands and UK byways are switched on and set up in their own settings (rail), not here
         val (debug, features) = ui.listed.partition { it.debug }
         for (m in features) ModuleCard(m, ui, onOpen) { confirm = it }
-        Hint("Handlebar remote, LoRa group ride and US public lands have their own settings: Remote, LoRa and Map.")
+        Hint("Handlebar remote, LoRa group ride, US public lands and UK byways have their own settings: Remote, LoRa and Map.")
         if (debug.isNotEmpty()) {
             SectionTitle("Debug")
             for (m in debug) ModuleCard(m, ui, onOpen) { confirm = it }

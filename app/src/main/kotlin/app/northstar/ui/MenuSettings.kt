@@ -196,6 +196,7 @@ private fun SettingsContent(
                 },
             )
             PublicLandsSection(modules)
+            OverlaysSection(modules)
         }
 
         Section(SettingsSection.TRACKS) {

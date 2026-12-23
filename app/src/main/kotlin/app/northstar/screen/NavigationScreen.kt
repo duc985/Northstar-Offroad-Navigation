@@ -148,7 +148,7 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
 @Composable
 private fun moduleSync(map: NorthstarMap, tracks: TrackController, follow: (key: String?, reversed: Boolean) -> Unit): List<StatusChip> {
     val enabled by Modules.enabled.collectAsState()
-    LaunchedEffect(enabled) { map.tracks.setOverlays(enabled.mapNotNull { it.mapOverlay }) }
+    LaunchedEffect(enabled) { map.tracks.setOverlays(enabled.mapNotNull { it.mapOverlay }, enabled.mapNotNull { it.trackOverlay }) }
     DisposableEffect(map) {
         Modules.host.mapRedraw = { map.tracks.requestRedraw() }
         onDispose { Modules.host.mapRedraw = null }

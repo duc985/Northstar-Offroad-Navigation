@@ -1,0 +1,1039 @@
+{
+  "uk-hampshire": {
+    "title": "UK byways",
+    "region": "Hampshire",
+    "kind": "rights",
+    "url": "https://www.rowmaps.com/kmls/HP/original.kml",
+    "sha256": "e493496903f1bbd0a992875ed03872420b85ce6e5241f6d2e506194f1a5f9d31",
+    "typeField": "ROW_TYPE",
+    "routeFields": [
+      "ROWCODE"
+    ],
+    "noteField": "INFO",
+    "types": [
+      "BOAT"
+    ],
+    "lineLabel": "Byway open to all traffic (BOAT)",
+    "color": "#AEEA00",
+    "source": "Hampshire County Council, public rights of way (via rowmaps.com)",
+    "dataDate": "22 August 2025",
+    "license": "Open Government Licence v3.0",
+    "attribution": "Data provided by Hampshire County Council. Contains public sector information licensed under the Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right 2025. For information only, an interpretation of the Definitive Map and no replacement for it; not to be relied on for the position or alignment of any right of way. Closures partly from OpenStreetMap contributors (ODbL).",
+    "note": "Routes known or reported to be closed to motorcycles are left out (checked 22 December 2026). That list is not complete.",
+    "approval": {
+      "licenseUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "evidence": "License statement and data date in the description of the KML file itself",
+      "checked": "2026-12-22",
+      "approvedFor": "test"
+    },
+    "closed": [
+      {
+        "name": "Buriton 45",
+        "routes": [
+          "041/45/1"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "Chawton 10",
+        "routes": [
+          "046/10/1"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "Colemore and Priors Dean 23",
+        "routes": [
+          "055/23/1"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "Crawley 1",
+        "routes": [
+          "059/1/1",
+          "059/1/2"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "Crawley 7",
+        "routes": [
+          "059/7/1"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "East Meon 42",
+        "routes": [
+          "073/42/1",
+          "073/42/2",
+          "073/42/3",
+          "073/42/4",
+          "073/42/5"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro",
+        "comment": "The part of 42/4 south of Droxford Road is open, the data do not split it there"
+      },
+      {
+        "name": "Farringdon 26",
+        "routes": [
+          "087/26/1"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "Four Marks 25",
+        "routes": [
+          "091/25/1",
+          "091/25/2",
+          "091/25/3"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro",
+        "comment": "Closed from Farringdon 26 to SU 68010 35110; the short rest of 25/1 is left out too"
+      },
+      {
+        "name": "Grayshott 14",
+        "routes": [
+          "099/14/1",
+          "099/14/2",
+          "099/14/3",
+          "099/14/4",
+          "099/14/5"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro",
+        "comment": "Closed from Waggoners Wells Road to bridleway 501; left out as a whole"
+      },
+      {
+        "name": "Hawkley 24",
+        "routes": [
+          "109/24/1"
+        ],
+        "status": "seasonal",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro",
+        "comment": "1 November to 30 April"
+      },
+      {
+        "name": "Hawkley 26",
+        "routes": [
+          "109/26/1",
+          "109/26/2",
+          "109/26/3",
+          "109/26/4"
+        ],
+        "status": "seasonal",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro",
+        "comment": "1 November to 30 April"
+      },
+      {
+        "name": "Hawkley 746",
+        "routes": [
+          "109/746/1",
+          "109/746/2"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "Hursley 502",
+        "routes": [
+          "122/502/1"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "Kings Somborne 34",
+        "routes": [
+          "133/34/1"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "Liss 15",
+        "routes": [
+          "141/15/1"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "Littleton and Harestock 2",
+        "routes": [
+          "144/2/1"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "Lymington and Pennington 501",
+        "routes": [
+          "149/501/1"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "Milford on Sea 501",
+        "routes": [
+          "159/501/1",
+          "159/501/2"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "Rockbourne 32 east of the C93",
+        "routes": [
+          "196/32/1",
+          "196/32/2"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro",
+        "comment": "32/3 west of Rockbourne Road is open"
+      },
+      {
+        "name": "Selborne 68",
+        "routes": [
+          "205/68/1",
+          "205/68/2"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "Sparsholt 10",
+        "routes": [
+          "220/10/1"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "Steep 34",
+        "routes": [
+          "221/34/1",
+          "221/34/2",
+          "221/34/3"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "Whitsbury 19a",
+        "routes": [
+          "250/19a/1",
+          "250/19a/2"
+        ],
+        "status": "permanent",
+        "source": "https://www.hants.gov.uk/landplanningandenvironment/rightsofway/vehicles/tro"
+      },
+      {
+        "name": "Closed to motor vehicles in OpenStreetMap",
+        "routes": [
+          "183/21/1",
+          "183/23/1",
+          "183/23/2",
+          "183/23/3",
+          "183/23/5",
+          "248/36/1",
+          "248/715/1",
+          "248/715/2"
+        ],
+        "status": "seasonal",
+        "source": "OpenStreetMap via Overture Maps 2026-12-16 (tools/overlays/osm_closures.py)",
+        "comment": "No order found or checked; left out as a precaution"
+      }
+    ],
+    "stillOpen": {
+      "196/32/3": "Rockbourne 32 west of Rockbourne Road (C93): the order covers only the part east of it"
+    }
+  },
+  "uk-wales": {
+    "title": "UK byways",
+    "region": "Wales",
+    "kind": "rights",
+    "files": [
+      {
+        "code": "BE",
+        "authority": "Bridgend",
+        "url": "https://www.rowmaps.com/kmls/BE/converted.kml",
+        "dataDate": "24 February 2025",
+        "sha256": "63aa11e8134272262c41c1d5e6718105b90adc258e993d19e0d579725992a2fe"
+      },
+      {
+        "code": "BG",
+        "authority": "Blaenau Gwent",
+        "url": "https://www.rowmaps.com/kmls/BG/converted.kml",
+        "dataDate": "19 December 2024",
+        "sha256": "708811eb4344bbc1d6a19bb10f8971de8053c996735d94fb3ae4d44a3a98fd85"
+      },
+      {
+        "code": "CE",
+        "authority": "Ceredigion",
+        "url": "https://www.rowmaps.com/kmls/CE/converted.kml",
+        "dataDate": "15 August 2025",
+        "sha256": "603dd381a92c2174542481e7805a72c70d10f6c4ca0a78c972f8d41b9b4feed9"
+      },
+      {
+        "code": "CF",
+        "authority": "Caerphilly",
+        "url": "https://www.rowmaps.com/kmls/CF/converted.kml",
+        "dataDate": "7 July 2025",
+        "sha256": "abafb78b147ad55061d6b730158d32fe74616355bc161b89f982b7fa563ca330"
+      },
+      {
+        "code": "CT",
+        "authority": "Carmarthenshire",
+        "url": "https://www.rowmaps.com/kmls/CT/converted.kml",
+        "dataDate": "18 August 2025",
+        "sha256": "4505e3c8b7bb97d9697afb3f80dda37c35e1c4659a82f757d3ec2c57355bd11a"
+      },
+      {
+        "code": "CW",
+        "authority": "Conwy",
+        "url": "https://www.rowmaps.com/kmls/CW/converted.kml",
+        "dataDate": "14 July 2025",
+        "sha256": "b6e52fbf4f661b4e5c483de3b019e0ba64910237e7f24faa6a7e7d6b4853f0ed"
+      },
+      {
+        "code": "DE",
+        "authority": "Denbighshire",
+        "url": "https://www.rowmaps.com/kmls/DE/converted.kml",
+        "dataDate": "29 April 2026",
+        "sha256": "11b606abff7f74c62332b7f57ace7c1d95d874fa2da7185ae7a3d7efaf52fa99"
+      },
+      {
+        "code": "FL",
+        "authority": "Flintshire",
+        "url": "https://www.rowmaps.com/kmls/FL/converted.kml",
+        "dataDate": "29 April 2025",
+        "sha256": "44fe338b7477fa5484c3ce5a14c5b17e92c2a4c9719a4d5c27bc2f8e0523e6ce"
+      },
+      {
+        "code": "GY",
+        "authority": "Gwynedd",
+        "url": "https://www.rowmaps.com/kmls/GY/converted.kml",
+        "dataDate": "11 September 2025",
+        "sha256": "cd86505a2768b21c5fb35e2495daac345643f9a7228c88968100e67e2dbbbcf7"
+      },
+      {
+        "code": "IA",
+        "authority": "Isle of Anglesey",
+        "url": "https://www.rowmaps.com/kmls/IA/converted.kml",
+        "dataDate": "15 July 2025",
+        "sha256": "42ae0467db170bf73eb91066891444287a7b79476710d6f58d7e54137c663e03"
+      },
+      {
+        "code": "MM",
+        "authority": "Monmouthshire",
+        "url": "https://www.rowmaps.com/kmls/MM/converted.kml",
+        "dataDate": "1 August 2025",
+        "sha256": "620bcfc79e24ab923f49cc8c279d827725510de8dc8588cd3a139057bd5d3caf"
+      },
+      {
+        "code": "NE",
+        "authority": "Newport",
+        "url": "https://www.rowmaps.com/kmls/NE/converted.kml",
+        "dataDate": "24 October 2025",
+        "sha256": "0de3811e5c034c0946c133ccfb4f5027d131ca85e5acbada81644d47d6df6293"
+      },
+      {
+        "code": "NP",
+        "authority": "Neath Port Talbot",
+        "url": "https://www.rowmaps.com/kmls/NP/converted.kml",
+        "dataDate": "9 October 2025",
+        "sha256": "9d795c36b0f5f35aa0b2d97a192081d0cd7ef6a156a215ff675a43f1e8c4a411"
+      },
+      {
+        "code": "PB",
+        "authority": "Pembrokeshire",
+        "url": "https://www.rowmaps.com/kmls/PB/converted.kml",
+        "dataDate": "6 March 2025",
+        "sha256": "7e996d06e110122eb008ce2fd6cdadf6f8494b35fdcc3970fc0d8aaa315cba2d"
+      },
+      {
+        "code": "PW",
+        "authority": "Powys",
+        "url": "https://www.rowmaps.com/kmls/PW/converted.kml",
+        "dataDate": "28 April 2026",
+        "sha256": "e6c13e9ef4ce2052a931811b53fcfb165f6e243c0f92cdda280e6bd6c3fac943"
+      },
+      {
+        "code": "RH",
+        "authority": "Rhondda Cynon Taf",
+        "url": "https://www.rowmaps.com/kmls/RH/converted.kml",
+        "dataDate": "15 November 2024",
+        "sha256": "da0b43ba33fe4e84d449709b1a7b6f02fcc5c8e559ac6550d288e1e9ecbcb4d2"
+      },
+      {
+        "code": "SS",
+        "authority": "Swansea",
+        "url": "https://www.rowmaps.com/kmls/SS/converted.kml",
+        "dataDate": "11 November 2025",
+        "sha256": "61fce5412064c8ac2e588f4d3bb697bf5b86dc24ba44696905212dddaedb6898"
+      },
+      {
+        "code": "WX",
+        "authority": "Wrexham",
+        "url": "https://www.rowmaps.com/kmls/WX/converted.kml",
+        "dataDate": "15 January 2025",
+        "sha256": "0a6dcbca5b6f105a454d9ebe6adef46db41be50e280a7607f2ad1cbac8373a13"
+      }
+    ],
+    "typeField": "ROW_TYPE",
+    "routeFields": [
+      "PARISH",
+      "ROUTENO"
+    ],
+    "noteField": "INFO",
+    "types": [
+      "BOAT"
+    ],
+    "lineLabel": "Byway open to all traffic (BOAT)",
+    "color": "#AEEA00",
+    "source": "Public rights of way of 18 Welsh councils (via rowmaps.com)",
+    "dataDate": "November 2024 to April 2026",
+    "license": "Open Government Licence v3.0",
+    "attribution": "Data provided by the councils of Bridgend, Blaenau Gwent, Ceredigion, Caerphilly, Carmarthenshire, Conwy, Denbighshire, Flintshire, Gwynedd, Isle of Anglesey, Monmouthshire, Newport, Neath Port Talbot, Pembrokeshire, Powys, Rhondda Cynon Taf, Swansea, Wrexham. Data is also provided by www.rowmaps.com © www.rowmaps.com copyright and database right 2026. Contains public sector information licensed under the Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right 2026. For information only, an interpretation of the Definitive Map and no replacement for it; not to be relied on for the position or alignment of any right of way. Closures partly from OpenStreetMap contributors (ODbL).",
+    "note": "Routes known or reported to be closed to motorcycles are left out (checked 22 December 2026). That list is not complete. No data for Cardiff, Vale of Glamorgan, Torfaen and Merthyr Tydfil.",
+    "closed": [
+      {
+        "name": "Monks Trod (Powys LC296)",
+        "routes": [
+          "PW|Rhayader|296/1"
+        ],
+        "status": "unclear",
+        "source": "https://en.powys.gov.uk/article/2444/Temporary-closures-of-Public-Rights-of-Way-in-Powys",
+        "comment": "Temporary order ran to 1 September 2026, no confirmation that it was lifted"
+      },
+      {
+        "name": "Sarn Helen south, near Resolven",
+        "routes": [
+          "NP|21|13.N.Lo/1",
+          "NP|21|13.N.Lo/2",
+          "NP|21|13.N.Lo/3",
+          "NP|25|13.N.Lo/4",
+          "NP|25|13.N.Lo/5"
+        ],
+        "status": "unclear",
+        "source": "https://www.rideholloway.com/winter-closures.html",
+        "comment": "Reported seasonal closure with conflicting dates, no council order found; section chosen by location"
+      },
+      {
+        "name": "Cefn Sidan Beach, Pembrey (part of 57/55)",
+        "routes": [
+          "CT|57|55/1"
+        ],
+        "status": "unclear",
+        "source": "https://www.carmarthenshire.gov.wales/council-democracy/public-notices/the-county-of-carmarthenshire-public-byway-open-to-all-traffic-boat-5755-part-cefn-sidan-beach-pembrey-temporary-prohibition-of-traffic-order-2025/",
+        "comment": "Temporary closure of 169 m for up to 18 months from about September 2025"
+      },
+      {
+        "name": "Closed to motor vehicles in OpenStreetMap",
+        "routes": [
+          "CT|37|78/1",
+          "CT|37|78/2",
+          "CT|37|78/3",
+          "CT|37|78/4",
+          "CT|38|7/1",
+          "CT|56|4A/6",
+          "CT|57|76/1",
+          "CT|58|14/1",
+          "CT|58|14/2",
+          "CT|58|14/3",
+          "CT|8|21/1",
+          "CT|8|25/1",
+          "CT|8|25/2",
+          "CT|8|51/1",
+          "CT|8|52/1",
+          "CT|8|53/1",
+          "CT|8|54/1",
+          "DE|206|44",
+          "NP|42|11/1",
+          "PB|PP62|25/1",
+          "PB|PP62|25/2",
+          "PB|PP63|50/2",
+          "PB|SP40|3/1",
+          "PW|Rhayader|299/1"
+        ],
+        "status": "unclear",
+        "source": "OpenStreetMap via Overture Maps 2026-12-16 (tools/overlays/osm_closures.py)",
+        "comment": "No order found or checked; left out as a precaution"
+      }
+    ],
+    "approval": {
+      "licenseUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "evidence": "License statement per council on https://www.rowmaps.com/datasets/ and in the description of each KML file",
+      "checked": "2026-12-22",
+      "approvedFor": "test"
+    }
+  },
+  "uk-wiltshire": {
+    "title": "UK byways",
+    "region": "Wiltshire",
+    "kind": "rights",
+    "files": [
+      {
+        "code": "WT",
+        "authority": "Wiltshire",
+        "url": "https://www.rowmaps.com/kmls/WT/converted.kml",
+        "dataDate": "13 July 2026",
+        "sha256": "7428079994cce13ad26c03462ac12a0d133e2b4eaf7faa8be35320aa09584f79"
+      }
+    ],
+    "typeField": "ROW_TYPE",
+    "routeFields": [
+      "PARISH",
+      "ROUTENO",
+      "INFO"
+    ],
+    "noteField": "INFO",
+    "types": [
+      "BOAT"
+    ],
+    "lineLabel": "Byway open to all traffic (BOAT)",
+    "color": "#AEEA00",
+    "source": "Wiltshire Council, public rights of way (via rowmaps.com)",
+    "dataDate": "13 July 2026",
+    "license": "Open Government Licence v3.0",
+    "attribution": "Data provided by Wiltshire Council. Data is also provided by www.rowmaps.com © www.rowmaps.com copyright and database right 2026. Contains public sector information licensed under the Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right 2026. For information only, an interpretation of the Definitive Map and no replacement for it; not to be relied on for the position or alignment of any right of way. Closures partly from OpenStreetMap contributors (ODbL).",
+    "note": "Routes known or reported to be closed to motorcycles are left out (checked 22 December 2026). That list is not complete. Salisbury Plain: red flags mean closed, the map cannot show that.",
+    "closed": [
+      {
+        "name": "Ridgeway: Avebury 1, 3, 5, Winterbourne Bassett 9, 10",
+        "routes": [
+          "WT|AVEB|3|1504",
+          "WT|AVEB|1|1640",
+          "WT|AVEB|5|1800",
+          "WT|WIBA|9|75",
+          "WT|WIBA|10|1018"
+        ],
+        "status": "seasonal",
+        "source": "https://cms.wiltshire.gov.uk/documents/s176191/Report.pdf",
+        "comment": "Closed October to May"
+      },
+      {
+        "name": "Honey Bottom: Ludgershall 30, Chute 32",
+        "routes": [
+          "WT|LUDG|30|299",
+          "WT|CHUT|32|2138"
+        ],
+        "status": "permanent",
+        "source": "https://cms.wiltshire.gov.uk/ieDecisionDetails.aspx?ID=189"
+      },
+      {
+        "name": "Chute 34, 36",
+        "routes": [
+          "WT|CHUT|34|1802",
+          "WT|CHUT|36|440"
+        ],
+        "status": "unclear",
+        "source": "https://cms.wiltshire.gov.uk/ieDecisionDetails.aspx?ID=189",
+        "comment": "Order proposed, result of the inquiry not found"
+      },
+      {
+        "name": "Hilperton 21, 22, Semington 9A",
+        "routes": [
+          "WT|HILP|21|841",
+          "WT|HILP|22|790",
+          "WT|SEMI|9A|585"
+        ],
+        "status": "permanent",
+        "source": "https://publicnoticeportal.uk/notice/traffic-and-roads/691d9fa669505770e7e5e07f",
+        "comment": "Except for access"
+      },
+      {
+        "name": "Amesbury 20",
+        "routes": [
+          "WT|AMES|20|1602"
+        ],
+        "status": "unclear",
+        "source": "https://cms.wiltshire.gov.uk/documents/s141991/Report.pdf",
+        "comment": "Order recommended, not confirmed that it was made"
+      },
+      {
+        "name": "Closed to motor vehicles in OpenStreetMap",
+        "routes": [
+          "WT|ALDB|12|482",
+          "WT|ALDB|12|871",
+          "WT|ALDB|15|1195",
+          "WT|ALDB|18|1200",
+          "WT|AVEB|14|479",
+          "WT|AVEB|14|660",
+          "WT|BBAS|12|894",
+          "WT|BHIN|23|1928",
+          "WT|BSJO|23A|1293",
+          "WT|CHER|16|1113",
+          "WT|DSTA|17|367",
+          "WT|DSTM|41|1133",
+          "WT|DSTM|70|21",
+          "WT|KENV|1|389",
+          "WT|KENV|40|624",
+          "WT|OSTG|19|705",
+          "WT|OSTG|21|117",
+          "WT|OSTG|21|672",
+          "WT|OSTG|22|72",
+          "WT|OSTG|23|835",
+          "WT|OSTG|24|1339",
+          "WT|OSTG|28|639",
+          "WT|OSTG|9|836",
+          "WT|WMON|10|830",
+          "WT|WMON|2|1822"
+        ],
+        "status": "seasonal",
+        "source": "OpenStreetMap via Overture Maps 2026-12-16 (tools/overlays/osm_closures.py)",
+        "comment": "No order found or checked; left out as a precaution"
+      },
+      {
+        "name": "Closed to motor vehicles in OpenStreetMap",
+        "routes": [
+          "WT|ALDE|15|52",
+          "WT|ALDE|17|734",
+          "WT|AMES|1|105",
+          "WT|BBAS|5|535",
+          "WT|BCAN|25|1898",
+          "WT|CHIC|9|115",
+          "WT|DEVI|58|820",
+          "WT|EKNO|4|300",
+          "WT|MANN|37|472",
+          "WT|NHAM|8|472",
+          "WT|OSTA|15|1384",
+          "WT|OSTA|15|3101",
+          "WT|OSTG|29|21",
+          "WT|OSTG|3|281",
+          "WT|OSTG|4|310",
+          "WT|STAP|7|1198",
+          "WT|WSLO|107|1654"
+        ],
+        "status": "unclear",
+        "source": "OpenStreetMap via Overture Maps 2026-12-16 (tools/overlays/osm_closures.py)",
+        "comment": "No order found or checked; left out as a precaution"
+      }
+    ],
+    "approval": {
+      "licenseUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "evidence": "License statement per council on https://www.rowmaps.com/datasets/ and in the description of each KML file",
+      "checked": "2026-12-22",
+      "approvedFor": "test"
+    }
+  },
+  "uk-northumberland": {
+    "title": "UK byways",
+    "region": "Northumberland",
+    "kind": "rights",
+    "files": [
+      {
+        "code": "ND",
+        "authority": "Northumberland",
+        "url": "https://www.rowmaps.com/kmls/ND/converted.kml",
+        "dataDate": "18 August 2026",
+        "sha256": "8deaafebbe3b42d40b70993d2cb0fc918489e7a6084a23b0755ac9eb541118e1"
+      }
+    ],
+    "typeField": "ROW_TYPE",
+    "routeFields": [
+      "PARISH",
+      "ROUTENO"
+    ],
+    "noteField": "INFO",
+    "types": [
+      "BOAT"
+    ],
+    "lineLabel": "Byway open to all traffic (BOAT)",
+    "color": "#AEEA00",
+    "source": "Northumberland County Council, public rights of way (via rowmaps.com)",
+    "dataDate": "18 August 2026",
+    "license": "Open Government Licence v3.0",
+    "attribution": "Data provided by Northumberland County Council. Data is also provided by www.rowmaps.com © www.rowmaps.com copyright and database right 2026. Contains public sector information licensed under the Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right 2026. For information only, an interpretation of the Definitive Map and no replacement for it; not to be relied on for the position or alignment of any right of way. Closures partly from OpenStreetMap contributors (ODbL).",
+    "note": "Routes known or reported to be closed to motorcycles are left out (checked 22 December 2026). That list is not complete.",
+    "closed": [
+      {
+        "name": "Hexhamshire 78, 79, 80, Slaley 38, 41",
+        "routes": [
+          "ND|525|079",
+          "ND|525|078",
+          "ND|525|080",
+          "ND|543|041",
+          "ND|543|038"
+        ],
+        "status": "seasonal",
+        "source": "https://www.rideholloway.com/winter-closures.html",
+        "comment": "1 October to 1 May, county council order"
+      },
+      {
+        "name": "Closed to motor vehicles in OpenStreetMap",
+        "routes": [
+          "ND|110|013",
+          "ND|127|027",
+          "ND|129|022",
+          "ND|205|042",
+          "ND|227|029",
+          "ND|237|066",
+          "ND|503|044",
+          "ND|520|050",
+          "ND|524|012",
+          "ND|525|070",
+          "ND|525|099"
+        ],
+        "status": "unclear",
+        "source": "OpenStreetMap via Overture Maps 2026-12-16 (tools/overlays/osm_closures.py)",
+        "comment": "No order found or checked; left out as a precaution"
+      }
+    ],
+    "approval": {
+      "licenseUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "evidence": "License statement per council on https://www.rowmaps.com/datasets/ and in the description of each KML file",
+      "checked": "2026-12-22",
+      "approvedFor": "test"
+    }
+  },
+  "uk-north-yorkshire": {
+    "title": "UK byways",
+    "region": "North Yorkshire",
+    "kind": "rights",
+    "files": [
+      {
+        "code": "NY",
+        "authority": "North Yorkshire",
+        "url": "https://www.rowmaps.com/kmls/NY/converted.kml",
+        "dataDate": "1 September 2026",
+        "sha256": "37e6398b573cf816425612f796056b8c76a2962b587220026b4d7ae8926afcb1"
+      }
+    ],
+    "typeField": "ROW_TYPE",
+    "routeFields": [
+      "PARISH",
+      "ROUTENO"
+    ],
+    "noteField": "INFO",
+    "types": [
+      "BOAT"
+    ],
+    "lineLabel": "Byway open to all traffic (BOAT)",
+    "color": "#AEEA00",
+    "source": "North Yorkshire Council, public rights of way (via rowmaps.com)",
+    "dataDate": "1 September 2026",
+    "license": "Open Government Licence v3.0",
+    "attribution": "Data provided by North Yorkshire Council. Data is also provided by www.rowmaps.com © www.rowmaps.com copyright and database right 2026. Contains public sector information licensed under the Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right 2026. For information only, an interpretation of the Definitive Map and no replacement for it; not to be relied on for the position or alignment of any right of way. Closures partly from OpenStreetMap contributors (ODbL).",
+    "note": "Routes known or reported to be closed to motorcycles are left out (checked 22 December 2026). That list is not complete.",
+    "closed": [
+      {
+        "name": "The High Way",
+        "routes": [
+          "NY|20.93|1/1"
+        ],
+        "status": "permanent",
+        "source": "https://www.yorkshiredales.org.uk/visit/access-and-safety/rights-and-restrictions/tros"
+      },
+      {
+        "name": "Gorbeck Road",
+        "routes": [
+          "NY|05.28|20/1",
+          "NY|05.71|31/1",
+          "NY|05.70|32/1"
+        ],
+        "status": "permanent",
+        "source": "https://www.yorkshiredales.org.uk/visit/access-and-safety/rights-and-restrictions/tros"
+      },
+      {
+        "name": "Foxup Road, Horton Scar Lane, Hesleden Bergh",
+        "routes": [
+          "NY|05.65|69/1",
+          "NY|05.65|40/1",
+          "NY|05.74|21/1",
+          "NY|05.58|13/1",
+          "NY|05.71|32/1"
+        ],
+        "status": "permanent",
+        "source": "https://www.yorkshiredales.org.uk/visit/access-and-safety/rights-and-restrictions/tros",
+        "comment": "Order covers sections; matched by location, left out as a whole"
+      },
+      {
+        "name": "Cam High Road near Far Gearstones",
+        "routes": [
+          "NY|05.26|63/1"
+        ],
+        "status": "permanent",
+        "source": "https://www.yorkshiredales.org.uk/visit/access-and-safety/rights-and-restrictions/tros"
+      },
+      {
+        "name": "Closed to motor vehicles in OpenStreetMap",
+        "routes": [
+          "NY|10.114|011/1",
+          "NY|10.15|011/1",
+          "NY|25.122|011/1",
+          "NY|25.122|511/1"
+        ],
+        "status": "unclear",
+        "source": "OpenStreetMap via Overture Maps 2026-12-16 (tools/overlays/osm_closures.py)",
+        "comment": "No order found or checked; left out as a precaution"
+      }
+    ],
+    "approval": {
+      "licenseUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "evidence": "License statement per council on https://www.rowmaps.com/datasets/ and in the description of each KML file",
+      "checked": "2026-12-22",
+      "approvedFor": "test"
+    }
+  },
+  "uk-cumbria-east": {
+    "title": "UK byways",
+    "region": "Lake District and Westmorland",
+    "kind": "rights",
+    "files": [
+      {
+        "code": "L1",
+        "authority": "Lake District National Park",
+        "url": "https://www.rowmaps.com/kmls/L1/converted.kml",
+        "dataDate": "3 August 2026",
+        "sha256": "3360e21a4225c885c01cf4d141fa6e73632e3aa7f38f4cd0c01cf1b973c78df3"
+      },
+      {
+        "code": "W1",
+        "authority": "Westmorland and Furness",
+        "url": "https://www.rowmaps.com/kmls/W1/converted.kml",
+        "dataDate": "16 September 2025",
+        "sha256": "180ba895904cecbc6db310c7471c8727e1bd889975915791dd79f9320561f0a3"
+      }
+    ],
+    "typeField": "ROW_TYPE",
+    "routeFields": [
+      "PARISH",
+      "ROUTENO"
+    ],
+    "noteField": "INFO",
+    "types": [
+      "BOAT"
+    ],
+    "lineLabel": "Byway open to all traffic (BOAT)",
+    "color": "#AEEA00",
+    "source": "Lake District National Park Authority and Westmorland and Furness Council, public rights of way (via rowmaps.com)",
+    "dataDate": "September 2025 to August 2026",
+    "license": "Open Government Licence v3.0",
+    "attribution": "Data provided by the Lake District National Park Authority and Westmorland and Furness Council. Data is also provided by www.rowmaps.com © www.rowmaps.com copyright and database right 2026. Contains public sector information licensed under the Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right 2026. For information only, an interpretation of the Definitive Map and no replacement for it; not to be relied on for the position or alignment of any right of way. Closures partly from OpenStreetMap contributors (ODbL).",
+    "note": "Routes known or reported to be closed to motorcycles are left out (checked 22 December 2026). That list is not complete. No data for the west of Cumbria outside the national park.",
+    "closed": [
+      {
+        "name": "Gatescarth Pass",
+        "routes": [
+          "L1|361|002",
+          "L1|548|015"
+        ],
+        "status": "permit only",
+        "source": "https://lakedistrict.gov.uk/explore/plan-your-visit/rights-of-way-access/unsealed-roads/gatescarth-pass/",
+        "comment": "Motorcycles only on a few permit days a year"
+      },
+      {
+        "name": "Closed to motor vehicles in OpenStreetMap",
+        "routes": [
+          "W1|359|009",
+          "W1|502|014"
+        ],
+        "status": "unclear",
+        "source": "OpenStreetMap via Overture Maps 2026-12-16 (tools/overlays/osm_closures.py)",
+        "comment": "No order found or checked; left out as a precaution"
+      }
+    ],
+    "approval": {
+      "licenseUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "evidence": "License statement per council on https://www.rowmaps.com/datasets/ and in the description of each KML file",
+      "checked": "2026-12-22",
+      "approvedFor": "test"
+    }
+  },
+  "uk-peak-district": {
+    "title": "UK byways",
+    "region": "Derbyshire and Sheffield (Peak District)",
+    "kind": "rights",
+    "files": [
+      {
+        "code": "DY",
+        "authority": "Derbyshire",
+        "url": "https://www.rowmaps.com/kmls/DY/converted.kml",
+        "dataDate": "28 April 2026",
+        "sha256": "aed7fcdbcdc4559a4fdf7c05841a578b3fe565a58f020350e8661750f1aa89d0"
+      },
+      {
+        "code": "SP",
+        "authority": "Sheffield",
+        "url": "https://www.rowmaps.com/kmls/SP/converted.kml",
+        "dataDate": "30 April 2026",
+        "sha256": "8ce57bee18a5d4a5c827a4c068480a2046fe708b5832ee180894ede3e0040a4c"
+      }
+    ],
+    "typeField": "ROW_TYPE",
+    "routeFields": [
+      "PARISH",
+      "ROUTENO"
+    ],
+    "noteField": "INFO",
+    "types": [
+      "BOAT"
+    ],
+    "lineLabel": "Byway open to all traffic (BOAT)",
+    "color": "#AEEA00",
+    "source": "Derbyshire County Council and Sheffield City Council, public rights of way (via rowmaps.com)",
+    "dataDate": "April 2026",
+    "license": "Open Government Licence v3.0",
+    "attribution": "Data provided by Derbyshire County Council and Sheffield City Council. Data is also provided by www.rowmaps.com © www.rowmaps.com copyright and database right 2026. Contains public sector information licensed under the Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right 2026. For information only, an interpretation of the Definitive Map and no replacement for it; not to be relied on for the position or alignment of any right of way. Closures partly from OpenStreetMap contributors (ODbL).",
+    "note": "Routes known or reported to be closed to motorcycles are left out (checked 22 December 2026). That list is not complete.",
+    "closed": [
+      {
+        "name": "Long Causeway",
+        "routes": [
+          "DY|Outseats-WD81|48/1",
+          "DY|Outseats-WD81|48/2",
+          "DY|Outseats-WD81|48/3",
+          "SP|SHE|9"
+        ],
+        "status": "permanent",
+        "source": "https://www.peakdistrict.gov.uk/looking-after/vehicles/restrictions"
+      },
+      {
+        "name": "Chapel Gate",
+        "routes": [
+          "DY|Edale-HP11|16/1",
+          "DY|Edale-HP11|16/2",
+          "DY|Edale-HP11|16/3",
+          "DY|Chapel en le Frith-HP6|144/1",
+          "DY|Chapel en le Frith-HP6|144/2"
+        ],
+        "status": "permanent",
+        "source": "https://www.peakdistrict.gov.uk/looking-after/vehicles/restrictions"
+      },
+      {
+        "name": "Leys Lane",
+        "routes": [
+          "DY|Little Longstone-WD65|14/1",
+          "DY|Little Longstone-WD65|14/2",
+          "DY|Little Longstone-WD65|14/3",
+          "DY|Little Longstone-WD65|14/4"
+        ],
+        "status": "permanent",
+        "source": "https://www.peakdistrict.gov.uk/looking-after/vehicles/restrictions",
+        "comment": "Order covers about 1000 m, left out as a whole"
+      },
+      {
+        "name": "Derby Lane",
+        "routes": [
+          "DY|Monyash-WD73|29/1",
+          "DY|Monyash-WD73|29/2"
+        ],
+        "status": "permanent",
+        "source": "https://www.peakdistrict.gov.uk/looking-after/vehicles/restrictions"
+      },
+      {
+        "name": "Jacob's Ladder",
+        "routes": [
+          "DY|Stoney Middleton-WD93|15/2",
+          "DY|Stoney Middleton-WD93|15/1"
+        ],
+        "status": "permanent",
+        "source": "https://www.derbyshire.gov.uk/leisure/countryside/access/rights-of-way/traffic-regulation-orders/permanent-traffic-regulation-orders-affecting-public-rights-of-way.aspx"
+      },
+      {
+        "name": "Beresford Dale",
+        "routes": [
+          "DY|Hartington Town Quarter-WD48|34/3",
+          "DY|Hartington Town Quarter-WD48|34/1",
+          "DY|Hartington Town Quarter-WD48|34/2"
+        ],
+        "status": "unclear",
+        "source": "https://www.derbyshire.gov.uk/leisure/countryside/access/rights-of-way/traffic-regulation-orders/permanent-traffic-regulation-orders-affecting-public-rights-of-way.aspx",
+        "comment": "Listed order, text not readable"
+      },
+      {
+        "name": "The Clough, Bamford",
+        "routes": [
+          "DY|Bamford-HP2|17/1"
+        ],
+        "status": "one-way",
+        "source": "https://www.derbyshire.gov.uk/leisure/countryside/access/rights-of-way/traffic-regulation-orders/permanent-traffic-regulation-orders-affecting-public-rights-of-way.aspx",
+        "comment": "Experimental one-way order for motor vehicles until March 2028"
+      },
+      {
+        "name": "Closed to motor vehicles in OpenStreetMap",
+        "routes": [
+          "DY|Great Longstone-WD42|52/1",
+          "DY|Great Longstone-WD42|52/2",
+          "DY|Great Longstone-WD42|59/1",
+          "DY|Holymoorside and Walton-NE22|64/4",
+          "DY|Stoney Middleton-WD93|16/1",
+          "SP|SHE|186",
+          "SP|SHE|257",
+          "SP|SHE|401"
+        ],
+        "status": "unclear",
+        "source": "OpenStreetMap via Overture Maps 2026-12-16 (tools/overlays/osm_closures.py)",
+        "comment": "No order found or checked; left out as a precaution"
+      }
+    ],
+    "approval": {
+      "licenseUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "evidence": "License statement per council on https://www.rowmaps.com/datasets/ and in the description of each KML file",
+      "checked": "2026-12-22",
+      "approvedFor": "test"
+    }
+  },
+  "uk-devon": {
+    "title": "UK byways",
+    "region": "Devon",
+    "kind": "rights",
+    "files": [
+      {
+        "code": "DN",
+        "authority": "Devon",
+        "url": "https://www.rowmaps.com/kmls/DN/converted.kml",
+        "dataDate": "12 November 2026",
+        "sha256": "ae80fb1729076ed2829e00adf7a26f58051e482f6ae165ad23260da893711020"
+      }
+    ],
+    "typeField": "ROW_TYPE",
+    "routeFields": [
+      "PARISH",
+      "ROUTENO"
+    ],
+    "noteField": "INFO",
+    "types": [
+      "BOAT"
+    ],
+    "lineLabel": "Byway open to all traffic (BOAT)",
+    "color": "#AEEA00",
+    "source": "Devon County Council, public rights of way (via rowmaps.com)",
+    "dataDate": "12 November 2026",
+    "license": "Open Government Licence v3.0",
+    "attribution": "Data provided by Devon County Council. Data is also provided by www.rowmaps.com © www.rowmaps.com copyright and database right 2026. Contains public sector information licensed under the Open Government Licence v3.0. Contains Ordnance Survey data © Crown copyright and database right 2026. For information only, an interpretation of the Definitive Map and no replacement for it; not to be relied on for the position or alignment of any right of way. Closures partly from OpenStreetMap contributors (ODbL).",
+    "note": "Routes known or reported to be closed to motorcycles are left out (checked 22 December 2026). That list is not complete. Most green lanes in Devon are unclassified roads and are not in the data.",
+    "closed": [
+      {
+        "name": "Closed to motor vehicles in OpenStreetMap",
+        "routes": [
+          "DN|Chagford|24",
+          "DN|Georgeham|45",
+          "DN|Harberton|22",
+          "DN|Totnes|22"
+        ],
+        "status": "unclear",
+        "source": "OpenStreetMap via Overture Maps 2026-12-16 (tools/overlays/osm_closures.py)",
+        "comment": "No order found or checked; left out as a precaution"
+      }
+    ],
+    "approval": {
+      "licenseUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      "evidence": "License statement per council on https://www.rowmaps.com/datasets/ and in the description of each KML file",
+      "checked": "2026-12-22",
+      "approvedFor": "test"
+    }
+  }
+}

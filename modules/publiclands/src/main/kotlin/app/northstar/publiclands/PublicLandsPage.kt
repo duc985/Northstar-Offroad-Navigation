@@ -1,17 +1,12 @@
 package app.northstar.publiclands
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +23,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.northstar.core.publiclands.LatLonBox
 import app.northstar.core.publiclands.PublicLandLayer
@@ -164,14 +162,16 @@ internal fun PublicLandsPage() {
 /** Colors of the BLM Surface Management map (the main agencies, approximate: the service only sends finished pictures). */
 @Composable
 private fun SmaLegend() {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        for ((name, color) in SMA_COLORS) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(Modifier.size(12.dp).background(Color(color), RoundedCornerShape(3.dp)).border(1.dp, Color.Black.copy(alpha = 0.25f), RoundedCornerShape(3.dp)))
-                Text(name, style = MaterialTheme.typography.labelSmall)
+    // One text: the tile measures its height before the layout, and a flow of small rows came out one line too short
+    Text(
+        buildAnnotatedString {
+            for ((name, color) in SMA_COLORS) {
+                withStyle(SpanStyle(color = Color(color))) { append("■\u00A0") }
+                append(name.replace(' ', '\u00A0')); append("   ")
             }
-        }
-    }
+        },
+        style = MaterialTheme.typography.labelSmall,
+    )
 }
 
 private val SMA_COLORS = listOf(

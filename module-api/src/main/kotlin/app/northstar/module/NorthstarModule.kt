@@ -38,6 +38,12 @@ abstract class NorthstarModule {
     /** Switched off: finish whatever is running (keep the user's data). Main thread. */
     open fun onDisable() {}
 
+    /**
+     * Sources and licenses of data the module shows, for the "About" page – the one thing asked of a module that is
+     * switched off. Any thread, may read files, never the network; null = nothing to say (or "About" says it).
+     */
+    open fun credits(context: Context): ModuleCredits? = null
+
     /** Asked before switching off if that ends something (e.g. a running recording); null = no question. */
     open fun disableWarning(): String? = null
 
@@ -66,8 +72,11 @@ abstract class NorthstarModule {
     /** Drawing statistics, about once a minute while Northstar is visible. Main thread. */
     open fun onFrames(stats: FrameStats) {}
 
-    /** Drawn on the map above the tracks and below the followed track; null = nothing. */
+    /** Drawn on the map above the tracks and below the followed track, or below all ([MapOverlay.belowTracks]); null = nothing. */
     open val mapOverlay: MapOverlay? get() = null
+
+    /** Marks on the shown tracks themselves, drawn above all of them (e.g. dots on byways); null = nothing. */
+    open val trackOverlay: TrackOverlay? get() = null
 
     /** Short marker in the status line at the top (e.g. "● REC"); null = none. */
     open val statusChip: StateFlow<StatusChip?> get() = ModuleDefaults.noChip
@@ -120,6 +129,9 @@ abstract class NorthstarModule {
     @Composable
     abstract fun Page(host: ModuleHost)
 }
+
+/** A card on the "About" page. */
+data class ModuleCredits(val title: String, val paragraphs: List<String>)
 
 /** What Northstar offers a module. */
 interface ModuleHost {
@@ -191,6 +203,14 @@ data class MapButton(val icon: ImageVector, val description: String, val color: 
 /** Draws on the map; runs on the map's render thread. */
 fun interface MapOverlay {
     fun draw(canvas: Canvas, frame: MapFrame)
+
+    /** True: part of the map, drawn below all tracks. False: above the tracks, below the followed one. */
+    val belowTracks: Boolean get() = false
+}
+
+/** Like [MapOverlay], but above the tracks and with the tracks on the map, the followed one included. */
+fun interface TrackOverlay {
+    fun draw(canvas: Canvas, frame: MapFrame, tracks: List<Track>)
 }
 
 /**
@@ -212,6 +232,8 @@ class MapFrame(
     /** Map rotation in degrees (track-up); 0 = north up. */
     var rotationDegrees = 0f
         set(value) { field = if (value.isFinite()) value else 0f }
+    /** The finished map gets the night filter (brightness inverted); see core `overlay/NightLook.kt` for matching colors. */
+    var night = false
 
     fun x(mercX: Double) = (mercX * worldSize - originX).toFloat()
     fun y(mercY: Double) = (mercY * worldSize - originY).toFloat()

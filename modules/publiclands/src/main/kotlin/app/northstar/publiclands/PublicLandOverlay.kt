@@ -9,7 +9,6 @@ import app.northstar.module.MapOverlay
 import org.mapsforge.core.graphics.Bitmap
 import org.mapsforge.core.graphics.Canvas
 import kotlin.math.floor
-import kotlin.math.hypot
 
 /**
  * Draws the offline tiles of the switched-on layers, semi-transparent, over the map. Zoom levels above a layer's
@@ -40,8 +39,8 @@ class PublicLandOverlay(
     fun tilesChanged() { generation++ }
 
     override fun draw(canvas: Canvas, frame: MapFrame) {
-        // On a rotated map the corners reach beyond the unrotated view
-        val margin = if (frame.rotationDegrees != 0f) hypot(frame.width, frame.height) / 2f else 0f
+        // Also on a rotated map without a margin: the canvas is drawn north-up and turned as a whole afterwards, so
+        // nothing outside of it is ever seen (a margin only pushed the tile count over MAX_DRAWN – overlay gone)
         visible = visibleArea(frame)
 
         val gen = generation
@@ -56,10 +55,10 @@ class PublicLandOverlay(
                 val z = PublicLandTiles.sourceZoom(layer, frame.zoom) ?: continue
                 val n = 1 shl z
                 val tilePx = frame.worldSize / n
-                val x0 = floor(frame.minX(margin) * n).toInt().coerceIn(0, n - 1)
-                val x1 = floor(frame.maxX(margin) * n).toInt().coerceIn(0, n - 1)
-                val y0 = floor(frame.minY(margin) * n).toInt().coerceIn(0, n - 1)
-                val y1 = floor(frame.maxY(margin) * n).toInt().coerceIn(0, n - 1)
+                val x0 = floor(frame.minX(0f) * n).toInt().coerceIn(0, n - 1)
+                val x1 = floor(frame.maxX(0f) * n).toInt().coerceIn(0, n - 1)
+                val y0 = floor(frame.minY(0f) * n).toInt().coerceIn(0, n - 1)
+                val y1 = floor(frame.maxY(0f) * n).toInt().coerceIn(0, n - 1)
                 if ((x1 - x0 + 1).toLong() * (y1 - y0 + 1) > MAX_DRAWN) continue // far zoomed out: not worth it
                 for (x in x0..x1) for (y in y0..y1) {
                     val bmp = bitmap(layer, TileKey(z, x, y), frame) ?: continue

@@ -57,6 +57,13 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     `<files>/publiclands/<layer>/<z>/<x>/<y>.img`, geladen per "Download visible area" (sichtbarer Kartenausschnitt aus dem
                     letzten Overlay-Frame); Kachel-Logik in core `publiclands/PublicLandTiles.kt`, Prefs "publiclands" (im Backup);
                     gezeigt am Ende von Settings › Map (ui/PublicLandsSection.kt); wie Remote und LoRa nicht auf der Seite "Functions" (`ui/RailModules.kt`)
+:modules:overlays   "UK byways" (BOATs, 8 Regionen): MBTiles-Pakete (Zoom 8–14) aus dem öffentlichen Repo `duc985/northstar-overlays`
+                    (raw.githubusercontent.com), geladen erst wenn der Fahrer eine Region einschaltet oder "Check for updates" tippt;
+                    PackStore (Liste + Dateien, SHA-256), PackSource (URL), RegionOverlay (unter den Tracks, `belowTracks`), TrackDots
+                    (grüne Punkte auf Tracks, `trackOverlay`; Logik core `overlay/TrackStretches.kt`); Quellen/Lizenzen in About über
+                    `credits()`. Pakete bauen: `tools/overlays/build_pack.py` + `datasets.json` (Lizenzfreigabe und Sperrungen mit Beleg),
+                    dann `manifest.json` nach `modules/overlays/src/main/assets/overlays/` kopieren. Prefs "overlays" (im Backup);
+                    gezeigt am Ende von Settings › Map (ui/OverlaysSection.kt)
 :modules:group      Gruppenfahrt über LoRa: eigener Meshtastic-Node per Bluetooth LE (MeshLink.kt, GATT-Phone-API Firmware 2.x),
                     Mitfahrer als Marker (letzte Position bleibt, wird blasser/grau), 4 Schnellmeldungen + Treffpunkt im
                     MapPanel über der Kartenleiste, Mitglieder (Node-ID → Name/Farbe) in Prefs "group" (im Backup);
@@ -186,7 +193,8 @@ Neue Funktionen bekommen eine eigene Datei statt bestehende große Dateien zu ve
 - Offline zuerst: Netz nur für vom Nutzer gestartete Aktionen – Downloads (Kartenliste/Karten vom GWDG-Mirror,
   Höhendaten von AWS Open Data, optional USGS 3DEP für US-Kacheln von prd-tnm.s3.amazonaws.com) und, nur mit eingeschaltetem
   Modul "Online routing", Route/Adresssuche bei graphhopper.com, wenn der Fahrer "Online" tippt; nur mit Modul "US public lands"
-  Kacheln von apps.fs.usda.gov (MVUM) und gis.blm.gov (BLM SMA), wenn der Fahrer "Download visible area" tippt. Keine Analytics,
+  Kacheln von apps.fs.usda.gov (MVUM) und gis.blm.gov (BLM SMA), wenn der Fahrer "Download visible area" tippt; nur mit Modul "UK byways"
+  Pakete von raw.githubusercontent.com (Repo northstar-overlays), wenn der Fahrer eine Region lädt oder nach Updates sucht. Keine Analytics,
   keine Crash-Reports, keine weiteren Netzwerkziele.
 - Schlank bleiben: Northstar ist ein Track-Navigator mit Navigation zu einem Ziel (Routing-Module), kein Routenplaner
   (keine Zwischenziele, kein Routen-Editor). Keine Sounds – Abbiegehinweise nur visuell.

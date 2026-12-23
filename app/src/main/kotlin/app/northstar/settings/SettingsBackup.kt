@@ -2,6 +2,7 @@ package app.northstar.settings
 
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.Uri
 import androidx.core.content.edit
 import org.json.JSONArray
@@ -16,7 +17,10 @@ import org.json.JSONObject
  */
 object SettingsBackup {
     const val FILE_NAME = "northstar-settings.json"
-    private val PREFS = listOf("ui", "graphhopper", "routing", "fuel", "trips", "modules", "remote", "group", "publiclands", "dashApps")
+    private val PREFS = listOf("ui", "graphhopper", "routing", "fuel", "trips", "modules", "remote", "group", "publiclands", "overlays", "dashApps", "tracks")
+    /** Files that also hold other things than settings: only these keys (the followed and hidden tracks stay out). */
+    private val ONLY = mapOf("tracks" to setOf("sort_by_date"))
+    private fun wanted(name: String, key: String) = ONLY[name]?.contains(key) ?: true
     private const val MAX_BYTES = 256 * 1024
 
     fun save(context: Context, uri: Uri) {
@@ -24,6 +28,7 @@ object SettingsBackup {
         for (name in PREFS) {
             val o = JSONObject()
             for ((k, v) in context.getSharedPreferences(name, Context.MODE_PRIVATE).all) {
+                if (!wanted(name, k)) continue
                 val e = when (v) {
                     is Boolean -> JSONObject().put("t", "b").put("v", v)
                     is Int -> JSONObject().put("t", "i").put("v", v)
@@ -40,7 +45,10 @@ object SettingsBackup {
         context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(root.toString(2).toByteArray()) }
     }
 
-    /** Loads the file; returns the number of values taken over. Throws if it is no Northstar settings file. */
+    /**
+     * Loads the file; returns the number of values taken over. Throws if it is no Northstar settings file. A setting that
+     * is not in the file had its default when it was saved and gets it back.
+     */
     fun load(context: Context, uri: Uri): Int {
         val bytes = context.contentResolver.openInputStream(uri)!!.use { inp ->
             val b = inp.readNBytesCompat(MAX_BYTES + 1)
@@ -49,22 +57,45 @@ object SettingsBackup {
         }
         val root = JSONObject(String(bytes))
         require(root.optString("format") == "northstar-settings") { "no Northstar settings file" }
-        var n = 0
+        val files = LinkedHashMap<String, Map<String, Any>>() // read completely first: a broken file changes nothing
         for (name in PREFS) {
-            val o = root.optJSONObject(name) ?: continue
-            context.getSharedPreferences(name, Context.MODE_PRIVATE).edit(commit = true) {
+            val o = root.optJSONObject(name) ?: continue // saved by a version without it: stays as it is
+            files[name] = buildMap {
                 for (k in o.keys()) {
                     val e = o.optJSONObject(k) ?: continue
-                    val taken = when (e.optString("t")) {
-                        "b" -> { putBoolean(k, e.getBoolean("v")); true }
-                        "i" -> { putInt(k, e.getInt("v")); true }
-                        "l" -> { putLong(k, e.getLong("v")); true }
-                        "f" -> { putFloat(k, e.getDouble("v").toFloat()); true }
-                        "s" -> { putString(k, e.getString("v")); true }
-                        "ss" -> { val a = e.getJSONArray("v"); putStringSet(k, (0 until a.length()).map { a.getString(it) }.toSet()); true }
-                        else -> false
+                    when (e.optString("t")) {
+                        "b" -> put(k, e.getBoolean("v"))
+                        "i" -> put(k, e.getInt("v"))
+                        "l" -> put(k, e.getLong("v"))
+                        "f" -> put(k, e.getDouble("v").toFloat())
+                        "s" -> put(k, e.getString("v"))
+                        "ss" -> { val a = e.getJSONArray("v"); put(k, (0 until a.length()).map { a.getString(it) }.toSet()) }
                     }
-                    if (taken) n++
+                }
+            }
+        }
+        return apply(files) { context.getSharedPreferences(it, Context.MODE_PRIVATE) }
+    }
+
+    internal fun apply(files: Map<String, Map<String, Any>>, prefs: (String) -> SharedPreferences): Int {
+        var n = 0
+        for ((name, values) in files) {
+            val p = prefs(name)
+            val old = p.all.keys.filter { wanted(name, it) && it !in values }
+            p.edit(commit = true) {
+                for (k in old) remove(k)
+                for ((k, v) in values) {
+                    if (!wanted(name, k)) continue
+                    when (v) {
+                        is Boolean -> putBoolean(k, v)
+                        is Int -> putInt(k, v)
+                        is Long -> putLong(k, v)
+                        is Float -> putFloat(k, v)
+                        is String -> putString(k, v)
+                        is Set<*> -> putStringSet(k, v.map { it.toString() }.toSet())
+                        else -> continue
+                    }
+                    n++
                 }
             }
         }
