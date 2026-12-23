@@ -33,7 +33,7 @@ import app.northstar.ui.batteryState
 import kotlinx.coroutines.delay
 
 /** Without a new fix for longer than this, GPS is considered lost. */
-private const val GPS_TIMEOUT_MS = 10_000L
+internal const val GPS_TIMEOUT_MS = 10_000L
 
 /** Permission, location switch, GPS reception, battery and the clock – refreshed every second. */
 @Stable

@@ -1,19 +1,31 @@
 package app.northstar.screen
 
-import app.northstar.core.units
+import android.content.Context
+import android.content.Intent
+import android.os.SystemClock
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,48 +38,90 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.northstar.core.Coordinates
+import app.northstar.core.EmergencyMessage
+import app.northstar.core.PositionTrust
+import app.northstar.core.units
 import app.northstar.location.LocationHub
 import app.northstar.settings.Settings
+import app.northstar.ui.Button
+import app.northstar.ui.NorthstarIcons
+import kotlinx.coroutines.delay
 
 /**
  * Emergency card: the own position huge and readable – decimal degrees, degrees/minutes/seconds and Plus Code – to
- * guide a rescue service. Works offline. Without a current GPS fix it shows the last known map position, marked as such.
- * A tap anywhere closes it.
+ * guide a rescue service. Works offline. Without a current GPS fix it shows the last fix or the last known map
+ * position, marked as such. "Share position" sends it as text ([EmergencyMessage]) with any app; a tap anywhere else
+ * closes the card.
  */
 @Composable
 internal fun SosCard(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val nav by LocationHub.state.collectAsState()
     val last = remember { Settings(context).lastPosition() }
+    val gpsNow by produceState(gpsDelivers()) { while (true) { value = gpsDelivers(); delay(1000) } }
     val fix = nav?.fix?.takeIf { !it.simulated }
     val lat = fix?.lat ?: last?.first
     val lon = fix?.lon ?: last?.second
+    val trust = when {
+        fix == null -> PositionTrust.MAP_ONLY
+        gpsNow -> PositionTrust.CURRENT
+        else -> PositionTrust.LAST_FIX
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            Modifier.fillMaxSize().background(Color.Black).clickable(onClick = onDismiss).safeDrawingPadding().padding(24.dp)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+            Modifier.fillMaxSize().background(Color.Black).clickable(onClick = onDismiss).safeDrawingPadding().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("EMERGENCY · MY POSITION", color = Color(0xFFFF5252), fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            if (lat == null || lon == null) {
-                Text("No position yet – waiting for GPS", color = Color.White, fontSize = 32.sp, textAlign = TextAlign.Center)
-            } else {
-                Big(Coordinates.decimal(lat, lon), 52)
-                Small("Decimal degrees (WGS84)")
-                Big(Coordinates.dms(lat, lon), 40)
-                Small("Degrees, minutes, seconds")
-                Big(Coordinates.plusCode(lat, lon), 52)
-                Small("Plus Code (Google Maps, ~14 m)")
-                val info = if (fix != null) listOfNotNull(
-                    fix.accuracyM?.let { "±${units.heightText(it)}" },
-                    fix.altitudeM?.let { "${units.heightText(it)} altitude" },
-                    "GPS " + units.clock(fix.timeMillis, seconds = true),
-                ).joinToString(" · ") else "NO GPS FIX – last known map position"
-                Text(info, color = if (fix != null) Color.LightGray else Color(0xFFFFB300), fontSize = 22.sp, textAlign = TextAlign.Center)
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+            ) {
+                Text("EMERGENCY · MY POSITION", color = Color(0xFFFF5252), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                if (lat == null || lon == null) {
+                    Text("No position yet – waiting for GPS", color = Color.White, fontSize = 32.sp, textAlign = TextAlign.Center)
+                } else {
+                    Big(Coordinates.decimal(lat, lon), 52)
+                    Small("Decimal degrees (WGS84)")
+                    Big(Coordinates.dms(lat, lon), 40)
+                    Small("Degrees, minutes, seconds")
+                    Big(Coordinates.plusCode(lat, lon), 52)
+                    Small("Plus Code (Google Maps, ~14 m)")
+                    val info = if (fix != null) listOfNotNull(
+                        "NO GPS NOW – last fix".takeIf { trust == PositionTrust.LAST_FIX },
+                        fix.accuracyM?.let { "±${units.heightText(it)}" },
+                        fix.altitudeM?.let { "${units.heightText(it)} altitude" },
+                        "GPS " + units.clock(fix.timeMillis, seconds = true),
+                    ).joinToString(" · ") else "NO GPS FIX – last known map position"
+                    Text(
+                        info, color = if (trust == PositionTrust.CURRENT) Color.LightGray else Color(0xFFFFB300),
+                        fontSize = 22.sp, textAlign = TextAlign.Center,
+                    )
+                }
+                Small(EmergencyMessage.NUMBERS)
+                Small("Tap to close")
             }
-            Small("Emergency number: 112 · tap to close")
+            // Below the scrolling part: always in view, also on a phone in landscape
+            if (lat != null && lon != null) Button(
+                onClick = { shareText(context, EmergencyMessage.text(lat, lon, trust, fix?.timeMillis, fix?.accuracyM)) },
+                modifier = Modifier.widthIn(min = 320.dp).heightIn(min = 72.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC62828), contentColor = Color.White),
+            ) {
+                Icon(NorthstarIcons.Share, null, Modifier.size(32.dp))
+                Spacer(Modifier.width(12.dp))
+                Text("Share position", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
+}
+
+/** The GPS delivered within the last seconds (else the newest fix is an old one). */
+private fun gpsDelivers() = SystemClock.elapsedRealtime() - LocationHub.publishedAtMs < GPS_TIMEOUT_MS
+
+/** Android's share menu with [text]: messages, messengers, Bluetooth, devices nearby … */
+private fun shareText(context: Context, text: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    runCatching { context.startActivity(Intent.createChooser(send, "Share position")) }
+        .onFailure { Toast.makeText(context, "No app to share with", Toast.LENGTH_LONG).show() }
 }
 
 @Composable
