@@ -25,7 +25,7 @@ import java.util.concurrent.Executors
 
 /**
  * Writes the ride log: one JSON object per line (JSON Lines, format in [RideLogFormat]), one file per
- * day in `Android/data/app.northstar/files/ridelog/` – readable over USB/adb, other apps can't read it.
+ * day in `Android/data/io.github.duc985.northstar/files/ridelog/` – readable over USB/adb, other apps can't read it.
  * With a sync folder chosen, the app also copies the files to `northstar/debuglog` there (gpx/SyncFolder.kt).
  *
  * - `session`: app start / module switched on – app version, device, Android version, process id

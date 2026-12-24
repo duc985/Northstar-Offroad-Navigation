@@ -49,7 +49,8 @@ GitHub Actions runs unit tests, lint and a debug build on every push (`.github/w
 emulator (permissions, settings backup, restart) run on demand: Actions › Device tests, the label `device-tests` on a
 pull request, or `tools/device-tests.sh` with a running emulator.
 
-The release build is signed only if `keystore/keystore.properties` exists (not in the repository):
+The release and field-test builds are signed with the release key if `keystore/keystore.properties` exists (not in the
+repository; without it the release build stays unsigned and the field-test build uses the debug key):
 
 ```properties
 storeFile=../keystore/your-release.jks
@@ -63,6 +64,10 @@ update them with `./gradlew --write-verification-metadata sha256 assembleDebug a
 
 Project layout: `:core` (pure Kotlin: GPX, track matching, navigation), `:module-api`, `:app`, `:modules:*` –
 details in [MODULES.md](MODULES.md).
+
+The application id is `io.github.duc985.northstar`; the package of the code stays `app.northstar`. The release build is
+reproducible: the same source gives the same APK in any folder, so that F-Droid can compare its own build with the
+published APK. Texts and pictures for the app store entry are in `fastlane/metadata/android/en-US/`.
 
 ## Feedback and test data
 

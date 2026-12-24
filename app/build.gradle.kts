@@ -10,7 +10,8 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "app.northstar"
+        // The code keeps the namespace app.northstar. Never change the id again: Android would treat it as a new app
+        applicationId = "io.github.duc985.northstar"
         minSdk = 29
         targetSdk = 36
         versionCode = 38
@@ -31,18 +32,27 @@ android {
         }
     }
 
+    // F-Droid: no dependency block encrypted for Google in the APK, and nothing in it that depends on the build folder
+    // (builds from the source zip have no git), so that F-Droid can rebuild exactly the same APK
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     buildTypes {
         release {
+            vcsInfo.include = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
-        // Optimized build for field tests on the tablet (no keystore needed): like release, signed with the debug key,
-        // so it installs over a debug build. Debug builds run Compose noticeably slower (menus open late).
+        // Optimized build for field tests on the tablet: like release and signed with the release key, so a tester can later
+        // update to a release or the F-Droid version. Without keystore/ it falls back to the debug key.
+        // Debug builds run Compose noticeably slower (menus open late).
         create("fieldtest") {
             initWith(getByName("release"))
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
         }
     }
