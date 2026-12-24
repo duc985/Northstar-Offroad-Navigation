@@ -17,7 +17,7 @@ code and shows nothing.
 :modules:remote     handlebar remote (DMD Remote 2 over the DMD cable broadcast or Bluetooth keys):
                     zoom, pan, recenter, north-up; menu mode moves a focus frame over the buttons; keys of other
                     remotes are taught by the rider (core RemoteKeyMap). Its page is shown as Settings > Remote
-:modules:brouter    offline routing to the destination via the BRouter app (installed separately)
+:modules:brouter    offline routing to the destination with the built-in BRouter engine (own process, routing files from brouter.de)
 :modules:graphhopper online routing and address search via the GraphHopper Directions API (own API key)
 :modules:publiclands US public lands: USFS Motor Vehicle Use Map and BLM Surface Management as semi-transparent
                     tile overlays (mapOverlay), downloaded for the visible map area on request, drawn from the device

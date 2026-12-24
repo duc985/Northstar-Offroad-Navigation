@@ -24,7 +24,7 @@ The modules further down the page
 ```
 
 - **Ride recording:** records your ride as a GPX file.
-- **Offline routing:** calculates routes without internet. The separate BRouter app must be installed; “Offline routing: settings” leads to it.
+- **Offline routing:** calculates routes without internet, with the routing files you download under “Offline routing: settings” ([more](navigation.md#routing-files)).
 - **Online routing:** calculates routes and finds addresses with GraphHopper. You need internet and your own API key.
 - **Start with the device:** opens Northstar when the device starts – for tablets wired to the bike.
 - **Debug log:** records data for troubleshooting. It is not needed for riding. The log contains your positions.

@@ -1,8 +1,8 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<!-- The BRouter app's routing service is bound only while a route is computed (module on). -->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Computes routes in a process of its own: a long route needs up to ~200 MB, which the map would miss, and a damaged
+     routing file can't take the navigation down. Bound only while a route is computed or a file is checked. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Android 11+: lets Northstar see the BRouter app and bind its service -->
-    <queries>
-        <package android:name="btools.routingapp" />
-    </queries>
+    <application>
+        <service android:name=".RoutingService" android:exported="false" android:process=":routing" />
+    </application>
 </manifest>

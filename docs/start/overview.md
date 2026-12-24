@@ -18,7 +18,7 @@ Only the Android device is required, everything else is optional.
 | Item | What for |
 |---|---|
 | **Android device** | Android 10 or newer with GPS. The dashboard needs landscape and a screen of about 7 inches or more; on smaller devices Northstar shows the map with a button bar. |
-| **BRouter app** | Optional: offline routing to a destination or to the start of a track. Free in F-Droid or Google Play. |
+| **Routing files** | Optional: offline routing to a destination or to the start of a track. Downloaded in Northstar, about 20–250 MB per area of 5° × 5°. |
 | **GraphHopper API key** | Optional: online routing for long routes and online address search. Register yourself at graphhopper.com and enter your own key. |
 | **Sync app** | Optional: any tool you like that keeps a local folder in step with a cloud drive, for tracks and POIs (e.g. Autosync for Google Drive). |
 | **Handlebar remote** | Optional: DMD Remote 2 or any compatible remote; other remotes can be taught. |

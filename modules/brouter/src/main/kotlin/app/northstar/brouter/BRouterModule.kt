@@ -1,149 +1,186 @@
 package app.northstar.brouter
 
 import android.annotation.SuppressLint
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
-import android.content.ServiceConnection
-import android.net.Uri
-import android.os.Bundle
-import android.os.IBinder
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import app.northstar.ui.Button
-import app.northstar.ui.OutlinedButton
-import androidx.compose.material3.Text
+import android.util.Log
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import app.northstar.core.GeoPoint
+import app.northstar.core.download.DownloadEnded
 import app.northstar.core.route.BRouterFormat
 import app.northstar.core.route.BRouterProfiles
 import app.northstar.core.route.Route
 import app.northstar.core.route.RouteAvoid
 import app.northstar.core.route.RouteProfile
 import app.northstar.core.route.RoutingException
-import app.northstar.module.NorthstarModule
+import app.northstar.core.route.RoutingRegions
+import app.northstar.core.route.RoutingTiles
+import app.northstar.module.MapOverlay
 import app.northstar.module.ModuleHost
+import app.northstar.module.NorthstarModule
 import app.northstar.module.RouteProvider
-import app.northstar.ui.Hint
 import app.northstar.ui.NorthstarIcons
-import btools.routingapp.IBRouterService
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * Module "Offline routing": routes to the destination computed on the device by the BRouter app (installed
- * separately, it also downloads the routing data). Northstar sends its own motorcycle profiles (assets/brouter).
+ * Module "Offline routing": routes to the destination computed on the device by the built-in BRouter engine
+ * ([BRouterEngine], in a process of its own) with Northstar's motorcycle profiles (assets/brouter). The rider
+ * downloads the routing files on the module's page ([SegmentStore]).
  */
 @SuppressLint("StaticFieldLeak") // application context only
 object BRouterModule : NorthstarModule() {
     override val id = "brouter"
     override val title = "Offline routing"
-    override val description = "Navigate to the destination without internet (BRouter app)"
+    override val description = "Navigate to the destination without internet"
     override val icon = NorthstarIcons.Route
 
     private var context: Context? = null
+    private var scope: CoroutineScope? = null
+    private var store: SegmentStore? = null
+    private var worker: Job? = null
 
-    override fun onEnable(host: ModuleHost) { context = host.context }
-    override fun onDisable() { context = null }
+    /** Which files exist and what a country needs; null until read. */
+    private val _regions = MutableStateFlow<RoutingRegions?>(null)
+    internal val regions: StateFlow<RoutingRegions?> = _regions.asStateFlow()
+
+    private val _files = MutableStateFlow<List<Segment>>(emptyList())
+    internal val files: StateFlow<List<Segment>> = _files.asStateFlow()
+
+    /** Files still to load with their percentage; the first one is being loaded. */
+    private val _queue = MutableStateFlow<List<Pair<String, Int>>>(emptyList())
+    internal val queue: StateFlow<List<Pair<String, Int>>> = _queue.asStateFlow()
+
+    /** Files the last route asked for in vain. */
+    private val _missing = MutableStateFlow<Set<String>>(emptySet())
+    internal val missing: StateFlow<Set<String>> = _missing.asStateFlow()
+
+    private val _message = MutableStateFlow<String?>(null)
+    internal val message: StateFlow<String?> = _message.asStateFlow()
+
+    /** Area of the last drawn map frame (normalized Mercator: minX, minY, maxX, maxY). */
+    @Volatile private var visible: DoubleArray? = null
+
+    override fun onEnable(host: ModuleHost) {
+        val c = host.context
+        context = c
+        store = SegmentStore(SegmentStore.dir(c), verify = { RoutingClient.check(c, it) })
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main).also { s ->
+            s.launch {
+                _regions.value = withContext(Dispatchers.IO) {
+                    RoutingRegions.parse(c.assets.open("brouter/regions.txt").bufferedReader().use { it.readText() })
+                }
+                readFiles()
+            }
+        }
+    }
+
+    override fun onDisable() {
+        scope?.cancel(); scope = null; worker = null
+        context = null; store = null; visible = null
+        _queue.value = emptyList(); _missing.value = emptySet(); _message.value = null; _files.value = emptyList()
+    }
+
+    override fun disableWarning(): String? =
+        if (_queue.value.isNotEmpty()) "Routing files are being downloaded. Switching off stops the download." else null
 
     override val routeProvider: RouteProvider = object : RouteProvider {
         override val label = "Offline"
         override val online = false
         override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route {
             val c = context ?: throw RoutingException("Offline routing is switched off")
-            val text = BRouterClient.route(c, from, to, BRouterProfiles.apply(profileText(c, profile), avoid), headingDeg)
+            _missing.value = emptySet()
+            val text = RoutingClient.route(c, from, to, BRouterProfiles.apply(profileText(c, profile), avoid), headingDeg) { tile ->
+                // BRouter names only the first one it misses: start and destination are needed in any case
+                val there = _files.value.map { it.name }
+                _missing.value = (setOf(tile, RoutingTiles.of(from), RoutingTiles.of(to)) - there.toSet()).filter { exists(it) }.toSet()
+            }
             return BRouterFormat.parse(text)
         }
     }
+
+    private fun exists(tile: String) = _regions.value?.exists(tile) ?: true
 
     private fun profileText(c: Context, p: RouteProfile): String {
         val file = when (p) { RouteProfile.ROAD -> "northstar-road.brf"; RouteProfile.OFFROAD -> "northstar-offroad.brf" }
         return c.assets.open("brouter/$file").bufferedReader().use { it.readText() }
     }
 
-    @Composable
-    override fun Page(host: ModuleHost) {
-        val ctx = LocalContext.current
-        var installed by remember { mutableStateOf(BRouterClient.installed(ctx)) }
-        LaunchedEffect(Unit) { installed = BRouterClient.installed(ctx) }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Hint("Routes are computed on this device by the free BRouter app – no internet needed while riding.")
-            if (!installed) {
-                Hint("BRouter is not installed. Install it from F-Droid or Google Play, then come back here.")
-                Button(onClick = { open(ctx, "market://details?id=${BRouterClient.PACKAGE}", "https://f-droid.org/packages/${BRouterClient.PACKAGE}") }) {
-                    Text("Install BRouter")
-                }
-            } else {
-                Hint("BRouter is installed.")
-                OutlinedButton(onClick = { ctx.packageManager.getLaunchIntentForPackage(BRouterClient.PACKAGE)?.let { runCatching { ctx.startActivity(it) } } }) {
-                    Text("Open BRouter (download routing data)")
-                }
-            }
-            Hint("Routing data: in the BRouter app choose \"Download Manager\" and select the 5°×5° tiles of your area – for the Netherlands E0_N50 and E5_N50.")
-            Hint("Profiles: \"Road\" prefers small paved roads and avoids motorways; \"Offroad\" prefers tracks and unpaved roads where motor vehicles may go (tracks without signs count as open – check local rules).")
-            Hint("\"Avoid motorways\" and \"Avoid toll roads\" (in the profile menu at Navigate) keep the route off them unless there is no sensible other way. Toll roads are known from OpenStreetMap (toll=yes); vignette motorways count as motorways.")
-            Hint("Routing: BRouter (MIT License, BRouter contributors), map data © OpenStreetMap contributors (ODbL).")
-        }
+    /** Draws nothing, only remembers the area for "Files for the map area". */
+    override val mapOverlay = MapOverlay { _, frame ->
+        visible = doubleArrayOf(frame.minX(0f), frame.minY(0f), frame.maxX(0f), frame.maxY(0f))
     }
 
-    private fun open(ctx: Context, vararg uris: String) {
-        for (u in uris) {
-            val ok = runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
-            if (ok) return
-        }
+    /** Files for the area the map shows; empty = zoomed out too far, or open sea. */
+    internal fun filesForMap(): List<String> {
+        val v = visible ?: return emptyList()
+        return RoutingTiles.inMercator(v[0], v[1], v[2], v[3]).filter(::exists)
     }
-}
 
-/** Talks to the BRouter app's service (btools.routingapp.BRouterService) – bound per request. */
-internal object BRouterClient {
-    const val PACKAGE = "btools.routingapp"
-    private const val SERVICE = "btools.routingapp.BRouterService"
-    /** Turn instructions in the "OsmAnd" style – the JSON voice hints use BRouter's plain command numbers then. */
-    private const val TURN_INSTRUCTION_MODE = "3"
+    /** Loads [names] one after the other. Main thread. */
+    internal fun download(names: Collection<String>) {
+        val waiting = _queue.value.map { it.first }
+        _queue.update { q -> q + names.filter { it !in waiting }.map { it to 0 } }
+        _message.value = null
+        if (worker?.isActive != true) worker = scope?.launch { while (_queue.value.isNotEmpty()) load(_queue.value.first().first) }
+    }
 
-    fun installed(c: Context): Boolean = runCatching { c.packageManager.getPackageInfo(PACKAGE, 0) }.isSuccess
+    /** Stops the running download and forgets the waiting ones. Main thread. */
+    internal fun stop() {
+        val running = _queue.value.firstOrNull()?.first
+        val old = worker; val s = store
+        old?.cancel(); worker = null
+        _queue.value = emptyList()
+        if (running != null) scope?.launch { old?.join(); withContext(Dispatchers.IO) { if (_queue.value.none { it.first == running }) s?.discardPartial(running) } }
+    }
 
-    /** Blocking: binds the service, asks for a GeoJSON route, unbinds. Returns the answer text (or BRouter's error text). */
-    fun route(c: Context, from: GeoPoint, to: GeoPoint, profile: String, headingDeg: Double?): String {
-        if (!installed(c)) throw RoutingException("BRouter app is not installed (Settings → Functions → Offline routing)")
-        val latch = CountDownLatch(1)
-        var service: IBRouterService? = null
-        val conn = object : ServiceConnection {
-            override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
-                service = IBRouterService.Stub.asInterface(binder); latch.countDown()
-            }
-            override fun onServiceDisconnected(name: ComponentName?) { service = null }
-        }
-        val intent = Intent().setClassName(PACKAGE, SERVICE)
-        val bound = runCatching { c.bindService(intent, conn, Context.BIND_AUTO_CREATE) }.getOrDefault(false)
-        if (!bound) throw RoutingException("BRouter app does not answer – open it once, then try again")
+    internal fun delete(name: String) {
+        val s = store ?: return
+        scope?.launch { withContext(Dispatchers.IO) { s.delete(name) }; readFiles() }
+    }
+
+    private suspend fun load(name: String) {
+        val s = store ?: return
         try {
-            if (!latch.await(10, TimeUnit.SECONDS)) throw RoutingException("BRouter app does not answer")
-            val s = service ?: throw RoutingException("BRouter app closed the connection")
-            val params = Bundle().apply {
-                putDoubleArray("lats", doubleArrayOf(from.lat, to.lat))
-                putDoubleArray("lons", doubleArrayOf(from.lon, to.lon))
-                putString("remoteProfile", profile)
-                putString("trackFormat", "json")
-                putString("timode", TURN_INSTRUCTION_MODE)
-                putString("maxRunningTime", "60")
-                headingDeg?.takeIf { it.isFinite() }?.let { putString("direction", it.roundToInt().mod(360).toString()) }
+            withContext(Dispatchers.IO) {
+                s.download(name, check = { if (!isActive) throw DownloadEnded("stopped") }) { percent ->
+                    _queue.update { q -> q.map { if (it.first == name) name to percent else it } }
+                }
             }
-            return try {
-                s.getTrackFromParams(params) ?: throw RoutingException("BRouter: no answer")
-            } catch (e: android.os.RemoteException) {
-                throw RoutingException("BRouter app stopped while routing", e)
-            }
-        } finally {
-            runCatching { c.unbindService(conn) }
+            _missing.update { it - name }
+            readFiles()
+            _queue.update { q -> q.filter { it.first != name } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (scope?.isActive != true || worker?.isCancelled == true) return
+            Log.w("Routing", "download $name", e)
+            // Without a connection the next file fails too: the rider starts again, a partial file is continued
+            _queue.value = emptyList()
+            val offline = e is UnknownHostException || e is SocketException || e is SocketTimeoutException
+            _message.value = "The routing files could not be downloaded. " +
+                if (offline) "Is the device online? The next try continues where this one stopped." else "Reason: ${e.message ?: "unknown"}."
         }
     }
+
+    private suspend fun readFiles() {
+        val s = store ?: return
+        _files.value = withContext(Dispatchers.IO) { s.list() }
+    }
+
+    @Composable
+    override fun Page(host: ModuleHost) = BRouterPage()
 }

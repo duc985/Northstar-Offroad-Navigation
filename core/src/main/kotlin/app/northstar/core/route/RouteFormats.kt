@@ -130,18 +130,20 @@ object BRouterFormat {
 
     private const val NO_ROUTE = "BRouter: no route – destination very close, or not reachable on roads this profile allows (try the other profile)"
 
+    /** The routing file BRouter's error [text] asks for; null = another error. */
+    fun missingTile(text: String): String? =
+        Regex("""datafile\s+(\S+)\.rd5\s+not found""", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)
+
     /** BRouter's plain-text errors in words the rider can act on; unknown ones are shown as they are. */
     fun errorText(text: String): String {
         val t = text.trim()
         val l = t.lowercase()
-        Regex("""datafile\s+(\S+\.rd5)\s+not found""", RegexOption.IGNORE_CASE).find(t)?.let {
-            return "BRouter: map tile ${it.groupValues[1].removeSuffix(".rd5")} is missing – download it in the BRouter app"
-        }
+        missingTile(t)?.let { return "Offline routing: the routing file $it is missing – download it in Settings › System › Functions › Offline routing" }
         return when {
             l.isEmpty() -> "BRouter: no answer"
-            "from-position not mapped" in l -> "BRouter: no road near your position for this profile (or its map tile is missing)"
+            "from-position not mapped" in l -> "BRouter: no road near your position for this profile (or its routing file is missing)"
             "to-position not mapped" in l || "via-position not mapped" in l ->
-                "BRouter: no road near the destination for this profile (or its map tile is missing)"
+                "BRouter: no road near the destination for this profile (or its routing file is missing)"
             "island" in l -> "BRouter: destination is cut off from your position for this profile – try the other profile"
             "operation killed" in l || "timeout" in l -> "BRouter: route took too long – destination too far for offline routing"
             else -> "BRouter: ${t.take(200)}"

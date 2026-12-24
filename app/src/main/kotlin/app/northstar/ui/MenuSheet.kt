@@ -430,7 +430,7 @@ private fun AboutPage(modules: ModulesUi, onBack: () -> Unit) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Routing", style = MaterialTheme.typography.titleSmall)
                 AboutText(
-                    "Offline routing: BRouter (brouter.de) – the separately installed BRouter app, MIT License, " +
+                    "Offline routing: BRouter (brouter.de), built in, with its routing files from brouter.de. MIT License, " +
                         "© BRouter contributors. Northstar's motorcycle profiles contain parts of BRouter's car-vario profile (MIT).",
                 )
                 AboutText(
