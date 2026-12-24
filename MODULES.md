@@ -1,4 +1,4 @@
-# Northstar – the navigator: modules
+# Northstar - Offroad Navigation and Dashboard: modules
 
 Northstar has a stable core – map, tracks, navigation, cockpit – and optional **feature modules** on top.
 The rider switches modules on in Menu → Modules; all are off by default. A module that is off runs no
