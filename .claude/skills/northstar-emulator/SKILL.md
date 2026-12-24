@@ -10,10 +10,14 @@ dann die JVM-Tests laufen lassen, für Berechtigungen, Backup und Neustart den C
 `device-tests` am Pull Request) und dem Nutzer sagen, was auf dem PC noch im Emulator zu prüfen ist. Nie behaupten, etwas sei
 in der laufenden App geprüft, wenn es nur Tests waren.
 
+**App-ID und Code-Paket sind verschieden:** Für adb (`install`, `pm`, `am force-stop`, `monkey`, `run-as`) heißt die App ab 0.7.4
+`io.github.duc985.northstar`. Klassen, Logs und Stacktraces heißen weiter `app.northstar`. Eine installierte App `app.northstar` ist die
+alte Version bis 0.7.3, mit eigenen Karten und Tracks.
+
 ## Regeln
 
 - **Nur Emulatoren, nie ein echtes Gerät.** Jeder adb-Befehl bekommt `-s emulator-<port>`.
-- **Nie `adb uninstall app.northstar`, `pm clear` oder `connectedAndroidTest`:** Das löscht Karten (über 1 GB) und Tracks.
+- **Nie `adb uninstall`, `pm clear` (egal ob neue oder alte App-ID) oder `connectedAndroidTest`:** Das löscht Karten (über 1 GB) und Tracks.
   Auch `tools/device-tests.sh` deinstalliert die App und nimmt einfach den ersten laufenden Emulator. Nur nach Rückfrage
   und nur auf einem Emulator, dessen Daten entbehrlich sind. Das Skript braucht außerdem bash, das es auf diesem PC bisher nicht gibt.
 - Andere Sessions testen manchmal gleichzeitig. Läuft ein Emulator schon und du hast ihn nicht gestartet, nimm einen anderen AVD
@@ -58,16 +62,23 @@ Die letzte Zeile braucht die Sperre auf Querformat, sie kann nach jedem Neustart
 - **Debug-Build** (`assembleDebug`) für Funktionstests: Nur er hat "Simulate ride" auf der GPX-Seite und "Demo riders" beim LoRa-Modul.
 - **Feldtest-APK** für die Abnahme und für alles, was mit Geschwindigkeit zu tun hat.
 
-Beide haben denselben Schlüssel und installieren sich übereinander:
+Beide haben dieselbe App-ID, aber **verschiedene Schlüssel** (Debug-Schlüssel und Release-Schlüssel) und installieren sich nicht
+übereinander. Meldet `install` den Fehler `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, ist die jeweils andere Sorte drauf: einen anderen AVD nehmen
+oder den Nutzer fragen, nicht deinstallieren. Am besten bleibt jeder AVD bei einer Sorte.
 
 ```powershell
+$app = 'io.github.duc985.northstar'
+& $adb -s $s shell pm list packages northstar      # auch die alte app.northstar da?
 & $adb -s $s install -r $apk
-$onDevice = (& $adb -s $s shell pm path app.northstar | Select-Object -First 1) -replace '^package:',''
+$onDevice = (& $adb -s $s shell pm path $app | Select-Object -First 1) -replace '^package:',''
 (& $adb -s $s shell md5sum $onDevice).Split(' ')[0] -eq (Get-FileHash $apk -Algorithm MD5).Hash.ToLower()
-& $adb -s $s shell monkey -p app.northstar -c android.intent.category.LAUNCHER 1
+& $adb -s $s shell monkey -p $app -c android.intent.category.LAUNCHER 1
 ```
 
 Der Vergleich muss `True` sein, sonst testest du womöglich die APK einer anderen Session.
+
+Ist die alte App noch installiert, vor dem Test beenden: `& $adb -s $s shell am force-stop app.northstar`. Sonst laufen womöglich zwei
+Northstars gleichzeitig, und beide reagieren auf GPS und Remote. Im Launcher auf das richtige Symbol achten.
 
 ## 3. Bedienen und nachstellen
 
@@ -113,8 +124,9 @@ fortlaufender Nummer, Testbilder in einen eigenen Ordner. Standard-Aussehen für
 
 ## 5. Mindestprüfung
 
-1. App startet, Dashboard und Karte erscheinen, kein Absturz: `& $adb -s $s logcat -d -b crash` enthält nichts von `app.northstar`.
-2. Die geänderte Funktion, auch nach `am force-stop app.northstar` und Neustart.
+1. App startet, Dashboard und Karte erscheinen, kein Absturz: `& $adb -s $s logcat -d -b crash` enthält nichts von
+   `io.github.duc985.northstar` oder `app.northstar`.
+2. Die geänderte Funktion, auch nach `am force-stop io.github.duc985.northstar` und Neustart.
 3. GPX-Seite und Settings öffnen und schließen.
 4. Remote: Wippe zoomt, Joystick verschiebt, A zentriert.
 5. Hochformat kurz, dann zurück.

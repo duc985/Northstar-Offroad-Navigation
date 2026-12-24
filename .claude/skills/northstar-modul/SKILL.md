@@ -34,7 +34,9 @@ Vorlage ist ein bestehendes Modul ähnlicher Art: `autostart` (klein, mit Receiv
 Status, Karten-Overlay), `publiclands`/`overlays` (Kartenebenen mit Download), `brouter`/`graphhopper` (Routing), `group`
 (Bluetooth, `MapPanel`).
 
-1. `modules/<name>/build.gradle.kts` aus der Vorlage übernehmen, `namespace = "app.northstar.<name>"`.
+1. `modules/<name>/build.gradle.kts` aus der Vorlage übernehmen, `namespace = "app.northstar.<name>"`. Das Code-Paket bleibt
+   `app.northstar`, auch wenn die App-ID `io.github.duc985.northstar` heißt. Wo die App-ID gebraucht wird (z. B. FileProvider-Authority),
+   im Manifest `${applicationId}` und im Code `context.packageName` nehmen, nie eine der beiden Kennungen fest schreiben.
 2. In `settings.gradle.kts` `":modules:<name>"` ergänzen und in `app/build.gradle.kts`
    `implementation(project(":modules:<name>"))`.
 3. `modules/<name>/src/main/kotlin/app/northstar/<name>/<Name>Module.kt`:
@@ -85,7 +87,8 @@ object <Name>Module : NorthstarModule() {
 - Logiktests in `:core`, Modultests in `modules/<name>/src/test` (JUnit 5, wie in der Vorlage). Mindestens: aus = kein Code,
   Ein- und Ausschalten, fehlerhafte Eingaben.
 - Neue Abhängigkeit: in `gradle/libs.versions.toml` eintragen, Prüfsummen mit dem Befehl aus der `CLAUDE.md` erneuern, Lizenz in
-  `THIRD_PARTY.md`. Sie muss zur GPL-3.0 passen.
+  `THIRD_PARTY.md`. Sie muss zur GPL-3.0 passen. Für F-Droid sind nur freie Bibliotheken erlaubt (keine Google Play Services, kein Firebase),
+  und der Release-Build muss reproduzierbar bleiben: keine Zeitstempel, Pfade oder Git-Daten einbauen.
 - Eigene Einstellungen in SharedPreferences mit dem Namen des Moduls. Sollen sie ins Backup, den Namen in `PREFS` in
   `SettingsBackup.kt` (`:app`) ergänzen. Geheime Schlüssel und Gerätebezogenes gehören nicht hinein, ohne den Nutzer zu fragen.
 - Modul in den Listen von `MODULES.md` und `CLAUDE.md` ergänzen, ein neues Netzwerkziel auch unter "Produktprinzipien".
