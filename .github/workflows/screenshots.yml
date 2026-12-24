@@ -30,7 +30,7 @@ jobs:
       github.event_name != 'pull_request' || github.event.label.name == 'screenshots' ||
       (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'screenshots'))
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
       IMAGE: system-images;android-34;default;x86_64
       # avdmanager writes to $XDG_CONFIG_HOME, the emulator looks in $HOME: name the folder for both
@@ -79,7 +79,7 @@ jobs:
           done
       - name: Take the pictures
         id: take
-        timeout-minutes: 40
+        timeout-minutes: 55
         run: tools/guide-screenshots.sh guide-map/UK-Wales.map "$RUNNER_TEMP/pictures"
       # Also after a failed scene: the pictures that worked are used, the run still ends red
       - name: Into the guide

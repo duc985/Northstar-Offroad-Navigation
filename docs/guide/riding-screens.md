@@ -2,7 +2,11 @@
 
 ## Dashboard (Home)
 
-The dashboard is the start screen in landscape on devices with a screen of about 7 inches or more. On smaller phones Northstar shows the map with a button bar.
+```{important}
+The dashboard works only in landscape and on screens of about 7 inches or more. In portrait and on phones Northstar shows the full-screen map with a button bar instead; all other functions are the same. If the dashboard is missing on a 7-inch tablet, choose a smaller display size in the Android settings.
+```
+
+Where it fits, the dashboard is the start screen.
 
 ```{figure} ../images/dashboard.webp
 :alt: Dashboard with map, speed panel and fuel panel

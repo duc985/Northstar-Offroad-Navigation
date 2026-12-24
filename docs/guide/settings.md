@@ -10,7 +10,7 @@ The settings are sorted into categories in a bar on the left: **Dashboard, Map, 
 Dashboard switches and screen orientation
 ```
 
-- **Dashboard:** shows the speed and fuel panels in landscape. When off, landscape shows the map only: tap the map for its buttons, where “Back to dashboard” switches the panels on again and “Settings” opens the settings.
+- **Dashboard:** shows the speed and fuel panels. Works only in landscape and on screens of about 7 inches or more. When off, landscape shows the map only: tap the map for its buttons, where “Back to dashboard” switches the panels on again and “Settings” opens the settings.
 - **Status bar:** a thin bar at the very top with battery, clock, sunset, GPS, altitude and the Bluetooth devices, see [Status line](riding-screens.md#status-line).
 - **Screen orientation:** Auto, Landscape (default) or Portrait, and “Turn by 180°”, see [Screen orientation](riding-screens.md#screen-orientation).
 - **Apps dashboard:** adds a second dashboard with your favourite apps and a widget, see [Apps dashboard](riding-screens.md#apps-dashboard).

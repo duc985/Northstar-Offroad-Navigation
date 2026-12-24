@@ -46,10 +46,20 @@ done
 OWNER=$(adb shell stat -c %u /data/data/$APP | tr -d '\r')
 adb shell "chown -R $OWNER:ext_data_rw /data/media/0/Android/data/$APP/files && chmod -R u+rwX,g+rwX /data/media/0/Android/data/$APP/files"
 
-RESULT=$(adb shell am instrument -w -e class app.northstar.guide.GuideScreenshots ${SCENES:+-e scenes "$SCENES"} $APP.test/androidx.test.runner.AndroidJUnitRunner) || true
-echo "$RESULT"
-adb logcat -d -s Guide:V AndroidRuntime:E | tail -150 || true
+# One start per scene: a scene that hangs or crashes the app costs only itself
+SOURCE=app/src/androidTest/kotlin/app/northstar/guide/GuideScreenshots.kt
+[ -n "$SCENES" ] || SCENES=$(grep -o ' scene("[^"]*"' $SOURCE | cut -d'"' -f2)
+FAILED=()
+adb logcat -c || true
+adb logcat -s Guide:V AndroidRuntime:E & LOG=$!
+for scene in ${SCENES//,/ }; do
+  RESULT=$(timeout 240 "$ADB" -s "$SERIAL" shell am instrument -w -e class app.northstar.guide.GuideScreenshots -e scenes "$scene" \
+    $APP.test/androidx.test.runner.AndroidJUnitRunner </dev/null) || true
+  # "am instrument" reports success even when tests fail
+  grep -q '^OK (' <<<"$RESULT" || { FAILED+=("$scene"); echo "$RESULT" | head -20; adb exec-out screencap -p > "$OUT/FAILED-$scene-end.png" || true; }
+  adb shell am force-stop $APP
+done
+kill $LOG 2>/dev/null || true
 adb pull "$FILES/guide/." "$OUT" >/dev/null || true
 ls "$OUT"
-# "am instrument" reports success even when tests fail
-grep -q '^OK (' <<<"$RESULT" || { echo "Pictures are missing, see above"; exit 1; }
+[ ${#FAILED[@]} = 0 ] || { echo "Scenes that failed: ${FAILED[*]}"; exit 1; }

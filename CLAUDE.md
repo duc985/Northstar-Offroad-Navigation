@@ -33,6 +33,12 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
   über `tools/device-tests.sh`, **nie** `connectedAndroidTest` (löscht die App samt Karten und Tracks vom Gerät; ist gesperrt).
 - CI: `.github/workflows/ci.yml` bei jedem Push (Unit-Tests, Lint, Debug-Build); `device-tests.yml` nur von Hand oder mit dem Label
   `device-tests` am Pull Request.
+- Handbuch: `docs/` (Englisch, Markdown, Sphinx + Furo), gebaut von Read the Docs bei jedem Push auf `main`; lokal
+  `pip install -r docs/requirements.txt`, dann `sphinx-build -W docs docs/_build`. Ändert sich etwas, das der Fahrer sieht, im selben Zug den Text
+  in `docs/guide/` anpassen. Bilder in `docs/images/` nie von Hand: `screenshots.yml` nimmt sie bei neuer Version auf `main` im Emulator auf und
+  committet die geänderten (am Pull Request nur mit dem Label `screenshots`, als Download "guide-images"). Szenen in
+  `app/src/androidTest/…/guide/GuideScreenshots.kt` (finden Knöpfe über ihren Text: umbenannte Knöpfe dort nachziehen), Demo-Tracks =
+  öffentliche Byways in `androidTest/assets/guide/tracks.txt`. Nur `docs/images/fixed/` ist von Hand (US-Karten). `docs/screenshots/` gehört zum README.
 - Nach jeder Änderung an Abhängigkeiten die Checksummen erneuern:
   `gradlew.bat --write-verification-metadata sha256 assembleDebug assembleRelease assembleDebugAndroidTest test lint`
   (sonst schlägt der Build an `gradle/verification-metadata.xml` fehl).

@@ -1,6 +1,6 @@
 # What Northstar does
 
-- **Dashboard:** map, speed, fuel and engine data side by side in landscape.
+- **Dashboard:** map, speed, fuel and engine data side by side (only in landscape, on screens of about 7 inches or more).
 - **Offline maps:** OpenAndroMaps vector maps with the Elevate theme. Map size (100–200 %) and label size (85–140 %) can be adjusted for any screen.
 - **Track following:** direction arrows, start and finish markers, forward or reverse, joining at the start or at the nearest point, a red off-track warning and “Back to track” routing.
 - **Navigation to a place:** finds towns, streets, fuel stations, cafés and hotels in the installed maps and routes there with offline routing (BRouter) or online routing (GraphHopper), with turn instructions and automatic re-routing.
@@ -17,7 +17,7 @@ Only the Android device is required, everything else is optional.
 
 | Item | What for |
 |---|---|
-| **Android device** | Android 10 or newer with GPS. A 7-inch tablet or larger is recommended for the dashboard. |
+| **Android device** | Android 10 or newer with GPS. The dashboard needs landscape and a screen of about 7 inches or more; on smaller devices Northstar shows the map with a button bar. |
 | **BRouter app** | Optional: offline routing to a destination or to the start of a track. Free in F-Droid or Google Play. |
 | **GraphHopper API key** | Optional: online routing for long routes and online address search. Register yourself at graphhopper.com and enter your own key. |
 | **Sync app** | Optional: any tool you like that keeps a local folder in step with a cloud drive, for tracks and POIs (e.g. Autosync for Google Drive). |

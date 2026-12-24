@@ -53,13 +53,15 @@ class GuideScreenshots {
     private val gps = DemoRide(context)
     private val failed = mutableListOf<String>()
 
-    /** Only these scenes, e.g. to repeat one: `-e scenes gpx,search`. */
+    /** Only these scenes (`-e scenes gpx,search`): the script starts them one by one, so that one that hangs costs only itself. */
     private val only = InstrumentationRegistry.getArguments().getString("scenes")?.split(',')?.filter(String::isNotBlank).orEmpty()
 
     @Test
     fun takePictures() {
-        for (t in tracks) repo.importFile(gpx(t))
-        repo.importFile(File(context.cacheDir, "Day trip.gpx").apply { writeText(POIS) })
+        if (repo.loadAll().isEmpty()) {
+            for (t in tracks) repo.importFile(gpx(t))
+            repo.importFile(File(context.cacheDir, "Day trip.gpx").apply { writeText(POIS) })
+        }
         FuelTrip.setTank(17.0); FuelTrip.setConsumption(4.5)
         gps.ride(main.points, 300.0)
         val thread = gps.start()
@@ -157,7 +159,6 @@ class GuideScreenshots {
             pause(14_000); picture("byways-map")
         }
         scene("byways-dots", at = 1_500.0, prepare = { module("overlays", true) }) { settled(); tap("Map"); pause(13_000); picture("byways-dots") }
-        module("overlays", false)
     }
 
     private fun settingsPages() {
@@ -176,9 +177,7 @@ class GuideScreenshots {
             tap("Adapter: automatic"); pause(800); picture("obd2-adapter")
         }
         scene("settings-remote", prepare = { module("remote", true) }) { settled(); openSettings("Remote"); picture("settings-remote") }
-        module("remote", false)
         scene("settings-lora", prepare = { module("group", true) }) { settled(); openSettings("LoRa"); picture("settings-lora") }
-        module("group", false)
         scene("settings-system") {
             settled(); openSettings("System"); picture("settings-units")
             scrollTo("About Northstar", toY = null); swipe(0.6, 0.8, 0.3); picture("settings-system")
@@ -186,7 +185,6 @@ class GuideScreenshots {
         scene("settings-us-lands", prepare = { module("publiclands", true) }) {
             settled(); openSettings("Map"); scrollTo("US public lands overlays (offline)"); picture("settings-us-lands")
         }
-        module("publiclands", false)
         scene("about") { settled(); tap("Settings"); tap("About Northstar"); pause(800); picture("about") }
     }
 
@@ -197,7 +195,6 @@ class GuideScreenshots {
             scrollTo("Ride recording"); picture("functions-modules")
             scrollTo("Start with the device"); picture("autostart")
         }
-        module("autostart", false)
         scene("recording", at = 1_300.0, prepare = { module("recording", true) }) {
             settled(); tap("Map")
             // The first 20 s after the GPS start are not recorded
@@ -206,7 +203,6 @@ class GuideScreenshots {
             pause(1_500); picture("recording")
             tap("Finish"); picture("recording-finish")
         }
-        module("recording", false)
     }
 
     private fun gpxPages() {
@@ -223,7 +219,6 @@ class GuideScreenshots {
             settled(); tap("GPX"); tap("Start"); pause(1_000); picture("start-dialog")
             tap("Road ▾"); picture("route-profile")
         }
-        module("brouter", false)
         scene("pois") {
             settled(); tap("GPX"); scrollTo("POI info", x = 0.4, toY = null)
             tap("POI info"); waitUntil("address") { !shows("Looking it up", start = true) }
@@ -261,7 +256,6 @@ class GuideScreenshots {
             pause(8_000); picture("group-map")
             Modules.byId("group")!!.onMapButton(); pause(1_200); picture("group-messages")
         }
-        module("group", false)
     }
 
     // ---- helpers ----
@@ -271,7 +265,9 @@ class GuideScreenshots {
         if (only.isNotEmpty() && name !in only) return
         val started = System.currentTimeMillis()
         try {
+            Log.i(TAG, "$name …")
             defaults()
+            for (m in Modules.all) module(m.id, false)
             repo.activeKey = if (follow) "${main.file}#0" else null
             repo.activeReversed = false
             prepare()
