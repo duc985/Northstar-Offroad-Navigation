@@ -17,6 +17,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -35,16 +36,26 @@ import app.northstar.map.Terrain
 import app.northstar.map.MapTheme
 import app.northstar.map.ThemeLoader
 import app.northstar.module.StatusChip
+import app.northstar.module.storageReady
 import app.northstar.modules.Modules
 import app.northstar.settings.NightMode
 import app.northstar.settings.Settings
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** Opens the map files and shows the navigation screen – also without any map (maps come from the menu's download page). */
 @Composable
 internal fun MapScreen(incomingGpx: MutableState<Uri?>) {
     val context = LocalContext.current
-    val storage = remember { MapStorage(context) }
+    // Opened right after the device's start the shared storage with the maps can still be missing: wait for it
+    val storageThere by produceState(context.storageReady()) { while (!value) { delay(250); value = context.storageReady() } }
+    if (storageThere) MapScreen(remember { MapStorage(context) }, incomingGpx)
+    else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Waiting for the device's storage …", fontSize = 20.sp) }
+}
+
+@Composable
+private fun MapScreen(storage: MapStorage, incomingGpx: MutableState<Uri?>) {
+    val context = LocalContext.current
 
     // Open the map files in the background (several GB, header reading takes a moment)
     var maps by remember { mutableStateOf<MapStorage.OpenMaps?>(null) }
