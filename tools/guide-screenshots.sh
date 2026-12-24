@@ -55,11 +55,16 @@ SOURCE=app/src/androidTest/kotlin/app/northstar/guide/GuideScreenshots.kt
 FAILED=(); DONE=0
 adb logcat -c || true
 adb logcat -s Guide:V AndroidRuntime:E & LOG=$!
-for scene in ${SCENES//,/ }; do
-  RESULT=$(timeout 150 "$ADB" -s "$SERIAL" shell am instrument -w -e class app.northstar.guide.GuideScreenshots -e scenes "$scene" \
+run_scene() { # "am instrument" reports success even when tests fail
+  RESULT=$(timeout 150 "$ADB" -s "$SERIAL" shell am instrument -w -e class app.northstar.guide.GuideScreenshots -e scenes "$1" \
     $APP.test/androidx.test.runner.AndroidJUnitRunner </dev/null) || true
-  # "am instrument" reports success even when tests fail
-  if grep -q '^OK (' <<<"$RESULT"; then DONE=1; else FAILED+=("$scene"); echo "$RESULT" | head -20; adb exec-out screencap -p > "$OUT/FAILED-$scene-end.png" || true; fi
+  grep -q '^OK (' <<<"$RESULT"
+}
+for scene in ${SCENES//,/ }; do
+  if run_scene "$scene"; then DONE=1
+  # A fresh emulator now and then loses its shared storage for a moment: the first scene that fails gets a second try
+  elif [ $DONE = 0 ] && sleep 10 && run_scene "$scene"; then DONE=1
+  else FAILED+=("$scene"); echo "$RESULT" | head -20; adb exec-out screencap -p > "$OUT/FAILED-$scene-end.png" || true; fi
   adb shell am force-stop $APP
   adb pull "$FILES/guide/." "$OUT" >/dev/null 2>&1 || true   # after every scene: a run that is cut off keeps its pictures
   [ $DONE = 1 ] || [ ${#FAILED[@]} -lt 3 ] || { echo "Nothing works, stopped"; break; }
