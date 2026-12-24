@@ -40,15 +40,17 @@ import app.northstar.module.storageReady
 import app.northstar.modules.Modules
 import app.northstar.settings.NightMode
 import app.northstar.settings.Settings
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.withContext
 
 /** Opens the map files and shows the navigation screen – also without any map (maps come from the menu's download page). */
 @Composable
 internal fun MapScreen(incomingGpx: MutableState<Uri?>) {
     val context = LocalContext.current
     // Opened right after the device's start the shared storage with the maps can still be missing: wait for it
-    val storageThere by produceState(context.storageReady()) { while (!value) { delay(250); value = context.storageReady() } }
+    val storageThere by produceState(context.storageReady()) { while (!value) { delay(250); value = withContext(Dispatchers.IO) { context.storageReady() } } }
     if (storageThere) MapScreen(remember { MapStorage(context) }, incomingGpx)
     else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Waiting for the device's storage …", fontSize = 20.sp) }
 }
