@@ -11,6 +11,8 @@ No account, no cloud, no ads, no tracking, no sounds.
   <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/4.png" width="407" alt="GPX page with the track list next to the dashboard">
 </p>
 
+**[User guide](https://northstar-offroad-navigation-and-dashboard.readthedocs.io/en/latest/)** – every screen and setting explained, with pictures.
+
 ## What it does
 
 - **Offline map** – [OpenAndroMaps](https://www.openandromaps.org) (Mapsforge format) with the Elevate theme: track

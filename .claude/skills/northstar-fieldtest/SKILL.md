@@ -31,7 +31,7 @@ Der Ablauf steht in `RELEASING.md` von `duc985/northstar-releases`. Voraussetzun
 2. Der Nutzer gibt den Lauf selbst frei ("Review deployments"). Erst dann wird signiert. Diese Freigabe nie für ihn erteilen.
 3. Dem Nutzer den Link zum Entwurf geben, damit er die APK ausprobieren kann.
 4. **"Publish release" ist die Freigabe an alle Tester** und lässt sich nicht zurückholen: nur der Nutzer, oder auf seine ausdrückliche
-   Freigabe genau dieser Version. Den Entwurfstext vorher auf Englisch ausformulieren, ein neueres Handbuch als `Northstar-User-Guide.pdf` anhängen.
+   Freigabe genau dieser Version. Den Entwurfstext vorher auf Englisch ausformulieren.
 
 Alles Weitere hier gilt für den PC.
 
