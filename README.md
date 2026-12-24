@@ -21,6 +21,8 @@ No account, no cloud, no ads, no tracking, no sounds.
   a multi-day file. GPX and ZIP import, also via "share with Northstar".
 - **Built for riding** – track-up or north-up, auto-zoom by speed, night map, high contrast, dark "Northstar Night" look,
   portrait and landscape (bike mount), screen stays on, GPS keeps running in the background, 1–10 Hz receivers.
+- **Dashboard** – map, speed, fuel and rev scale side by side. It works only in landscape and on screens of about
+  7 inches or larger; in portrait and on phones Northstar shows the full-screen map instead.
 - **Optional modules**, all off by default: ride recording (GPX export), start with the device (hardwired navigation
   tablets), ride log (debug). See [MODULES.md](MODULES.md).
 
