@@ -103,7 +103,7 @@ internal fun SosCard(onDismiss: () -> Unit) {
                 // Below the scrolling part: always in view, also on a phone in landscape
                 val share: @Composable () -> Unit = {
                     if (lat != null && lon != null) ShareButton {
-                        shareText(context, EmergencyMessage.text(lat, lon, trust, fix?.timeMillis, fix?.accuracyM))
+                        shareText(context, EmergencyMessage.text(lat, lon, trust, fix?.timeMillis, fix?.accuracyM), "Share position")
                     }
                 }
                 if (wide) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -139,9 +139,9 @@ private fun ShareButton(onClick: () -> Unit) = Button(
 private fun gpsDelivers() = SystemClock.elapsedRealtime() - LocationHub.publishedAtMs < GPS_TIMEOUT_MS
 
 /** Android's share menu with [text]: messages, messengers, Bluetooth, devices nearby … */
-private fun shareText(context: Context, text: String) {
+internal fun shareText(context: Context, text: String, title: String) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-    runCatching { context.startActivity(Intent.createChooser(send, "Share position")) }
+    runCatching { context.startActivity(Intent.createChooser(send, title)) }
         .onFailure { Toast.makeText(context, "No app to share with", Toast.LENGTH_LONG).show() }
 }
 

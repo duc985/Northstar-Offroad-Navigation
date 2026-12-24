@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.UserManager
 import androidx.core.content.ContextCompat
+import app.northstar.crash.CrashLog
 import app.northstar.module.AppStarter
 import app.northstar.settings.applyUnits
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
@@ -21,6 +22,7 @@ class NorthstarApp : Application(), AppStarter {
 
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
         if (getSystemService(UserManager::class.java)?.isUserUnlocked != false) { ensureStarted(); return }
         ContextCompat.registerReceiver(
             this,
@@ -35,6 +37,7 @@ class NorthstarApp : Application(), AppStarter {
     override fun ensureStarted() {
         if (started) return
         started = true
+        CrashLog.load(this)
         AndroidGraphicFactory.createInstance(this)
         // Kilometers or miles, °C or °F – before anything shows or announces a distance
         app.northstar.settings.Settings(this).applyUnits(this)
