@@ -229,12 +229,10 @@ class GuideScreenshots {
         }
         scene("pois") {
             openGpx(); scrollTo("List the POIs"); tap("List the POIs"); scrollTo("POI info")
-            pause(1_000)
-            // The list can still be moving when it is tapped
-            for (i in 1..4) { tap("POI info"); if (shows("Close")) break }
+            press("POI info")
             waitFor("Close"); waitUntil("address") { !shows("Looking it up", start = true) }
             pause(800); picture("poi-info")
-            tap("Close", last = true); tap("Edit POI"); pause(800); picture("poi-edit")
+            tap("Close", last = true); press("Edit POI"); pause(800); picture("poi-edit")
         }
     }
 
