@@ -68,6 +68,13 @@ class CrashReportTest {
     }
 
     @Test
+    fun `the long mapping id of release builds is left out`() {
+        val e = NullPointerException()
+        e.stackTrace = arrayOf(StackTraceElement("app.northstar.map.MapStorage", "entries", "r8-map-id-7589171e2cf7bc0d", 50))
+        assertContains(text(e), "    at app.northstar.map.MapStorage.entries(SourceFile:50)")
+    }
+
+    @Test
     fun `endless recursion and circular causes give a short report`() {
         fun deep(n: Int): Int = deep(n + 1) + 1
         val overflow = runCatching { deep(0) }.exceptionOrNull()!!

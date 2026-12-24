@@ -48,14 +48,17 @@ object CrashReport {
         val frames = t.stackTrace
         // Endless recursion fills the stack with the same frames: the start and the end are enough
         val cut = frames.size > MAX_FRAMES
-        for (f in if (cut) frames.take(MAX_FRAMES - LAST_FRAMES) else frames.asList()) appendLine("    at $f")
+        for (f in if (cut) frames.take(MAX_FRAMES - LAST_FRAMES) else frames.asList()) frame(f)
         if (cut) {
             appendLine("    … ${frames.size - MAX_FRAMES} more …")
-            for (f in frames.takeLast(LAST_FRAMES)) appendLine("    at $f")
+            for (f in frames.takeLast(LAST_FRAMES)) frame(f)
         }
         t.cause?.let { trace(it, "Caused by: ", seen) }
         for (s in t.suppressed) trace(s, "Suppressed: ", seen)
     }
+
+    /** Release builds name a 74-character id of their mapping file instead of the source file; retrace takes any name. */
+    private fun StringBuilder.frame(f: StackTraceElement) { appendLine("    at " + f.toString().replace(MAP_ID, "SourceFile")) }
 
     private fun message(t: Throwable): String {
         val m = t.message
@@ -67,6 +70,7 @@ object CrashReport {
     }
 
     private val TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.US)
+    private val MAP_ID = Regex("r8-map-id-[0-9a-f]+")
     private const val MAX_ERRORS = 8
     private const val MAX_FRAMES = 60
     private const val LAST_FRAMES = 15
