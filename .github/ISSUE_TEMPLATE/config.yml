@@ -1,0 +1,6 @@
+# Bug reports are collected in one place, next to the APKs the testers install
+blank_issues_enabled: true
+contact_links:
+  - name: Bug report
+    url: https://github.com/duc985/northstar-releases/issues/new?template=bug_report.yml
+    about: Something in the app does not work as expected? Please use this form.

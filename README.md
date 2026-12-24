@@ -1,11 +1,14 @@
-# Northstar – the navigator
+# Northstar - Offroad Navigation and Dashboard
 
 Off-road motorcycle navigation for Android: offline maps, GPX tracks to follow, large controls for gloves.
 No account, no cloud, no ads, no tracking, no sounds.
 
 <p>
-  <img src="docs/screenshots/map.jpg" width="270" alt="Map with the followed track, status line, curve and navigation cards">
-  <img src="docs/screenshots/menu.jpg" width="270" alt="Menu with the followed track, its figures and quick switches">
+  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/1.png" width="820" alt="Dashboard: map with the followed track, speed, next curve, fuel range, trip figures and rev scale">
+</p>
+<p>
+  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/2.png" width="407" alt="Full-screen map with the followed track, next curve and distance left">
+  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/4.png" width="407" alt="GPX page with the track list next to the dashboard">
 </p>
 
 ## What it does
@@ -18,6 +21,8 @@ No account, no cloud, no ads, no tracking, no sounds.
   a multi-day file. GPX and ZIP import, also via "share with Northstar".
 - **Built for riding** – track-up or north-up, auto-zoom by speed, night map, high contrast, dark "Northstar Night" look,
   portrait and landscape (bike mount), screen stays on, GPS keeps running in the background, 1–10 Hz receivers.
+- **Dashboard** – map, speed, fuel and rev scale side by side. It works only in landscape and on screens of about
+  7 inches or larger; in portrait and on phones Northstar shows the full-screen map instead.
 - **Optional modules**, all off by default: ride recording (GPX export), start with the device (hardwired navigation
   tablets), ride log (debug). See [MODULES.md](MODULES.md).
 
@@ -72,10 +77,10 @@ published APK. Texts and pictures for the app store entry are in `fastlane/metad
 ## Feedback and test data
 
 Northstar is tested on real rides, but every rider, bike and region is different – feedback of any kind is welcome:
-bug reports and ideas as [issues](../../issues), improvements as pull requests (for larger changes please open an
-issue first: Northstar stays a lean offline track navigator).
+bugs with the [bug report form](https://github.com/duc985/northstar-releases/issues/new?template=bug_report.yml), ideas as
+[issues](../../issues), improvements as pull requests (for larger changes please open an issue first: Northstar stays a lean offline track navigator).
 
-Especially helpful are **GPX tracks** you ride and **ride logs** (Menu → Modules → Ride log, see
+Especially helpful are **GPX tracks** you ride and **debug logs** (Settings → System → Functions → Debug log, see
 [MODULES.md](MODULES.md)): they let me replay your ride and check track matching, warnings and performance on other
 devices and in other terrain. These files contain your positions, so please don't attach them to a public issue –
 open an issue saying what you have, and we agree on a private way to send it. Your data is treated confidentially:

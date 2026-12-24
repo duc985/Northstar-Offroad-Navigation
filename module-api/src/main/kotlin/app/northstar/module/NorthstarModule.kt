@@ -191,8 +191,8 @@ data class FrameStats(
     val maxMs: Int,
 )
 
-/** Marker in the status line. */
-data class StatusChip(val text: String, val color: Color)
+/** Marker in the status line. [shortText] is shown on a phone held upright, where room is scarce. */
+data class StatusChip(val text: String, val color: Color, val shortText: String = text)
 
 /** A device in the status line: its short name (e.g. "LoRa") with the Bluetooth symbol, blue while [connected]. */
 data class DeviceLink(val name: String, val connected: Boolean)
