@@ -3,6 +3,7 @@
 #
 # <map.map>: OpenAndroMaps "UK-Wales". Takes the pictures with app/src/androidTest/…/guide/GuideScreenshots.kt and saves
 # them as PNG in <out folder>; tools/screenshots/update_images.py puts them into docs/images.
+# SHARD=0 SHARDS=3: only every third scene, for several emulators side by side (screenshots.yml).
 # Uninstalls Northstar with its maps and tracks and sets the emulator's clock: only for an emulator made for this.
 set -euo pipefail
 MAP=$(realpath "${1:?map file missing}"); mkdir -p "${2:?out folder missing}"; OUT=$(realpath "$2"); SCENES=${3:-}
@@ -48,18 +49,19 @@ adb shell "chown -R $OWNER:ext_data_rw /data/media/0/Android/data/$APP/files && 
 
 # One start per scene: a scene that hangs or crashes the app costs only itself
 SOURCE=app/src/androidTest/kotlin/app/northstar/guide/GuideScreenshots.kt
-[ -n "$SCENES" ] || SCENES=$(grep -o ' scene("[^"]*"' $SOURCE | cut -d'"' -f2)
-FAILED=()
+[ -n "$SCENES" ] || SCENES=$(grep -o ' scene("[^"]*"' $SOURCE | cut -d'"' -f2 | awk -v s="${SHARD:-0}" -v n="${SHARDS:-1}" '(NR - 1) % n == s')
+FAILED=(); DONE=0
 adb logcat -c || true
 adb logcat -s Guide:V AndroidRuntime:E & LOG=$!
 for scene in ${SCENES//,/ }; do
-  RESULT=$(timeout 240 "$ADB" -s "$SERIAL" shell am instrument -w -e class app.northstar.guide.GuideScreenshots -e scenes "$scene" \
+  RESULT=$(timeout 150 "$ADB" -s "$SERIAL" shell am instrument -w -e class app.northstar.guide.GuideScreenshots -e scenes "$scene" \
     $APP.test/androidx.test.runner.AndroidJUnitRunner </dev/null) || true
   # "am instrument" reports success even when tests fail
-  grep -q '^OK (' <<<"$RESULT" || { FAILED+=("$scene"); echo "$RESULT" | head -20; adb exec-out screencap -p > "$OUT/FAILED-$scene-end.png" || true; }
+  if grep -q '^OK (' <<<"$RESULT"; then DONE=1; else FAILED+=("$scene"); echo "$RESULT" | head -20; adb exec-out screencap -p > "$OUT/FAILED-$scene-end.png" || true; fi
   adb shell am force-stop $APP
+  adb pull "$FILES/guide/." "$OUT" >/dev/null 2>&1 || true   # after every scene: a run that is cut off keeps its pictures
+  [ $DONE = 1 ] || [ ${#FAILED[@]} -lt 3 ] || { echo "Nothing works, stopped"; break; }
 done
 kill $LOG 2>/dev/null || true
-adb pull "$FILES/guide/." "$OUT" >/dev/null || true
 ls "$OUT"
 [ ${#FAILED[@]} = 0 ] || { echo "Scenes that failed: ${FAILED[*]}"; exit 1; }

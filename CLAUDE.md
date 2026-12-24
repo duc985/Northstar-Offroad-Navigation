@@ -36,7 +36,7 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
 - Handbuch: `docs/` (Englisch, Markdown, Sphinx + Furo), gebaut von Read the Docs bei jedem Push auf `main`; lokal
   `pip install -r docs/requirements.txt`, dann `sphinx-build -W docs docs/_build`. Ändert sich etwas, das der Fahrer sieht, im selben Zug den Text
   in `docs/guide/` anpassen. Bilder in `docs/images/` nie von Hand: `screenshots.yml` nimmt sie bei neuer Version auf `main` im Emulator auf und
-  committet die geänderten (am Pull Request nur mit dem Label `screenshots`, als Download "guide-images"). Szenen in
+  committet die geänderten (am Pull Request nur mit dem Label `screenshots`, als Download "guide-images-…"). Szenen in
   `app/src/androidTest/…/guide/GuideScreenshots.kt` (finden Knöpfe über ihren Text: umbenannte Knöpfe dort nachziehen), Demo-Tracks =
   öffentliche Byways in `androidTest/assets/guide/tracks.txt`. Nur `docs/images/fixed/` ist von Hand (US-Karten). `docs/screenshots/` gehört zum README.
 - Nach jeder Änderung an Abhängigkeiten die Checksummen erneuern:

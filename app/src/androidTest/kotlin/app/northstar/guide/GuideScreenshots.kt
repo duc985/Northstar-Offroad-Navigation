@@ -1,11 +1,14 @@
 package app.northstar.guide
 
 import android.content.Context
+import android.content.Intent
+import android.os.SystemClock
 import android.util.Log
-import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import app.northstar.MainActivity
 import app.northstar.core.GeoPoint
 import app.northstar.core.gpx.TrackPoint
@@ -45,7 +48,8 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class GuideScreenshots {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val screen = Screen(InstrumentationRegistry.getInstrumentation(), File(context.getExternalFilesDir(null), "guide"))
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val screen by lazy { Screen(instrumentation, File(context.getExternalFilesDir(null), "guide")) }
     private val repo = GpxRepository(context)
     private val settings = Settings(context)
     private val tracks = demoTracks()
@@ -58,6 +62,9 @@ class GuideScreenshots {
 
     @Test
     fun takePictures() {
+        // Right after the emulator's start the shared storage can still be missing
+        val end = SystemClock.elapsedRealtime() + 60_000
+        while (context.getExternalFilesDir(null) == null && SystemClock.elapsedRealtime() < end) SystemClock.sleep(500)
         if (repo.loadAll().isEmpty()) {
             for (t in tracks) repo.importFile(gpx(t))
             repo.importFile(File(context.cacheDir, "Day trip.gpx").apply { writeText(POIS) })
@@ -146,51 +153,49 @@ class GuideScreenshots {
     }
 
     private fun overlays() {
-        scene("byways", at = 900.0, prepare = { module("overlays", true) }) {
-            settled(); openSettings("Map")
+        scene("byways", at = 1_500.0, prepare = { module("overlays", true) }) {
+            openSettings("Map")
             scrollTo("Wales"); tap("Wales"); pause(500); picture("byways-dialog")
             if (shows("Download (", start = true)) tap("Download (", start = true) else tap("Show on map")
             waitUntil("byways of Wales", 90_000) { shows("Data: ", start = true) }
             scrollTo("UK byways overlays (offline)"); picture("settings-byways")
-        }
-        scene("byways-map", follow = false, at = 900.0, prepare = { module("overlays", true) }) {
-            settled(); tap("Map"); pause(1_000)
-            repeat(3) { tap("Zoom out") }
+            back()
+            settled(); tap("Map"); pause(13_000); picture("byways-dots")
+            tapAt(0.5, 0.45); repeat(3) { tap("Zoom out") }
             pause(14_000); picture("byways-map")
         }
-        scene("byways-dots", at = 1_500.0, prepare = { module("overlays", true) }) { settled(); tap("Map"); pause(13_000); picture("byways-dots") }
     }
 
     private fun settingsPages() {
-        scene("settings-dashboard") { settled(); openSettings("Dashboard"); picture("settings-dashboard") }
+        scene("settings-dashboard") { openSettings("Dashboard"); picture("settings-dashboard") }
         scene("settings-map") {
-            settled(); openSettings("Map"); picture("settings-map-1")
+            openSettings("Map"); picture("settings-map-1")
             scrollTo("Map display"); picture("settings-map-2")
             scrollTo("Accent color", start = true); picture("settings-map-3")
             tap("Map POI categories"); pause(800); picture("poi-categories")
         }
-        scene("settings-tracks") { settled(); openSettings("Tracks"); picture("settings-tracks") }
-        scene("settings-pois") { settled(); openSettings("POIs"); pause(1_500); picture("settings-pois") }
-        scene("settings-gps-fuel") { settled(); openSettings("GPS & Fuel"); picture("settings-gps-fuel") }
+        scene("settings-tracks") { openSettings("Tracks"); picture("settings-tracks") }
+        scene("settings-pois") { openSettings("POIs"); pause(1_500); picture("settings-pois") }
+        scene("settings-gps-fuel") { openSettings("GPS & Fuel"); picture("settings-gps-fuel") }
         scene("settings-obd2") {
-            settled(); openSettings("OBD2"); picture("settings-obd2")
+            openSettings("OBD2"); picture("settings-obd2")
             tap("Adapter: automatic"); pause(800); picture("obd2-adapter")
         }
-        scene("settings-remote", prepare = { module("remote", true) }) { settled(); openSettings("Remote"); picture("settings-remote") }
-        scene("settings-lora", prepare = { module("group", true) }) { settled(); openSettings("LoRa"); picture("settings-lora") }
+        scene("settings-remote", prepare = { module("remote", true) }) { openSettings("Remote"); picture("settings-remote") }
+        scene("settings-lora", prepare = { module("group", true) }) { openSettings("LoRa"); picture("settings-lora") }
         scene("settings-system") {
-            settled(); openSettings("System"); picture("settings-units")
-            scrollTo("About Northstar", toY = null); swipe(0.6, 0.8, 0.3); picture("settings-system")
+            openSettings("System"); picture("settings-units")
+            scrollTo("About Northstar"); scrollToEnd("About Northstar"); picture("settings-system")
         }
         scene("settings-us-lands", prepare = { module("publiclands", true) }) {
-            settled(); openSettings("Map"); scrollTo("US public lands overlays (offline)"); picture("settings-us-lands")
+            openSettings("Map"); scrollTo("US public lands overlays (offline)"); picture("settings-us-lands")
         }
-        scene("about") { settled(); tap("Settings"); tap("About Northstar"); pause(800); picture("about") }
+        scene("about") { tap("Settings"); tap("About Northstar"); pause(800); picture("about") }
     }
 
     private fun modules() {
         scene("functions", prepare = { module("autostart", true); module("recording", true) }) {
-            settled(); openSettings("System"); scrollTo("Functions", toY = null); tap("Functions", last = true)
+            openSettings("System"); scrollTo("Functions"); tap("Functions", last = true)
             pause(800); picture("functions")
             scrollTo("Ride recording"); picture("functions-modules")
             scrollTo("Start with the device"); picture("autostart")
@@ -207,20 +212,20 @@ class GuideScreenshots {
 
     private fun gpxPages() {
         scene("gpx") {
-            settled(); tap("GPX"); pause(1_500); picture("gpx")
+            openGpx(); pause(1_500); picture("gpx")
             tap("Delete file"); pause(800); picture("gpx-delete")
         }
         scene("track-info") {
-            settled(); tap("GPX"); tap("Track info")
+            openGpx(); tap("Track info")
             waitUntil("track analysis", 60_000) { !shows("Analysing", start = true) }
             pause(1_500); picture("track-info")
         }
         scene("route-profile", follow = false, at = 1_300.0, prepare = { module("brouter", true) }) {
-            settled(); tap("GPX"); tap("Start"); pause(1_000); picture("start-dialog")
+            openGpx(); tap("Start"); pause(1_000); picture("start-dialog")
             tap("Road ▾"); picture("route-profile")
         }
         scene("pois") {
-            settled(); tap("GPX"); scrollTo("POI info", x = 0.4, toY = null)
+            openGpx(); scrollTo("POI info")
             tap("POI info"); waitUntil("address") { !shows("Looking it up", start = true) }
             pause(800); picture("poi-info")
             tap("Close", last = true); tap("Edit POI"); pause(800); picture("poi-edit")
@@ -229,11 +234,11 @@ class GuideScreenshots {
 
     private fun mapPages() {
         scene("map-pages") {
-            settled(); openSettings("Map"); scrollTo("Installed maps & terrain", toY = null)
+            openSettings("Map"); scrollTo("Installed maps & terrain")
             tap("Installed maps & terrain"); pause(1_500); picture("installed-maps")
         }
         scene("download-maps") {
-            settled(); openSettings("Map"); scrollTo("Download maps", toY = null)
+            openSettings("Map"); scrollTo("Download maps")
             tap("Download maps"); pause(6_000); picture("download-maps")
         }
     }
@@ -242,10 +247,8 @@ class GuideScreenshots {
         scene("group", at = 700.0, prepare = { module("group", true) }) {
             settled(); openSettings("LoRa")
             scrollTo("Demo riders (test)", start = true); tap("Demo riders (test)"); pause(6_000)
-            repeat(6) { swipe(0.6, 0.35, 0.85) }
             scrollTo("Create group"); tap("Create group", last = true)
-            device.findObject(androidx.test.uiautomator.By.clazz("android.widget.EditText")).text = "Elan 2026"
-            pause(500); tap("Create", last = true)
+            type("Elan 2026"); tap("Create", last = true)
             waitFor("Group “", start = true); pause(1_000); picture("group-setup")
             scrollTo("LoRa users nearby", start = true); picture("lora-users")
             tap("Add to group"); pause(800); picture("lora-add")
@@ -272,16 +275,25 @@ class GuideScreenshots {
             repo.activeReversed = false
             prepare()
             gps.ride(main.points, at, asideM = aside)
-            ActivityScenario.launch(MainActivity::class.java).use { screen.steps() }
+            start(); screen.steps()
             Log.i(TAG, "$name done, ${(System.currentTimeMillis() - started) / 1000} s")
         } catch (e: Throwable) {
             Log.e(TAG, name, e)
             runCatching { screen.picture("FAILED-$name") }
             failed += "$name: ${e.message}"
         } finally {
-            RouteNavigator.stop(); Destination.set(null)
+            instrumentation.runOnMainSync { RouteNavigator.stop(); Destination.set(null); activities().forEach { it.finish() } }
+            SystemClock.sleep(1_500)
         }
     }
+
+    /** Not ActivityScenario: it waits until the app has nothing to do, and with a moving map that may never come. */
+    private fun start() {
+        context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        screen.waitFor("Settings", 30_000)
+    }
+
+    private fun activities() = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
 
     private fun defaults() = with(settings) {
         orientation = ScreenOrientation.LANDSCAPE
@@ -297,10 +309,16 @@ class GuideScreenshots {
         pause(7_000)
     }
 
+    /** The GPX page shows distances: with a position, but without waiting for map and height. */
+    private fun Screen.openGpx() {
+        waitUntil("position", 60_000) { LocationHub.state.value != null }
+        tap("GPX")
+    }
+
     private fun Screen.openSettings(section: String) {
         tap("Settings")
         pause(500)
-        if (!shows(section)) swipe(0.07, 0.8, 0.3)
+        scrollTo(section, toY = 0.5, left = true)
         tap(section)
         pause(700)
     }

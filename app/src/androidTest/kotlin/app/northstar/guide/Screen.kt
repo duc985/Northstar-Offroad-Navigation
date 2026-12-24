@@ -1,21 +1,30 @@
 package app.northstar.guide
 
 import android.app.Instrumentation
-import android.graphics.Rect
+import android.graphics.RectF
 import android.os.SystemClock
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.BySelector
+import android.view.View
+import android.view.ViewGroup
+import android.view.inspector.WindowInspector
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
 import androidx.test.uiautomator.Configurator
-import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import java.io.File
-import java.util.regex.Pattern
 
-/** Finds and taps what a rider sees, by its text or by the description of an icon, and takes the pictures. */
-internal class Screen(instrumentation: Instrumentation, private val folder: File) {
+/**
+ * Finds and taps what a rider sees, by its text or by the description of an icon, and takes the pictures.
+ *
+ * Reads Compose's own description of the screen inside the app. UiAutomator's way from outside asks for every element one by
+ * one: on the long settings page a single look took minutes.
+ */
+internal class Screen(private val instrumentation: Instrumentation, private val folder: File) {
     val device: UiDevice = UiDevice.getInstance(instrumentation)
-    private val w get() = device.displayWidth
-    private val h get() = device.displayHeight
 
     init {
         // The map moves all the time: the screen never gets "idle", waiting for that only costs time
@@ -23,68 +32,109 @@ internal class Screen(instrumentation: Instrumentation, private val folder: File
         folder.mkdirs()
     }
 
+    /** An element with its place on the screen: [seen] = the part in sight (empty if scrolled away), [top] and [left] also outside. */
+    private class Item(val node: SemanticsNode, val left: Float, val top: Float, val seen: RectF) {
+        val visible get() = seen.width() > 1 && seen.height() > 1
+    }
+
     fun pause(ms: Long) = SystemClock.sleep(ms)
 
-    /** Where [label] is (exact text or description; with [start] the beginning is enough), sorted from left to right. */
-    private fun places(label: String, start: Boolean): List<Rect> {
-        val p = Pattern.compile(Pattern.quote(label) + if (start) ".*" else "", Pattern.DOTALL)
-        fun of(s: BySelector) = device.findObjects(s).mapNotNull {
-            try { it.visibleBounds.takeIf { r -> r.width() > 0 && r.height() > 0 } } catch (_: StaleObjectException) { null }
-        }
-        return (of(By.text(p)) + of(By.desc(p))).sortedBy { it.left }
+    private fun <T> onMain(block: () -> T): T {
+        var result: Result<T>? = null
+        instrumentation.runOnMainSync { result = runCatching(block) }
+        return result!!.getOrThrow()
     }
 
-    fun shows(label: String, start: Boolean = false) = places(label, start).isNotEmpty()
+    /** All elements, one list per window, the top window first (menus and dialogs are windows of their own). */
+    private fun windows(): List<List<Item>> = WindowInspector.getGlobalWindowViews().reversed().map { w -> composeViews(w).flatMap(::items) }
 
-    fun waitFor(label: String, timeoutMs: Long = 15_000, start: Boolean = false): Rect {
-        val end = SystemClock.elapsedRealtime() + timeoutMs
-        while (true) {
-            places(label, start).firstOrNull()?.let { return it }
-            check(SystemClock.elapsedRealtime() < end) { "“$label” is not on the screen" }
-            pause(250)
+    private fun composeViews(v: View): List<View> = when {
+        !v.isShown -> emptyList()
+        v is RootForTest -> listOf(v)
+        v is ViewGroup -> (0 until v.childCount).flatMap { composeViews(v.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    private fun items(v: View): List<Item> {
+        val at = IntArray(2).also(v::getLocationOnScreen)
+        return (v as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = false).map { n ->
+            val b = n.boundsInRoot
+            Item(
+                n, at[0] + n.positionInRoot.x, at[1] + n.positionInRoot.y,
+                RectF(at[0] + b.left, at[1] + b.top, at[0] + b.right, at[1] + b.bottom),
+            )
         }
     }
+
+    private fun SemanticsNode.says(label: String, start: Boolean): Boolean {
+        val words = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+        return words.any { if (start) it.startsWith(label) else it == label }
+    }
+
+    /** Elements that say [label] (with [start] the beginning is enough) in the top window that has one, from left to right. */
+    private fun find(label: String, start: Boolean, hidden: Boolean = false): List<Item> =
+        windows().map { w -> w.filter { (hidden || it.visible) && it.node.says(label, start) } }.firstOrNull { it.isNotEmpty() }.orEmpty()
+            .sortedWith(compareBy({ it.left }, { it.top }))
+
+    fun shows(label: String, start: Boolean = false) = onMain { find(label, start).isNotEmpty() }
 
     fun waitUntil(what: String, timeoutMs: Long = 30_000, ok: () -> Boolean) {
         val end = SystemClock.elapsedRealtime() + timeoutMs
-        while (!ok()) { check(SystemClock.elapsedRealtime() < end) { "waited too long: $what" }; pause(250) }
+        while (!ok()) { check(SystemClock.elapsedRealtime() < end) { "waited too long: $what" }; pause(200) }
     }
+
+    fun waitFor(label: String, timeoutMs: Long = 15_000, start: Boolean = false) = waitUntil("“$label” on the screen", timeoutMs) { shows(label, start) }
 
     /** Taps [label]: the leftmost one, or the rightmost with [last]. */
     fun tap(label: String, start: Boolean = false, last: Boolean = false, timeoutMs: Long = 15_000) {
-        val first = waitFor(label, timeoutMs, start)
-        val r = if (last) places(label, start).lastOrNull() ?: first else first
-        device.click(r.centerX(), r.centerY())
-        pause(900)
-    }
-
-    fun tapAt(x: Double, y: Double) { device.click((w * x).toInt(), (h * y).toInt()); pause(600) }
-
-    fun swipe(x: Double, fromY: Double, toY: Double) {
-        device.swipe((w * x).toInt(), (h * fromY).toInt(), (w * x).toInt(), (h * toY).toInt(), 40)
+        waitFor(label, timeoutMs, start)
+        val r = checkNotNull(onMain { find(label, start).let { if (last) it.lastOrNull() else it.firstOrNull() }?.seen }) { "“$label” is gone" }
+        device.click(r.centerX().toInt(), r.centerY().toInt())
         pause(700)
     }
 
-    /** Scrolls the list at [x] down until [label] is in sight, then brings it near the top ([toY] of the height). */
-    fun scrollTo(label: String, x: Double = 0.6, start: Boolean = false, toY: Double? = 0.2) {
-        repeat(25) {
-            val r = places(label, start).firstOrNull { it.centerX() > w * (x - 0.45) }
-            if (r != null) {
-                if (toY != null && r.top > h * (toY + 0.12)) {
-                    val by = (r.top.toDouble() / h - toY).coerceAtMost(0.6)
-                    swipe(x, 0.85, 0.85 - by)
+    fun tapAt(x: Double, y: Double) { device.click((device.displayWidth * x).toInt(), (device.displayHeight * y).toInt()); pause(600) }
+
+    private fun scroller(n: SemanticsNode?): SemanticsNode? =
+        generateSequence(n) { it.parent }.firstOrNull { it.config.getOrNull(SemanticsActions.ScrollBy) != null }
+
+    private fun SemanticsNode.scrollBy(dy: Float) = config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, dy)
+
+    /** Scrolls until [label] stands at [toY] of the screen's height (or as far as the page goes); [left]: the leftmost one, e.g. in the settings' rail. */
+    fun scrollTo(label: String, start: Boolean = false, toY: Double = 0.2, left: Boolean = false) {
+        repeat(40) {
+            val found = onMain {
+                val all = find(label, start, hidden = true)
+                val item = (if (left) all.firstOrNull() else all.lastOrNull { i -> scroller(i.node) != null } ?: all.lastOrNull())
+                if (item != null) { scroller(item.node)?.scrollBy(item.top - (device.displayHeight * toY).toFloat()); true }
+                else {
+                    // A list only knows the rows near the screen: one page further
+                    windows().firstOrNull { it.isNotEmpty() }.orEmpty().filter { it.node.config.getOrNull(SemanticsActions.ScrollBy) != null }
+                        .maxByOrNull { it.seen.width() * it.seen.height() }?.let { it.node.scrollBy(it.seen.height() * 0.6f) }
+                    false
                 }
-                return
             }
-            swipe(x, 0.8, 0.4)
+            pause(500)
+            if (found && shows(label, start)) return
         }
         error("“$label” is not in the list")
+    }
+
+    /** To the end of the page under [label]. */
+    fun scrollToEnd(label: String) { onMain { scroller(find(label, start = false, hidden = true).lastOrNull()?.node)?.scrollBy(100_000f) }; pause(700) }
+
+    /** Writes into the only text field of the top window. */
+    fun type(text: String) {
+        onMain {
+            val field = windows().firstNotNullOf { w -> w.firstOrNull { it.node.config.getOrNull(SemanticsActions.SetText) != null } }
+            field.node.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text))
+        }
+        pause(500)
     }
 
     fun back() { device.pressBack(); pause(700) }
 
     fun picture(name: String) {
-        val file = File(folder, "$name.png")
-        check(device.takeScreenshot(file)) { "no picture" }
+        check(device.takeScreenshot(File(folder, "$name.png"))) { "no picture" }
     }
 }
