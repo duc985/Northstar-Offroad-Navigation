@@ -63,11 +63,11 @@ declares its own FileProvider subclass and authority (e.g. `${applicationId}.rid
 
 ## Ride log and replay
 
-The ride log (debug module) writes `Android/data/app.northstar/files/ridelog/ride-log_<day>.jsonl` – format in
+The ride log (debug module) writes `Android/data/io.github.duc985.northstar/files/ridelog/ride-log_<day>.jsonl` – format in
 `core/.../ridelog/RideLogFormat.kt` – plus a copy of every followed track in `ridelog/tracks/<fingerprint>.gpx`.
 GPS inputs are logged at full precision, so a replay feeds the navigation exactly the same fixes:
 
-    adb pull /sdcard/Android/data/app.northstar/files/ridelog testdata/ridelogs
+    adb pull /sdcard/Android/data/io.github.duc985.northstar/files/ridelog testdata/ridelogs
     ./gradlew :core:replay                      # or --args="<logs or folders> [--gpx <folder>]"
 
 Subfolders count (the pull above creates `testdata/ridelogs/ridelog/`); each folder is replayed as one history.
