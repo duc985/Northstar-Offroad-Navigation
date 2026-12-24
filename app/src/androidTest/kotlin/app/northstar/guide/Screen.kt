@@ -16,6 +16,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
 import java.io.File
+import java.util.Locale
 
 /**
  * Finds and taps what a rider sees, by its text or by the description of an icon, and takes the pictures.
@@ -120,6 +121,9 @@ internal class Screen(private val instrumentation: Instrumentation, private val 
         error("“$label” is not in the list")
     }
 
+    /** [scrollTo] for the title of a section, which the app writes in capitals. */
+    fun scrollToSection(title: String, start: Boolean = false) = scrollTo(title.uppercase(Locale.US), start)
+
     /** To the end of the page under [label]. */
     fun scrollToEnd(label: String) { onMain { scroller(find(label, start = false, hidden = true).lastOrNull()?.node)?.scrollBy(100_000f) }; pause(700) }
 
@@ -132,9 +136,21 @@ internal class Screen(private val instrumentation: Instrumentation, private val 
         pause(500)
     }
 
+    /** Closes menus and dialogs until only the map or dashboard is there. */
+    fun closeAll() = repeat(5) { if (onMain { windows().count { it.isNotEmpty() } } > 1) back() }
+
+    /** What the top window says, for the log of a failed scene. */
+    fun words() = onMain {
+        windows().firstOrNull { it.isNotEmpty() }.orEmpty().filter { it.visible }
+            .flatMap { it.node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { t -> t.text.take(40) } }.joinToString(" | ").take(1_500)
+    }
+
     fun back() { device.pressBack(); pause(700) }
 
     fun picture(name: String) {
-        check(device.takeScreenshot(File(folder, "$name.png"))) { "no picture" }
+        folder.mkdirs()
+        // Right after the emulator's start the first try can come back empty
+        repeat(5) { if (device.takeScreenshot(File(folder, "$name.png"))) return; pause(1_000) }
+        error("no picture")
     }
 }

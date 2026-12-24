@@ -155,11 +155,13 @@ class GuideScreenshots {
     private fun overlays() {
         scene("byways", at = 1_500.0, prepare = { module("overlays", true) }) {
             openSettings("Map")
-            scrollTo("Wales"); tap("Wales"); pause(500); picture("byways-dialog")
+            scrollTo("Wales"); tap("Wales")
+            waitUntil("question about the region") { shows("Download (", start = true) || shows("Show on map") }
+            pause(500); picture("byways-dialog")
             if (shows("Download (", start = true)) tap("Download (", start = true) else tap("Show on map")
             waitUntil("byways of Wales", 90_000) { shows("Data: ", start = true) }
-            scrollTo("UK byways overlays (offline)"); picture("settings-byways")
-            back()
+            scrollToSection("UK byways overlays (offline)"); picture("settings-byways")
+            closeAll()
             settled(); tap("Map"); pause(13_000); picture("byways-dots")
             tapAt(0.5, 0.45); repeat(3) { tap("Zoom out") }
             pause(14_000); picture("byways-map")
@@ -170,7 +172,7 @@ class GuideScreenshots {
         scene("settings-dashboard") { openSettings("Dashboard"); picture("settings-dashboard") }
         scene("settings-map") {
             openSettings("Map"); picture("settings-map-1")
-            scrollTo("Map display"); picture("settings-map-2")
+            scrollToSection("Map display"); picture("settings-map-2")
             scrollTo("Accent color", start = true); picture("settings-map-3")
             tap("Map POI categories"); pause(800); picture("poi-categories")
         }
@@ -188,7 +190,7 @@ class GuideScreenshots {
             scrollTo("About Northstar"); scrollToEnd("About Northstar"); picture("settings-system")
         }
         scene("settings-us-lands", prepare = { module("publiclands", true) }) {
-            openSettings("Map"); scrollTo("US public lands overlays (offline)"); picture("settings-us-lands")
+            openSettings("Map"); scrollToSection("US public lands overlays (offline)"); picture("settings-us-lands")
         }
         scene("about") { tap("Settings"); tap("About Northstar"); pause(800); picture("about") }
     }
@@ -225,7 +227,7 @@ class GuideScreenshots {
             tap("Road ▾"); picture("route-profile")
         }
         scene("pois") {
-            openGpx(); scrollTo("POI info")
+            openGpx(); scrollTo("List the POIs"); tap("List the POIs"); scrollTo("POI info")
             tap("POI info"); waitUntil("address") { !shows("Looking it up", start = true) }
             pause(800); picture("poi-info")
             tap("Close", last = true); tap("Edit POI"); pause(800); picture("poi-edit")
@@ -247,12 +249,12 @@ class GuideScreenshots {
         scene("group", at = 700.0, prepare = { module("group", true) }) {
             settled(); openSettings("LoRa")
             scrollTo("Demo riders (test)", start = true); tap("Demo riders (test)"); pause(6_000)
-            scrollTo("Create group"); tap("Create group", last = true)
+            scrollToSection("Group"); tap("Create group", last = true)
             type("Elan 2026"); tap("Create", last = true)
             waitFor("Group “", start = true); pause(1_000); picture("group-setup")
-            scrollTo("LoRa users nearby", start = true); picture("lora-users")
+            scrollToSection("LoRa users nearby", start = true); picture("lora-users")
             tap("Add to group"); pause(800); picture("lora-add")
-            back(); back(); if (shows("LoRa group ride")) back()
+            closeAll()
             tap("Map"); pause(1_000); repeat(2) { tap("Zoom out") }
             // The demo's meeting point and breakdown message come within a minute
             waitUntil("breakdown message", 70_000) { shows("Hide") }
@@ -279,6 +281,7 @@ class GuideScreenshots {
             Log.i(TAG, "$name done, ${(System.currentTimeMillis() - started) / 1000} s")
         } catch (e: Throwable) {
             Log.e(TAG, name, e)
+            runCatching { Log.e(TAG, "On the screen: ${screen.words()}") }
             runCatching { screen.picture("FAILED-$name") }
             failed += "$name: ${e.message}"
         } finally {

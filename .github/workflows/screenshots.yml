@@ -1,7 +1,8 @@
 # Pictures of the user guide (docs/images), taken from the app on an emulator. Read the Docs builds the guide from main.
 # - New version on main (or a change of how the pictures are taken): takes them and commits the changed ones to main.
 # - By hand: Actions › Guide screenshots › Run workflow.
-# - Label "screenshots" on a pull request: takes them, but only keeps them as a download of the run ("guide-images-…").
+# - Label "screenshots" on a pull request of this repository: takes them and commits the changed ones to its branch
+#   (again: take the label off and put it back).
 name: Guide screenshots
 
 on:
@@ -15,20 +16,20 @@ on:
       - tools/screenshots/**
   workflow_dispatch:
   pull_request:
-    types: [labeled, synchronize]
+    types: [labeled]
 
 permissions:
   contents: read
 
 concurrency:
-  group: screenshots-${{ github.ref }}
+  group: screenshots-${{ github.ref }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
 jobs:
   pictures:
     if: >-
-      github.event_name != 'pull_request' || github.event.label.name == 'screenshots' ||
-      (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'screenshots'))
+      github.event_name != 'pull_request' ||
+      (github.event.label.name == 'screenshots' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Three emulators side by side, each takes a third of the scenes
@@ -111,7 +112,7 @@ jobs:
         if: failure()
         run: tail -50 "$RUNNER_TEMP/emulator.log"
       - name: Hand over
-        if: always() && steps.take.outcome != 'skipped' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: always() && steps.take.outcome != 'skipped'
         uses: actions/upload-artifact@v7
         with:
           name: guide-commit-${{ matrix.shard }}
@@ -122,13 +123,15 @@ jobs:
   # Only this job may write, and it runs nothing but git
   commit:
     needs: pictures
-    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.pictures.result != 'cancelled'
+    if: always() && (needs.pictures.result == 'success' || needs.pictures.result == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
       - uses: actions/download-artifact@v8
         with:
           pattern: guide-commit-*
