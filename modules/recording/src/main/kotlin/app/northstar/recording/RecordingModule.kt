@@ -76,8 +76,8 @@ object RecordingModule : NorthstarModule() {
             when (it) {
                 State.OFF -> null
                 State.RUNNING -> StatusChip("● REC", RecordRed)
-                State.PAUSED -> StatusChip("REC PAUSED", NorthstarColors.Warn)
-                State.FAILED -> StatusChip("NOT RECORDING", NorthstarColors.Warn)
+                State.PAUSED -> StatusChip("REC PAUSED", NorthstarColors.Warn, shortText = "PAUSED")
+                State.FAILED -> StatusChip("NOT RECORDING", NorthstarColors.Warn, shortText = "NO REC")
             }
         }
         .stateIn(scope, SharingStarted.Eagerly, null)

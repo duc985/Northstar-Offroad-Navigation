@@ -3,6 +3,8 @@ package app.northstar.core.gpx
 import app.northstar.core.GeoPoint
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
@@ -70,7 +72,8 @@ object RecordedWaypoints {
                     check(placed) { "no track in ${recording.name}" }
                     out.append(GpxRecording.FOOTER)
                 }
-                check(tmp.renameTo(recording)) { "rename failed" }
+                // Not File.renameTo: on Windows it never replaces an existing file
+                Files.move(tmp.toPath(), recording.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             } catch (e: Exception) {
                 // E.g. no room for a second copy: waypoints after the track – every reader takes that too
                 tmp.delete()

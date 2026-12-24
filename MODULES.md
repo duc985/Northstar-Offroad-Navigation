@@ -36,7 +36,7 @@ fails if it reaches into the core. The core does not know any module except for 
 |---|---|---|
 | Card on the menu start page | `MenuCard()` | start/stop |
 | Own page in Menu → Modules | `Page()` | start/stop + recordings list |
-| Marker in the status line | `statusChip` | red "● REC" (also pushes the corner cards down on narrow phones) |
+| Marker in the status line | `statusChip` | red "● REC", with a shorter text for phones held upright (also pushes the corner cards down on narrow phones) |
 | Bluetooth device at the right of the status line | `device` | – (group: "LoRa", remote: "Remote"; blue = connected) |
 | Button in the bar on the map | `mapButton`, `onMapButton()` | starts the recording; while it runs it opens the panel |
 | Layer on the map (above tracks, below the followed track; `belowTracks`: below all) | `mapOverlay` | red breadcrumb |
