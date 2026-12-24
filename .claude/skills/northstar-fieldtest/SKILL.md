@@ -10,14 +10,28 @@ Ergebnis: `Navi_APP\apk\Northstar-<version>-<JJJJ-MM-TT>-<HHMM>-fieldtest.apk`, 
 
 ## PC oder Cloud?
 
-Die APK fürs Tablet entsteht **nur auf dem Windows-PC des Nutzers**, denn nur dort liegt der Release-Schlüssel, mit dem
-die Feldtest-APKs ab 0.7.4 signiert sind. Eine APK aus der Cloud oder CI hat nur einen Debug-Schlüssel und lässt sich nicht als Update
-installieren: nie als Feldtest-APK herausgeben. Den Schlüssel nie in die Cloud holen.
+Es gibt zwei Wege zu einer APK mit dem Release-Schlüssel (alle ab 0.7.4):
+
+- **Version für Tester:** der Workflow "Release" in `duc985/northstar-releases`, der PC muss dafür nicht laufen. Siehe "Version über GitHub".
+- **APK nur zum Ausprobieren:** auf dem Windows-PC des Nutzers, Schritte 1 bis 5.
+
+Eine APK, die in der Cloud-Session selbst oder von der CI im Code-Repo gebaut wurde, hat nur einen Debug-Schlüssel und lässt sich nicht als
+Update installieren: nie herausgeben. Den Schlüssel nie in eine Cloud-Session holen.
 
 In einer Cloud-Session (Linux, Checkout des Repos) deshalb nur:
 1. Version in `app/build.gradle.kts` hochzählen und Änderungstext schreiben (Schritt 2, ohne den Vergleich mit `apk\`; stattdessen die Git-Historie ansehen).
 2. `./gradlew test lint assembleDebug --continue` und die Ergebnisse unter `**/build/test-results/` auswerten.
-3. Auf einem Branch committen, Pull Request öffnen und dem Nutzer sagen, dass die APK noch auf dem PC gebaut werden muss.
+3. Auf einem Branch committen und Pull Request öffnen. Nach dem Merge weiter mit "Version über GitHub".
+
+## Version über GitHub
+
+Der Ablauf steht in `RELEASING.md` von `duc985/northstar-releases`. Voraussetzung: Die neue Version samt Änderungstext ist auf `main`.
+
+1. Den Workflow "Release" starten (Actions › Release › Run workflow), aber nur, wenn der Nutzer diese Version bauen lassen will.
+2. Der Nutzer gibt den Lauf selbst frei ("Review deployments"). Erst dann wird signiert. Diese Freigabe nie für ihn erteilen.
+3. Dem Nutzer den Link zum Entwurf geben, damit er die APK ausprobieren kann.
+4. **"Publish release" ist die Freigabe an alle Tester** und lässt sich nicht zurückholen: nur der Nutzer, oder auf seine ausdrückliche
+   Freigabe genau dieser Version. Den Entwurfstext vorher auf Englisch ausformulieren, ein neueres Handbuch als `Northstar-User-Guide.pdf` anhängen.
 
 Alles Weitere hier gilt für den PC.
 
