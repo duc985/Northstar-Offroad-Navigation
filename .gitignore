@@ -26,3 +26,6 @@ keystore.properties
 __pycache__/
 # Synthetic test fixtures (tools/fixtures/make_fixtures.py): made-up places, no real tracks
 !core/src/test/resources/fixtures/*.gpx
+# Guide: build output, map for the screenshots
+docs/_build/
+guide-map/

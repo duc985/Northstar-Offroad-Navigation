@@ -1,0 +1,86 @@
+# Tracks and POIs
+
+## GPX page
+
+All tracks and POIs are managed here.
+
+```{figure} ../images/gpx.webp
+:alt: GPX page with tracks and POIs
+
+GPX page. The small play symbol (simulated ride) is only in the test build used for the screenshots.
+```
+
+- **+ Track:** adds GPX or ZIP files. You can also share a file with Northstar from another app.
+- **Sync folder:** keeps tracks, POIs and recordings in step with a folder on the device, for example one that a sync app such as Autosync connects to Google Drive.
+- **Subfolders:** files from subfolders of the sync folder (for example one folder per day of a tour) appear as groups with a folder symbol and the number of files and tracks or POIs. Groups start closed: “+” opens one, “−” closes it. The eye of a group shows or hides all its files on the map at once. Only one level of subfolders is read; folders inside a day folder are ignored. While you search, track groups with a match open by themselves. Files imported by hand are not in a group.
+- **Sort:** by name or newest first.
+- **Bin:** deletes a track after a confirmation.
+- **Eye:** shows or hides a track or POI on the map.
+- **Info (i):** opens the track information; at a POI it shows the address.
+- **Start:** starts the track. For the followed track the button reads “Following”; tap it to reverse the direction or stop.
+- **+ POI:** adds a POI from the search.
+- **Pencil:** edits the name and symbol of a POI.
+
+```{figure} ../images/gpx-delete.webp
+:alt: Question before a track is deleted
+
+Deleting a track asks for a confirmation
+```
+
+## Track information
+
+The info button analyzes the track using the installed maps and the elevation data.
+
+```{figure} ../images/track-info.webp
+:alt: Track information
+
+Surface, climb, fuel stations and riding time of a track
+```
+
+- **Surface:** share of paved, unpaved and trail sections, in the same colors as the map.
+- **Climb:** meters (or feet) up and down, and the highest point. It needs the elevation data, see [](maps.md).
+- **Fuel:** number of fuel stations within 5 km (3 mi) of the track.
+- **Riding time:** rough estimate at 50 km/h on roads and 30 km/h off-road, without breaks.
+- **Pencil:** renames the track.
+
+## Starting a track
+
+Start asks how you want to ride the track.
+
+```{figure} ../images/start-dialog.webp
+:alt: Choices before a track is started
+
+Choices before a track is started
+```
+
+- **Forward or Reverse:** the riding direction.
+- **From the start or From here:** joins at the beginning or at the nearest point of the track.
+- **Road:** the profile for the way to the track. Tap it to change to Offroad.
+- **Phone or cloud symbol:** navigates to the track with offline or online routing and hands over to the track there. The routing function has to be switched on first.
+- **Follow track now:** follows the track at once without navigating to it.
+
+## POIs
+
+### Address of a POI
+
+The info button next to a POI shows its address and coordinates, read offline from the installed maps, and its distance from you.
+
+```{figure} ../images/poi-info.webp
+:alt: Address and coordinates of a POI
+
+Address and coordinates of a POI
+```
+
+### Editing a POI
+
+The pencil next to a POI opens this window.
+
+```{figure} ../images/poi-edit.webp
+:alt: Name and symbol of a POI
+
+Name and symbol of a POI
+```
+
+- Change the name, choose one of the symbols and tap Save.
+- Save becomes available as soon as something has changed.
+- Quick waypoint: hold button B on the handlebar remote to save your position into “My POIs”.

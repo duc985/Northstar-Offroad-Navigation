@@ -1,0 +1,148 @@
+# Pictures of the user guide (docs/images), taken from the app on an emulator. Read the Docs builds the guide from main.
+# - New version on main (or a change of how the pictures are taken): takes them and commits the changed ones to main.
+# - By hand: Actions › Guide screenshots › Run workflow.
+# - Label "screenshots" on a pull request of this repository: takes them and commits the changed ones to its branch
+#   (again: take the label off and put it back).
+name: Guide screenshots
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - app/build.gradle.kts
+      - app/src/androidTest/assets/guide/**
+      - app/src/androidTest/kotlin/app/northstar/guide/**
+      - tools/guide-screenshots.sh
+      - tools/screenshots/**
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-${{ github.ref }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+jobs:
+  pictures:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.label.name == 'screenshots' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Three emulators side by side, each takes a third of the scenes
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    env:
+      SHARD: ${{ matrix.shard }}
+      SHARDS: 3
+      IMAGE: system-images;android-34;default;x86_64
+      # avdmanager writes to $XDG_CONFIG_HOME, the emulator looks in $HOME: name the folder for both
+      ANDROID_AVD_HOME: /home/runner/avd
+      MAP_URL: https://ftp.gwdg.de/pub/misc/openstreetmap/openandromaps/mapsV5/europe/UK-Wales.zip
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      # Loaded from the map server once, then from the cache: the server is run on donations
+      - name: Map of Wales
+        id: map
+        uses: actions/cache@v6
+        with:
+          path: guide-map
+          key: guide-map-uk-wales-1
+      - name: Download the map
+        if: steps.map.outputs.cache-hit != 'true'
+        timeout-minutes: 15
+        run: |
+          mkdir -p guide-map
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/map.zip" "$MAP_URL"
+          unzip -p "$RUNNER_TEMP/map.zip" '*.map' > guide-map/UK-Wales.map
+      - name: Start emulator
+        timeout-minutes: 8
+        run: |
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$TOOLS/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | "$TOOLS/avdmanager" create avd --force --name guide --package "$IMAGE" --device "Nexus 7 2013"
+          printf 'hw.lcd.width=1280\nhw.lcd.height=800\nhw.lcd.density=213\nhw.initialOrientation=landscape\nhw.ramSize=3072\nhw.cpu.ncore=4\ndisk.dataPartition.size=4G\n' >> "$ANDROID_AVD_HOME/guide.avd/config.ini"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd guide -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          EMULATOR=$!
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            kill -0 $EMULATOR 2>/dev/null || { echo "The emulator has stopped"; exit 1; }
+            sleep 3
+          done
+      - name: Take the pictures
+        id: take
+        timeout-minutes: 30
+        run: tools/guide-screenshots.sh guide-map/UK-Wales.map "$RUNNER_TEMP/pictures"
+      # Also after a failed scene: the pictures that worked are used, the run still ends red
+      - name: Into the guide
+        if: always() && steps.take.outcome != 'skipped'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet "pillow>=11,<14"
+          "$RUNNER_TEMP/venv/bin/python" tools/screenshots/update_images.py "$RUNNER_TEMP/pictures"
+          mkdir -p "$RUNNER_TEMP/images/failed"
+          mkdir -p "$RUNNER_TEMP/changed"
+          # Only what this emulator changed: the others hand over their own pictures
+          git ls-files --modified --others --exclude-standard docs/images | xargs -r -I{} cp {} "$RUNNER_TEMP/changed/"
+          for p in "$RUNNER_TEMP"/pictures/[!F]*.png; do cp "docs/images/$(basename "$p" .png).webp" "$RUNNER_TEMP/images/" || true; done
+          cp "$RUNNER_TEMP"/pictures/FAILED-*.png "$RUNNER_TEMP/images/failed/" 2>/dev/null || true
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.take.outcome != 'skipped'
+        with:
+          name: guide-images-${{ matrix.shard }}
+          path: ${{ runner.temp }}/images
+          retention-days: 7
+      - name: Emulator log
+        if: failure()
+        run: tail -50 "$RUNNER_TEMP/emulator.log"
+      - name: Hand over
+        if: always() && steps.take.outcome != 'skipped'
+        uses: actions/upload-artifact@v7
+        with:
+          name: guide-commit-${{ matrix.shard }}
+          path: ${{ runner.temp }}/changed
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # Only this job may write, and it runs nothing but git
+  commit:
+    needs: pictures
+    if: always() && (needs.pictures.result == 'success' || needs.pictures.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: guide-commit-*
+          merge-multiple: true
+          path: docs/images
+      - name: Commit the changed pictures
+        run: |
+          git add docs/images
+          git diff --cached --quiet && { echo "All pictures are up to date"; exit 0; }
+          VERSION=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Guide: screenshots of version $VERSION"
+          git push || { git pull --rebase && git push; }
