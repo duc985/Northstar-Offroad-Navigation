@@ -6,7 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ADB="${ANDROID_HOME:?ANDROID_HOME is not set}/platform-tools/adb"
-APP=app.northstar
+APP=io.github.duc985.northstar
+CODE=app.northstar   # package of the test classes (namespace), not the application id
 RUNNER=$APP.test/androidx.test.runner.AndroidJUnitRunner
 
 SERIAL=$("$ADB" devices | awk '/^emulator-[0-9]+[ \t]+device/ {print $1; exit}')
@@ -24,7 +25,7 @@ FAILED=0
 run() {
   local out
   echo "== $1"
-  out=$(adb shell am instrument -w -e class "$APP.device.$1" $RUNNER) || true
+  out=$(adb shell am instrument -w -e class "$CODE.device.$1" $RUNNER) || true
   echo "$out"
   # "am instrument" reports success even when tests fail
   grep -q '^OK (' <<<"$out" || FAILED=1

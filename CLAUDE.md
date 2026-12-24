@@ -38,6 +38,12 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
   (sonst schlägt der Build an `gradle/verification-metadata.xml` fehl).
 - Version: bei **jeder** neuen APK hochzählen (ab 0.5: 0.5.1, 0.5.2 …) – `versionName` in `app/build.gradle.kts` und Dateiname immer
   gleich, `versionCode` jedes Mal +1. APK und zip nach `..\apk\`: `Northstar-<version>-<JJJJ-MM-TT>-<HHMM>-fieldtest.apk`.
+- App-ID `io.github.duc985.northstar` (seit dem Umstieg für F-Droid, vorher `app.northstar`), nie wieder ändern; Code-Paket und
+  `namespace` bleiben `app.northstar`. `fieldtest` und `release` werden mit dem Release-Schlüssel aus `keystore/` signiert (nur auf
+  dem Entwicklungs-PC, nie ins Repo). Fehlt er, nimmt `fieldtest` den Debug-Schlüssel: solche APKs nie an Tester geben.
+- F-Droid: Der Release-Build muss reproduzierbar bleiben (gleicher Quellcode = gleiche APK; keine Zeitstempel, Pfade oder Git-Daten
+  einbauen). Texte und Bilder für den Store-Eintrag liegen in `fastlane/metadata/android/en-US/` (`short_description.txt` höchstens
+  80 Zeichen, kein Markdown); zu jeder Version gehört `changelogs/<versionCode>.txt` (höchstens 500 Zeichen, Englisch).
 - Mapsforge kommt von jitpack.io (nicht Maven Central).
 
 ## Projektstruktur
