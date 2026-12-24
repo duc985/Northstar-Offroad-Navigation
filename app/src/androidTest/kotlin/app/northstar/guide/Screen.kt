@@ -137,7 +137,7 @@ internal class Screen(private val instrumentation: Instrumentation, private val 
     }
 
     /** Closes menus and dialogs until only the map or dashboard is there. */
-    fun closeAll() = repeat(5) { if (onMain { windows().count { it.isNotEmpty() } } > 1) back() }
+    fun closeAll() = repeat(5) { if (shows("Back") || onMain { windows().count { it.isNotEmpty() } } > 1) back() }
 
     /** What the top window says, for the log of a failed scene. */
     fun words() = onMain {

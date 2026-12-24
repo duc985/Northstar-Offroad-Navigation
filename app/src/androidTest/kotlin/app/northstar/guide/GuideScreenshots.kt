@@ -155,7 +155,7 @@ class GuideScreenshots {
     private fun overlays() {
         scene("byways", at = 1_500.0, prepare = { module("overlays", true) }) {
             openSettings("Map")
-            scrollTo("Wales"); tap("Wales")
+            scrollTo("Wales", toY = 0.5); tap("Wales")
             waitUntil("question about the region") { shows("Download (", start = true) || shows("Show on map") }
             pause(500); picture("byways-dialog")
             if (shows("Download (", start = true)) tap("Download (", start = true) else tap("Show on map")
