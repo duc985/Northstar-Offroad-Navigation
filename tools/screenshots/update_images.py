@@ -9,7 +9,10 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 # Parts of a picture as a picture of their own: name -> (source, left, top, right, bottom) in the source's pixels
-CROPS = {}
+CROPS = {
+    "status-line": ("obd2-live", 0, 0, 1280, 23),
+    "dashboard-panels": ("obd2-live", 519, 24, 1274, 610),
+}
 # Share of the pixels that must differ clearly (more than LEVEL of 255) before a picture is replaced
 CHANGED, LEVEL = 0.004, 40
 

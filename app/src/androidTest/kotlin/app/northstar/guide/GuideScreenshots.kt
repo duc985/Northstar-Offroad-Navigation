@@ -34,6 +34,7 @@ import app.northstar.settings.ScreenOrientation
 import app.northstar.settings.Settings
 import app.northstar.settings.TemperatureUnits
 import app.northstar.settings.VolumeUnits
+import app.northstar.ui.lastSettingsCategory
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Test
@@ -241,7 +242,8 @@ class GuideScreenshots {
         }
         scene("download-maps") {
             openSettings("Map"); scrollTo("Download maps")
-            tap("Download maps"); pause(6_000); picture("download-maps")
+            tap("Download maps"); waitUntil("download page") { !shows("Installed maps & terrain") }
+            pause(6_000); picture("download-maps")
         }
     }
 
@@ -255,7 +257,7 @@ class GuideScreenshots {
             scrollToSection("LoRa users nearby", start = true); picture("lora-users")
             tap("Add to group"); pause(800); picture("lora-add")
             closeAll()
-            tap("Map"); pause(1_000); repeat(2) { tap("Zoom out") }
+            tap("Map"); pause(1_000); tap("Zoom out")
             // The demo's meeting point and breakdown message come within a minute
             waitUntil("breakdown message", 70_000) { shows("Hide") }
             pause(8_000); picture("group-map")
@@ -303,6 +305,8 @@ class GuideScreenshots {
         distanceUnits = DistanceUnits.KM; temperatureUnits = TemperatureUnits.CELSIUS
         clockFormat = ClockFormat.H24; volumeUnits = VolumeUnits.LITERS
         showStatusLine = true
+        // The map opens at the last place and zoom: near enough to see lanes and the track
+        saveLastPosition(main.points.first().lat, main.points.first().lon, MAP_ZOOM)
         obdEnabled = false
     }
 
@@ -315,7 +319,7 @@ class GuideScreenshots {
     /** The GPX page shows distances: with a position, but without waiting for map and height. */
     private fun Screen.openGpx() {
         waitUntil("position", 60_000) { LocationHub.state.value != null }
-        tap("GPX")
+        tap("GPX"); waitFor("Track info")
     }
 
     private fun Screen.openSettings(section: String) {
@@ -323,7 +327,8 @@ class GuideScreenshots {
         pause(500)
         scrollTo(section, toY = 0.5, left = true)
         tap(section)
-        pause(700)
+        waitUntil("settings page $section") { lastSettingsCategory.title == section }
+        pause(1_500)
     }
 
     private fun module(id: String, on: Boolean) =
@@ -369,6 +374,7 @@ class GuideScreenshots {
 
     private companion object {
         const val TAG = "Guide"
+        const val MAP_ZOOM = 14
 
         /** Made-up POIs along the demo track. */
         const val POIS = """<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">

@@ -34,6 +34,8 @@ adb shell setprop persist.sys.timezone Europe/London
 adb shell "date $(date +%m%d)1130$(date +%Y).00" >/dev/null
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
 adb shell svc power stayon true
+# Android's own hint "Viewing full screen" would cover every picture and swallow taps
+adb shell settings put secure immersive_mode_confirmations confirmed
 
 # Map and terrain, in the folders the app itself uses
 adb shell mkdir -p $FILES/maps $FILES/dem
