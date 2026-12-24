@@ -14,5 +14,5 @@
 ```
 
 ```{note}
-Northstar goes online only for something you start yourself: map and elevation downloads, overlay downloads (US public lands, UK byways), and – only with the “Online routing” function switched on – routes and address search at graphhopper.com.
+Northstar goes online only for something you start yourself: map and elevation downloads, overlay downloads (US public lands, UK byways), routing files for offline routing (brouter.de), and – only with the “Online routing” function switched on – routes and address search at graphhopper.com.
 ```
