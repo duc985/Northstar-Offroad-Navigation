@@ -38,7 +38,9 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
   in `docs/guide/` anpassen. Bilder in `docs/images/` nie von Hand: `screenshots.yml` nimmt sie bei neuer Version auf `main` im Emulator auf und
   committet die geänderten (am Pull Request mit dem Label `screenshots`, dann in dessen Branch). Szenen in
   `app/src/androidTest/…/guide/GuideScreenshots.kt` (finden Knöpfe über ihren Text: umbenannte Knöpfe dort nachziehen), Demo-Tracks =
-  öffentliche Byways in `androidTest/assets/guide/tracks.txt`. Nur `docs/images/fixed/` ist von Hand (US-Karten). `docs/screenshots/` gehört zum README.
+  öffentliche Byways in `androidTest/assets/guide/tracks.txt`. Von Hand sind nur `docs/images/fixed/` (US-Karten) und
+  das Video der Startseite (`docs/_static/features.mp4` mit `features-poster.jpg`, Version steht in der Bildunterschrift in `docs/index.md`).
+  `docs/screenshots/` gehört zum README.
 - Nach jeder Änderung an Abhängigkeiten die Checksummen erneuern:
   `gradlew.bat --write-verification-metadata sha256 assembleDebug assembleRelease assembleDebugAndroidTest test lint`
   (sonst schlägt der Build an `gradle/verification-metadata.xml` fehl).
