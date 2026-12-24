@@ -42,9 +42,21 @@ Navigating to a destination with the turn card
 
 Offline routing needs routing files once, one for each area of 5° × 5° (about 20–250 MB). Switch on “Offline routing” under **Settings › System › Functions** and open “Offline routing: settings”:
 
+```{figure} ../images/offline-routing.webp
+:alt: Page of the offline routing with the two download buttons
+
+The page “Offline routing”
+```
+
 - **Choose a country** lists the files of a country or US state. Files you don't need can be left out.
 - **Files for the map area** takes the area the map shows.
 - If a route needs a file you don't have, Northstar names it, and the page offers it for download.
+
+```{figure} ../images/routing-files.webp
+:alt: The routing files of a country with their sizes
+
+The routing files of a country
+```
 
 The files come from brouter.de. An interrupted download continues with the next try. **Update routing files** loads them again with the current roads; the old file works until the new one is complete. An installed BRouter app is no longer needed, and its files can't be taken over.
 
