@@ -1,11 +1,14 @@
-# Northstar – the navigator
+# Northstar - Offroad Navigation and Dashboard
 
 Off-road motorcycle navigation for Android: offline maps, GPX tracks to follow, large controls for gloves.
 No account, no cloud, no ads, no tracking, no sounds.
 
 <p>
-  <img src="docs/screenshots/map.jpg" width="270" alt="Map with the followed track, status line, curve and navigation cards">
-  <img src="docs/screenshots/menu.jpg" width="270" alt="Menu with the followed track, its figures and quick switches">
+  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/1.png" width="820" alt="Dashboard: map with the followed track, speed, next curve, fuel range, trip figures and rev scale">
+</p>
+<p>
+  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/2.png" width="407" alt="Full-screen map with the followed track, next curve and distance left">
+  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/4.png" width="407" alt="GPX page with the track list next to the dashboard">
 </p>
 
 ## What it does
