@@ -50,9 +50,9 @@ The group stays on the nodes after switching off; nobody has to lead it. Anyone 
 Riders appear on the map in their color with name, distance and the age of their last position. If a rider is not heard for a while, the last position stays and the marker fades. A meeting point is shown as an orange diamond.
 
 ```{figure} ../images/group-map.webp
-:alt: Map with riders, a meeting point and a breakdown message
+:alt: Map with riders and a breakdown message
 
-Map with riders, a meeting point and a breakdown message (simulated riders)
+Map with riders and a breakdown message (simulated riders)
 ```
 
 On the full-screen map the button bar has a **group button**. It opens the quick messages:

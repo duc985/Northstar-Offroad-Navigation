@@ -229,7 +229,10 @@ class GuideScreenshots {
         }
         scene("pois") {
             openGpx(); scrollTo("List the POIs"); tap("List the POIs"); scrollTo("POI info")
-            tap("POI info"); waitUntil("address") { !shows("Looking it up", start = true) }
+            pause(1_000)
+            // The list can still be moving when it is tapped
+            for (i in 1..4) { tap("POI info"); if (shows("Close")) break }
+            waitFor("Close"); waitUntil("address") { !shows("Looking it up", start = true) }
             pause(800); picture("poi-info")
             tap("Close", last = true); tap("Edit POI"); pause(800); picture("poi-edit")
         }
@@ -256,11 +259,15 @@ class GuideScreenshots {
             waitFor("Group “", start = true); pause(1_000); picture("group-setup")
             scrollToSection("LoRa users nearby", start = true); picture("lora-users")
             tap("Add to group"); pause(800); picture("lora-add")
+        }
+        scene("group-map", at = 700.0, prepare = { module("group", true) }) {
+            settled(); openSettings("LoRa")
+            scrollTo("Demo riders (test)", start = true); tap("Demo riders (test)")
             closeAll()
             tap("Map"); pause(1_000); tap("Zoom out")
-            // The demo's meeting point and breakdown message come within a minute
-            waitUntil("breakdown message", 70_000) { shows("Hide") }
-            pause(8_000); picture("group-map")
+            // Comes 36 s after the demo's start; the meeting point 16 s later takes its place
+            waitFor("Tom: ", 70_000, start = true)
+            pause(1_500); picture("group-map")
             Modules.byId("group")!!.onMapButton(); pause(1_200); picture("group-messages")
         }
     }
