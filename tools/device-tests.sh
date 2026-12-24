@@ -37,5 +37,12 @@ fresh; allow; run RestartDeviceTest#before
 adb shell am force-stop $APP
 run RestartDeviceTest#after
 
+# A real crash (the app dies, as on the road), then the report at the next start
+fresh; allow
+adb shell am start -W -n $APP/$CODE.MainActivity >/dev/null
+adb shell am crash $APP; sleep 3
+adb shell am force-stop $APP   # closes the system's "Northstar keeps stopping"
+run CrashReportDeviceTest
+
 adb uninstall $APP >/dev/null
 [ $FAILED = 0 ] && echo "All device tests passed" || { echo "Device tests FAILED"; exit 1; }

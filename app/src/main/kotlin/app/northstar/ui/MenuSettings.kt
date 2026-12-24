@@ -254,6 +254,7 @@ private fun SettingsContent(
             for (m in modules.enabled) key(m.id) { m.MenuCard(modules.host) }
             ModulesTile(modules) { onPage(MenuPage.MODULES) }
             BackupRows()
+            CrashReportRow()
             LinkRow(NorthstarIcons.Info, "About Northstar", "Version, licenses, map attribution") { onPage(MenuPage.ABOUT) }
         }
     }
@@ -316,6 +317,15 @@ private fun BackupRows() {
     }
     LinkRow(NorthstarIcons.Settings, "Save settings", "To a file, e.g. in the Northstar folder (incl. API key)") { save.launch(app.northstar.settings.SettingsBackup.FILE_NAME) }
     LinkRow(NorthstarIcons.Settings, "Load settings", "After a reinstall: read the saved file, then restart") { load.launch(arrayOf("application/json", "*/*")) }
+}
+
+/** Only there after a crash. */
+@Composable
+private fun CrashReportRow() {
+    val report by app.northstar.crash.CrashLog.report.collectAsState()
+    var open by rememberSaveable { mutableStateOf(false) }
+    if (report != null) LinkRow(NorthstarIcons.Log, "Crash report", "Northstar crashed: read, share or delete the report") { open = true }
+    if (open) app.northstar.crash.CrashDialog { open = false }
 }
 
 @Composable
