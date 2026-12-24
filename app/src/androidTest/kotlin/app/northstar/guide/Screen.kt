@@ -94,6 +94,16 @@ internal class Screen(private val instrumentation: Instrumentation, private val 
         pause(700)
     }
 
+    /** Presses the button [label] without touching the screen: for a row in a list that can still be moving. */
+    fun press(label: String) {
+        waitFor(label)
+        onMain {
+            val button = generateSequence(find(label, start = false).first().node) { it.parent }.first { it.config.getOrNull(SemanticsActions.OnClick) != null }
+            button.config[SemanticsActions.OnClick].action?.invoke()
+        }
+        pause(700)
+    }
+
     fun tapAt(x: Double, y: Double) { device.click((device.displayWidth * x).toInt(), (device.displayHeight * y).toInt()); pause(600) }
 
     private fun scroller(n: SemanticsNode?): SemanticsNode? =
