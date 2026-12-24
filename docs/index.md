@@ -49,5 +49,6 @@ guide/engine-data
 :caption: Additional information
 
 more/limitations
+more/crash-reports
 more/about
 ```

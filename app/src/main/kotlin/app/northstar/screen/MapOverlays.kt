@@ -326,6 +326,7 @@ internal fun MapOverlays(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            app.northstar.crash.CrashBanner()
             val activeKey = tracks.activeKey
             if (nav?.wrongDirection == true && activeKey != null) {
                 Banner("Wrong direction", "Reverse track") { onFollow(activeKey, !tracks.activeReversed) }

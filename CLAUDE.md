@@ -200,6 +200,11 @@ OBD2-Fehlerspeicher: core `obd/Dtc.kt` (`DtcMonitor`: erst nach 2 min Motorlauf,
 in Folge), Motorlampe und Popup in `obd/EngineFault.kt` (nur auf dem Dashboard mittig unter Kühlwasser und Batterie unten im Tempo-Panel, nicht auf der Karte;
 immer da, auch ohne OBD2: hellgrau ohne Fehler, gelb mit Fehler), Texte in `assets/obd_dtc_en.json`.
 
+Absturzbericht: `crash/CrashLog.kt` (Handler, als Erstes in `NorthstarApp.onCreate`) schreibt nach `files/crash/`, die letzten drei bleiben; nach dem
+Neustart einmal ein Hinweis auf der Karte, sonst Settings › System (`crash/CrashUi.kt`). Text und Ablage in core `crash/`. Der Bericht landet in
+öffentlichen Issues: Meldungen von Exceptions nur aus der festen Liste in `CrashReport` (Laufzeitfehler von Java/Kotlin), nie eigene, sie könnten Orte
+oder Tracknamen enthalten. Release-Builds sind deshalb nicht verschleiert (`-dontobfuscate`); genaue Zeilen: `retrace`, siehe `app/proguard-rules.pro`.
+
 SOS-Bildschirm (`screen/SosCard.kt`): "Share position" teilt Text statt Bild (core `EmergencyMessage.kt`: reines ASCII, aktuelle Position passt in eine
 SMS; ohne aktuelles GPS steht das in der Nachricht). Notrufnummern 112 und 911 immer beide mit Region zeigen, nie aus Position oder Gerät raten.
 
@@ -241,7 +246,7 @@ Neue Funktionen bekommen eine eigene Datei statt bestehende große Dateien zu ve
   Kacheln von apps.fs.usda.gov (MVUM) und gis.blm.gov (BLM SMA), wenn der Fahrer "Download visible area" tippt; nur mit Modul "UK byways"
   Pakete von raw.githubusercontent.com (Repo northstar-overlays), wenn der Fahrer eine Region lädt oder nach Updates sucht; nur mit
   Modul "Offline routing" Routing-Dateien von brouter.de, wenn der Fahrer sie lädt. Keine Analytics,
-  keine Crash-Reports, keine weiteren Netzwerkziele.
+  keine automatisch gesendeten Crash-Reports (der Absturzbericht bleibt auf dem Gerät, teilen kann ihn nur der Fahrer), keine weiteren Netzwerkziele.
 - Schlank bleiben: Northstar ist ein Track-Navigator mit Navigation zu einem Ziel (Routing-Module), kein Routenplaner
   (keine Zwischenziele, kein Routen-Editor). Keine Sounds – Abbiegehinweise nur visuell.
 - Bedienung mit Handschuhen und am Lenker: große Touch-Ziele, Hoch- und Querformat, Nachtmodus/hoher Kontrast.

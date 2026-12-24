@@ -10,3 +10,6 @@
 -dontwarn java.awt.**
 -dontwarn javax.imageio.**
 -dontwarn javax.swing.**
+# Readable crash reports (core CrashReport): the source code is public anyway. Exact line numbers still need the mapping file
+# of the same build: check out the version, assembleRelease, then "retrace app/build/outputs/mapping/release/mapping.txt report.txt".
+-dontobfuscate
