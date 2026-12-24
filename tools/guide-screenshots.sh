@@ -17,7 +17,12 @@ SERIAL=$("$ADB" devices | awk '/^emulator-[0-9]+[ \t]+device/ {print $1; exit}')
 [ -n "$SERIAL" ] || { echo "No running emulator (real devices are never used)"; exit 1; }
 adb() { "$ADB" -s "$SERIAL" "$@"; }
 
-./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+# Again when it fails: now and then a repository on the net doesn't answer
+for try in 1 2 3; do
+  ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest && break
+  [ $try -lt 3 ] || exit 1
+  sleep 30
+done
 
 adb root >/dev/null; adb wait-for-device
 adb uninstall $APP >/dev/null 2>&1 || true
