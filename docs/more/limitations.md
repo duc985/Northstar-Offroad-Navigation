@@ -1,0 +1,10 @@
+# Known limitations
+
+These apply to version {{ version }}.
+
+- The group ride over LoRa has not been tested on a real ride yet.
+- US public lands and the USGS 3DEP elevation data have been tested in the emulator only, not yet on a ride.
+- UK byways have been tested in the emulator only, not yet on a ride.
+- Elevation values from GPS can be missing for the first moments after the start: Northstar holds back implausible ones.
+
+Found something odd? Please open an [issue on GitHub](https://github.com/duc985/Northstar-Offroad-Navigation/issues). GPX tracks and ride logs contain your positions, so do not attach them to a public issue.

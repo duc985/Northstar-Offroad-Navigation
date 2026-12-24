@@ -1,0 +1,362 @@
+package app.northstar.guide
+
+import android.content.Context
+import android.util.Log
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.northstar.MainActivity
+import app.northstar.core.GeoPoint
+import app.northstar.core.gpx.TrackPoint
+import app.northstar.core.route.Maneuver
+import app.northstar.core.route.Route
+import app.northstar.core.route.RouteAvoid
+import app.northstar.core.route.RouteProfile
+import app.northstar.core.route.RouteStep
+import app.northstar.core.search.NamedPlace
+import app.northstar.fuel.FuelTrip
+import app.northstar.gpx.GpxRepository
+import app.northstar.location.LocationHub
+import app.northstar.module.RouteProvider
+import app.northstar.modules.Modules
+import app.northstar.obd.ObdHub
+import app.northstar.obd.ObdLink
+import app.northstar.obd.ObdState
+import app.northstar.routing.RouteNavigator
+import app.northstar.search.Destination
+import app.northstar.settings.ClockFormat
+import app.northstar.settings.DistanceUnits
+import app.northstar.settings.ScreenOrientation
+import app.northstar.settings.Settings
+import app.northstar.settings.TemperatureUnits
+import app.northstar.settings.VolumeUnits
+import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Takes the pictures of the user guide (docs/images): every scene starts the app afresh, goes to a screen like a rider
+ * and saves what is there. Run by tools/guide-screenshots.sh, which prepares the emulator (map of Wales, terrain).
+ * A scene that fails is reported at the end; the others are still taken. New picture: add it to a scene here and to a page
+ * of the guide.
+ */
+@RunWith(AndroidJUnit4::class)
+class GuideScreenshots {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val screen = Screen(InstrumentationRegistry.getInstrumentation(), File(context.getExternalFilesDir(null), "guide"))
+    private val repo = GpxRepository(context)
+    private val settings = Settings(context)
+    private val tracks = demoTracks()
+    private val main = tracks.first()
+    private val gps = DemoRide(context)
+    private val failed = mutableListOf<String>()
+
+    /** Only these scenes, e.g. to repeat one: `-e scenes gpx,search`. */
+    private val only = InstrumentationRegistry.getArguments().getString("scenes")?.split(',')?.filter(String::isNotBlank).orEmpty()
+
+    @Test
+    fun takePictures() {
+        for (t in tracks) repo.importFile(gpx(t))
+        repo.importFile(File(context.cacheDir, "Day trip.gpx").apply { writeText(POIS) })
+        FuelTrip.setTank(17.0); FuelTrip.setConsumption(4.5)
+        gps.ride(main.points, 300.0)
+        val thread = gps.start()
+        try {
+            dashboards()
+            maps()
+            overlays()
+            settingsPages()
+            modules()
+            gpxPages()
+            mapPages()
+            groupRide()
+        } finally {
+            gps.stop(); thread.join(3_000)
+        }
+        check(failed.isEmpty()) { "Pictures missing (${failed.size}):\n" + failed.joinToString("\n") }
+    }
+
+    // ---- the scenes ----
+
+    private fun dashboards() {
+        scene("dashboard", at = 700.0) {
+            settled()
+            picture("dashboard")
+        }
+        scene("apps-dashboard", at = 700.0) {
+            settled(); tap("Home")
+            pause(1_500); picture("apps-dashboard")
+        }
+        scene("sos") {
+            settled(); tap("SOS")
+            pause(1_500); picture("sos")
+        }
+        scene("portrait", at = 900.0, prepare = { settings.orientation = ScreenOrientation.PORTRAIT }) {
+            settled(); picture("portrait")
+            tap("Settings"); pause(1_000); picture("settings-portrait")
+        }
+        scene("us-units", at = 700.0, prepare = {
+            settings.distanceUnits = DistanceUnits.MILES; settings.temperatureUnits = TemperatureUnits.FAHRENHEIT
+            settings.clockFormat = ClockFormat.H12; settings.volumeUnits = VolumeUnits.GALLONS
+        }) { settled(); picture("dashboard-us-units") }
+        scene("obd2", at = 700.0, prepare = { settings.obdEnabled = true }) {
+            waitFor("Settings")
+            engine(ObdState(ObdLink.CONNECTED, "vLinker MC", 3400, 84, 14.1))
+            settled(); picture("obd2-live")
+            engine(ObdState(ObdLink.CONNECTED, "vLinker MC", 3400, 84, 14.1, listOf("P0301", "P0171")))
+            pause(1_000); picture("obd2-fault-lamp")
+            tap("Engine fault"); picture("obd2-fault-codes")
+            tap("Clear …"); picture("obd2-fault-clear")
+        }
+    }
+
+    private fun maps() {
+        scene("map-following", at = 1_300.0) { settled(); tap("Map"); pause(12_000); picture("map-following") }
+        scene("map-dock", at = 1_300.0) { settled(); tap("Map"); pause(1_500); picture("map-dock") }
+        scene("map-off-track", at = 1_600.0, aside = 140.0) {
+            settled(); tap("Map"); pause(12_000); picture("map-off-track")
+            tap("Back to track", start = true); pause(800); picture("back-to-track")
+        }
+        scene("map-point", at = 1_300.0) {
+            settled(); tap("Map"); pause(1_000)
+            device.swipe(device.displayWidth / 2, device.displayHeight / 2, device.displayWidth * 2 / 5, device.displayHeight * 2 / 5, 30)
+            pause(4_000); tapAt(0.5, 0.5); pause(1_000)
+            waitFor("This point"); picture("map-point")
+        }
+        scene("route", follow = false, at = 40.0) {
+            settled()
+            val target = NamedPlace("Elan Valley", "Map point", main.points.last().lat, main.points.last().lon)
+            Destination.set(target)
+            RouteNavigator.start(DemoRouter(main.points), target)
+            waitUntil("route") { RouteNavigator.active.value != null }
+            tap("Map"); pause(12_000); picture("route")
+        }
+        scene("search", follow = false, at = 40.0) {
+            settled(); tap("Map"); tap("Search place"); pause(800)
+            tap("Fuel station"); waitUntil("search") { !shows("Searching the maps …") }
+            pause(1_500); picture("search")
+        }
+        scene("map-themes") {
+            settled(); tap("Map"); tap("Map theme"); pause(1_000); picture("map-themes")
+        }
+    }
+
+    private fun overlays() {
+        scene("byways", at = 900.0, prepare = { module("overlays", true) }) {
+            settled(); openSettings("Map")
+            scrollTo("Wales"); tap("Wales"); pause(500); picture("byways-dialog")
+            if (shows("Download (", start = true)) tap("Download (", start = true) else tap("Show on map")
+            waitUntil("byways of Wales", 90_000) { shows("Data: ", start = true) }
+            scrollTo("UK byways overlays (offline)"); picture("settings-byways")
+        }
+        scene("byways-map", follow = false, at = 900.0, prepare = { module("overlays", true) }) {
+            settled(); tap("Map"); pause(1_000)
+            repeat(3) { tap("Zoom out") }
+            pause(14_000); picture("byways-map")
+        }
+        scene("byways-dots", at = 1_500.0, prepare = { module("overlays", true) }) { settled(); tap("Map"); pause(13_000); picture("byways-dots") }
+        module("overlays", false)
+    }
+
+    private fun settingsPages() {
+        scene("settings-dashboard") { settled(); openSettings("Dashboard"); picture("settings-dashboard") }
+        scene("settings-map") {
+            settled(); openSettings("Map"); picture("settings-map-1")
+            scrollTo("Map display"); picture("settings-map-2")
+            scrollTo("Accent color", start = true); picture("settings-map-3")
+            tap("Map POI categories"); pause(800); picture("poi-categories")
+        }
+        scene("settings-tracks") { settled(); openSettings("Tracks"); picture("settings-tracks") }
+        scene("settings-pois") { settled(); openSettings("POIs"); pause(1_500); picture("settings-pois") }
+        scene("settings-gps-fuel") { settled(); openSettings("GPS & Fuel"); picture("settings-gps-fuel") }
+        scene("settings-obd2") {
+            settled(); openSettings("OBD2"); picture("settings-obd2")
+            tap("Adapter: automatic"); pause(800); picture("obd2-adapter")
+        }
+        scene("settings-remote", prepare = { module("remote", true) }) { settled(); openSettings("Remote"); picture("settings-remote") }
+        module("remote", false)
+        scene("settings-lora", prepare = { module("group", true) }) { settled(); openSettings("LoRa"); picture("settings-lora") }
+        module("group", false)
+        scene("settings-system") {
+            settled(); openSettings("System"); picture("settings-units")
+            scrollTo("About Northstar", toY = null); swipe(0.6, 0.8, 0.3); picture("settings-system")
+        }
+        scene("settings-us-lands", prepare = { module("publiclands", true) }) {
+            settled(); openSettings("Map"); scrollTo("US public lands overlays (offline)"); picture("settings-us-lands")
+        }
+        module("publiclands", false)
+        scene("about") { settled(); tap("Settings"); tap("About Northstar"); pause(800); picture("about") }
+    }
+
+    private fun modules() {
+        scene("functions", prepare = { module("autostart", true); module("recording", true) }) {
+            settled(); openSettings("System"); scrollTo("Functions", toY = null); tap("Functions", last = true)
+            pause(800); picture("functions")
+            scrollTo("Ride recording"); picture("functions-modules")
+            scrollTo("Start with the device"); picture("autostart")
+        }
+        module("autostart", false)
+        scene("recording", at = 1_300.0, prepare = { module("recording", true) }) {
+            settled(); tap("Map")
+            // The first 20 s after the GPS start are not recorded
+            tap("Record ride"); pause(35_000)
+            Modules.byId("recording")!!.onMapButton()
+            pause(1_500); picture("recording")
+            tap("Finish"); picture("recording-finish")
+        }
+        module("recording", false)
+    }
+
+    private fun gpxPages() {
+        scene("gpx") {
+            settled(); tap("GPX"); pause(1_500); picture("gpx")
+            tap("Delete file"); pause(800); picture("gpx-delete")
+        }
+        scene("track-info") {
+            settled(); tap("GPX"); tap("Track info")
+            waitUntil("track analysis", 60_000) { !shows("Analysing", start = true) }
+            pause(1_500); picture("track-info")
+        }
+        scene("route-profile", follow = false, at = 1_300.0, prepare = { module("brouter", true) }) {
+            settled(); tap("GPX"); tap("Start"); pause(1_000); picture("start-dialog")
+            tap("Road ▾"); picture("route-profile")
+        }
+        module("brouter", false)
+        scene("pois") {
+            settled(); tap("GPX"); scrollTo("POI info", x = 0.4, toY = null)
+            tap("POI info"); waitUntil("address") { !shows("Looking it up", start = true) }
+            pause(800); picture("poi-info")
+            tap("Close", last = true); tap("Edit POI"); pause(800); picture("poi-edit")
+        }
+    }
+
+    private fun mapPages() {
+        scene("map-pages") {
+            settled(); openSettings("Map"); scrollTo("Installed maps & terrain", toY = null)
+            tap("Installed maps & terrain"); pause(1_500); picture("installed-maps")
+        }
+        scene("download-maps") {
+            settled(); openSettings("Map"); scrollTo("Download maps", toY = null)
+            tap("Download maps"); pause(6_000); picture("download-maps")
+        }
+    }
+
+    private fun groupRide() {
+        scene("group", at = 700.0, prepare = { module("group", true) }) {
+            settled(); openSettings("LoRa")
+            scrollTo("Demo riders (test)", start = true); tap("Demo riders (test)"); pause(6_000)
+            repeat(6) { swipe(0.6, 0.35, 0.85) }
+            scrollTo("Create group"); tap("Create group", last = true)
+            device.findObject(androidx.test.uiautomator.By.clazz("android.widget.EditText")).text = "Elan 2026"
+            pause(500); tap("Create", last = true)
+            waitFor("Group “", start = true); pause(1_000); picture("group-setup")
+            scrollTo("LoRa users nearby", start = true); picture("lora-users")
+            tap("Add to group"); pause(800); picture("lora-add")
+            back(); back(); if (shows("LoRa group ride")) back()
+            tap("Map"); pause(1_000); repeat(2) { tap("Zoom out") }
+            // The demo's meeting point and breakdown message come within a minute
+            waitUntil("breakdown message", 70_000) { shows("Hide") }
+            pause(8_000); picture("group-map")
+            Modules.byId("group")!!.onMapButton(); pause(1_200); picture("group-messages")
+        }
+        module("group", false)
+    }
+
+    // ---- helpers ----
+
+    /** One start of the app: riding at [at] m of the main track (followed unless [follow] is false), [aside] m beside it. */
+    private fun scene(name: String, follow: Boolean = true, at: Double = 700.0, aside: Double = 0.0, prepare: () -> Unit = {}, steps: Screen.() -> Unit) {
+        if (only.isNotEmpty() && name !in only) return
+        val started = System.currentTimeMillis()
+        try {
+            defaults()
+            repo.activeKey = if (follow) "${main.file}#0" else null
+            repo.activeReversed = false
+            prepare()
+            gps.ride(main.points, at, asideM = aside)
+            ActivityScenario.launch(MainActivity::class.java).use { screen.steps() }
+            Log.i(TAG, "$name done, ${(System.currentTimeMillis() - started) / 1000} s")
+        } catch (e: Throwable) {
+            Log.e(TAG, name, e)
+            runCatching { screen.picture("FAILED-$name") }
+            failed += "$name: ${e.message}"
+        } finally {
+            RouteNavigator.stop(); Destination.set(null)
+        }
+    }
+
+    private fun defaults() = with(settings) {
+        orientation = ScreenOrientation.LANDSCAPE
+        distanceUnits = DistanceUnits.KM; temperatureUnits = TemperatureUnits.CELSIUS
+        clockFormat = ClockFormat.H24; volumeUnits = VolumeUnits.LITERS
+        showStatusLine = true
+        obdEnabled = false
+    }
+
+    /** Map drawn, position known, height shown (held back in the first seconds after the GPS start). */
+    private fun Screen.settled() {
+        waitUntil("GPS height", 60_000) { LocationHub.state.value?.altitudeM != null }
+        pause(7_000)
+    }
+
+    private fun Screen.openSettings(section: String) {
+        tap("Settings")
+        pause(500)
+        if (!shows(section)) swipe(0.07, 0.8, 0.3)
+        tap(section)
+        pause(700)
+    }
+
+    private fun module(id: String, on: Boolean) =
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { Modules.setEnabled(Modules.byId(id)!!, on) }
+
+    /** Engine data without an adapter: the search for one is stopped, then its result is written. */
+    @Suppress("UNCHECKED_CAST")
+    private fun engine(s: ObdState) {
+        ObdHub.stop()
+        val f = ObdHub::class.java.getDeclaredField("_state").apply { isAccessible = true }
+        (f.get(ObdHub) as MutableStateFlow<ObdState>).value = s
+    }
+
+    /** Routes along the demo track, with turns where it bends: no routing app needed. */
+    private class DemoRouter(private val line: List<TrackPoint>) : RouteProvider {
+        override val label = "Offline"
+        override val online = false
+        override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid) =
+            Route(line, listOf(RouteStep(21, Maneuver.LEFT), RouteStep(60, Maneuver.SLIGHT_RIGHT)), durationS = 900.0)
+    }
+
+    private class DemoTrack(val name: String, val points: List<TrackPoint>) { val file = "$name.gpx" }
+
+    /** assets/guide/tracks.txt of the test app. */
+    private fun demoTracks(): List<DemoTrack> {
+        val found = linkedMapOf<String, MutableList<TrackPoint>>()
+        InstrumentationRegistry.getInstrumentation().context.assets.open("guide/tracks.txt").bufferedReader().forEachLine { line ->
+            when {
+                line.startsWith("#") || line.isBlank() -> Unit
+                line.startsWith("= ") -> found[line.drop(2)] = mutableListOf()
+                else -> line.split(',').let { (lat, lon) -> found.values.last() += TrackPoint(lat.toDouble(), lon.toDouble()) }
+            }
+        }
+        return found.map { (name, points) -> DemoTrack(name, points) }
+    }
+
+    private fun gpx(t: DemoTrack) = File(context.cacheDir, t.file).apply {
+        writeText(
+            """<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${t.name}</name><trkseg>""" +
+                t.points.joinToString("") { """<trkpt lat="${it.lat}" lon="${it.lon}"/>""" } + "</trkseg></trk></gpx>",
+        )
+    }
+
+    private companion object {
+        const val TAG = "Guide"
+
+        /** Made-up POIs along the demo track. */
+        const val POIS = """<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">
+<wpt lat="52.3010" lon="-3.5105"><name>Fuel Rhayader</name><sym>Gas Station</sym></wpt>
+<wpt lat="52.3125" lon="-3.5410"><name>Viewpoint</name><sym>Scenic Area</sym></wpt>
+<wpt lat="52.3189" lon="-3.5655"><name>Picnic stop</name><sym>Parking Area</sym></wpt></gpx>"""
+    }
+}

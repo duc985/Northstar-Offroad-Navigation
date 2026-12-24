@@ -1,0 +1,49 @@
+# Following and navigating
+
+## Following a track
+
+While a track is followed, the map shows the next curve (left) and the remaining distance, the distance to the track, the next fuel station and the climb still ahead (right).
+
+```{figure} ../images/map-following.webp
+:alt: Following a track on the full-screen map
+
+Following a track
+```
+
+When you leave the track the map gets a red frame and the card turns red.
+
+```{figure} ../images/map-off-track.webp
+:alt: Red frame and red card off the track
+
+Off the track
+```
+
+Tap **Back to track** on the red card to navigate to the nearest point of the track; there Northstar continues with the track.
+
+```{figure} ../images/back-to-track.webp
+:alt: “Back to track” dialog
+
+“Back to track”
+```
+
+## Navigating to a destination
+
+Choose a destination in the [search](search.md) or with “Navigate here”. A pin marks it, and the destination card offers the **offline** (BRouter) and **online** (GraphHopper) buttons – you always choose yourself, Northstar never switches on its own. The turn card shows the next turn and its distance.
+
+Off the route Northstar calculates a new one with the same router; while you stop at a fuel station or parking place it waits. The route is saved as “Northstar route.gpx” in the track list, and a running navigation continues after a restart of the app.
+
+```{figure} ../images/route.webp
+:alt: Navigating to a destination with the turn card
+
+Navigating to a destination with the turn card
+```
+
+### Avoid motorways and toll roads
+
+The profile button on the destination card (Road or Offroad) opens a menu with the routing profile and the switches “Avoid motorways” and “Avoid toll roads”. They work with offline and online routing and are remembered. Avoiding is a strong penalty, not a ban: where there is no other way, the route still uses such a road.
+
+```{figure} ../images/route-profile.webp
+:alt: Profile menu with “Avoid motorways” and “Avoid toll roads”
+
+Profile menu
+```

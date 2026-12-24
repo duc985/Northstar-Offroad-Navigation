@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Pictures of the user guide on a running emulator: tools/guide-screenshots.sh <map.map> <out folder> [scene,scene …]
+#
+# <map.map>: OpenAndroMaps "UK-Wales". Takes the pictures with app/src/androidTest/…/guide/GuideScreenshots.kt and saves
+# them as PNG in <out folder>; tools/screenshots/update_images.py puts them into docs/images.
+# Uninstalls Northstar with its maps and tracks and sets the emulator's clock: only for an emulator made for this.
+set -euo pipefail
+MAP=$(realpath "${1:?map file missing}"); mkdir -p "${2:?out folder missing}"; OUT=$(realpath "$2"); SCENES=${3:-}
+cd "$(dirname "$0")/.."
+ADB="${ANDROID_HOME:?ANDROID_HOME is not set}/platform-tools/adb"
+APP=io.github.duc985.northstar
+FILES=/sdcard/Android/data/$APP/files
+TERRAIN=https://s3.amazonaws.com/elevation-tiles-prod/skadi   # where the app gets its elevation data
+
+SERIAL=$("$ADB" devices | awk '/^emulator-[0-9]+[ \t]+device/ {print $1; exit}')
+[ -n "$SERIAL" ] || { echo "No running emulator (real devices are never used)"; exit 1; }
+adb() { "$ADB" -s "$SERIAL" "$@"; }
+
+./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+
+adb root >/dev/null; adb wait-for-device
+adb uninstall $APP >/dev/null 2>&1 || true
+adb install -t app/build/outputs/apk/debug/app-debug.apk
+adb install -t -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS BLUETOOTH_CONNECT BLUETOOTH_SCAN; do adb shell pm grant $APP android.permission.$p || true; done
+adb shell appops set $APP android:mock_location allow
+
+# The same look every time: 7" tablet in landscape, late morning in Wales, metric, no animations
+adb shell wm size 1280x800; adb shell wm density 213
+adb shell wm set-ignore-orientation-request false
+adb shell settings put global auto_time 0
+adb shell setprop persist.sys.timezone Europe/London
+adb shell "date $(date +%m%d)1130$(date +%Y).00" >/dev/null
+for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
+adb shell svc power stayon true
+
+# Map and terrain, in the folders the app itself uses
+adb shell mkdir -p $FILES/maps $FILES/dem
+adb push "$MAP" "$FILES/maps/UK-Wales_oam.osm.map" >/dev/null
+TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
+for t in N52W004 N52W005; do
+  curl -fsSL --retry 3 "$TERRAIN/${t:0:3}/$t.hgt.gz" | gunzip > "$TMP/$t.hgt"
+  adb push "$TMP/$t.hgt" "$FILES/dem/$t.hgt" >/dev/null
+done
+# Written by the shell: hand them to the app
+OWNER=$(adb shell stat -c %u /data/data/$APP | tr -d '\r')
+adb shell "chown -R $OWNER:ext_data_rw /data/media/0/Android/data/$APP/files && chmod -R u+rwX,g+rwX /data/media/0/Android/data/$APP/files"
+
+RESULT=$(adb shell am instrument -w -e class app.northstar.guide.GuideScreenshots ${SCENES:+-e scenes "$SCENES"} $APP.test/androidx.test.runner.AndroidJUnitRunner) || true
+echo "$RESULT"
+adb logcat -d -s Guide:V AndroidRuntime:E | tail -150 || true
+adb pull "$FILES/guide/." "$OUT" >/dev/null || true
+ls "$OUT"
+# "am instrument" reports success even when tests fail
+grep -q '^OK (' <<<"$RESULT" || { echo "Pictures are missing, see above"; exit 1; }
