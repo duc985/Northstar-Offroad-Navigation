@@ -16,9 +16,11 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import app.northstar.MainActivity
 import app.northstar.R
+import app.northstar.core.download.CatalogMap
 import app.northstar.core.download.TerrainTiles
 import app.northstar.map.MapStorage
 import app.northstar.map.Terrain
+import app.northstar.modules.Modules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -101,9 +103,11 @@ class DownloadService : Service() {
                     is DownloadRequest.OamMap -> downloadMap(req)
                     is DownloadRequest.Overview -> downloadOverview(req)
                     is DownloadRequest.Terrain -> downloadTerrain(req)
+                    is DownloadRequest.Companion -> downloadCompanions(req)
                 }
                 DownloadHub.put(DownloadJob(req, Phase.DONE))
-                DownloadHub.installedOne()
+                // Nothing on the map changes with a routing file
+                if (req !is DownloadRequest.Companion) DownloadHub.installedOne()
             } catch (e: Exception) {
                 // Marked again here: progress may have been published after the stop marked the job
                 if (e is Stopped) { DownloadHub.put(DownloadJob(req, Phase.FAILED, error = stopReason)); return }
@@ -156,6 +160,7 @@ class DownloadService : Service() {
         // ZIP + unpacked map need space at the same time (the map is a bit larger than the ZIP)
         val need = (m.sizeBytes - part.length()) + (m.sizeBytes * 1.3).toLong()
         require(StatFs(dir.path).availableBytes > need) { "not enough free storage (needs ${need / 1_000_000} MB)" }
+        val update = MapDownloads(this).installed().any { it.url == m.url }
         val d = downloader(req)
         try {
             d.fetchResumable(m.url, part, m.sizeBytes) { done, total -> progress(req, done, total) }
@@ -165,14 +170,50 @@ class DownloadService : Service() {
         }
         DownloadHub.put(DownloadJob(req, Phase.UNPACKING, m.sizeBytes, m.sizeBytes))
         notify("Unpacking ${m.name} …", 0, 0)
+        val names: List<String>
         try {
-            for (name in d.unpackMaps(part, mapsDir) { MapFile(it, null).close() }) MapDownloads(this).record(name, m)
+            names = d.unpackMaps(part, mapsDir) { MapFile(it, null).close() }
+            for (name in names) MapDownloads(this).record(name, m)
         } catch (e: Stopped) {
             throw e // the complete ZIP stays: "Resume" unpacks it without loading it again
         } catch (e: Exception) {
             deletePartial(part); throw e
         }
         deletePartial(part)
+        if (req.companions) queueCompanions(m, names.map { File(mapsDir, it) }, update)
+    }
+
+    /** The map is there and can be used; now the files that belong to its area. Never fails: the map is installed. */
+    private fun queueCompanions(m: CatalogMap, files: List<File>, update: Boolean) {
+        val c = Modules.mapCompanion ?: return
+        try {
+            val needed = files.flatMap { f ->
+                val map = MapFile(f, null)
+                val b = try { map.boundingBox() } finally { map.close() }
+                c.filesFor(m.name, doubleArrayOf(b.minLatitude, b.minLongitude, b.maxLatitude, b.maxLongitude))
+            }.distinct()
+            val due = CompanionFiles.due(needed, c.stored(), m.modifiedMs.takeIf { update })
+            if (due.isNotEmpty()) add(DownloadRequest.Companion(c.title, m.name, due))
+        } catch (e: Exception) {
+            Log.w(TAG, "files for ${m.name}", e)
+        }
+    }
+
+    private fun downloadCompanions(req: DownloadRequest.Companion) {
+        val c = Modules.mapCompanion ?: return
+        val sizes = req.names.map(c::estimateBytes)
+        val total = sizes.sum()
+        req.names.forEachIndexed { i, name ->
+            checkCancel(req)
+            val before = sizes.take(i).sum()
+            progress(req, before, total)
+            try {
+                c.download(name, check = { checkCancel(req) }) { done, _ -> progress(req, before + done.coerceAtMost(sizes[i]), total) }
+            } catch (e: Cancelled) {
+                c.discardPartial(name) // cancelled on purpose: don't keep hundreds of MB
+                throw e
+            }
+        }
     }
 
     /**
@@ -305,10 +346,15 @@ class DownloadService : Service() {
         /** Hand-over within the process (requests are plain objects). */
         private val queue = ConcurrentLinkedQueue<DownloadRequest>()
 
-        fun enqueue(context: Context, request: DownloadRequest) {
+        private fun add(request: DownloadRequest) {
             if (DownloadHub.jobs.value.any { it.id == request.id && it.active }) return
             queue += request
             DownloadHub.put(DownloadJob(request, Phase.QUEUED))
+        }
+
+        fun enqueue(context: Context, request: DownloadRequest) {
+            if (DownloadHub.jobs.value.any { it.id == request.id && it.active }) return
+            add(request)
             context.startForegroundService(Intent(context, DownloadService::class.java))
         }
 

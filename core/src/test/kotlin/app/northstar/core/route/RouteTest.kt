@@ -83,6 +83,12 @@ class RouteTest {
         assertTrue(e.message!!.contains("missing"))
         assertTrue(BRouterFormat.errorText("from-position not mapped in existing datafile").contains("your position"))
         assertTrue(BRouterFormat.errorText("to-position not mapped in existing datafile").contains("destination"))
+        // Out of time or memory: the rider is sent to the online router
+        for (t in listOf("pass1 timeout after 60 seconds", "memory limit reached", "operation killed by thread-priority-watchdog after 3 seconds")) {
+            val far = BRouterFormat.error(t)
+            assertTrue(far.tooFar && far.message!!.contains("use Online"), t)
+        }
+        assertTrue(!BRouterFormat.error("no track found").tooFar)
         assertEquals("BRouter: something else", BRouterFormat.errorText("something else"))
         val empty = assertFailsWith<RoutingException> { BRouterFormat.parse("""{"type":"FeatureCollection","features":[]}""") }
         assertTrue(empty.message!!.contains("profile"))

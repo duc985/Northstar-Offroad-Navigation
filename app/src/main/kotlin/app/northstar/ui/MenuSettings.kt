@@ -464,7 +464,7 @@ internal fun ModulesTile(modules: ModulesUi, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                 )
             }
-            for (m in modules.enabled) if (m.id !in RAIL_MODULES) key(m.id) { ModuleChip(m) }
+            for (m in modules.enabled) if (m in modules.listed) key(m.id) { ModuleChip(m) }
             Icon(NorthstarIcons.Open, null, Modifier.padding(start = 6.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

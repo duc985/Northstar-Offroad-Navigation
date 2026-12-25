@@ -183,7 +183,14 @@ internal fun MapOverlays(
         if (destination != routeChoiceFor) { routeChoiceFor = destination; routeChoice = destination != null; routeChoiceTouch = System.currentTimeMillis() }
     }
     LaunchedEffect(routeActive) { if (routeActive != null) routeChoice = false }
-    LaunchedEffect(routeChoice, routeChoiceTouch, routeProfile) { if (routeChoice) { delay(ROUTE_CHOICE_VISIBLE_MS); routeChoice = false } }
+    // Stays open while a route is computed, and opens when offline routing failed: there it says why and what to do
+    val routeBusy by app.northstar.routing.RouteNavigator.busy.collectAsState()
+    val routeTooFar by app.northstar.routing.RouteNavigator.tooFar.collectAsState()
+    val routeFiles by app.northstar.routing.RouteNavigator.missingFiles.collectAsState()
+    LaunchedEffect(routeTooFar, routeFiles) {
+        if (routeTooFar != null || routeFiles.isNotEmpty()) { routeChoice = true; routeChoiceTouch = System.currentTimeMillis() }
+    }
+    LaunchedEffect(routeChoice, routeChoiceTouch, routeProfile, routeBusy) { if (routeChoice && routeBusy == null) { delay(ROUTE_CHOICE_VISIBLE_MS); routeChoice = false } }
     BoxWithConstraints(Modifier.fillMaxSize().background(NorthstarColors.Night)) {
     // Landscape dashboard: map, speed and fuel panels side by side, rev bar and button bar below. Made for 7" tablets:
     // a phone in landscape (~390dp high) has no room for the panels above the bars – it gets the map and the button bar

@@ -111,6 +111,9 @@ dependencies {
     androidTestImplementation(libs.androidx.test.uiautomator)
 }
 
+// The made-up road network of the routing tests
+android.sourceSets["androidTest"].assets.srcDir(rootProject.file("core/src/test/resources/fixtures/routing"))
+
 // Gradle's own device test tasks uninstall Northstar afterwards – on a rider's tablet with all maps and tracks – and
 // can't restart the app between two tests. tools/device-tests.sh runs the tests, on emulators only.
 tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTest") }.configureEach {

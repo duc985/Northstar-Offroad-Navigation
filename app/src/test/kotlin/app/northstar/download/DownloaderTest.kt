@@ -1,6 +1,7 @@
 package app.northstar.download
 
 import app.northstar.core.download.DemTiles
+import app.northstar.core.download.ResumableFetch
 import app.northstar.core.download.Usgs3dep
 import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.AfterEach
@@ -137,7 +138,7 @@ class DownloaderTest {
     fun `a connection that brings nothing gives up after a few attempts`() {
         breakAfter = 0; breaks = 100
         assertFailsWith<IOException> { downloader().fetchResumable("$base/map.zip", File(tmp, "p"), content.size.toLong()) }
-        assertEquals(Downloader.MAX_ATTEMPTS + 1, requests.size)
+        assertEquals(ResumableFetch.MAX_ATTEMPTS + 1, requests.size)
     }
 
     @Test
