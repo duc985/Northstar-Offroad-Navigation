@@ -90,7 +90,7 @@ internal fun TracksPage(
     onBack: () -> Unit,
     onSettings: (SettingsSection?) -> Unit = {},
 ) {
-    // Typing in landscape: the keyboard leaves little height, so only the search field and the matches stay
+    // Typing in landscape: the keyboard leaves little height, so only the search field and the matching tracks stay
     var searching by remember { mutableStateOf(false) }
     val window = LocalWindowInfo.current.containerSize
     val typing = searching && window.width > window.height && WindowInsets.isImeVisible
@@ -149,8 +149,10 @@ internal fun TracksPage(
         val added = trackGroups.firstOrNull { it.first.isEmpty() }?.second.orEmpty().indexOfFirst { it.file.name !in known }
         if (added >= 0) listState.animateScrollToItem(added + 1) // + the section title
     }
+    // Each search starts at its first match; without the keyboard the section title above it is back in sight
+    if (searchOpen) LaunchedEffect(query, typing) { listState.scrollToItem(0) }
     LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item(key = "tracksTitle") { TitleWithGear("Tracks", extra = { AddButton("Track", actions.onImport) }) { onSettings(SettingsSection.TRACKS) } }
+        if (!typing) item(key = "tracksTitle") { TitleWithGear("Tracks", extra = { AddButton("Track", actions.onImport) }) { onSettings(SettingsSection.TRACKS) } }
         for ((folder, files) in trackGroups) {
             if (folder.isEmpty()) {
                 items(files, key = { it.file.name }) { entry -> FileCard(entry, hidden, activeKey, query.trim(), actions) }
@@ -171,6 +173,7 @@ internal fun TracksPage(
             }
         }
         if (shownEntries.isEmpty()) item(key = "noTracks") { Hint(if (trackFiles.isEmpty()) "No tracks yet. Add a GPX or ZIP file with “+ Track” – or open one with “Northstar” from another app (e.g. a download or a messenger)." else "No track matches.") }
+        if (typing) return@LazyColumn
         item(key = "poisTitle") {
             TitleWithGear("POIs", extra = actions.onAddPoi?.let { add -> { AddButton("POI", add) } }) { onSettings(SettingsSection.POIS) }
         }
