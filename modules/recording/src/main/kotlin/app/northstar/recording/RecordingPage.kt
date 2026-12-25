@@ -70,11 +70,7 @@ internal fun startRecording(host: ModuleHost): Boolean {
 }
 
 /** A finished ride recording in the list. */
-private class RecordingFile(val file: File, val lengthM: Double, val modifiedMs: Long) {
-    /** "Ride_2026-12-03_1630" → "Ride 2026-12-03 16:30" */
-    val title: String get() = file.nameWithoutExtension
-        .replace(Regex("""^Ride_(\d{4}-\d{2}-\d{2})_(\d{2})(\d{2})"""), "Ride $1 $2:$3").replace('_', ' ')
-}
+private class RecordingFile(val file: File, val title: String, val lengthM: Double, val modifiedMs: Long)
 
 /**
  * Start/stop – on the menu start page and on the module page. [idleTitle]: on the module page the page
@@ -138,7 +134,7 @@ internal fun RecordingPage(host: ModuleHost) {
     var version by remember { mutableIntStateOf(0) }
     val files by produceState<List<RecordingFile>?>(null, version, recording) {
         value = withContext(Dispatchers.IO) {
-            TrackRecorder.list(context).map { f -> RecordingFile(f, runCatching { TrackRecorder.lengthM(context, f) }.getOrDefault(0.0), f.lastModified()) }
+            TrackRecorder.list(context).map { f -> RecordingFile(f, TrackRecorder.title(f), runCatching { TrackRecorder.lengthM(context, f) }.getOrDefault(0.0), f.lastModified()) }
         }
     }
     val saveAs = rememberSaveAs("application/gpx+xml")
@@ -153,6 +149,14 @@ internal fun RecordingPage(host: ModuleHost) {
             }
         },
         delete = { f -> TrackRecorder.delete(context, f); version++ },
+        rename = { f, title ->
+            scope.launch {
+                withContext(Dispatchers.IO) { runCatching { TrackRecorder.rename(context, f, title) } }
+                    .onSuccess { Toast.makeText(context, "Renamed: $title", Toast.LENGTH_SHORT).show() }
+                    .onFailure { Toast.makeText(context, "Can't rename: ${it.message?.take(60)}", Toast.LENGTH_LONG).show() }
+                version++
+            }
+        },
     )
 
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -177,17 +181,25 @@ private class RowActions(
     val save: (File) -> Unit,
     val addAsTrack: (File) -> Unit,
     val delete: (File) -> Unit,
+    val rename: (File, String) -> Unit,
 )
 
 @Composable
 private fun RecordingRow(r: RecordingFile, actions: RowActions) {
     var confirmDelete by remember(r.file) { mutableStateOf(false) }
+    var info by remember(r.file) { mutableStateOf(false) }
+    if (info) RecordingInfoDialog(r.file, r.title, { info = false }) { actions.rename(r.file, it) }
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp)) {
-        Text(r.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(
-            "${units.longDistance(r.lengthM)} · ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.modifiedMs))}",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(r.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "${units.longDistance(r.lengthM)} · ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.modifiedMs))}",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = { info = true }) { Icon(NorthstarIcons.Info, "Recording info") }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (confirmDelete) {
                 Spacer(Modifier.weight(1f))
