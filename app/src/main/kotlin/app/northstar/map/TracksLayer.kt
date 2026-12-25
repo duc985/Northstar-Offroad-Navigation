@@ -58,8 +58,12 @@ class TracksLayer(private val density: Float) : Layer() {
     /**
      * A track on the map. [reversed]: it will be ridden against its direction (arrows, start and finish swap; the
      * active track has its own flag in [setTracks]). [ends]: start/finish symbols (not for a computed route).
+     * [ownColor]: chosen for this track, comes before the one color for all tracks ([setStyle]); [color]: automatic.
      */
-    class Item(val key: String, val track: Track, val color: Int, val reversed: Boolean = false, val ends: Boolean = true)
+    class Item(val key: String, val track: Track, val color: Int, val reversed: Boolean = false, val ends: Boolean = true, val ownColor: Int? = null) {
+        /** Color to draw, [forAll] = the one color for all tracks, if set. */
+        fun shownColor(forAll: Int?): Int = ownColor ?: forAll ?: color
+    }
 
     private class Prepared(val item: Item) {
         val n = item.track.points.size
@@ -225,7 +229,7 @@ class TracksLayer(private val density: Float) : Layer() {
     private val poiIcons = PoiIcons()
 
     private fun withAlpha(c: Int): Int = (c and 0x00FFFFFF) or (((c ushr 24) * alpha / 255) shl 24)
-    private fun colorOf(item: Item): Int = withAlpha(trackColor ?: item.color)
+    private fun colorOf(item: Item): Int = withAlpha(item.shownColor(trackColor))
 
     // ---------- input ----------
 
@@ -417,7 +421,7 @@ class TracksLayer(private val density: Float) : Layer() {
             val x = (m.mx * size - ox).toFloat(); val y = (m.my * size - oy).toFloat()
             if (!onScreen(x, y, w, h)) continue
             canvas.drawCircle(x.toInt(), y.toInt(), dp(12f).toInt(), markFill)
-            markStroke.setColor(trackColor ?: t.item.color)
+            markStroke.setColor(t.item.shownColor(trackColor))
             canvas.drawCircle(x.toInt(), y.toInt(), dp(12f).toInt(), markStroke)
             upright(canvas, x, y) { canvas.drawText(m.label, x.toInt(), (y + dp(4f)).toInt(), kmText) }
         }
@@ -564,14 +568,14 @@ class TracksLayer(private val density: Float) : Layer() {
 
         /**
          * Strong colors that stand out from the Elevate road network (yellow/orange/red).
-         * Magenta first (common for TET). Stable per file/track position.
+         * Magenta first (common for TET). A file keeps its slot (core TrackColors).
          */
         val COLORS = intArrayOf(
             0xFFD500F9.toInt(), 0xFF2962FF.toInt(), 0xFF00B8D4.toInt(),
             0xFF6200EA.toInt(), 0xFF00C853.toInt(), 0xFFC51162.toInt(),
         )
 
-        fun colorFor(fileIndex: Int, trackIndex: Int) = COLORS[(fileIndex * 2 + trackIndex) % COLORS.size]
+        fun colorFor(fileSlot: Int, trackIndex: Int) = COLORS[(fileSlot * 2 + trackIndex) % COLORS.size]
 
         private fun mercX(lon: Double) = (lon + 180.0) / 360.0
         private fun mercY(lat: Double): Double {

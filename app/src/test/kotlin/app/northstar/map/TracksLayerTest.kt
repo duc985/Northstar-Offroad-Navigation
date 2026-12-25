@@ -20,4 +20,12 @@ class TracksLayerTest {
         assertNotEquals(TracksLayer.colorFor(0, 0), TracksLayer.colorFor(1, 0))
         assertEquals(TracksLayer.COLORS[0], TracksLayer.colorFor(0, 0))
     }
+
+    @Test
+    fun `a track's own color comes before the color for all tracks and the automatic one`() {
+        val track = app.northstar.testing.straightTrack()
+        assertEquals(3, TracksLayer.Item("a#0", track, 1, ownColor = 3).shownColor(2))
+        assertEquals(2, TracksLayer.Item("a#0", track, 1).shownColor(2))
+        assertEquals(1, TracksLayer.Item("a#0", track, 1).shownColor(null))
+    }
 }

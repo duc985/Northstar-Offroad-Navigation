@@ -7,6 +7,7 @@ import android.util.Log
 import app.northstar.core.gpx.GpxFile
 import app.northstar.core.gpx.GpxParser
 import app.northstar.core.gpx.GpxRename
+import app.northstar.core.gpx.TrackColors
 import java.io.File
 import androidx.core.content.edit
 
@@ -16,7 +17,8 @@ import androidx.core.content.edit
  */
 class GpxRepository(private val context: Context) {
 
-    data class Entry(val file: File, val gpx: GpxFile) {
+    /** [colorSlot]: the file's automatic track color ([TrackColors]), set by [loadAll]. */
+    data class Entry(val file: File, val gpx: GpxFile, val colorSlot: Int = 0) {
         /** The file's own name; without one the name of its only track; else the file name. */
         val title: String get() = gpx.name ?: gpx.tracks.singleOrNull()?.takeIf { it.hasOwnName }?.name ?: file.nameWithoutExtension
         fun trackKey(index: Int) = "${file.name}#$index"
@@ -36,6 +38,15 @@ class GpxRepository(private val context: Context) {
                     .onFailure { Log.w(TAG, "skipping unreadable ${f.name}", it) }
                     .getOrNull()
             }
+            .let(::withColorSlots)
+
+    /** Gives every file its automatic color, which it keeps from then on. */
+    private fun withColorSlots(entries: List<Entry>): List<Entry> {
+        val known = colorSlots()
+        val slots = TrackColors.assignSlots(known, entries.map { it.file.name })
+        if (slots != known) saveColorSlots(slots)
+        return entries.map { it.copy(colorSlot = slots.getValue(it.file.name)) }
+    }
 
     private val importer get() = GpxImporter(dir, context.cacheDir)
 
@@ -54,17 +65,19 @@ class GpxRepository(private val context: Context) {
 
     fun delete(entry: Entry) = deleteFile(entry.file.name)
 
-    /** Removes the file [name] from the track list (with its visibility and followed state). */
+    /** Removes the file [name] from the track list (with its visibility, colors and followed state). */
     fun deleteFile(name: String) {
         val hidden = hiddenKeys().filterNot { it.startsWith("$name#") }.toSet()
         prefs.edit { putStringSet(KEY_HIDDEN, hidden) }
+        setChosenColors(chosenColors().filterKeys { !it.startsWith("$name#") })
+        saveColorSlots(colorSlots() - name)
         if (activeKey?.startsWith("$name#") == true) activeKey = null
         File(dir, name).delete()
     }
 
     /**
      * Gives [entry] the name [title]: written into the GPX ([GpxRename]) and the file renamed to match (unique in the
-     * folder). Visibility and the followed track move with it. Returns the new file.
+     * folder). Visibility, colors and the followed track move with it. Returns the new file.
      */
     fun rename(entry: Entry, title: String): File {
         val text = entry.file.readText(Charsets.UTF_8)
@@ -81,10 +94,12 @@ class GpxRepository(private val context: Context) {
         return target
     }
 
-    /** Keys "old.gpx#…" (hidden, followed, the track a route hands over to) become "new.gpx#…". */
+    /** Keys "old.gpx#…" (hidden, colored, followed, the track a route hands over to) become "new.gpx#…". */
     private fun moveKeys(old: String, new: String) {
         fun move(k: String) = if (k.startsWith("$old#")) new + k.substring(old.length) else k
         prefs.edit { putStringSet(KEY_HIDDEN, hiddenKeys().map(::move).toSet()) }
+        setChosenColors(chosenColors().mapKeys { (k, _) -> move(k) })
+        saveColorSlots(colorSlots().mapKeys { (f, _) -> if (f == old) new else f })
         activeKey?.let { activeKey = move(it) }
         val routing = context.getSharedPreferences("routing", Context.MODE_PRIVATE)
         routing.getString("then_key", null)?.let { routing.edit { putString("then_key", move(it)) } }
@@ -113,6 +128,19 @@ class GpxRepository(private val context: Context) {
         prefs.edit { putStringSet(KEY_HIDDEN, keys) }
     }
 
+    /** Colors the rider chose for single tracks, by track key. */
+    fun chosenColors(): Map<String, Int> = TrackColors.decodeChosen(prefs.getStringSet(KEY_COLORS, emptySet()).orEmpty())
+
+    fun setChosenColors(colors: Map<String, Int>) {
+        prefs.edit { putStringSet(KEY_COLORS, TrackColors.encodeChosen(colors)) }
+    }
+
+    private fun colorSlots(): Map<String, Int> = TrackColors.decodeSlots(prefs.getStringSet(KEY_COLOR_SLOTS, emptySet()).orEmpty())
+
+    private fun saveColorSlots(slots: Map<String, Int>) {
+        prefs.edit { putStringSet(KEY_COLOR_SLOTS, TrackColors.encodeSlots(slots)) }
+    }
+
     private fun queryDisplayName(uri: Uri): String? =
         runCatching {
             context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
@@ -123,6 +151,8 @@ class GpxRepository(private val context: Context) {
     private companion object {
         const val TAG = "GpxRepository"
         const val KEY_HIDDEN = "hidden"
+        const val KEY_COLORS = "colors"
+        const val KEY_COLOR_SLOTS = "color_slots"
         const val KEY_ACTIVE = "active"
         const val KEY_REVERSED = "reversed"
         const val KEY_SORT_DATE = "sort_by_date"

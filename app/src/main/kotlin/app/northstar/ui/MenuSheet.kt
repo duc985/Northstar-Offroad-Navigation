@@ -125,6 +125,9 @@ class TrackActions(
     val onSimulate: ((Track) -> Unit)?,
     /** What the map and terrain data say about a track (ⓘ on the tracks page); may take a few seconds. */
     val onInfo: suspend (Track) -> TrackSummary? = { null },
+    /** Colors chosen for single tracks (track key → color), and choosing one (0 = automatic). */
+    val colors: Map<String, Int> = emptyMap(),
+    val onColor: (key: String, color: Int) -> Unit = { _, _ -> },
     /** The synced folder (tracks/poi/recordings kept in step by a sync app); null = not offered. */
     val sync: SyncFolderUi? = null,
     /** Give a file (track or POI file) a new name; null = not offered. */

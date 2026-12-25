@@ -68,7 +68,7 @@ Line width, opacity, color and track by surface
 ```
 
 - **Line width and Opacity:** change how tracks are drawn, in steps; lower opacity lets the map shine through.
-- **Color:** one color for all tracks, or “Auto” for a color per file.
+- **Color:** one color for all tracks, or “Auto” for a color per file, which the file keeps when others are added or deleted. A color chosen for a single track in its [track information](tracks-and-pois.md#track-information) comes first.
 - **Track by surface:** colors the followed track by paved, gravel, unpaved and trail.
 
 ## POIs
