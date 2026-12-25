@@ -1,5 +1,7 @@
 package app.northstar.map
 
+import app.northstar.core.nav.Obstacle
+import app.northstar.core.nav.ObstacleKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -45,6 +47,21 @@ class TracksLayerTest {
 
         val reloaded = app.northstar.testing.straightTrack()
         assertNotSame(old.single(), TracksLayer.prepare(auto, listOf(TracksLayer.Item("a#0", reloaded, 1))).single(), "changed file")
+    }
+
+    @Test
+    fun `reversing the followed track keeps its obstacles, another track drops them`() {
+        val a = TracksLayer.Item("a#0", app.northstar.testing.straightTrack(), 1)
+        val b = TracksLayer.Item("b#0", app.northstar.testing.straightTrack(), 2)
+        val layer = TracksLayer(1f)
+        layer.setTracks(listOf(a, b), "a#0", reversed = false, waypoints = emptyList())
+        layer.setObstacles(listOf(Obstacle(ObstacleKind.GATE, 46.0, 14.0, "Gate")))
+
+        layer.setTracks(listOf(a, b), "a#0", reversed = true, waypoints = emptyList())
+        assertEquals(1, layer.obstacleCount)
+
+        layer.setTracks(listOf(a, b), "b#0", reversed = true, waypoints = emptyList())
+        assertEquals(0, layer.obstacleCount)
     }
 
     @Test

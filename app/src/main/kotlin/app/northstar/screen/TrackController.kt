@@ -227,10 +227,10 @@ internal fun TrackSync(tracks: TrackController, map: NorthstarMap, look: MapLook
         withContext(Dispatchers.Default) { Navigation.setTrackData(t, data.fuel, data.surface, data.elevation) }
         tracks.trackData = data
     }
-    LaunchedEffect(tracks.trackData, settings.colorBySurface) {
-        val s = tracks.trackData?.surface
-        map.tracks.setTrackData(if (settings.colorBySurface) s?.runs else null, s?.obstacles?.onTrack?.map { it.item }.orEmpty())
+    LaunchedEffect(tracks.trackData) {
+        map.tracks.setObstacles(tracks.trackData?.surface?.obstacles?.onTrack?.map { it.item }.orEmpty())
     }
+    SurfaceSync(tracks, map, settings)
     // Progress along the track and the off-track line
     LaunchedEffect(nav?.match, activeKey) {
         val match = nav?.match
