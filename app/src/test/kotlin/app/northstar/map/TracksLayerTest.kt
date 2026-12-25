@@ -46,4 +46,15 @@ class TracksLayerTest {
         val reloaded = app.northstar.testing.straightTrack()
         assertNotSame(old.single(), TracksLayer.prepare(auto, listOf(TracksLayer.Item("a#0", reloaded, 1))).single(), "changed file")
     }
+
+    @Test
+    fun `the color of the GPX file replaces the automatic one, not a chosen one`() {
+        val plain = app.northstar.testing.straightTrack()
+        val red = app.northstar.core.gpx.Track("Challenge", plain.points, color = 9)
+        assertEquals(TracksLayer.colorFor(1, 0), TracksLayer.autoColor(plain, 1, 0))
+        val auto = TracksLayer.autoColor(red, 1, 0)
+        assertEquals(9, TracksLayer.Item("a#0", red, auto).shownColor(null), "Settings on Auto")
+        assertEquals(2, TracksLayer.Item("a#0", red, auto).shownColor(2), "one color for all tracks")
+        assertEquals(3, TracksLayer.Item("a#0", red, auto, ownColor = 3).shownColor(2))
+    }
 }

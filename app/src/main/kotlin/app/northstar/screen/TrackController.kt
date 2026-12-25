@@ -202,7 +202,7 @@ internal fun TrackSync(tracks: TrackController, map: NorthstarMap, look: MapLook
             e.gpx.tracks.mapIndexedNotNull { ti, t ->
                 val key = e.trackKey(ti)
                 if (key in hidden && key != activeKey) null else TracksLayer.Item(
-                    key, t, TracksLayer.colorFor(e.colorSlot, ti), ownColor = colors[key],
+                    key, t, TracksLayer.autoColor(t, e.colorSlot, ti), ownColor = colors[key],
                     reversed = approach?.key == key && approach.reversed, ends = key != RouteNavigator.KEY,
                 )
             }

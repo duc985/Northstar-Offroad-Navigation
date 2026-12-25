@@ -575,6 +575,9 @@ class TracksLayer(private val density: Float) : Layer() {
             0xFF6200EA.toInt(), 0xFF00C853.toInt(), 0xFFC51162.toInt(),
         )
 
+        /** Automatic color of a track: the one its GPX file gives it, else one by its place in the list. */
+        fun autoColor(track: Track, fileSlot: Int, trackIndex: Int) = track.color ?: colorFor(fileSlot, trackIndex)
+
         /** [items] ready to draw; tracks already in [old] keep their points and take over the new look (color, direction). */
         internal fun prepare(old: List<Prepared>, items: List<Item>): List<Prepared> {
             val byKey = old.associateBy { it.item.key }
