@@ -44,7 +44,7 @@ Navigating to a destination with the turn card
 
 Offline routing needs routing files, one for each area of 5° × 5° (up to 250 MB). They come with every map you download; there is nothing to switch on. What each map has, and how to update or delete files, is on the page [Installed maps & terrain](maps.md#routing-files-of-the-maps).
 
-If a route needs a file you don't have – between two maps, or for a map added as a file – the destination card says so and offers **Download routing files** with the size.
+If a route needs a file you don't have – between two maps, or for a map added as a file – the destination card says so with the size and offers **Download routing files**. The route is calculated as soon as they are there.
 
 The files come from brouter.de. An interrupted download continues with the next try. An installed BRouter app is not needed, and its files can't be taken over.
 

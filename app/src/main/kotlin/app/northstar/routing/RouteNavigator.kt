@@ -17,11 +17,13 @@ import app.northstar.core.route.RouteGuidance
 import app.northstar.core.route.RouteProfile
 import app.northstar.core.route.RoutingException
 import app.northstar.core.search.NamedPlace
+import app.northstar.download.DownloadHub
 import app.northstar.gpx.GpxRepository
 import app.northstar.location.LocationHub
 import app.northstar.location.Navigation
 import app.northstar.module.RouteProvider
 import app.northstar.modules.Modules
+import app.northstar.search.Destination
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +35,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -95,8 +98,19 @@ object RouteNavigator {
     private val _missingFiles = MutableStateFlow<List<String>>(emptyList())
     val missingFiles: StateFlow<List<String>> = _missingFiles.asStateFlow()
 
-    /** The missing files are there now. */
-    fun filesLoaded() { _missingFiles.value = emptyList() }
+    /** The route that failed for missing files: tried again once they are there. */
+    private class Waiting(val provider: RouteProvider, val destination: NamedPlace, val then: TrackRef?, val followed: String?)
+    private var waiting: Waiting? = null
+
+    /** The rider tapped "Offline" and then the download for this very route: go on without a third tap, unless they do something else by now. */
+    private fun filesLoaded() {
+        _missingFiles.value = emptyList()
+        val w = waiting ?: return
+        waiting = null
+        if (_busy.value != null || _active.value != null || repo?.activeKey != w.followed) return
+        if (w.then == null && Destination.place.value != w.destination) return
+        start(w.provider, w.destination, w.then)
+    }
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     /** Short messages for the rider (no route, arrived …) – shown by the screen. */
@@ -130,6 +144,7 @@ object RouteNavigator {
         resume = if (routeFile().exists()) Saved.read(prefs) else null
         if (resume == null) routeFile().delete()
         scope.launch { LocationHub.state.collect { s -> if (s != null) onNavigation(s) } }
+        scope.launch { _missingFiles.collectLatest { names -> if (names.isNotEmpty()) { awaitFiles(DownloadHub.jobs, names); filesLoaded() } } }
     }
 
     fun setProfile(p: RouteProfile) {
@@ -187,16 +202,14 @@ object RouteNavigator {
         job?.cancel()
         _tooFar.value = null
         _missingFiles.value = emptyList()
+        waiting = null
         _busy.value = if (reroute) "Recalculating ${provider.label.lowercase()} …" else "Routing ${provider.label.lowercase()} …"
         val avoid = _avoid.value
         computing = provider
         job = scope.launch {
             try {
-                val route = withContext(Dispatchers.IO) {
-                    val r = provider.route(from, GeoPoint(destination.lat, destination.lon), profile, heading, avoid)
-                    routeFile().writeText(RouteGpx.write(r, "Route: ${destination.name}"))
-                    r
-                }
+                val route = runRouter { provider.route(from, GeoPoint(destination.lat, destination.lon), profile, heading, avoid) }
+                withContext(Dispatchers.IO) { routeFile().writeText(RouteGpx.write(route, "Route: ${destination.name}")) }
                 gate = RerouteGate(minIntervalMs = if (provider.online) 60_000 else 20_000)
                 gate.routed(SystemClock.elapsedRealtime())
                 hold = RerouteHold()
@@ -204,6 +217,7 @@ object RouteNavigator {
                 Saved(destination, provider.label, profile, then).write(prefs())
                 _follow.value = FollowRequest(KEY, ++requests)
             } catch (e: RoutingException) {
+                if (e.missingFiles.isNotEmpty() && !reroute) waiting = Waiting(provider, destination, then, repo?.activeKey)
                 _missingFiles.value = e.missingFiles
                 if (e.tooFar && !provider.online) _tooFar.value = destination
                 _messages.tryEmit(e.message ?: "No route")
