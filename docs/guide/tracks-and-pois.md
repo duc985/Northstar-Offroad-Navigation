@@ -11,9 +11,11 @@ GPX page. The small play symbol (simulated ride) is only in the test build used 
 ```
 
 - **+ Track:** adds GPX or ZIP files. You can also share a file with Northstar from another app.
-- **Sync folder:** keeps tracks, POIs and recordings in step with a folder on the device, for example one that a sync app such as Autosync connects to Google Drive.
+- **Sync folder:** keeps tracks, POIs and recordings in step with a folder on the device, for example one that a sync app such as Autosync connects to Google Drive. The round button with the two arrows at the top right syncs now; the first time it asks for the folder. The line below “GPX” shows the folder and the time of the last sync; tap it to choose another folder. If something went wrong, a red line says what; tap it to choose the folder again.
+- **Search:** the magnifier at the top right opens a text field for the names of the tracks. “✕” closes it. Search and filter appear from six tracks on.
+- **All, Shown, Hidden:** lists all tracks, only those shown on the map, or only the hidden ones.
 - **Subfolders:** files from subfolders of the sync folder (for example one folder per day of a tour) appear as groups with a folder symbol and the number of files and tracks or POIs. Groups start closed: “+” opens one, “−” closes it. The eye of a group shows or hides all its files on the map at once. Only one level of subfolders is read; folders inside a day folder are ignored. While you search, track groups with a match open by themselves. Files imported by hand are not in a group.
-- **Sort:** by name or newest first. The name is the one stored in the GPX file, or else the file name; if the only track in a file is called something else, its name is shown below.
+- **Sort:** the button with the two arrows on the right shows the order, by name or newest first; a tap changes it. On narrow phones it shows only the arrows. The name is the one stored in the GPX file, or else the file name; if the only track in a file is called something else, its name is shown below.
 - **Bin:** deletes a track, a POI file or a single POI after a confirmation. A GPX file with both tracks and POIs is listed in both sections: the bin at the track deletes only its tracks, the bin at the POI file only its POIs. The question then says what stays. Neither changes the file in the sync folder; what you deleted comes back when that file changes there. Deleting a single POI does remove it from the file in the sync folder.
 - **Eye:** shows or hides a track or POI on the map.
 - **Info (i):** opens the track information; at a POI it shows the address.
@@ -25,6 +27,18 @@ GPX page. The small play symbol (simulated ride) is only in the test build used 
 :alt: Question before a track is deleted
 
 Deleting a track asks for a confirmation
+```
+
+```{figure} ../images/gpx-long-list.webp
+:alt: GPX page with seven tracks, magnifier at the top right and the buttons All, Shown and Hidden
+
+From six tracks on: the magnifier at the top right, below it “All”, “Shown” and “Hidden”
+```
+
+```{figure} ../images/gpx-search.webp
+:alt: Search field in place of the title, tracks with the word Elan below it
+
+Search: the field takes the place of the title
 ```
 
 ## Track information

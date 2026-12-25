@@ -60,6 +60,8 @@ class GuideScreenshots {
     private val settings = Settings(context)
     private val tracks = demoTracks()
     private val main = tracks.first()
+    /** Sections of the main track: only for the scene with a long list, where search and filter appear (from six tracks on). */
+    private val sections = main.points.chunked(main.points.size / 4 + 1).mapIndexed { i, points -> DemoTrack("Elan Valley ${i + 1}", points) }
     private val gps = DemoRide(context)
     private val failed = mutableListOf<String>()
 
@@ -233,6 +235,10 @@ class GuideScreenshots {
             openGpx(); pause(1_500); picture("gpx")
             tap("Delete file"); pause(800); picture("gpx-delete")
         }
+        scene("gpx-search", prepare = { for (t in sections) repo.importFile(gpx(t)) }) {
+            openGpx(); pause(1_500); picture("gpx-long-list")
+            tap("Search tracks"); type("Elan"); pause(1_500); picture("gpx-search")
+        }
         scene("track-info") {
             openGpx(); tap("Track info")
             waitUntil("track analysis", 60_000) { !shows("Analysing", start = true) }
@@ -338,6 +344,7 @@ class GuideScreenshots {
         // The map opens at the last place and zoom: near enough to see lanes and the track
         saveLastPosition(main.points.first().lat, main.points.first().lon, MAP_ZOOM)
         obdEnabled = false
+        for (t in sections) repo.deleteFile(t.file)
         colorBySurface = false
     }
 

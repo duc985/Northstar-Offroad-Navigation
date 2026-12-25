@@ -164,8 +164,8 @@ class TrackActions(
 /** A finished ride recording on the GPX page. */
 class RecordingItem(val file: java.io.File, val title: String, val lengthM: Double?, val dateMs: Long)
 
-/** The synced folder on the GPX page: [label] null = none chosen yet; [status] = what the last sync did. */
-class SyncFolderUi(val label: String?, val status: String?, val busy: Boolean, val onChoose: () -> Unit, val onSync: () -> Unit)
+/** The synced folder on the GPX page: [label] null = none chosen yet; [status] = what the last sync did, [problem] = it didn't (fully) work. */
+class SyncFolderUi(val label: String?, val status: String?, val problem: Boolean, val busy: Boolean, val onChoose: () -> Unit, val onSync: () -> Unit)
 
 /**
  * The menu: the GPX page (tracks and POIs) or the settings page with its sub-pages (maps & terrain, map download,
