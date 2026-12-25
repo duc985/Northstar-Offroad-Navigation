@@ -89,7 +89,6 @@ class GuideScreenshots {
             gpxPages()
             mapPages()
             groupRide()
-            checks()
         } finally {
             gps.stop(); thread.join(3_000)
         }
@@ -328,42 +327,6 @@ class GuideScreenshots {
             waitFor("Tom: ", 70_000, start = true)
             pause(1_500); picture("group-map")
             Modules.byId("group")!!.onMapButton(); pause(1_200); picture("group-messages")
-        }
-    }
-
-    /** TEMPORARY: the card of the followed track together with everything else (pictures check-*, deleted again). */
-    private fun checks() {
-        val all = { settings.overviewMap = true; settings.elevationCard = true; settings.showSpeed = true }
-        fun Screen.shot(name: String) = picture("check-$name")
-        scene("check-apps", at = 700.0, prepare = all) {
-            settled(); pause(4_000); tap("Home"); pause(6_000); shot("apps")
-        }
-        scene("check-off", at = 1_600.0, aside = 140.0, prepare = all) {
-            settled(); pause(4_000); shot("off-dashboard"); tap("Map"); pause(12_000); shot("off-full")
-        }
-        scene("check-portrait-dock", at = 700.0, prepare = { all(); settings.orientation = ScreenOrientation.PORTRAIT }) {
-            settled(); pause(4_000); tapAt(0.85, 0.45); pause(1_500); shot("portrait-dock")
-        }
-        scene("check-route", follow = false, at = 40.0, prepare = all) {
-            settled()
-            val target = NamedPlace("Elan Valley", "Map point", main.points.last().lat, main.points.last().lon)
-            Destination.set(target); RouteNavigator.start(DemoRouter(main.points), target)
-            waitUntil("route") { RouteNavigator.active.value != null }
-            tap("Map"); pause(12_000); shot("route-full")
-        }
-        scene("check-card-off", at = 700.0) {
-            settled(); openSettings("Tracks"); scrollTo("Card on the dashboard"); tap("Card on the dashboard"); closeAll(); pause(1_500)
-            check(!shows("unpaved")) { "card still there" }; shot("card-off")
-            val file = android.net.Uri.fromFile(File(context.cacheDir, "check.json"))
-            app.northstar.settings.SettingsBackup.save(context, file)
-            settings.aheadCard = true; settings.aheadBar = false
-            app.northstar.settings.SettingsBackup.load(context, file)
-            check(!Settings(context).aheadCard && Settings(context).aheadBar) { "not in the backup" }
-        }
-        scene("check-phone", at = 700.0, prepare = all) {
-            device.executeShellCommand("wm size 1280x576"); device.executeShellCommand("wm density 224"); pause(5_000)
-            shot("phone"); pause(10_000); shot("phone-2")
-            device.executeShellCommand("wm size 1280x800"); device.executeShellCommand("wm density 213"); pause(3_000)
         }
     }
 

@@ -53,7 +53,7 @@ Accent color, look and display options
 
 - **Speed card:** large speed display at the top left of the map. It shows on the map; the dashboard has its own speed panel.
 - **Elevation:** elevation profile of the track ahead, on the map while you follow a track.
-- **Track overview:** small map with the whole track at the bottom left.
+- **Track overview:** small map with the whole track at the bottom left. It steps aside where the other cards leave no room for it.
 - **Auto-zoom:** zooms in when you ride slowly and out when you ride fast. Your own zoom steps are kept as an offset.
 - **High contrast:** stronger colors for bright sunlight.
 - **Map POIs:** shows the POIs of the map itself (fuel, food, lodging …). The gear opens the [choice of categories](#map-poi-categories).
