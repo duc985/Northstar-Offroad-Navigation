@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -147,6 +148,8 @@ class DownloadUi(
     val onDeleteTerrain: () -> Unit,
     /** Deletes these downloaded elevation tiles (e.g. the ones no map uses). */
     val onDeleteTerrainTiles: (Set<String>) -> Unit,
+    /** The routing files for the maps; null = nothing to load with them. */
+    val companion: CompanionUi? = null,
     /** Installed overview map (raster MBTiles for the low zoom levels), null without one. */
     val overview: java.io.File? = null,
     /** Partial overview map downloads: file name → bytes loaded. */
@@ -262,6 +265,7 @@ internal fun DownloadPage(d: DownloadUi, onBack: () -> Unit) {
                 }
             }
         }
+        d.companion?.let { Hint("Routing files for offline routing come with each map, from brouter.de (© OpenStreetMap contributors, ODbL).") }
         Hint("Elevation data for hillshading and profiles: Maps & terrain → per map.")
     }
 }
@@ -271,6 +275,8 @@ private fun CatalogRow(m: CatalogMap, d: DownloadUi) {
     val job = d.job("map:" + m.url)
     val installedMs = d.installed[catalogKey(m)]
     val partial = d.partials[catalogKey(m)]
+    var asking by remember(m.url) { mutableStateOf(false) }
+    if (asking) MapDownloadDialog(m, d, update = installedMs != null, loaded = partial ?: 0) { asking = false }
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(m.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -284,10 +290,10 @@ private fun CatalogRow(m: CatalogMap, d: DownloadUi) {
                 if (job.phase == Phase.UNPACKING) "unpacking …" else if (job.total > 0) "${job.done * 100 / job.total} %" else "queued",
                 color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold,
             )
-            partial != null -> FilledTonalButton(onClick = { d.onDownload(DownloadRequest.OamMap(m)) }) { Text("Resume (${mb(partial)})") }
-            isUpdate(m, installedMs) -> FilledTonalButton(onClick = { d.onDownload(DownloadRequest.OamMap(m)) }) { Text("Update") }
+            partial != null -> FilledTonalButton(onClick = { asking = true }) { Text("Resume (${mb(partial)})") }
+            isUpdate(m, installedMs) -> FilledTonalButton(onClick = { asking = true }) { Text("Update") }
             installedMs != null -> Text("Installed", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            else -> FilledTonalButton(onClick = { d.onDownload(DownloadRequest.OamMap(m)) }) { Text("Download") }
+            else -> FilledTonalButton(onClick = { asking = true }) { Text("Download") }
         }
     }
 }

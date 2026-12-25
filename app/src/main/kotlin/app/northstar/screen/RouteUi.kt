@@ -36,9 +36,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.northstar.core.GeoPoint
+import app.northstar.core.distanceMeters
 import app.northstar.core.nav.NavState
 import app.northstar.core.route.RouteProfile
 import app.northstar.core.search.NamedPlace
+import app.northstar.location.LocationHub
 import app.northstar.module.RouteProvider
 import app.northstar.modules.Modules
 import app.northstar.routing.RouteNavigator
@@ -94,18 +97,25 @@ internal fun RouteTurnCard(nav: NavState?, tracks: TrackController, modifier: Mo
 internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit, modifier: Modifier = Modifier) {
     val active by RouteNavigator.active.collectAsState()
     val busy by RouteNavigator.busy.collectAsState()
+    val tooFar by RouteNavigator.tooFar.collectAsState()
+    val nav by LocationHub.state.collectAsState()
+    val distance = nav?.fix?.let { distanceMeters(GeoPoint(it.lat, it.lon), GeoPoint(destination.lat, destination.lon)) }
     val a = active
     Column(modifier.mapCard().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         when {
-            busy != null -> Text(busy!!, color = Color.White, fontSize = 15.sp, modifier = Modifier.padding(6.dp))
+            busy != null -> {
+                Text(busy!!, color = Color.White, fontSize = 15.sp, modifier = Modifier.padding(6.dp))
+                PanelButton("Cancel", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) { RouteNavigator.cancelRouting() }
+            }
             a != null && a.destination == destination -> {
                 Text(listOf(a.provider.label, a.profile.label, a.avoid.label).filter { it.isNotEmpty() }.joinToString(" · "), color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
                 PanelButton("Stop navigation", Color(0xFFD50000), Color.White) { RouteNavigator.stop() }
             }
             else -> {
+                // Stays until the next try: the rider may not look at the screen when the offline router gives up
                 ProfileButton()
                 Text("Navigate", color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
-                RouterButtons(onOpenModule) { RouteNavigator.start(it, destination) }
+                RouterButtons(distance, onOpenModule, failed = tooFar == destination) { RouteNavigator.start(it, destination) }
             }
         }
     }
@@ -154,12 +164,15 @@ private fun AvoidItem(text: String, on: Boolean, onChange: (Boolean) -> Unit) {
 
 /**
  * One symbol button per routing function (offline first): device = offline, cloud = online. A switched-on one
- * starts the route ([onStart]); a switched-off one is shown dimmed and opens its settings page ([onOpenModule]).
+ * starts the route ([onStart]); a switched-off one is shown dimmed and opens its settings page ([onOpenModule]). Above them
+ * what stands in the way of offline routing: too far ([distanceM], straight line; [failed] = it just gave up), files missing.
  */
 @Composable
-internal fun RouterButtons(onOpenModule: (String) -> Unit, onStart: (RouteProvider) -> Unit) {
+internal fun RouterButtons(distanceM: Double?, onOpenModule: (String) -> Unit, failed: Boolean = false, onStart: (RouteProvider) -> Unit) {
     val enabled by Modules.enabled.collectAsState()
     val routers = Modules.all.filter { it.routeProvider != null }.sortedBy { it.routeProvider!!.online }
+    OfflineReachHint(distanceM, failed)
+    MissingRoutingFiles()
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (m in routers) {
             val p = m.routeProvider!!

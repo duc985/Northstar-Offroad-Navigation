@@ -235,7 +235,7 @@ class GuideScreenshots {
             tap("Rename", last = true); type("Elan Valley, Sunday"); tap("Save", last = true)
             waitFor("Elan Valley, Sunday")
         }
-        scene("route-profile", follow = false, at = 1_300.0, prepare = { module("brouter", true) }) {
+        scene("route-profile", follow = false, at = 1_300.0) {
             openGpx(); tap("Start"); pause(1_000); picture("start-dialog")
             tap("Road ▾"); picture("route-profile")
         }
@@ -257,6 +257,9 @@ class GuideScreenshots {
             openSettings("Map"); scrollTo("Download maps")
             tap("Download maps"); waitUntil("download page") { !shows("Installed maps & terrain") }
             pause(6_000); picture("download-maps")
+            scrollTo("Search region"); type("Malta"); scrollTo("Malta", toY = 0.6)
+            tap("Download", last = true) // the first ones belong to the world maps
+            waitFor("Together", 30_000, start = true); pause(6_000); picture("map-download")
         }
     }
 

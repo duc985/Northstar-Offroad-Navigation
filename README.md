@@ -24,8 +24,8 @@ No account, no cloud, no ads, no tracking, no sounds.
 - **Built for riding** – track-up or north-up, auto-zoom by speed, night map, high contrast, dark "Northstar Night" look,
   portrait and landscape (bike mount), screen stays on, GPS keeps running in the background, 1–10 Hz receivers.
 - **Navigate to a destination** – offline search for towns, streets, fuel stations, cafés and hotels, then a route with turn
-  instructions and re-routing: offline with the separately installed [BRouter](https://f-droid.org/packages/btools.routingapp)
-  app, or online with [GraphHopper](https://www.graphhopper.com) and your own API key. Avoids motorways and toll roads if you like.
+  instructions and re-routing: offline with the built-in [BRouter](https://github.com/abrensch/brouter) engine,
+  or online with [GraphHopper](https://www.graphhopper.com) and your own API key. Avoids motorways and toll roads if you like.
 - **SOS screen** – your position in large type, offline, to read out or share as text.
 - **Dashboard** – map, speed, fuel and rev scale side by side. It works only in landscape and on screens of about
   7 inches or larger; in portrait and on phones Northstar shows the full-screen map instead.
@@ -36,7 +36,7 @@ No account, no cloud, no ads, no tracking, no sounds.
 - **Overlays** – UK byways (BOATs) and US public lands (USFS Motor Vehicle Use Map, BLM), downloaded once, then offline.
 - **More options** – ride recording (GPX export), start with the device (hardwired navigation tablets), ride log (debug).
 
-Routing, engine data, remotes, group ride, overlays and recording are optional and off until you switch them on.
+Online routing, engine data, remotes, group ride, overlays and recording are optional and off until you switch them on.
 How the modules are built: [MODULES.md](MODULES.md).
 
 ## Install
@@ -48,6 +48,7 @@ Northstar goes online only for things you start yourself:
 
 - **Maps and elevation data:** the map list and maps from the OpenAndroMaps mirror (GWDG), elevation tiles from AWS Open Data
   (optionally USGS 3DEP for the USA, also on AWS).
+- **Offline routing:** routing files from `brouter.de`, together with a map you download (can be left out) or when you tap a download. The routes themselves need no internet.
 - **Overlays, if switched on:** UK byways from GitHub (`raw.githubusercontent.com`), US public lands from `apps.fs.usda.gov` and
   `gis.blm.gov` – for US public lands the request names the map area you download.
 - **Online routing, if switched on:** start and destination of the route, or the address you search for and the place on the map,

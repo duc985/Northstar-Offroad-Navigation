@@ -55,7 +55,7 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
 - F-Droid: Der Release-Build muss reproduzierbar bleiben (gleicher Quellcode = gleiche APK; keine Zeitstempel, Pfade oder Git-Daten
   einbauen). Texte und Bilder für den Store-Eintrag liegen in `fastlane/metadata/android/en-US/` (`short_description.txt` höchstens
   80 Zeichen, kein Markdown); zu jeder Version gehört `changelogs/<versionCode>.txt` (höchstens 500 Zeichen, Englisch).
-- Mapsforge kommt von jitpack.io (nicht Maven Central).
+- Mapsforge und BRouter kommen von jitpack.io (nicht Maven Central).
 
 ## Projektstruktur
 
@@ -75,7 +75,14 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     im Popup: Joystick = Rahmen, A = drücken, B = schließen (Back über den Back-Dispatcher des Dialogs,
                     ein injizierter Back-Key wirkt mit Predictive Back nicht); Anlernen tauscht bei Konflikt (RemoteKeyMap.teach),
                     gelber Fokusrahmen = FocusFrameIndication (module-api ui/FocusFrame.kt, über NorthstarTheme)
-:modules:brouter    Offline-Routing zum Ziel über die BRouter-App (AIDL-Service, eigene Profile in assets/brouter)
+:modules:brouter    Offline-Routing zum Ziel mit eingebautem BRouter-Kern (`brouter-core` von jitpack, eigene Profile in assets/brouter, `lookups.dat`
+                    muss zur BRouter-Version passen): BRouterEngine (ohne Android, Test mit erfundenem Straßennetz), läuft im eigenen
+                    Prozess `:routing` (RoutingService; NorthstarApp startet dort nichts). Immer an (`alwaysOn`), ohne Schalter und Seite:
+                    die Routing-Dateien (.rd5, 5°×5°, brouter.de) kommen mit jeder Karte (`mapCompanion` der Modul-API → RoutingFiles,
+                    SegmentStore; geladen in app `download/DownloadService.kt`, Größe vorab aus dem Anfang der Karten-ZIP über core
+                    `download/MapZipHeader.kt`, Abfrage/Liste `ui/CompanionCard.kt`). Fehlt eine Datei für eine Route: Knopf an der Zielkarte
+                    (`screen/MissingRoutingFiles.kt`). Welche Kacheln eine Karte braucht: core `route/RoutingTiles.kt` mit `regions.txt` aus
+                    `tools/routing/make_regions.py`; Ablage `<files>/brouter/`
 :modules:graphhopper Online-Routing + Online-Adresssuche über die GraphHopper Directions API (eigener API-Key)
 :modules:publiclands US-Overlays: USFS Motor Vehicle Use Map (MapServer-Export je Kachel, Zoom 11–14, 512 px) und BLM Surface
                     Management (Kachelcache, Zoom 6–12), beide Overlays standardmäßig aus, halbtransparent (30–60 %, Standard 40 %) über `mapOverlay`; nur offline aus
@@ -234,7 +241,7 @@ Neue Funktionen bekommen eine eigene Datei statt bestehende große Dateien zu ve
 - Module erscheinen nur an den festen Stellen der API (MenuCard, Page, statusChip, mapOverlay, notificationText,
   onFix, onNavigation, onTrack …). Neue Stellen nur, wenn ein konkretes Modul sie braucht. Module ändern nie die
   Core-Seiten (Tracks, Maps, Map style, Cockpit).
-- Alle Module sind standardmäßig aus; ein abgeschaltetes Modul führt keinen Code aus. Fehler in Modulen dürfen die
+- Alle Module sind standardmäßig aus (Ausnahme `alwaysOn`: Offline-Routing, kommt mit den Karten); ein abgeschaltetes Modul führt keinen Code aus. Fehler in Modulen dürfen die
   Navigation nie stoppen.
 - Neues Modul: siehe "Adding a module" in `MODULES.md`.
 
@@ -244,7 +251,8 @@ Neue Funktionen bekommen eine eigene Datei statt bestehende große Dateien zu ve
   Höhendaten von AWS Open Data, optional USGS 3DEP für US-Kacheln von prd-tnm.s3.amazonaws.com) und, nur mit eingeschaltetem
   Modul "Online routing", Route/Adresssuche bei graphhopper.com, wenn der Fahrer "Online" tippt; nur mit Modul "US public lands"
   Kacheln von apps.fs.usda.gov (MVUM) und gis.blm.gov (BLM SMA), wenn der Fahrer "Download visible area" tippt; nur mit Modul "UK byways"
-  Pakete von raw.githubusercontent.com (Repo northstar-overlays), wenn der Fahrer eine Region lädt oder nach Updates sucht. Keine Analytics,
+  Pakete von raw.githubusercontent.com (Repo northstar-overlays), wenn der Fahrer eine Region lädt oder nach Updates sucht; Routing-Dateien
+  von brouter.de zusammen mit einer Karte, die der Fahrer lädt (abwählbar), oder wenn er sie für eine Route antippt. Keine Analytics,
   keine automatisch gesendeten Crash-Reports (der Absturzbericht bleibt auf dem Gerät, teilen kann ihn nur der Fahrer), keine weiteren Netzwerkziele.
 - Schlank bleiben: Northstar ist ein Track-Navigator mit Navigation zu einem Ziel (Routing-Module), kein Routenplaner
   (keine Zwischenziele, kein Routen-Editor). Keine Sounds – Abbiegehinweise nur visuell.

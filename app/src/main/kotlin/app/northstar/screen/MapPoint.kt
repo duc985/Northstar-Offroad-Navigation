@@ -106,7 +106,7 @@ internal fun MapPointDialog(
         }
         ToolHint("Navigate here")
         ProfileButton()
-        RouterButtons(onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
+        RouterButtons(straight, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
             val target = place()
             Destination.set(target)
             RouteNavigator.start(p, target)

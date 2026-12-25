@@ -32,6 +32,12 @@ abstract class NorthstarModule {
     /** Debug module (testing, field tests): listed in its own section, not needed for riding. */
     open val debug: Boolean get() = false
 
+    /**
+     * True: part of every installation – always on, no switch, no page, not in the list of functions. Only for a module
+     * that does nothing until the rider uses it and needs no setup.
+     */
+    open val alwaysOn: Boolean get() = false
+
     /** Switched on – also at every app start while it is on. Main thread. */
     open fun onEnable(host: ModuleHost) {}
 
@@ -104,6 +110,9 @@ abstract class NorthstarModule {
 
     /** Offers routing to the destination ("Navigate" on the destination card); null = none. */
     open val routeProvider: RouteProvider? get() = null
+
+    /** Files the module needs for the area of every map, loaded together with it; null = none. */
+    open val mapCompanion: MapCompanion? get() = null
 
     /** Offers address/place search in the search dialog (besides the offline map search); null = none. */
     open val placeSearch: PlaceSearchProvider? get() = null

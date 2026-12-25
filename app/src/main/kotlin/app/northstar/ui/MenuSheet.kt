@@ -350,9 +350,10 @@ private fun MapsPage(
                 MapRow(map, onRemoveMap) { TerrainAction(map, downloads) }
             }
         }
-        Hint("Several maps are shown together. Their elevation data is loaded below.")
+        Hint("Several maps are shown together. Their routing files and elevation data are listed below.")
         // The world map is fetched on the download page; here only while one is installed (to see or remove it)
         if (downloads.overview != null) OverviewMapCard(downloads)
+        downloads.companion?.let { CompanionSection(maps, it, downloads) }
         TerrainSection(maps, settings, downloads, onReload, onPickDem)
     }
 }
@@ -435,7 +436,7 @@ private fun AboutPage(modules: ModulesUi, onBack: () -> Unit) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Routing", style = MaterialTheme.typography.titleSmall)
                 AboutText(
-                    "Offline routing: BRouter (brouter.de) – the separately installed BRouter app, MIT License, " +
+                    "Offline routing: BRouter (brouter.de), built in, with its routing files from brouter.de. MIT License, " +
                         "© BRouter contributors. Northstar's motorcycle profiles contain parts of BRouter's car-vario profile (MIT).",
                 )
                 AboutText(

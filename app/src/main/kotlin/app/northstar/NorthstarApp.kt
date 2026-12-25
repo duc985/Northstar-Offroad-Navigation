@@ -25,6 +25,8 @@ class NorthstarApp : Application(), AppStarter {
 
     override fun onCreate() {
         super.onCreate()
+        // The offline router computes in a process of its own (module brouter): nothing of the app may start there a second time
+        if (getProcessName() != packageName) return
         CrashLog.install(this)
         if (getSystemService(UserManager::class.java)?.isUserUnlocked != false) { startWithStorage(); return }
         ContextCompat.registerReceiver(

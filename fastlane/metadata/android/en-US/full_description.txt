@@ -25,7 +25,7 @@ Northstar is a navigator for riding off-road: it shows offline maps, follows you
 <b>Optional modules, all off by default</b>
 <ul>
 <li>Record rides as GPX</li>
-<li>Offline routing with the BRouter app, or online routing with GraphHopper and your own API key</li>
+<li>Offline routing with the built-in BRouter engine, or online routing with GraphHopper and your own API key</li>
 <li>Group rides over LoRa with a Meshtastic node, without mobile network</li>
 <li>Overlays for UK byways and US public lands</li>
 </ul>

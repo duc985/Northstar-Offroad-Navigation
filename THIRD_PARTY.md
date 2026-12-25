@@ -15,7 +15,7 @@ licenses.
 | [ZXing](https://github.com/zxing/zxing) core 3.5.3 | QR code of a LoRa group (module "Group ride") | Apache-2.0 |
 | [ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded) 4.3.0 | Camera scan of a group's QR code (module "Group ride") | Apache-2.0 |
 | Geoid grid `core/src/main/resources/app/northstar/core/geoid-1deg.bin` | Sea-level heights before Android 14; sampled from Android's `AltitudeConverter` (EGM2008) | Apache-2.0 (Android Open Source Project) |
-| [BRouter](https://github.com/abrensch/brouter) service interface (`modules/brouter/src/main/aidl`) and parts of its `car-vario.brf` profile (access/oneway logic, voice-hint classifiers in `modules/brouter/src/main/assets/brouter/*.brf`) | Offline routing module: talks to the separately installed BRouter app | MIT, Copyright (c) 2019 BRouter contributors |
+| [BRouter](https://github.com/abrensch/brouter) engine 1.7.11 (`brouter-core` and its modules from JitPack), its tag table `lookups.dat` and parts of its `car-vario.brf` profile (access/oneway logic, voice-hint classifiers in `modules/brouter/src/main/assets/brouter/*.brf`) | Offline routing module: computes the routes on the device | MIT, Copyright (c) 2019 BRouter contributors |
 
 Northstar is free and never sold. If you pass on Northstar or a fork of it, keep these licenses: Elevate stays unmodified and
 complete (the whole ZIP), and nothing may be charged for the OpenAndroMaps maps.
@@ -33,7 +33,7 @@ complete (the whole ZIP), and nothing may be charged for the OpenAndroMaps maps.
 
 | Module | Service / app | Terms |
 |--------|---------------|-------|
-| Offline routing | [BRouter app](https://f-droid.org/packages/btools.routingapp) (installed by the user, it downloads its own routing data) | BRouter: MIT. Routing data from OpenStreetMap, © OpenStreetMap contributors, ODbL |
+| Offline routing | Routing files (`*.rd5`) from [brouter.de](https://brouter.de/brouter/segments4/), downloaded when the rider asks | Made by BRouter from OpenStreetMap, © OpenStreetMap contributors, ODbL |
 | Online routing | [GraphHopper Directions API](https://www.graphhopper.com) (route, geocode) with the user's own API key | GraphHopper's terms; the free plan is for non-commercial use. Data © OpenStreetMap contributors, ODbL |
 | UK byways | Tile packs with the byways open to all traffic of a region, downloaded from [northstar-overlays](https://github.com/duc985/northstar-overlays) (`raw.githubusercontent.com`) when the rider asks | Rights-of-way data of the local authorities, partly via [rowmaps.com](https://www.rowmaps.com): Open Government Licence v3.0, contains Ordnance Survey data © Crown copyright and database right. Closures partly from OpenStreetMap contributors, ODbL. The credits of every region are in "About" |
 | US public lands | [USFS Motor Vehicle Use Map](https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_02/MapServer) (map export per tile) and [BLM Surface Management Agency](https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer) (cached tiles), downloaded per area when the rider asks | U.S. government works, public domain. Credited as U.S. Forest Service and Bureau of Land Management |
