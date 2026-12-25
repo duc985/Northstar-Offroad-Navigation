@@ -136,7 +136,7 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     val overview = rememberOverviewMap(settings, storage, tracks, nav)
     NightModeSync(map, overview, settings, gps)
 
-    val importGpx = rememberGpxImport(tracks, map) { camera.lookElsewhere() }
+    val importGpx = rememberGpxImport(tracks) { camera.showArea(it) }
     LaunchedEffect(incomingGpx.value) {
         incomingGpx.value?.let { importGpx(it); incomingGpx.value = null }
     }

@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import app.northstar.core.gpx.BoundingBox
 import app.northstar.core.gpx.GpxPart
 import app.northstar.core.gpx.PoiVisibility
 import app.northstar.core.gpx.Track
@@ -161,19 +162,16 @@ internal class TrackController(private val repo: GpxRepository) {
 
 /**
  * Import with feedback: on success the map shows the new tracks, otherwise a message says why not.
- * [onShown] is called before the map moves to them (pauses follow mode).
+ * [onShow] moves the map to their area.
  */
 @Composable
-internal fun rememberGpxImport(tracks: TrackController, map: NorthstarMap, onShown: () -> Unit): (Uri) -> Unit {
+internal fun rememberGpxImport(tracks: TrackController, onShow: (BoundingBox) -> Unit): (Uri) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     return { uri ->
         scope.launch {
             tracks.import(uri).onSuccess { list ->
-                onShown()
-                list.mapNotNull { it.gpx.boundingBox }.reduceOrNull { a, b -> a.union(b) }?.let {
-                    map.resetRotation(); map.zoomTo(it.minLat, it.minLon, it.maxLat, it.maxLon)
-                }
+                list.mapNotNull { it.gpx.boundingBox }.reduceOrNull { a, b -> a.union(b) }?.let(onShow)
                 Toast.makeText(context, "Imported: ${list.joinToString { it.title }}", Toast.LENGTH_SHORT).show()
             }.onFailure { e ->
                 Log.w("Northstar", "GPX import failed: $uri", e)

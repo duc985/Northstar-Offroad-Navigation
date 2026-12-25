@@ -47,6 +47,8 @@ private const val MIN_ZOOM = 5
 private const val MAX_ZOOM = 20
 /** Surroundings of a place shown on the map, in degrees (~450 m). */
 private const val PLACE_DEG = 0.004
+/** Height of "Back to my position" with its distance to the lower edge (MapOverlays). */
+private const val BACK_BUTTON_DP = 72
 
 /** Hardware zoom keys (volume up/down): +1 / -1. Filled by the activity. */
 internal val zoomKeys = MutableSharedFlow<Int>(extraBufferCapacity = 8)
@@ -60,10 +62,16 @@ internal class MapCamera(context: Context, private val map: NorthstarMap, settin
     private var following by mutableStateOf(true)
     var follow: Boolean
         get() = following
-        set(on) { following = on; if (on) viewing = false }
+        set(on) {
+            following = on
+            if (on && viewing) { viewing = false; zoomOffset = offsetBefore; map.setZoom(zoomBefore) }
+        }
     /** The map shows something the rider asked for ([showArea]): it stays there, see [MapReturn]. */
     var viewing by mutableStateOf(false)
         private set
+    /** Zoom (and auto-zoom offset) from before [viewing]: back at the position the map looks as it did. */
+    private var zoomBefore = 0
+    private var offsetBefore = 0
     /** Track-up or north-up: kept in the settings, so it survives a restart and a map reload. */
     var trackUp by settings::trackUp
     /** Last time the rider moved, zoomed or turned the map (elapsed realtime). */
@@ -102,18 +110,19 @@ internal class MapCamera(context: Context, private val map: NorthstarMap, settin
     /** The map is moved with the remote: pause following like a touch would. */
     fun panned() { follow = false; lastTouch = SystemClock.elapsedRealtime() }
 
-    /** The rider looks at something on the map (an imported track …): it stays until they want to go back. */
-    fun lookElsewhere() { panned(); viewing = true }
+    /** "Show on the map": the whole area above the button "Back to my position", north up. It stays until the rider wants to go back. */
+    fun showArea(b: BoundingBox) = show(b, BACK_BUTTON_DP)
 
-    /** "Show on the map": the whole area, north up. */
-    fun showArea(b: BoundingBox) {
-        lookElsewhere()
+    /** The same for a single place with its surroundings; the place is right under the crosshair. */
+    fun showPlace(lat: Double, lon: Double) = show(BoundingBox(lat - PLACE_DEG, lon - PLACE_DEG, lat + PLACE_DEG, lon + PLACE_DEG), 0)
+
+    private fun show(b: BoundingBox, bottomDp: Int) {
+        if (!viewing) { zoomBefore = map.zoomLevel; offsetBefore = zoomOffset }
+        panned()
+        viewing = true
         map.resetRotation()
-        map.zoomTo(b.minLat, b.minLon, b.maxLat, b.maxLon)
+        map.zoomTo(b.minLat, b.minLon, b.maxLat, b.maxLon, bottomDp)
     }
-
-    /** The same for a single place with its surroundings. */
-    fun showPlace(lat: Double, lon: Double) = showArea(BoundingBox(lat - PLACE_DEG, lon - PLACE_DEG, lat + PLACE_DEG, lon + PLACE_DEG))
 
     fun northUp() { map.resetRotation(); rotation.floatValue = 0f }
 

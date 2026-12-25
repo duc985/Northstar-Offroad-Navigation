@@ -91,11 +91,11 @@ When **Ride recording** is switched on the bar also has a record button (white, 
 
 ### Tap a track or a POI
 
-A tap on a track on the map opens its [track information](tracks-and-pois.md#track-information) with the button **Start**, which asks how to [start the track](tracks-and-pois.md#starting-a-track). For the track you are following, the window has **Reverse direction** and **Stop following** instead.
+A tap on a track on the map opens its [track information](tracks-and-pois.md#track-information) with the button **Start**, which asks how to [start the track](tracks-and-pois.md#starting-a-track). For the track you are following, the window has **Reverse** and **Stop following** instead.
 
 A tap on a POI shows its address and distance; below them, **Navigate here** takes you there. This works for your own POIs and for those of the map, such as fuel stations, cafés and named peaks. A POI of the map also has **Save as POI**, which copies it into “My POIs”.
 
-**Show on map** moves the map to the whole track. The map then stays there as long as you stand still, however long you look; it also does so when you have a POI or a search result shown. **Back to my position** at the bottom takes you back. If you ride, the map returns by itself after half a minute without a touch.
+**Show on map** moves the map to the whole track. The map then stays there as long as you stand still, however long you look; it also does so when you have a POI or a search result shown. **Back to my position** at the bottom takes you back. If you ride, the map returns by itself after half a minute without a touch. It then has the zoom it had before.
 
 A tap anywhere else on the map shows the button bar.
 

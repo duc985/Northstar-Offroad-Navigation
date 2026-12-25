@@ -64,7 +64,7 @@ internal fun MapTrackDialog(
         onShow = { onDismiss(); camera.showArea(track.boundingBox) }, title = entry.title,
         buttons = {
             if (key == tracks.activeKey) {
-                PanelButton("Reverse direction", quiet, Color.White, Modifier.weight(1f)) { onDismiss(); onFollow(key, !tracks.activeReversed) }
+                PanelButton("Reverse", quiet, Color.White, Modifier.weight(1f)) { onDismiss(); onFollow(key, !tracks.activeReversed) }
                 PanelButton("Stop following", quiet, Color.White, Modifier.weight(1f)) { onDismiss(); onFollow(null, false) }
             } else {
                 PanelButton("Start", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.weight(1f)) { onDismiss(); onStart(key) }
