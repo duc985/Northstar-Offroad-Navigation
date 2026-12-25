@@ -53,7 +53,7 @@ Surface, climb, fuel stations and riding time of a track
 
 - **Progress:** only for the track you are following: kilometers ridden and left, each for unpaved, paved and unknown surface, and the estimated arrival, see [](navigation.md).
 - **Surface:** share of paved, gravel, unpaved and trail sections. Off the asphalt the colors are those of [Track by surface](settings.md#tracks) on the map.
-- **Climb:** meters (or feet) up and down, and the highest point. It needs the elevation data, see [](maps.md).
+- **Climb:** meters (or feet) up and down, and the highest point. For the followed track in your riding direction, also after "Reverse". It needs the elevation data, see [](maps.md).
 - **Fuel:** number of fuel stations within 5 km (3 mi) of the track.
 - **Riding time:** rough estimate at 50 km/h on roads and 30 km/h off-road, without breaks.
 - **Color on the map:** gives this track its own color, which comes before the color in Settings › Tracks. It is kept after a restart and when you rename the track. “Auto” goes back to the color from the settings; if that is “Auto” too, the color stored in the GPX file is used, so tours that mark harder variants in red keep doing so. In a file with several tracks, each track has its own info button and color.

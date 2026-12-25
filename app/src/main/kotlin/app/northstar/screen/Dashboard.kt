@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.northstar.core.FuelSegment
@@ -308,9 +309,15 @@ internal fun zoneColor(zone: FuelZone) = when (zone) {
 
 @Composable
 private fun InfoRow(icon: ImageVector, label: String, value: String, valueColor: Color = Color.White) {
+    // A label too long for its line (name of a fuel station) gets two smaller ones, hardly higher than the value next to it
+    var long by remember(label) { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         RowIcon(icon)
-        Text(label, color = NorthstarColors.Muted, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(
+            label, color = NorthstarColors.Muted, fontSize = if (long) 13.sp else 16.sp, lineHeight = if (long) 14.sp else TextUnit.Unspecified,
+            maxLines = if (long) 2 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 6.dp),
+            onTextLayout = { if (!long && it.isLineEllipsized(0)) long = true },
+        )
         Text(value, color = valueColor, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
