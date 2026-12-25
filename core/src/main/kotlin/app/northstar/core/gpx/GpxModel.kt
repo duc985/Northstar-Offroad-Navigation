@@ -47,6 +47,8 @@ class Track(
     val points: List<TrackPoint>,
     /** False if the file gave no name and [name] was made up ("<file name> 1"). */
     val hasOwnName: Boolean = true,
+    /** Color the file gives this track (opaque ARGB, [GpxColors]); null = none. */
+    val color: Int? = null,
 ) {
     init {
         require(points.size >= 2) { "track '$name' needs at least 2 points" }
