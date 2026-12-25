@@ -100,7 +100,9 @@ class TracksLayer(private val density: Float) : Layer() {
     @Volatile private var kmMarks: List<Mark> = emptyList()
     @Volatile private var waypoints: List<Mark> = emptyList()
     @Volatile private var obstacles: List<Mark> = emptyList()
-    @Volatile private var surfaceRuns: List<SurfaceRun>? = null
+    @Volatile internal var surfaceRuns: List<SurfaceRun>? = null
+        private set
+    internal val obstacleCount: Int get() = obstacles.size
     @Volatile private var offTrackLine: DoubleArray? = null // mx0, my0, mx1, my1
     @Volatile private var pin: DoubleArray? = null // long-press marker
     @Volatile private var overlays: List<MapOverlay> = emptyList() // drawn by modules
@@ -156,7 +158,8 @@ class TracksLayer(private val density: Float) : Layer() {
         tracks = prepare(tracks, items)
         shownTracks = tracks.map { it.item.track }
         val newActive = tracks.firstOrNull { it.item.key == activeKey }
-        if (newActive !== active || reversed != activeReversed) { surfaceRuns = null; obstacles = emptyList() }
+        // Surface and obstacles belong to the track, not to the direction: turning it round keeps them
+        if (newActive !== active) { surfaceRuns = null; obstacles = emptyList() }
         active = newActive
         activeReversed = reversed
         activeAlong = null
