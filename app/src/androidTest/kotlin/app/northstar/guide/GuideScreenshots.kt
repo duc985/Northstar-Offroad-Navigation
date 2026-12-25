@@ -331,10 +331,10 @@ class GuideScreenshots {
         }
     }
 
-    /** TEMPORARY: the card of the followed track together with everything else ("FAILED-": kept out of the guide). */
+    /** TEMPORARY: the card of the followed track together with everything else (pictures check-*, deleted again). */
     private fun checks() {
         val all = { settings.overviewMap = true; settings.elevationCard = true; settings.showSpeed = true }
-        fun Screen.shot(name: String) = picture("FAILED-check-$name")
+        fun Screen.shot(name: String) = picture("check-$name")
         scene("check-all", at = 700.0, prepare = all) {
             settled(); pause(4_000); shot("dashboard")
             tapAt(0.2, 0.4); pause(1_500); shot("dashboard-dock")

@@ -56,7 +56,7 @@ adb shell "chown -R $OWNER:ext_data_rw /data/media/0/Android/data/$APP/files && 
 
 # One start per scene: a scene that hangs or crashes the app costs only itself
 SOURCE=app/src/androidTest/kotlin/app/northstar/guide/GuideScreenshots.kt
-[ -n "$SCENES" ] || SCENES=$(grep -o ' scene("[^"]*"' $SOURCE | cut -d'"' -f2 | awk -v s="${SHARD:-0}" -v n="${SHARDS:-1}" '(NR - 1) % n == s')
+[ -n "$SCENES" ] || SCENES=$(grep -o ' scene("[^"]*"' $SOURCE | cut -d'"' -f2 | grep '^check-' | awk -v s="${SHARD:-0}" -v n="${SHARDS:-1}" '(NR - 1) % n == s')
 FAILED=(); DONE=0
 adb logcat -c || true
 adb logcat -s Guide:V Overlays:W AndroidRuntime:E & LOG=$!
