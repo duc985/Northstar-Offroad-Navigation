@@ -3,6 +3,8 @@ package app.northstar.map
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
 
 class TracksLayerTest {
     @Test
@@ -27,5 +29,21 @@ class TracksLayerTest {
         assertEquals(3, TracksLayer.Item("a#0", track, 1, ownColor = 3).shownColor(2))
         assertEquals(2, TracksLayer.Item("a#0", track, 1).shownColor(2))
         assertEquals(1, TracksLayer.Item("a#0", track, 1).shownColor(null))
+    }
+
+    @Test
+    fun `a new color shows at once and keeps the prepared track`() {
+        val track = app.northstar.testing.straightTrack()
+        val old = TracksLayer.prepare(emptyList(), listOf(TracksLayer.Item("a#0", track, 1)))
+        val new = TracksLayer.prepare(old, listOf(TracksLayer.Item("a#0", track, 1, reversed = true, ownColor = 3)))
+        assertEquals(3, new.single().item.shownColor(null))
+        assertEquals(true, new.single().item.reversed)
+        assertSame(old.single(), new.single(), "the followed track stays the same: surface colors and obstacles are kept")
+
+        val auto = TracksLayer.prepare(new, listOf(TracksLayer.Item("a#0", track, 1)))
+        assertEquals(1, auto.single().item.shownColor(null), "back to automatic")
+
+        val reloaded = app.northstar.testing.straightTrack()
+        assertNotSame(old.single(), TracksLayer.prepare(auto, listOf(TracksLayer.Item("a#0", reloaded, 1))).single(), "changed file")
     }
 }
