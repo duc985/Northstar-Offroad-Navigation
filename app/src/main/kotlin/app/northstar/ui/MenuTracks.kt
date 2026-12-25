@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,7 +32,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -43,7 +41,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -316,7 +313,7 @@ private fun FileCard(entry: GpxRepository.Entry, hidden: Set<String>, activeKey:
                     Icon(NorthstarIcons.Chevron, if (open) "Collapse" else "Expand", Modifier.rotate(turn))
                 }
             } else {
-                InfoButton(tracks[0], keys[0], actions, entry)
+                InfoButton(tracks[0], keys[0], keys[0] in hidden, actions, entry)
                 actions.onSimulate?.let { simulate ->
                     IconButton(onClick = { simulate(tracks[0]) }) { Icon(NorthstarIcons.Play, "Simulate ride (test)") }
                 }
@@ -365,7 +362,7 @@ private fun TrackRow(track: Track, key: String, hidden: Set<String>, isActive: B
                 maxLines = 1, modifier = Modifier.padding(start = 8.dp, end = 4.dp),
             )
         }
-        InfoButton(track, key, actions)
+        InfoButton(track, key, key in hidden, actions)
         actions.onSimulate?.let { simulate ->
             IconButton(onClick = { simulate(track) }) { Icon(NorthstarIcons.Play, "Simulate ride (test)") }
         }
@@ -375,42 +372,15 @@ private fun TrackRow(track: Track, key: String, hidden: Set<String>, isActive: B
 
 /** ⓘ of a track: opens its figures (surface, climb, fuel, obstacles) and its color as a popup. */
 @Composable
-private fun InfoButton(track: Track, key: String, actions: TrackActions, entry: GpxRepository.Entry? = null) {
+private fun InfoButton(track: Track, key: String, hidden: Boolean, actions: TrackActions, entry: GpxRepository.Entry? = null) {
     var open by remember(track) { mutableStateOf(false) }
     IconButton(onClick = { open = true }) { Icon(NorthstarIcons.Info, "Track info") }
-    if (open) TrackInfoDialog(track, key, actions, entry) { open = false }
-}
-
-@Composable
-private fun TrackInfoDialog(track: Track, key: String, actions: TrackActions, entry: GpxRepository.Entry?, onDismiss: () -> Unit) {
-    var renaming by remember { mutableStateOf(false) }
-    val rename = actions.onRename?.takeIf { entry != null }
-    if (renaming && rename != null && entry != null) RenameDialog(entry.title, { renaming = false }) { rename(entry, it); renaming = false; onDismiss() }
-    // Reading the map along the track takes a moment for long tracks: "Analysing …" until then
-    val summary by androidx.compose.runtime.produceState<TrackSummary?>(null, track) {
-        value = runCatching { actions.onInfo(track) }.getOrNull() ?: TrackSummary(null, null, null, null, null, 0, app.northstar.core.nav.RideTime.hours(track.lengthMeters / 1000, null))
-    }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        androidx.compose.material3.Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-            Column(Modifier.padding(20.dp).widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(track.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(units.longDistance(track.lengthMeters), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (rename != null) { RoundButton(NorthstarIcons.Edit, "Rename", { renaming = true }); Spacer(Modifier.width(8.dp)) }
-                    RoundButton(NorthstarIcons.Close, "Close", onDismiss)
-                }
-                // Header stays, tiles and color scroll on a short screen (small phone)
-                Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                    summary?.let { ProgressTile(track, it.progress) }
-                    FigureTiles(summary, null)
-                    val auto = if (track.color != null) "As in Settings › Tracks (Auto there: color from the GPX file)" else "As in Settings › Tracks"
-                    ColorRow("Color on the map", TRACK_COLORS, actions.colors[key] ?: 0, autoLabel = auto) { actions.onColor(key, it) }
-                }
-            }
-        }
-    }
+    val rename = actions.onRename
+    if (open) TrackInfoDialog(
+        track, actions.onInfo, actions.colors[key] ?: 0, { actions.onColor(key, it) },
+        onShow = { open = false; if (hidden) actions.onToggle(listOf(key), true); actions.onZoomTo(track.boundingBox) },
+        title = entry?.title, onRename = if (entry != null && rename != null) ({ rename(entry, it) }) else null,
+    ) { open = false }
 }
 
 /** Small picture of the route(s) of a file. */

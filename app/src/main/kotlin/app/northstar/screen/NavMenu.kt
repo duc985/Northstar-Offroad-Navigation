@@ -21,7 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import app.northstar.BuildConfig
 import app.northstar.data.TrackData
-import app.northstar.data.TrackDataLoader
 import app.northstar.download.MapDownloads
 import app.northstar.core.nav.AlongTrackIndex
 import app.northstar.core.nav.NavState
@@ -41,7 +40,6 @@ import app.northstar.ui.ModulesUi
 import app.northstar.ui.TrackActions
 import app.northstar.ui.TrackSummary
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -163,12 +161,7 @@ internal fun NavMenu(
         tracks = TrackActions(
             onImport = { pickGpx.launch(arrayOf("application/gpx+xml", "application/xml", "text/xml", "application/zip", "application/octet-stream")) },
             onToggle = { keys, visible -> tracks.setVisible(keys, visible) },
-            onZoomTo = { b ->
-                camera.lookElsewhere()
-                map.resetRotation()
-                map.zoomTo(b.minLat, b.minLon, b.maxLat, b.maxLon)
-                menu.close()
-            },
+            onZoomTo = { b -> camera.showArea(b); menu.close() },
             onDelete = { entry, part -> tracks.delete(entry, part) },
             // "Start" asks first: navigate to the track's start, or follow it right away
             onFollow = { key -> if (key != null) { menu.close(); onStart(key) } else onFollow(null, false) },
@@ -178,18 +171,8 @@ internal fun NavMenu(
                 camera.resumeFollow()
                 menu.close()
             } else null,
-            onInfo = { t ->
-                // The followed track is analysed already; others are read from the map now (cancelled with the popup)
-                tracks.trackData?.takeIf { it.track === t }?.let { summarize(it, false) }
-                    ?: withContext(Dispatchers.IO) { summarize(TrackDataLoader.load(t, map.dataStore, map.dem) { ensureActive() }, false) }
-            },
-            onPoiInfo = { w ->
-                val fix = nav?.fix
-                app.northstar.ui.PoiFacts(
-                    withContext(Dispatchers.IO) { app.northstar.search.SpotReader(map.dataStore).read(w.lat, w.lon) { ensureActive() } },
-                    fix?.let { app.northstar.core.distanceMeters(app.northstar.core.GeoPoint(it.lat, it.lon), app.northstar.core.GeoPoint(w.lat, w.lon)) },
-                )
-            },
+            onInfo = { trackSummary(it, tracks, map) },
+            onPoiInfo = { poiFacts(it, nav, map) },
             onRename = { entry, title ->
                 scope.launch { Toast.makeText(context, folderSync.rename(entry, title), Toast.LENGTH_SHORT).show() }
             },
@@ -198,12 +181,7 @@ internal fun NavMenu(
             sortByDate = tracks.sortByDate,
             onSortByDate = { tracks.changeSortByDate(it) },
             onAddPoi = { addingPoi = true },
-            onShowPoi = { w ->
-                camera.lookElsewhere()
-                map.resetRotation()
-                map.zoomTo(w.lat - 0.004, w.lon - 0.004, w.lat + 0.004, w.lon + 0.004)
-                menu.close()
-            },
+            onShowPoi = { w -> camera.showPlace(w.lat, w.lon); menu.close() },
             ownPoiFile = ownPoiFile,
             folders = folderSync.folders,
             poiColor = settings.poiColor,

@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -153,8 +154,8 @@ internal fun MapOverlays(
     onOpenModule: (String) -> Unit,
     onReload: () -> Unit,
     onFollow: (key: String?, reversed: Boolean) -> Unit,
-    /** Crosshair tapped (map moved away from the position): the point menu for this map point (screen/MapPoint.kt). */
-    onPoint: (org.mapsforge.core.model.LatLong) -> Unit = {},
+    /** Crosshair tapped (map moved away from the position): the point menu for the middle of the map (screen/MapPoint.kt). */
+    onPoint: () -> Unit = {},
     /** The point menu is open: no crosshair meanwhile (its pin marks the point). */
     pointOpen: Boolean = false,
 ) {
@@ -253,7 +254,7 @@ internal fun MapOverlays(
             Box(Modifier.fillMaxSize().border(6.dp, Color(0xE6D50000), RoundedCornerShape(if (panels) 16.dp else 0.dp)))
         }
         // Map moved away from the position: crosshair in the middle, a tap opens the point menu (navigate, save as POI)
-        if (!camera.follow && !pointOpen) MapCrosshair(Modifier.align(Alignment.Center)) { onPoint(map.center) }
+        if (!camera.follow && !pointOpen) MapCrosshair(Modifier.align(Alignment.Center), onPoint)
 
         val edge = 8.dp
         val cardWidth = if (maxWidth < 400.dp) 156.dp else 180.dp
@@ -289,8 +290,7 @@ internal fun MapOverlays(
             RouteTurnCard(nav, tracks, Modifier.fillMaxWidth())
             destination?.let { d ->
                 DestinationCard(d, nav?.fix?.let { org.mapsforge.core.model.LatLong(it.lat, it.lon) }, onShow = {
-                    camera.lookElsewhere(); map.resetRotation()
-                    map.zoomTo(d.lat - 0.004, d.lon - 0.004, d.lat + 0.004, d.lon + 0.004)
+                    camera.showPlace(d.lat, d.lon)
                     routeChoice = true; routeChoiceTouch = System.currentTimeMillis()
                 }, modifier = Modifier.fillMaxWidth())
                 if (routeChoice) RoutePanel(d, onOpenModule, Modifier.fillMaxWidth())
@@ -341,6 +341,10 @@ internal fun MapOverlays(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             app.northstar.crash.CrashBanner()
+            // A track, POI or search result is shown: it stays, so the way back must be in sight (the dock hides)
+            if (camera.viewing && !pointOpen) Button(onClick = { camera.resumeFollow() }, modifier = Modifier.heightIn(min = 56.dp)) {
+                Icon(NorthstarIcons.MyLocation, null, Modifier.size(24.dp)); Spacer(Modifier.width(10.dp)); Text("Back to my position", fontSize = 18.sp)
+            }
             val activeKey = tracks.activeKey
             if (nav?.wrongDirection == true && activeKey != null) {
                 Banner("Wrong direction", "Reverse track") { onFollow(activeKey, !tracks.activeReversed) }

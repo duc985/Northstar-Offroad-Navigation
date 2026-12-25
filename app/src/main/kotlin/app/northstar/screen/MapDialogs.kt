@@ -5,47 +5,83 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import app.northstar.core.GeoPoint
-import app.northstar.core.distanceMeters
 import app.northstar.core.gpx.Waypoint
 import app.northstar.core.nav.NavState
 import app.northstar.core.search.NamedPlace
 import app.northstar.map.NorthstarMap
-import app.northstar.ui.WaypointDialog
-import app.northstar.ui.distance
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.mapsforge.core.model.LatLong
 
-/** Open dialog: waypoint details (tap on a waypoint) or the point menu (crosshair, remote A, long press). */
+/** Open dialog: info of a POI or track (tap on it) or the point menu (crosshair, remote A, long press). */
 @Stable
 internal class MapDialogs {
     var waypoint by mutableStateOf<Waypoint?>(null)
+    /** A place of the map itself (fuel station, café …). */
+    var place by mutableStateOf<NamedPlace?>(null)
+    /** Key of the tapped track. */
+    var track by mutableStateOf<String?>(null)
+    val infoOpen get() = waypoint != null || place != null || track != null
     var location by mutableStateOf<LatLong?>(null)
         private set
 
     /** Opens the point menu for [ll] with a pin on the map. */
     fun openPoint(map: NorthstarMap, ll: LatLong) { location = ll; map.tracks.setPin(ll) }
 
+    /** Crosshair or remote A: a POI right under the crosshair opens its info, any other place the point menu. */
+    fun openCenter(map: NorthstarMap) {
+        val center = map.center
+        val own = map.tracks.waypointAt(center, CROSSHAIR_RADIUS)
+        val symbol = map.tracks.mapSymbolAt(center, CROSSHAIR_RADIUS)
+        val openSymbol = map.tracks.onSymbolTap
+        when {
+            own != null -> waypoint = own
+            symbol != null && openSymbol != null -> openSymbol(symbol) { openPoint(map, center) }
+            else -> openPoint(map, center)
+        }
+    }
+
     fun closePoint(map: NorthstarMap) { location = null; map.tracks.setPin(null) }
 }
+
+/** How far (dp) a POI may be from the middle of the crosshair: the symbol still touches it. */
+private const val CROSSHAIR_RADIUS = 14f
 
 /** Connects the map's taps to the dialogs and the dock, and shows the open dialog. */
 @Composable
 internal fun MapDialogsHost(
     dialogs: MapDialogs, map: NorthstarMap, dock: DockState, nav: NavState?, tracks: TrackController, camera: MapCamera,
     onOpenModule: (String) -> Unit, savePoi: (NamedPlace) -> Unit,
+    onStart: (key: String) -> Unit, onFollow: (key: String?, reversed: Boolean) -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
     DisposableEffect(map) {
+        var lookup: Job? = null
         map.tracks.onWaypointTap = { dialogs.waypoint = it }
+        map.tracks.onSymbolTap = { at, pass ->
+            lookup?.cancel()
+            lookup = scope.launch {
+                val place = mapPlace(at, map)
+                if (place != null) dialogs.place = place else pass()
+            }
+        }
+        // With the dock behind it: while riding, the followed track is often where the rider taps for the buttons
+        map.tracks.onTrackTap = { key -> dialogs.track = key; dock.show() }
         map.tracks.onLongPressAt = { ll -> dialogs.openPoint(map, ll) }
         map.tracks.onMapTap = { dock.show() }
-        onDispose { map.tracks.onWaypointTap = null; map.tracks.onLongPressAt = null; map.tracks.onMapTap = null }
+        onDispose { map.tracks.onWaypointTap = null; map.tracks.onSymbolTap = null; map.tracks.onTrackTap = null; map.tracks.onLongPressAt = null; map.tracks.onMapTap = null }
     }
 
     dialogs.waypoint?.let { w ->
-        val fix = nav?.fix
-        val text = fix?.let { "${distance(distanceMeters(GeoPoint(it.lat, it.lon), GeoPoint(w.lat, w.lon)))} away (straight line)" }
-        WaypointDialog(w, text) { dialogs.waypoint = null }
+        MapPoiDialog(w, nav, map, onOpenModule, onNavigate = { camera.resumeFollow() }) { dialogs.waypoint = null }
+    }
+    dialogs.place?.let { p ->
+        MapPoiDialog(p.asWaypoint(), nav, map, onOpenModule, onNavigate = { camera.resumeFollow() }, onSave = { savePoi(p) }) { dialogs.place = null }
+    }
+    dialogs.track?.let { key ->
+        MapTrackDialog(key, tracks, map, camera, onStart, onFollow) { dialogs.track = null }
     }
     dialogs.location?.let { ll ->
         MapPointDialog(ll, nav, tracks, onOpenModule, onNavigate = { camera.resumeFollow() }, savePoi = savePoi) {

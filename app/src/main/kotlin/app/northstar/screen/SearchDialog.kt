@@ -153,10 +153,7 @@ internal fun SearchDialog(
                             .clickable {
                                 if (onPick != null) { onPick(h.place); onDismiss(); return@clickable }
                                 Destination.set(h.place)
-                                camera.lookElsewhere()
-                                map.resetRotation()
-                                val d = 0.004
-                                map.zoomTo(h.place.lat - d, h.place.lon - d, h.place.lat + d, h.place.lon + d)
+                                camera.showPlace(h.place.lat, h.place.lon)
                                 onDismiss()
                             }
                             .padding(horizontal = 14.dp, vertical = 12.dp),

@@ -124,7 +124,7 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     }
 
     MapCameraEffects(camera, map, settings)
-    SideEffect { camera.menuOpen = menu.isOpen || startKey != null }
+    SideEffect { camera.menuOpen = menu.isOpen || startKey != null || dialogs.infoOpen }
     val savePoi = rememberPoiSaver(tracks)
     val markWaypoint = rememberWaypointMarker(savePoi)
     RemoteSync(camera, map, settings, dialogs, markWaypoint)
@@ -136,7 +136,7 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     val overview = rememberOverviewMap(settings, storage, tracks, nav)
     NightModeSync(map, overview, settings, gps)
 
-    val importGpx = rememberGpxImport(tracks, map) { camera.lookElsewhere() }
+    val importGpx = rememberGpxImport(tracks) { camera.showArea(it) }
     LaunchedEffect(incomingGpx.value) {
         incomingGpx.value?.let { importGpx(it); incomingGpx.value = null }
     }
@@ -152,10 +152,13 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
                 onOpenModule = { menu.showModule(it) },
                 onReload = reload,
                 onFollow = ::follow,
-                onPoint = { dialogs.openPoint(map, it) },
+                onPoint = { dialogs.openCenter(map) },
                 pointOpen = dialogs.location != null,
             )
-            MapDialogsHost(dialogs, map, dock, nav, tracks, camera, onOpenModule = { menu.showModule(it) }, savePoi = savePoi)
+            MapDialogsHost(
+                dialogs, map, dock, nav, tracks, camera, onOpenModule = { menu.showModule(it) }, savePoi = savePoi,
+                onStart = { startKey = it }, onFollow = ::follow,
+            )
             NavMenu(menu, tracks, camera, map, storage, settings, addMaps, reload, importGpx, onFollow = ::follow, nav = nav) { startKey = it }
             startKey?.let { key -> TrackStartDialog(key, tracks, ::follow, onOpenModule = { menu.showModule(it) }) { startKey = null } }
         }

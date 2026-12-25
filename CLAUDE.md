@@ -178,7 +178,9 @@ Tageslicht in der Statuszeile – UI in `screen/RidingAids.kt`, Logik in core `n
 `nav/TrackJoin.kt`, `Daylight.kt`. Schneller Wegpunkt: Remote B halten → `screen/Waypoints.kt` schreibt in "My POIs" (kein
 "Mark"-Knopf mehr). Punkt-Menü `screen/MapPoint.kt`: Karte verschoben (Hand/Joystick, `camera.follow` aus) →
 Fadenkreuz in der Kartenmitte; Tipp darauf, Remote A oder langer Druck auf die Karte öffnet "This point" (Name,
-"Save as POI", "Navigate here" = Ziel setzen + Route); Remote: A erneut/B schließt bzw. zurück zur Position. Start-Dialog: Richtung (Forward/Reverse) und Einstieg (From the start/From here). Auto-Zoom
+"Save as POI", "Navigate here" = Ziel setzen + Route); Remote: A erneut/B schließt bzw. zurück zur Position. Tipp auf Track (auch den verfolgten) oder POI auf der Karte → Info mit
+"Start" bzw. "Navigate here" (`screen/MapInfo.kt`), auch ein POI genau unter dem Fadenkreuz. Reihenfolge der Treffer in `TracksLayer.onTap`: eigener POI,
+Karten-POI (gezeichnetes Symbol aus `map/SymbolLayer.kt`, was es ist: core `SpotLookup.placeAt`), Track (core `overlay/TrackTap.kt`), sonst Dock. Start-Dialog: Richtung (Forward/Reverse) und Einstieg (From the start/From here). Auto-Zoom
 behält eigene Zoomschritte als Offset (`MapCamera.zoomOffset`). Vor neuen Funktionen prüfen, ob es sie schon gibt.
 
 Dashboard ausgeschaltet, Querformat (`mapOnly` in `screen/MapOverlays.kt`): nur Karte, keine Knopfleiste. Der Dock (Tipp auf die Karte) ist der
@@ -186,7 +188,8 @@ einzige Weg zurück und hat dort zusätzlich "Back to dashboard" (schaltet die E
 und "Settings"; er erscheint von selbst, sobald das Menü geschlossen ist.
 
 Fadenkreuz: springt nach `Settings.crosshairSeconds` (Aus/10/30/60 s) ohne Bedienung zur Position zurück, auch im Stand
-(`MapCamera.autoResume`; Menü oder Dialog offen = Countdown wartet). Karten-POIs: Kachel "Map POIs" mit Zahnrad
+(`MapCamera.autoResume`; Menü oder Dialog offen = Countdown wartet). Ausnahme "auf Karte zeigen" (Track, POI, Suchtreffer: `MapCamera.showArea`, `viewing`): bleibt im Stand
+unbegrenzt, beim Fahren zurück nach 30 s ohne Berührung (core `nav/MapReturn.kt`), dazu Knopf "Back to my position". Karten-POIs: Kachel "Map POIs" mit Zahnrad
 (`screen/PoiCategoriesDialog.kt`), Kategorien in core `search/MapPoiCategory.kt`, ausgeblendet in `map/PoiHidingDataStore.kt`.
 Elevate führt Tankstellen unter "shops": dieses Overlay ist in `ThemeLoader` immer an (sonst fehlen sie), Tankstellen haben
 Vorrang vor Nachbarsymbolen. "Symbol size" (`Settings.poiSize`) gilt für eigene und Karten-POIs; `map/ThemeSymbols.kt` zeigt die

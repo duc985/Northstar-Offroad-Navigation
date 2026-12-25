@@ -145,6 +145,32 @@ class GuideScreenshots {
             pause(4_000); tapAt(0.5, 0.5); pause(1_000)
             waitFor("This point"); picture("map-point")
         }
+        scene("map-track-info", follow = false, at = 1_300.0) {
+            // Not followed: the rider is on the track, a quarter of the map's height below the middle (track up)
+            settled(); tap("Map"); pause(12_000); tapAt(0.5, 0.75)
+            waitFor("Color on the map"); waitUntil("track analysis", 60_000) { !shows("Analysing", start = true) }
+            check(shows("Start")) { "no Start button in the info of the tapped track" }
+            pause(1_500); picture("map-track-info")
+            // Longer than "Crosshair off after": what was asked for stays, and returns after a while of riding
+            tap("Show on map"); pause(14_000)
+            check(shows("Back to my position")) { "the map did not stay at the track" }
+            picture("map-track-shown")
+            waitUntil("return to the position while riding", 40_000) { !shows("Back to my position") }
+        }
+        scene("map-poi-info", follow = false, at = 1_300.0) {
+            // Shown from the list the POI is right under the crosshair: the tap opens the POI, not "This point"
+            openGpx(); scrollTo("List the POIs"); tap("List the POIs"); scrollTo("Picnic stop"); tap("Picnic stop")
+            pause(1_500); tap("Map"); pause(3_000); tapAt(0.5, 0.51)
+            waitFor("Navigate here"); waitUntil("address") { !shows("Looking it up", start = true) }
+            check(!shows("This point")) { "the point menu instead of the POI" }
+            pause(800); picture("map-poi-info")
+        }
+        // No picture: only a check that the map's own symbols answer a tap like the rider's POIs
+        scene("map-symbol", follow = false, at = 40.0) {
+            settled(); tap("Map"); tap("Search place"); pause(800); tap("Fuel station")
+            waitFor("Fairfield Filling Station", 30_000); tap("Fairfield Filling Station"); pause(6_000); tapAt(0.5, 0.51)
+            waitFor("Save as POI"); check(!shows("This point")) { "the point menu instead of the fuel station" }
+        }
         scene("route", follow = false, at = 40.0) {
             settled()
             val target = NamedPlace("Elan Valley", "Map point", main.points.last().lat, main.points.last().lon)
@@ -181,7 +207,10 @@ class GuideScreenshots {
             scrollToSection("UK byways overlays (offline)"); picture("settings-byways")
             closeAll()
             settled(); tap("Map"); pause(13_000); picture("byways-dots")
-            tapAt(0.5, 0.45); repeat(3) { tap("Zoom out") }
+            tapAt(0.5, 0.45)
+            if (shows("Close")) tap("Close") // hit the track or a symbol: the buttons are asked for beside it then
+            if (!shows("Zoom out")) tapAt(0.3, 0.6)
+            repeat(3) { tap("Zoom out") }
             pause(14_000); picture("byways-map")
         }
     }
