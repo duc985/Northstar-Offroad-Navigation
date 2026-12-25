@@ -45,7 +45,7 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                 RemoteAction.ZoomIn -> camera.manualZoom(+1)
                 RemoteAction.ZoomOut -> camera.manualZoom(-1)
                 is RemoteAction.Pan -> when {
-                    !popup -> { camera.lookElsewhere(); map.panBy(a.dx, a.dy) }
+                    !popup -> { camera.panned(); map.panBy(a.dx, a.dy) }
                     // Panning repeats every 100 ms – the frame moves at most every POPUP_STEP_MS
                     SystemClock.uptimeMillis() - lastPopupStep < POPUP_STEP_MS -> Unit
                     else -> {
@@ -62,7 +62,7 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                 // moved) → back to the position
                 RemoteAction.Recenter -> when {
                     popup -> sendKey(activity, KeyEvent.KEYCODE_DPAD_CENTER)
-                    !camera.follow && dialogs.location == null -> dialogs.openPoint(map, map.center)
+                    !camera.follow && dialogs.location == null -> dialogs.openCenter(map)
                     else -> { dialogs.closePoint(map); camera.resumeFollow() }
                 }
                 // B closes the point menu (or another popup); otherwise track-up ↔ north-up

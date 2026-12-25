@@ -176,7 +176,7 @@ private fun SettingsContent(
                 Segments("Label size", listOf(0.85f, 1.0f, 1.2f, 1.4f), s.labelScale, ::percent, note = "Only the names on the map, on top of the map size") { s.labelScale = it; onReload() }
                 Segments(
                     "Crosshair off after", listOf(0, 10, 30, 60), s.crosshairSeconds, { if (it == 0) "Off" else "$it s" },
-                    note = "Map moved by hand: without further operation it jumps back to your position · Off: only with the position button",
+                    note = "Map moved by hand: without further operation it jumps back to your position. A track or POI you had shown stays while you stand · Off: only with the position button",
                 ) { s.crosshairSeconds = it }
                 Segments("Night mode", NightMode.entries, s.nightMode, ::nightLabel, note = "Auto switches at sunset and sunrise") { s.nightMode = it }
                 AccentChoice(s.accent) { s.accent = it }

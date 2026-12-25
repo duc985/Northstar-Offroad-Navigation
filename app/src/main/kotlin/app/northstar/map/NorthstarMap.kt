@@ -15,7 +15,6 @@ import app.northstar.core.search.MapPoiCategory
 import org.mapsforge.core.model.BoundingBox
 import org.mapsforge.core.model.LatLong
 import org.mapsforge.core.model.Rotation
-import org.mapsforge.core.util.LatLongUtils
 import org.mapsforge.core.util.MercatorProjection
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.layer.hills.DemFolder
@@ -26,13 +25,14 @@ import org.mapsforge.map.datastore.MapDataStore
 import org.mapsforge.map.layer.hills.AdaptiveClasyHillShading
 import org.mapsforge.map.layer.hills.HillsRenderConfig
 import org.mapsforge.map.layer.hills.MemoryCachingHgtReaderTileSource
-import org.mapsforge.map.layer.labels.LabelLayer
 import org.mapsforge.map.layer.renderer.TileRendererLayer
 import org.mapsforge.map.model.DisplayModel
 import org.mapsforge.map.rendertheme.XmlRenderTheme
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+
+private const val AREA_MARGIN_DP = 24
 
 /** Appearance options that need a map reload when changed. */
 data class MapLook(
@@ -120,7 +120,9 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
         )
         tileLayer.setTextScale(look.labelScale)
         tileLayer.setXmlRenderTheme(theme)
-        val labelLayer = LabelLayer(AndroidGraphicFactory.INSTANCE, tileLayer.labelStore)
+        val labelLayer = SymbolLayer(AndroidGraphicFactory.INSTANCE, tileLayer.labelStore)
+
+        tracks.symbolAt = labelLayer::symbolAt
 
         // Low zoom levels from the overview map: rendering all vector maps there is what makes zooming out slow
         overview = look.overview?.let { f ->
@@ -198,14 +200,19 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
     val center: LatLong get() = view.model.mapViewPosition.center
     val zoomLevel: Int get() = view.model.mapViewPosition.zoomLevel.toInt()
 
-    /** Shows the whole area (e.g. a track). */
-    fun zoomTo(minLat: Double, minLon: Double, maxLat: Double, maxLon: Double) {
-        val box = BoundingBox(minLat, minLon, maxLat, maxLon)
+    /** Shows the whole area (e.g. a track); [bottomDp] stay free at the lower edge for a button. */
+    fun zoomTo(minLat: Double, minLon: Double, maxLat: Double, maxLon: Double, bottomDp: Int = 0) {
         val dim = view.dimension ?: return
-        val zoom = LatLongUtils.zoomForBounds(dim, box, view.model.displayModel.tileSize).coerceIn(5, 16)
-        view.setCenter(box.centerPoint)
-        view.setZoomLevel(zoom.toByte())
+        val density = view.resources.displayMetrics.density
+        val p = fitArea(
+            BoundingBox(minLat, minLon, maxLat, maxLon), dim.width, dim.height,
+            margin = (AREA_MARGIN_DP * density).toInt(), bottom = (bottomDp * density).toInt(), tileSize = view.model.displayModel.tileSize,
+        )
+        view.setCenter(p.latLong)
+        view.setZoomLevel(p.zoomLevel)
     }
+
+    fun setZoom(level: Int) = view.setZoomLevel(level.toByte())
 
     /**
      * Moves the view towards a screen direction (dx/dy −1..1, y down) by [fraction] of the screen –

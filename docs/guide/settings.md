@@ -33,7 +33,7 @@ Theme buttons and the map pages
 - **Map type & theme:** large buttons for Offroad, Gravel, City and Motorider; “More …” opens all themes and the import. Download maps and Installed maps & terrain open the pages described in [](maps.md).
 - **Map size:** enlarges the whole map: roads, symbols, names and tracks.
 - **Label size:** enlarges only the names, on top of the map size.
-- **Crosshair off after:** time until a map moved by hand returns to your position (Off, 10, 30 or 60 s).
+- **Crosshair off after:** time until a map moved by hand returns to your position (Off, 10, 30 or 60 s). A track, POI or search result you had shown stays while you stand; riding, the map returns after half a minute at the earliest.
 - **Night mode:** off, on, or automatic at sunset and sunrise.
 
 ```{figure} ../images/settings-map-2.webp

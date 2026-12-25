@@ -33,9 +33,12 @@ import kotlinx.coroutines.CancellationException
 /** What the ⓘ of a POI shows: the spot in the offline map ([spot], null = no map there) and the distance from the rider. */
 class PoiFacts(val spot: SpotInfo?, val distanceM: Double?)
 
-/** ⓘ of a POI: address (nearest street and town), what stands there, distance and coordinates – all from the installed maps. */
+/**
+ * ⓘ of a POI, also a tap on it on the map: address (nearest street and town), what stands there, distance and coordinates –
+ * all from the installed maps. [buttons] stay in sight below.
+ */
 @Composable
-internal fun PoiInfoDialog(w: Waypoint, load: suspend (Waypoint) -> PoiFacts, onDismiss: () -> Unit) {
+internal fun PoiInfoDialog(w: Waypoint, load: suspend (Waypoint) -> PoiFacts, buttons: (@Composable () -> Unit)? = null, onDismiss: () -> Unit) {
     val facts by produceState<PoiFacts?>(null, w) {
         value = try { load(w) } catch (e: CancellationException) { throw e } catch (_: Exception) { PoiFacts(null, null) }
     }
@@ -49,7 +52,7 @@ internal fun PoiInfoDialog(w: Waypoint, load: suspend (Waypoint) -> PoiFacts, on
                     )
                     RoundButton(NorthstarIcons.Close, "Close", onDismiss)
                 }
-                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     w.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     val f = facts
                     when {
@@ -59,6 +62,7 @@ internal fun PoiInfoDialog(w: Waypoint, load: suspend (Waypoint) -> PoiFacts, on
                     }
                     Fact(NorthstarIcons.MyLocation, "Coordinates", coords(w.lat, w.lon), f?.distanceM?.let { if (it < 20) "You are here" else "${units.shortDistance(it)} away in a straight line" })
                 }
+                buttons?.invoke()
             }
         }
     }
