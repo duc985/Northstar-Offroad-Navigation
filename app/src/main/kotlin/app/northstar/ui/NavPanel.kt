@@ -39,8 +39,8 @@ internal fun NavPanel(
     nav: NavState, screenUpDeg: () -> Float, modifier: Modifier = Modifier, minWidth: Dp = 0.dp,
     /** Off track: a tap on the red warning routes back to the track (riding aid); null = not offered. */
     onBackToTrack: (() -> Unit)? = null,
-    /** Unpaved and paved still to come, arrival (not off the track: there the way back counts); [brief]: little height. */
-    ahead: TrackAhead? = null, brief: Boolean = false,
+    /** Unpaved and paved still to come, arrival (not off the track: there the way back counts), as far as chosen in [lines]. */
+    ahead: TrackAhead? = null, lines: AheadLines = AheadLines(bar = true, surface = true, arrival = true),
 ) {
     val match = nav.match ?: return
     val off = match.offTrack
@@ -69,7 +69,7 @@ internal fun NavPanel(
                 if (match.distanceToTrackM >= 20) "left · ${distance(match.distanceToTrackM)} off" else "left",
                 color = muted, fontSize = 14.sp,
             )
-            ahead?.let { SurfaceLeft(it, brief) }
+            ahead?.let { SurfaceLeft(it, lines) }
         }
         nav.nextObstacle?.let { o ->
             val (label, color) = when (o.item.kind) {

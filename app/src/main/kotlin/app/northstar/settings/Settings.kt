@@ -68,6 +68,11 @@ class Settings(context: Context) {
     var dashboard by pref(prefs.getBoolean("dashboard", true)) { putBoolean("dashboard", it) }
     /** Second dashboard: "Home" toggles to favorite apps and a widget beside the map (screen/AppsDashboard.kt). */
     var appsDashboard by pref(prefs.getBoolean("appsDashboard", true)) { putBoolean("appsDashboard", it) }
+    /** What is left of the followed track: card on the dashboard's map, and what it and the card on the full map show. */
+    var aheadCard by pref(prefs.getBoolean("aheadCard", true)) { putBoolean("aheadCard", it) }
+    var aheadBar by pref(prefs.getBoolean("aheadBar", true)) { putBoolean("aheadBar", it) }
+    var aheadSurface by pref(prefs.getBoolean("aheadSurface", true)) { putBoolean("aheadSurface", it) }
+    var aheadArrival by pref(prefs.getBoolean("aheadArrival", true)) { putBoolean("aheadArrival", it) }
     var elevationCard by pref(prefs.getBoolean("elevationCard", false)) { putBoolean("elevationCard", it) }
     /** Folder with elevation data (*.hgt) for hillshading and elevation profiles. Needs a map reload. */
     /** Elevation download: US tiles from USGS 3DEP (bare-earth lidar, ~50 MB per tile) instead of SRTM. */

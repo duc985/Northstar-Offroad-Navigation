@@ -10,6 +10,8 @@ import app.northstar.core.nav.SurfaceProgress
 import app.northstar.core.nav.SurfaceSplit
 import app.northstar.core.units
 import app.northstar.location.RidePace
+import app.northstar.settings.Settings
+import app.northstar.ui.AheadLines
 import app.northstar.ui.SurfaceLeft
 import app.northstar.ui.SurfaceRow
 import app.northstar.ui.mapCard
@@ -35,12 +37,14 @@ internal fun trackAhead(nav: NavState?, progress: SurfaceProgress?): TrackAhead?
 internal fun trackAhead(nav: NavState?, tracks: TrackController): TrackAhead? =
     if (tracks.activeKey == null) null else trackAhead(nav, tracks.trackData?.takeIf { it.track === tracks.activeTrack }?.surface?.progress)
 
+/** [low]: no height for the bar (phone in landscape). */
+internal fun aheadLines(s: Settings, low: Boolean = false) = AheadLines(s.aheadBar && !low, s.aheadSurface, s.aheadArrival)
+
 /** Dashboard: what is left of the track, on the map ("Next fuel" and the arrival are also in the fuel panel). */
 @Composable
-internal fun TrackAheadCard(ahead: TrackAhead, modifier: Modifier) {
-    if (ahead.progress == null) return
-    Column(modifier.mapCard().padding(horizontal = 12.dp, vertical = 8.dp)) {
+internal fun TrackAheadCard(ahead: TrackAhead, lines: AheadLines, modifier: Modifier) {
+    Column(modifier.mapCard().padding(horizontal = 10.dp, vertical = 8.dp)) {
         SurfaceRow("left", units.longDistance(ahead.left.totalM), Color.White)
-        SurfaceLeft(ahead)
+        SurfaceLeft(ahead, lines)
     }
 }

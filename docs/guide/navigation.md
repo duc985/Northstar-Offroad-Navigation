@@ -21,6 +21,8 @@ The card also shows how much **unpaved** and **paved** riding is still ahead, so
 
 The kilometers **ridden**, paved and unpaved, are in the [track info](tracks-and-pois.md) of the followed track. “Ridden” is the part of the track behind you: if you join a track in the middle, it includes the part before that point.
 
+Choose what is shown under [Settings › Tracks](settings.md#tracks), where the card on the dashboard can also be switched off.
+
 The surface comes from the installed map. Without a map of the area only the arrival is shown.
 
 When you leave the track the map gets a red frame and the card turns red.

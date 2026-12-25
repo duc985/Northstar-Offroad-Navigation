@@ -77,6 +77,8 @@ Line width, opacity, color and track by surface
 “Track by surface”: colored blocks where a track leaves the asphalt
 ```
 
+- **While following, what is left:** switches the card on the dashboard's map on or off, and chooses what it and the card on the full map show: the bar, the distance left on unpaved and paved, and the arrival. All are on at the start. See [What is left, paved and unpaved](navigation.md#what-is-left-paved-and-unpaved).
+
 ## POIs
 
 ```{figure} ../images/settings-pois.webp

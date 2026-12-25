@@ -71,24 +71,28 @@ private fun SurfaceBar(progress: SurfaceProgress, alongM: Double, reversed: Bool
 @Composable
 internal fun SurfaceRow(label: String, value: String, color: Color, swatch: Color? = null, large: Boolean = false) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (swatch != null) Box(Modifier.padding(end = 6.dp).size(9.dp).background(swatch, RoundedCornerShape(2.dp)))
-        Text(label, color = if (color == Color.White) NorthstarColors.Muted else color, fontSize = 13.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
-        Text(value, color = color, fontSize = if (large) 21.sp else 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        if (swatch != null) Box(Modifier.padding(end = 5.dp).size(9.dp).background(swatch, RoundedCornerShape(2.dp)))
+        Text(label, color = if (color == Color.White) NorthstarColors.Muted else color, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
+        Text(value, color = color, fontSize = if (large) 18.sp else 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
     }
 }
 
-/** Bar, unpaved and paved still to come, and the arrival at the end of the track. [brief]: little height, without the bar. */
+/** Which lines the cards on the map show (Settings › Tracks). */
+internal class AheadLines(val bar: Boolean, val surface: Boolean, val arrival: Boolean)
+
+/** Bar, unpaved and paved still to come, and the arrival at the end of the track, as far as chosen in [lines]. */
 @Composable
-internal fun SurfaceLeft(ahead: TrackAhead, brief: Boolean = false) {
+internal fun SurfaceLeft(ahead: TrackAhead, lines: AheadLines) {
     val left = ahead.left
     ahead.progress?.let { p ->
-        if (!brief) SurfaceBar(p, ahead.alongM, ahead.reversed, Modifier.padding(vertical = 3.dp))
+        if (lines.bar) SurfaceBar(p, ahead.alongM, ahead.reversed, Modifier.padding(vertical = 3.dp))
+        if (!lines.surface) return@let
         SurfaceRow("unpaved", units.longDistance(left.unpavedM), SurfaceGroup.UNPAVED.color, SurfaceGroup.UNPAVED.color, large = true)
         SurfaceRow("paved", units.longDistance(left.pavedM), Color.White, SurfaceGroup.PAVED.color)
         // The map says nothing about a good part of it: without this line the figures wouldn't add up
         if (left.muchUnknown) SurfaceRow("unknown", units.longDistance(left.unknownM), Color.White, SurfaceGroup.UNKNOWN.color)
     }
-    SurfaceRow("arrival", ahead.arrival, Color.White)
+    if (lines.arrival) SurfaceRow("arrival", ahead.arrival, Color.White)
 }
 
 /** Track info of the followed track: ridden and left by surface, arrival. Nothing for other tracks. */

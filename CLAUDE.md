@@ -225,7 +225,7 @@ SMS; ohne aktuelles GPS steht das in der Nachricht). Notrufnummern 112 und 911 i
 
 Rest des gefolgten Tracks nach Untergrund (paved, unpaved = gravel+unpaved+trail, unknown nie still zuschlagen): Logik in core `nav/SurfaceProgress.kt`,
 Ankunft in core `nav/ArrivalEstimator.kt` (eigenes Tempo je Untergrund, ohne Pausen; gelernt in `location/RidePace.kt`), Anzeige `ui/SurfaceLeft.kt`
-(NavPanel, Track-Info) und `screen/TrackAhead.kt` (Karte auf dem Dashboard).
+(NavPanel, Track-Info) und `screen/TrackAhead.kt` (Karte auf dem Dashboard); Schalter in Settings › Tracks (`ui/AheadSettings.kt`).
 
 Einheiten: intern ist alles metrisch; jeder angezeigte Text für Distanz, Tempo, Höhe, Temperatur, Uhrzeit, Tank und Verbrauch geht
 über `units` (core `Units.kt`: `clock()` 18:05 / 6:05 PM, `volume()`/`consumption()` L und L/100 km / US-Gallonen und mpg), nie "km",
