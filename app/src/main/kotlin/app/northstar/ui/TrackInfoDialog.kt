@@ -59,6 +59,7 @@ internal fun TrackInfoDialog(
                 }
                 // Header and buttons stay, tiles and color scroll on a short screen (small phone)
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    summary?.let { ProgressTile(track, it.progress) }
                     FigureTiles(summary, null)
                     val auto = if (track.color != null) "As in Settings › Tracks (Auto there: color from the GPX file)" else "As in Settings › Tracks"
                     ColorRow("Color on the map", TRACK_COLORS, color, autoLabel = auto, onColor)

@@ -30,10 +30,12 @@ import org.mapsforge.core.model.LatLong
 // Info about a track or POI: loaded the same way for the GPX page (ⓘ) and for a tap on the map, which opens the
 // dialogs below with the buttons to ride there.
 
-/** Figures of [t]. The followed track is analysed already; others are read from the map now (cancelled with the popup). */
-internal suspend fun trackSummary(t: Track, tracks: TrackController, map: NorthstarMap): TrackSummary =
-    tracks.trackData?.takeIf { it.track === t }?.let { summarize(it, false) }
-        ?: withContext(Dispatchers.IO) { summarize(TrackDataLoader.load(t, map.dataStore, map.dem) { ensureActive() }, false) }
+/** Figures of [t], the followed track in its riding direction. That one is analysed already; others are read from the map now (cancelled with the popup). */
+internal suspend fun trackSummary(t: Track, tracks: TrackController, map: NorthstarMap): TrackSummary {
+    val reversed = tracks.activeReversed && t === tracks.activeTrack
+    return tracks.trackData?.takeIf { it.track === t }?.let { summarize(it, reversed) }
+        ?: withContext(Dispatchers.IO) { summarize(TrackDataLoader.load(t, map.dataStore, map.dem) { ensureActive() }, reversed) }
+}
 
 /** Address of [w] from the installed maps and its distance from the rider. */
 internal suspend fun poiFacts(w: Waypoint, nav: NavState?, map: NorthstarMap) = PoiFacts(

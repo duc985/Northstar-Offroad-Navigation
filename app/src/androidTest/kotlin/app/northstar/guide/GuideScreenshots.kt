@@ -375,6 +375,8 @@ class GuideScreenshots {
         obdEnabled = false
         for (t in sections) repo.deleteFile(t.file)
         colorBySurface = false
+        overviewMap = false; elevationCard = false; showSpeed = false
+        aheadCard = true; aheadBar = true; aheadSurface = true; aheadArrival = true
     }
 
     /** Map drawn, position known, height shown (held back in the first seconds after the GPS start). */

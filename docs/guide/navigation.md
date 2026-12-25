@@ -10,6 +10,21 @@ While a track is followed, the map shows the next curve (left) and the remaining
 Following a track
 ```
 
+### What is left, paved and unpaved
+
+The card also shows how much **unpaved** and **paved** riding is still ahead, so you can see at a glance whether there is much off-road left when you are getting tired. On the dashboard the same figures are in a card at the top left of the map.
+
+- **Bar:** the whole track from start to end. The white mark is you, the pale part is behind you. Amber is unpaved, light grey is paved, dark grey is unknown. So you also see where the unpaved stretches are still to come.
+- **Unpaved:** gravel, unpaved and trail sections together.
+- **Unknown:** the map says nothing about the surface there. It gets its own line when it is more than 5 % of what is left.
+- **Arrival:** estimated time at the end of the track. It is calculated from your own pace, separately for paved and unpaved; at the start of a ride rough averages (50 and 30 km/h) stand in. Breaks you have made don't slow the estimate down, and breaks still to come are not included.
+
+The kilometers **ridden**, paved and unpaved, are in the [track info](tracks-and-pois.md) of the followed track. “Ridden” is the part of the track behind you: if you join a track in the middle, it includes the part before that point.
+
+Choose what is shown under [Settings › Tracks](settings.md#tracks), where the card on the dashboard can also be switched off.
+
+The surface comes from the installed map. Without a map of the area only the arrival is shown.
+
 When you leave the track the map gets a red frame and the card turns red.
 
 ```{figure} ../images/map-off-track.webp

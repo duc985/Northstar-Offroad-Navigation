@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -26,18 +27,21 @@ import androidx.compose.ui.unit.sp
 import app.northstar.core.nav.NavState
 import app.northstar.core.nav.ObstacleKind
 import app.northstar.map.TracksLayer
+import app.northstar.screen.TrackAhead
 
 /**
- * Navigation data for the active track: remaining distance and offset, next waypoint, next fuel
+ * Navigation data for the active track: remaining distance (by surface) and offset, arrival, next waypoint, next fuel
  * station, next obstacle and remaining climb; when off track a red warning with an arrow to the track.
  * [screenUpDeg] is read in the draw phase only, so the arrow follows the map rotation without
  * recomposing the screen every frame.
  */
 @Composable
-fun NavPanel(
+internal fun NavPanel(
     nav: NavState, screenUpDeg: () -> Float, modifier: Modifier = Modifier, minWidth: Dp = 0.dp,
     /** Off track: a tap on the red warning routes back to the track (riding aid); null = not offered. */
     onBackToTrack: (() -> Unit)? = null,
+    /** Unpaved and paved still to come, arrival (not off the track: there the way back counts), as far as chosen in [lines]. */
+    ahead: TrackAhead? = null, lines: AheadLines = AheadLines(bar = true, surface = true, arrival = true),
 ) {
     val match = nav.match ?: return
     val off = match.offTrack
@@ -66,6 +70,7 @@ fun NavPanel(
                 if (match.distanceToTrackM >= 20) "left · ${distance(match.distanceToTrackM)} off" else "left",
                 color = muted, fontSize = 14.sp,
             )
+            ahead?.let { SurfaceLeft(it, lines) }
         }
         nav.nextObstacle?.let { o ->
             val (label, color) = when (o.item.kind) {
@@ -83,7 +88,7 @@ fun NavPanel(
         }
         nav.nextFuel?.let { f ->
             val detour = if (f.offsetM >= 100) " (+${units.longDistance(f.offsetM)})" else ""
-            Row1("⛽ ${f.item.name ?: "Fuel"} · ${units.longDistance(f.distanceM)}$detour", fg)
+            Row1("⛽ ${f.item.name ?: "Fuel"} · ${units.longDistance(f.distanceM)}$detour", fg, maxLines = 2)
         }
         nav.climb?.takeIf { it.upM >= 10 || it.downM >= 10 }?.let { c ->
             Row1("↑ ${units.heightText(c.upM)}  ↓ ${units.heightText(c.downM)}", fg)
@@ -92,8 +97,8 @@ fun NavPanel(
 }
 
 @Composable
-private fun Row1(text: String, color: Color) {
-    Text(text, color = color, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+private fun Row1(text: String, color: Color, maxLines: Int = 1) {
+    Text(text, color = color, fontSize = 13.sp, lineHeight = 16.sp, textAlign = TextAlign.End, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
 }
 
 /** Arrow pointing up at 0°, rotated clockwise by [degrees] (read in the draw phase). */

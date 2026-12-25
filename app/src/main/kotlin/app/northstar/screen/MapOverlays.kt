@@ -118,6 +118,9 @@ private val SCALE_BAR_ROOM = 160.dp
 /** The dashboard needs this much height: speed and fuel panels above the rev bar and the button bar. */
 private val DASH_MIN_HEIGHT = 480.dp
 
+/** Less than this is no overview of a track any more. */
+private val OVERVIEW_MIN_HEIGHT = 100.dp
+
 /** The menu bar (dock): hidden, a short tap on the map shows it for 10 s (every button press restarts the timer). */
 @Stable
 internal class DockState(showAtStart: Boolean = true) {
@@ -235,6 +238,8 @@ internal fun MapOverlays(
         // Landscape/small screens: slightly smaller buttons; on narrow maps (dashboard) small enough that all fit
         val moduleButtons by app.northstar.modules.Modules.mapButtons.collectAsState(emptyList())
         val compact = maxHeight < 520.dp || maxWidth < 440.dp
+        // Phone in landscape: no height for the bar in the card of the followed track
+        val low = maxHeight < 420.dp
         val dockBack: (() -> Unit)? = when {
             dash && fullMap -> ({ fullMap = false })
             mapOnly && dashFits -> ({ settings.dashboard = true })
@@ -275,11 +280,14 @@ internal fun MapOverlays(
         var bannerHeight by remember { mutableStateOf(0.dp) }
         val sideLift = if (dockCoversSides) barLift + (if (bannerHeight > 0.dp) bannerHeight + 16.dp else 0.dp) else 0.dp
 
-        Column(
-            modifier = Modifier.align(Alignment.TopStart).safeDrawingPadding().fillMaxHeight().width(cardWidth + edge)
+        // Dashboard: what is left of the followed track by surface (the full map has it in its card on the right), where
+        // the other cards leave room for it – with the bar, else without
+        val ahead = if (panels && settings.aheadCard) trackAhead(nav, tracks) else null
+        LeftCards(
+            Modifier.align(Alignment.TopStart).safeDrawingPadding().fillMaxHeight().width(cardWidth + edge)
                 .padding(start = edge, top = edge, bottom = edge + sideLift),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+            optional = if (ahead == null) emptyList() else listOf(false, true).map { low -> { TrackAheadCard(ahead, aheadLines(settings, low), Modifier.fillMaxWidth()) } },
+            top = {
             // Top: speed (optional) – GPS problems are always shown; below it the next curve
             if ((!panels && settings.showSpeed) || (!dataPanels && !gps.gpsOk)) SpeedCard(nav, gps)
             // Navigation to the destination: next turn, then destination with Navigate offline/online (screen/RouteUi.kt)
@@ -293,21 +301,23 @@ internal fun MapOverlays(
             }
             if (gps.gpsOk && !dataPanels) nav?.nextCurve?.takeIf { it.distanceM <= 1500 }?.let { CurveCard(it, Modifier.fillMaxWidth()) }
 
-            Spacer(Modifier.weight(1f))
-
+            },
+            bottom = {
             // Bottom: elevation profile and overview map
             val prof = tracks.trackData?.elevation
             val match = nav?.match
             if (settings.elevationCard && prof != null && match != null && !compact && !panels) {
                 ElevationCard(prof, match.alongM, tracks.activeReversed, Modifier.fillMaxWidth())
             }
+            // Only as a whole or nearly so: where the other cards leave just a strip (curve and route on a phone) it says nothing
             overview?.let { ov ->
-                AndroidView(
+                BoxWithConstraints { if (maxHeight >= OVERVIEW_MIN_HEIGHT) AndroidView(
                     factory = { ov.view },
                     modifier = Modifier.size(cardWidth, if (compact) 140.dp else cardWidth).clip(RoundedCornerShape(16.dp)).border(2.dp, NorthstarColors.MapCard, RoundedCornerShape(16.dp)),
-                )
+                ) }
             }
-        }
+            },
+        )
 
         // Top right: navigation data
         nav?.let { s ->
@@ -315,6 +325,7 @@ internal fun MapOverlays(
                 NavPanel(
                     s, { -camera.rotation.floatValue }, Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(end = edge, top = edge), minWidth = cardWidth,
                     onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
+                    ahead = trackAhead(s, tracks), lines = aheadLines(settings, low),
                 )
             }
         }

@@ -20,6 +20,7 @@ class SettingsTest {
     fun `all switches are off by default`() {
         val s = Settings(FakeContext(tmp))
         for (on in listOf(s.highContrast, s.hidePois, s.colorBySurface, s.overviewMap, s.autoZoom, s.compassWhenStanding, s.showSpeed, s.showStatusLine, s.elevationCard)) assertFalse(on)
+        for (on in listOf(s.aheadCard, s.aheadBar, s.aheadSurface, s.aheadArrival)) assertEquals(true, on, "what is left of the track is shown")
         assertEquals(10, s.crosshairSeconds); assertEquals(105, s.coolantWarnC)
         assertEquals(MapPoiCategory.DEFAULT, s.mapPoiCategories)
         assertEquals(MapPoiCategory.entries.toSet() - MapPoiCategory.DEFAULT, s.hiddenMapPois)

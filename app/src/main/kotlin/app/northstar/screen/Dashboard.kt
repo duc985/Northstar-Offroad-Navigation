@@ -37,7 +37,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,11 +55,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.northstar.core.FuelSegment
 import app.northstar.core.FuelZone
-import app.northstar.core.nav.EtaEstimator
 import app.northstar.core.nav.FuelLevel
 import app.northstar.core.nav.NavState
 import app.northstar.core.nav.TrackMatch
@@ -238,8 +237,6 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
     val trip by FuelTrip.state.collectAsState()
     val g = trip.gauge
     var confirm by remember { mutableStateOf(false) }
-    val eta = remember { EtaEstimator() }
-    LaunchedEffect(nav?.fix?.receivedAtMs) { nav?.let { eta.update(it.speedMps, it.fix.receivedAtMs) } }
     val fuel = nav?.nextFuel?.takeIf { match != null }
     // "Next fuel": the next station on the track (or the track's end without one) against the range (core FuelCheck)
     val ahead = if (match != null) fuelAhead(nav, tracks, g.rangeKm) else null
@@ -288,10 +285,9 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
                     null -> Color.White
                 },
             )
-            val secs = match?.let { eta.secondsFor(it.remainingM) }
             InfoRow(
                 NorthstarIcons.Flag, "Track end" + (match?.let { " · ${units.distance(it.remainingM, 0)}" } ?: ""),
-                secs?.let { units.clock(System.currentTimeMillis() + it.toLong() * 1000) } ?: NO_VALUE,
+                match?.let { trackAhead(nav, tracks)?.arrival } ?: NO_VALUE,
             )
         }
         if (confirm) {
@@ -313,9 +309,15 @@ internal fun zoneColor(zone: FuelZone) = when (zone) {
 
 @Composable
 private fun InfoRow(icon: ImageVector, label: String, value: String, valueColor: Color = Color.White) {
+    // A label too long for its line (name of a fuel station) gets two smaller ones, hardly higher than the value next to it
+    var long by remember(label) { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         RowIcon(icon)
-        Text(label, color = NorthstarColors.Muted, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(
+            label, color = NorthstarColors.Muted, fontSize = if (long) 13.sp else 16.sp, lineHeight = if (long) 14.sp else TextUnit.Unspecified,
+            maxLines = if (long) 2 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 6.dp),
+            onTextLayout = { if (!long && it.isLineEllipsized(0)) long = true },
+        )
         Text(value, color = valueColor, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }

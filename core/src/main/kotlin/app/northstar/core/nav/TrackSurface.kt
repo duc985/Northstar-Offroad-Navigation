@@ -37,6 +37,8 @@ class TrackSurface(track: Track, ways: List<MapWay>, nodes: List<MapNode>) {
     /** Kilometers per surface class. */
     val summaryKm: Map<SurfaceClass, Double>
     val obstacles: AlongTrackIndex<Obstacle>
+    /** Ridden and left by surface at any point of the track. */
+    val progress: SurfaceProgress by lazy { SurfaceProgress(runs) }
 
     private val length = track.lengthMeters
 

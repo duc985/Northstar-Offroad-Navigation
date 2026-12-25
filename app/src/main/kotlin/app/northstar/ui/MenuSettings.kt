@@ -211,6 +211,7 @@ private fun SettingsContent(
                 NorthstarIcons.Layers, "Track by surface", "Marks where a track leaves the asphalt", s.colorBySurface,
                 Modifier.fillMaxWidth(), legend = { SurfaceLegend() },
             ) { s.colorBySurface = it }
+            AheadSettings(s)
         }
 
         Section(SettingsSection.POIS) {
