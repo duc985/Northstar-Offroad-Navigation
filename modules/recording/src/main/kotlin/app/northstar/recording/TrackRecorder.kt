@@ -6,8 +6,10 @@ import android.util.Log
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
 import app.northstar.core.gpx.GpxRecording
+import app.northstar.core.gpx.GpxRename
 import app.northstar.core.gpx.RecordedWaypoints
 import app.northstar.core.gpx.RecordingFilter
+import app.northstar.core.gpx.RecordingStats
 import app.northstar.core.gpx.TrackCleaner
 import app.northstar.core.nav.GpsFix
 import app.northstar.core.nav.GpsStart
@@ -17,6 +19,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -45,6 +49,7 @@ object TrackRecorder {
     private const val WAYPOINT_FIX_MS = 15_000L
     private const val LENGTHS = "recording_lengths"
     const val CLEAN_SUFFIX = " clean"
+    private const val CLEAN_TITLE = " (cleaned)"
 
     /**
      * [resuming]: an interrupted recording is being read back – distance not known yet. [failed]: the last point or
@@ -205,7 +210,7 @@ object TrackRecorder {
         cleaning = thread(name = "recording-clean") {
             val tmp = File(raw.parentFile, raw.name + ".tmp")
             runCatching {
-                val title = raw.nameWithoutExtension.replace('_', ' ') + " (cleaned)"
+                val title = title(raw) + CLEAN_TITLE
                 val clean = raw.bufferedReader().useLines { TrackCleaner.clean(it, title) } ?: return@thread
                 tmp.writeText(clean.gpx)
                 check(tmp.renameTo(File(raw.parentFile, raw.nameWithoutExtension + CLEAN_SUFFIX + ".gpx"))) { "rename failed" }
@@ -275,6 +280,52 @@ object TrackRecorder {
         val m = segments.sumOf { s -> s.zipWithNext { a, b -> distanceMeters(a, b) }.sum() }
         cache.edit { putString(file.name, "$stamp;$m") }
         return m
+    }
+
+    /** Name of a recording as shown in the lists: the one in the file, else the file's own. */
+    fun title(file: File): String = runCatching { file.bufferedReader().useLines { GpxRecording.readName(it) } }.getOrNull()
+        ?: file.nameWithoutExtension.replace('_', ' ')
+
+    /** Figures of a finished recording. Reads the whole file – not on the main thread. */
+    fun info(file: File): RecordingStats = file.bufferedReader().useLines { RecordingStats.read(it) }
+
+    /** Called after a recording got a new name (old file, new file) – the app renames its copy in the sync folder. */
+    var onRenamed: (old: File, new: File) -> Unit = { _, _ -> }
+
+    /**
+     * Gives a finished recording the name [title], in the GPX and as file name (unique in the folder); its cleaned copy
+     * goes with it. The date stays. Returns the new file; throws if it can't be written (then nothing changed). Not on
+     * the main thread.
+     */
+    fun rename(context: Context, file: File, title: String): File {
+        val name = title.trim()
+        require(name.isNotEmpty()) { "empty name" }
+        cleaning?.join() // its cleaned copy may still be on the way
+        check(file != _stats.value?.file && GpxRecording.isFinished(file)) { "recording not finished" }
+        val clean = File(file.parentFile, file.nameWithoutExtension + CLEAN_SUFFIX + ".gpx").takeIf { it.exists() }
+        val base = name.replace(Regex("[^A-Za-z0-9._ -]"), "_").trimStart('.').ifBlank { "Ride" }
+        fun cleanOf(f: File) = File(f.parentFile, f.nameWithoutExtension + CLEAN_SUFFIX + ".gpx")
+        fun free(f: File, own: File?) = f == own || !f.exists()
+        var target = File(file.parentFile, "$base.gpx"); var n = 2
+        while (!free(target, file) || (clean != null && !free(cleanOf(target), clean))) target = File(file.parentFile, "$base (${n++}).gpx")
+        renameFile(context, file, target, name)
+        if (clean != null) runCatching { renameFile(context, clean, cleanOf(target), name + CLEAN_TITLE) }
+            .onFailure { Log.e(TAG, "cannot rename the cleaned copy ${clean.name}", it) }
+        return target
+    }
+
+    private fun renameFile(context: Context, file: File, target: File, title: String) {
+        val date = file.lastModified()
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        try {
+            tmp.writeText(GpxRename.rename(file.readText(), title))
+            tmp.setLastModified(date) // the lists show and sort by it
+            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } catch (e: Exception) {
+            tmp.delete(); throw e
+        }
+        if (target != file) delete(context, file)
+        runCatching { onRenamed(file, target) }.onFailure { Log.w(TAG, "after renaming ${file.name}", it) }
     }
 
     fun delete(context: Context, file: File) {

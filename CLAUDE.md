@@ -192,6 +192,8 @@ Tankstellen/Parkplätze aus der Karte über `routing/StopFinder.kt`. Aufnahme-Kn
 Modul-API: startet; läuft die Aufnahme, öffnet er das Feld `RecordingPanel.kt` (Distanz, Pause/Resume, Finish mit Rückfrage, Add waypoint).
 Pause = neues GPX-Segment, übersteht einen Neustart; Wegpunkte liegen bis zum Stoppen neben der Aufnahme (`.gpx.wpt`) und kommen dann
 vor den Track in die Datei (core `gpx/RecordedWaypoints.kt`). Speicher voll: Chip "NOT RECORDING", jeder neue Punkt versucht es wieder (neues Segment); geschrieben wird nur über `GpxRecording.append` (ganz oder gar nicht), eine Datei ohne Ende wird beim nächsten Auflisten fertig geschrieben. Beim Stoppen entsteht neben dem Original eine "… clean.gpx" ohne GPS-Sprünge (core `gpx/TrackCleaner.kt`).
+ⓘ einer Aufnahme (GPX-Seite `ui/RecordingRow.kt` und Modulseite → `RecordingInfo.kt` im Modul): Zahlen aus core `gpx/RecordingStats.kt`, Umbenennen über
+`TrackRecorder.rename` (nimmt die "clean"-Kopie mit, behält das Datum; Kopie im Sync-Ordner über `onRenamed`). Angezeigter Name = Name im GPX, nicht der Dateiname.
 OBD2-Fehlerspeicher: core `obd/Dtc.kt` (`DtcMonitor`: erst nach 2 min Motorlauf, Fehler zählt nach zwei Abfragen
 in Folge), Motorlampe und Popup in `obd/EngineFault.kt` (nur auf dem Dashboard mittig unter Kühlwasser und Batterie unten im Tempo-Panel, nicht auf der Karte;
 immer da, auch ohne OBD2: hellgrau ohne Fehler, gelb mit Fehler), Texte in `assets/obd_dtc_en.json`.

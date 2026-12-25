@@ -155,6 +155,8 @@ class TrackActions(
     /** Finished ride recordings, listed at the bottom; [onAddRecording] takes one into the track list. */
     val recordings: List<RecordingItem> = emptyList(),
     val onAddRecording: (java.io.File) -> Unit = {},
+    /** Gives a recording a new name. */
+    val onRenameRecording: (java.io.File, String) -> Unit = { _, _ -> },
 )
 
 /** A finished ride recording on the GPX page. */
