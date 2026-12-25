@@ -41,7 +41,7 @@ Surface, climb, fuel stations and riding time of a track
 - **Climb:** meters (or feet) up and down, and the highest point. It needs the elevation data, see [](maps.md).
 - **Fuel:** number of fuel stations within 5 km (3 mi) of the track.
 - **Riding time:** rough estimate at 50 km/h on roads and 30 km/h off-road, without breaks.
-- **Color on the map:** gives this track its own color, which comes before the color in Settings › Tracks. It is kept after a restart and when you rename the track. “Auto” goes back to the color from the settings. In a file with several tracks, each track has its own info button and color.
+- **Color on the map:** gives this track its own color, which comes before the color in Settings › Tracks. It is kept after a restart and when you rename the track. “Auto” goes back to the color from the settings; if that is “Auto” too, the color stored in the GPX file is used, so tours that mark harder variants in red keep doing so. In a file with several tracks, each track has its own info button and color.
 - **Pencil:** renames the track.
 
 ## Recordings

@@ -203,7 +203,7 @@ private fun SettingsContent(
             Card {
                 StepSegments("Line width", listOf(0.5f, 1.0f, 1.5f, 2.0f, 2.5f), s.trackWidth, ::percent) { s.trackWidth = it }
                 StepSegments("Opacity", listOf(0.4f, 0.6f, 0.8f, 1.0f), s.trackOpacity, ::percent, note = "Lower: the map shines through the track") { s.trackOpacity = it }
-                ColorRow("Color", TRACK_COLORS, s.trackColor, autoLabel = "Per file") { s.trackColor = it }
+                ColorRow("Color", TRACK_COLORS, s.trackColor, autoLabel = "From the GPX file, else one per file") { s.trackColor = it }
                 Spacer(Modifier.size(6.dp))
             }
             ToggleTile(
