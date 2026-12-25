@@ -372,7 +372,7 @@ private fun FileCard(entry: GpxRepository.Entry, hidden: Set<String>, activeKey:
                     Icon(NorthstarIcons.Chevron, if (open) "Collapse" else "Expand", Modifier.rotate(turn))
                 }
             } else {
-                InfoButton(tracks[0], actions, entry)
+                InfoButton(tracks[0], keys[0], actions, entry)
                 actions.onSimulate?.let { simulate ->
                     IconButton(onClick = { simulate(tracks[0]) }) { Icon(NorthstarIcons.Play, "Simulate ride (test)") }
                 }
@@ -421,7 +421,7 @@ private fun TrackRow(track: Track, key: String, hidden: Set<String>, isActive: B
                 maxLines = 1, modifier = Modifier.padding(start = 8.dp, end = 4.dp),
             )
         }
-        InfoButton(track, actions)
+        InfoButton(track, key, actions)
         actions.onSimulate?.let { simulate ->
             IconButton(onClick = { simulate(track) }) { Icon(NorthstarIcons.Play, "Simulate ride (test)") }
         }
@@ -429,16 +429,16 @@ private fun TrackRow(track: Track, key: String, hidden: Set<String>, isActive: B
     }
 }
 
-/** ⓘ of a track: opens its figures (surface, climb, fuel, obstacles) as a popup. */
+/** ⓘ of a track: opens its figures (surface, climb, fuel, obstacles) and its color as a popup. */
 @Composable
-private fun InfoButton(track: Track, actions: TrackActions, entry: GpxRepository.Entry? = null) {
+private fun InfoButton(track: Track, key: String, actions: TrackActions, entry: GpxRepository.Entry? = null) {
     var open by remember(track) { mutableStateOf(false) }
     IconButton(onClick = { open = true }) { Icon(NorthstarIcons.Info, "Track info") }
-    if (open) TrackInfoDialog(track, actions, entry) { open = false }
+    if (open) TrackInfoDialog(track, key, actions, entry) { open = false }
 }
 
 @Composable
-private fun TrackInfoDialog(track: Track, actions: TrackActions, entry: GpxRepository.Entry?, onDismiss: () -> Unit) {
+private fun TrackInfoDialog(track: Track, key: String, actions: TrackActions, entry: GpxRepository.Entry?, onDismiss: () -> Unit) {
     var renaming by remember { mutableStateOf(false) }
     val rename = actions.onRename?.takeIf { entry != null }
     if (renaming && rename != null && entry != null) RenameDialog(entry.title, { renaming = false }) { rename(entry, it); renaming = false; onDismiss() }
@@ -457,8 +457,11 @@ private fun TrackInfoDialog(track: Track, actions: TrackActions, entry: GpxRepos
                     if (rename != null) { RoundButton(NorthstarIcons.Edit, "Rename", { renaming = true }); Spacer(Modifier.width(8.dp)) }
                     RoundButton(NorthstarIcons.Close, "Close", onDismiss)
                 }
-                // Header stays, the tiles scroll on a short screen (small phone)
-                Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) { FigureTiles(summary, null) }
+                // Header stays, tiles and color scroll on a short screen (small phone)
+                Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    FigureTiles(summary, null)
+                    ColorRow("Color on the map", TRACK_COLORS, actions.colors[key] ?: 0, autoLabel = "As in Settings › Tracks") { actions.onColor(key, it) }
+                }
             }
         }
     }

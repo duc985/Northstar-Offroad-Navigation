@@ -34,6 +34,24 @@ class GpxRepositoryTest {
     }
 
     @Test
+    fun `chosen and automatic colors stay with their file`() {
+        val ctx = FakeContext(tmp)
+        val repo = GpxRepository(ctx)
+        fun add(name: String) = repo.importFile(File(tmp, "$name.gpx").apply { writeText(gpxXml(name)) })
+        fun slots() = GpxRepository(ctx).loadAll().associate { it.file.name to it.colorSlot }
+        add("M"); add("N")
+        assertEquals(mapOf("M.gpx" to 0, "N.gpx" to 1), slots())
+        val a = add("A")
+        assertEquals(mapOf("A.gpx" to 2, "M.gpx" to 0, "N.gpx" to 1), slots(), "a file before them changes nothing")
+
+        repo.setChosenColors(mapOf("M.gpx#0" to -5, "A.gpx#0" to -7))
+        repo.rename(repo.loadAll().first { it.file.name == "M.gpx" }, "Z")
+        repo.delete(a)
+        assertEquals(mapOf("Z.gpx#0" to -5), GpxRepository(ctx).chosenColors(), "moved with the name, gone with the file")
+        assertEquals(mapOf("N.gpx" to 1, "Z.gpx" to 0), slots())
+    }
+
+    @Test
     fun `the title is the file's name, else its only track's own name, else the file name`() {
         val f = File("x.gpx")
         val named = straightTrack(name = "Day 1")

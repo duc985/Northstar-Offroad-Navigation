@@ -58,7 +58,6 @@ import app.northstar.map.ThemeSymbols
 import app.northstar.module.NorthstarModule
 import androidx.compose.runtime.key
 import app.northstar.map.PoiIcons
-import app.northstar.map.TracksLayer
 import app.northstar.settings.NightMode
 import app.northstar.core.obd.CoolantWarning
 import app.northstar.settings.Settings
@@ -204,7 +203,7 @@ private fun SettingsContent(
             Card {
                 StepSegments("Line width", listOf(0.5f, 1.0f, 1.5f, 2.0f, 2.5f), s.trackWidth, ::percent) { s.trackWidth = it }
                 StepSegments("Opacity", listOf(0.4f, 0.6f, 0.8f, 1.0f), s.trackOpacity, ::percent, note = "Lower: the map shines through the track") { s.trackOpacity = it }
-                ColorRow("Color", listOf(0) + TracksLayer.COLORS.toList() + EXTRA_COLORS, s.trackColor, autoLabel = "Per file") { s.trackColor = it }
+                ColorRow("Color", TRACK_COLORS, s.trackColor, autoLabel = "Per file") { s.trackColor = it }
                 Spacer(Modifier.size(6.dp))
             }
             ToggleTile(
@@ -260,7 +259,6 @@ private fun SettingsContent(
     }
 }
 
-private val EXTRA_COLORS = listOf(0xFFD50000.toInt(), 0xFFFF6D00.toInt(), 0xFF212121.toInt())
 private val POI_COLORS = listOf(
     0xFFFF6D00.toInt(), 0xFFD50000.toInt(), 0xFF2962FF.toInt(), 0xFF00C853.toInt(),
     0xFFD500F9.toInt(), 0xFF6D4C41.toInt(), 0xFF212121.toInt(),
@@ -364,29 +362,6 @@ private fun ObdSettings(s: Settings) {
         Spacer(Modifier.size(8.dp))
     }
     Hint("Full scale of the rev bar on the dashboard; the last fifth is red. Set it to your engine's rev limit.")
-}
-
-/** Round color swatches; [autoLabel] (value 0) is the automatic color, e.g. one per file. */
-@Composable
-private fun ColorRow(title: String, colors: List<Int>, selected: Int, autoLabel: String?, onSelect: (Int) -> Unit) {
-    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (c in colors) {
-                val sel = c == selected
-                val ring = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                Box(
-                    Modifier.size(48.dp).border(if (sel) 3.dp else 1.dp, ring, CircleShape).padding(5.dp)
-                        .background(if (c == 0) MaterialTheme.colorScheme.surfaceContainerHighest else Color(c), CircleShape)
-                        .clickable(role = Role.RadioButton, onClickLabel = if (c == 0) autoLabel else "Color") { onSelect(c) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (c == 0 && autoLabel != null) Text("Auto", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-        if (selected == 0 && autoLabel != null) Text(autoLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
-    }
 }
 
 @Composable
