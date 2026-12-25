@@ -28,18 +28,18 @@ internal class SegmentStore(
         .map { Segment(it.name.removeSuffix(SUFFIX), it.length(), it.lastModified()) }.sortedBy { it.name }
 
     /** Downloads [name], also over an older one, which stays usable until then. [check] throws to stop. */
-    fun download(name: String, check: () -> Unit, progress: (percent: Int) -> Unit) {
+    fun download(name: String, check: () -> Unit, progress: (done: Long, total: Long) -> Unit) {
         require(RoutingTiles.isName(name)) { "bad name" }
         dir.mkdirs()
         val part = File(dir, "$name$SUFFIX$PART")
         // The app ended between the last byte and the check: the server has nothing left to continue
         val fetch = ResumableFetch(open, check, sleep)
-        var last = -1
+        var checked = false
         val report = { done: Long, total: Long ->
             if (total > MAX_BYTES || done > MAX_BYTES) throw DownloadEnded("larger than a routing file can be")
-            if (last < 0 && freeBytes() < total - done + RESERVE) throw DownloadEnded("not enough free storage")
-            val percent = if (total > 0) (done * 100 / total).toInt() else 0
-            if (percent != last) { last = percent; progress(percent) }
+            if (!checked && freeBytes() < total - done + RESERVE) throw DownloadEnded("not enough free storage")
+            checked = true
+            progress(done, total)
         }
         try {
             fetch.fetch(BASE + name + SUFFIX, part, 0, report)

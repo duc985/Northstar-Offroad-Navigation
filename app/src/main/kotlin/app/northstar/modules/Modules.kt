@@ -20,6 +20,7 @@ import app.northstar.location.RideReplay
 import app.northstar.module.FrameStats
 import app.northstar.module.NorthstarModule
 import app.northstar.module.MapButton
+import app.northstar.module.MapCompanion
 import app.northstar.module.ModuleHost
 import app.northstar.module.ReplayStep
 import app.northstar.module.StatusChip
@@ -49,7 +50,7 @@ import androidx.core.content.edit
 
 /**
  * The feature modules built into Northstar and which of them are switched on (Menu → Modules, all off by
- * default). The core only talks to modules through here: GPS fixes, map overlays, status markers,
+ * default, except the ones that are always on). The core only talks to modules through here: GPS fixes, map overlays, status markers,
  * notification text, background GPS. A failing module is logged – it never stops navigation.
  */
 object Modules : ModuleRegistry(listOf(RecordingModule, app.northstar.brouter.BRouterModule, app.northstar.graphhopper.GraphHopperModule, RemoteModule, AutostartModule, app.northstar.group.GroupModule, app.northstar.publiclands.PublicLandsModule, app.northstar.overlays.OverlaysModule, RideLogModule)) {
@@ -76,16 +77,19 @@ open class ModuleRegistry(
     /** Switched-on modules (in [all] order). */
     val enabled: StateFlow<List<NorthstarModule>> = _enabled.asStateFlow()
 
+    /** The module whose files are loaded together with the maps; null = none is on. */
+    val mapCompanion: MapCompanion? get() = _enabled.value.firstNotNullOfOrNull { it.mapCompanion }
+
     /** Switch on what was on. */
     fun start(prefs: SharedPreferences, host: ModuleHost) {
         this.prefs = prefs
         moduleHost = host
-        _enabled.value = all.filter { prefs.getBoolean(it.id, false) }
+        _enabled.value = all.filter { it.alwaysOn || prefs.getBoolean(it.id, false) }
         for (m in _enabled.value) guarded(m, "enable") { m.onEnable(host) }
     }
 
     fun setEnabled(module: NorthstarModule, on: Boolean) {
-        if (on == (module in _enabled.value)) return
+        if (module.alwaysOn || on == (module in _enabled.value)) return
         prefs.edit { putBoolean(module.id, on) }
         if (on) {
             synchronized(this) {

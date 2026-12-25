@@ -1,6 +1,6 @@
 # Functions
 
-**Settings › System › Functions.** The riding aids are on by default; all other functions (modules) are off until you switch them on. A function that is off runs no code. Handlebar remote, LoRa group ride, US public lands and UK byways are not on this page: they are switched on and set up in their own settings (Remote, LoRa, Map).
+**Settings › System › Functions.** The riding aids are on by default; all other functions (modules) are off until you switch them on. A function that is off runs no code. Offline routing needs no switch, it [comes with the maps](navigation.md#routing-files). Handlebar remote, LoRa group ride, US public lands and UK byways are not on this page: they are switched on and set up in their own settings (Remote, LoRa, Map).
 
 ## Riding aids
 
@@ -24,7 +24,6 @@ The modules further down the page
 ```
 
 - **Ride recording:** records your ride as a GPX file.
-- **Offline routing:** calculates routes without internet, with the routing files you download under “Offline routing: settings” ([more](navigation.md#routing-files)).
 - **Online routing:** calculates routes and finds addresses with GraphHopper. You need internet and your own API key.
 - **Start with the device:** opens Northstar when the device starts – for tablets wired to the bike.
 - **Debug log:** records data for troubleshooting. It is not needed for riding. The log contains your positions.

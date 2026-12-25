@@ -203,11 +203,6 @@ class GuideScreenshots {
             scrollTo("Ride recording"); picture("functions-modules")
             scrollTo("Start with the device"); picture("autostart")
         }
-        scene("offline-routing", prepare = { module("brouter", true) }) {
-            openSettings("System"); scrollTo("Functions"); tap("Functions", last = true)
-            scrollTo("Offline routing: settings"); tap("Offline routing: settings"); pause(1_000); picture("offline-routing")
-            tap("Choose a country"); type("Austria"); tap("Austria", last = true); pause(800); picture("routing-files")
-        }
         scene("recording", at = 1_300.0, prepare = { module("recording", true) }) {
             settled(); tap("Map")
             // The first 20 s after the GPS start are not recorded
@@ -228,7 +223,7 @@ class GuideScreenshots {
             waitUntil("track analysis", 60_000) { !shows("Analysing", start = true) }
             pause(1_500); picture("track-info")
         }
-        scene("route-profile", follow = false, at = 1_300.0, prepare = { module("brouter", true) }) {
+        scene("route-profile", follow = false, at = 1_300.0) {
             openGpx(); tap("Start"); pause(1_000); picture("start-dialog")
             tap("Road ▾"); picture("route-profile")
         }
@@ -250,6 +245,8 @@ class GuideScreenshots {
             openSettings("Map"); scrollTo("Download maps")
             tap("Download maps"); waitUntil("download page") { !shows("Installed maps & terrain") }
             pause(6_000); picture("download-maps")
+            scrollTo("Search region"); type("Malta"); waitFor("Download", 60_000); tap("Download")
+            waitFor("Together", 30_000, start = true); pause(6_000); picture("map-download")
         }
     }
 

@@ -60,10 +60,9 @@ internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key
             },
         )
         if (toTarget != null && toTarget >= 150) {
-            OfflineReachHint(toTarget, failed = false)
             ProfileButton()
             ToolHint(if (fromHere) "Navigate to the nearest point, then follow the track" else "Navigate to the start, then follow the track")
-            RouterButtons(onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
+            RouterButtons(toTarget, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
                 RouteNavigator.start(p, NamedPlace(name, if (fromHere) "Track" else "Track start", target.lat, target.lon), RouteNavigator.TrackRef(key, reversed))
                 onDismiss()
             }

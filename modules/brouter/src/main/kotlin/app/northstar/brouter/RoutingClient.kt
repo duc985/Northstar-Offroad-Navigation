@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
 import app.northstar.core.GeoPoint
-import app.northstar.core.route.BRouterFormat
 import app.northstar.core.route.RoutingException
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -15,21 +14,28 @@ import kotlin.math.roundToInt
 
 /** Calls [RoutingService], bound per request. All functions block. */
 internal object RoutingClient {
-    /** BRouter's GeoJSON answer. [missing] is told when a routing file isn't there. */
-    fun route(c: Context, from: GeoPoint, to: GeoPoint, profile: String, headingDeg: Double?, missing: (tile: String) -> Unit): String {
+    /** BRouter's answer: [text] is GeoJSON, or [error] says in BRouter's words why there is none. */
+    class Answer(val text: String, val error: String?)
+
+    fun route(c: Context, from: GeoPoint, to: GeoPoint, profile: String, headingDeg: Double?): Answer {
         val out = File.createTempFile("route", ".json", c.cacheDir)
         try {
             val heading = headingDeg?.takeIf { it.isFinite() }?.roundToInt()?.mod(360) ?: -1
-            val error = call(c) { it.route(from.lat, from.lon, to.lat, to.lon, profile, heading, out.path) }
-            if (error != null) {
-                BRouterFormat.missingTile(error)?.let(missing)
-                throw BRouterFormat.error(error)
+            val error = call(c) {
+                routing = it
+                try { it.route(from.lat, from.lon, to.lat, to.lon, profile, heading, out.path) } finally { routing = null }
             }
-            return out.readText()
+            return Answer(if (error == null) out.readText() else "", error)
         } finally {
             out.delete()
         }
     }
+
+    /** The service while it computes a route. */
+    @Volatile private var routing: IRoutingService? = null
+
+    /** Ends the running [route] soon. */
+    fun cancel() { runCatching { routing?.cancel() } }
 
     /** Null = the routing [file] is intact. */
     fun check(c: Context, file: File): String? = call(c) { it.check(file.path) }

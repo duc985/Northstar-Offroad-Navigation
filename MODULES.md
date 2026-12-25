@@ -17,7 +17,8 @@ code and shows nothing.
 :modules:remote     handlebar remote (DMD Remote 2 over the DMD cable broadcast or Bluetooth keys):
                     zoom, pan, recenter, north-up; menu mode moves a focus frame over the buttons; keys of other
                     remotes are taught by the rider (core RemoteKeyMap). Its page is shown as Settings > Remote
-:modules:brouter    offline routing to the destination with the built-in BRouter engine (own process, routing files from brouter.de)
+:modules:brouter    offline routing to the destination with the built-in BRouter engine (own process; always on, its routing files
+                    from brouter.de come with the maps)
 :modules:graphhopper online routing and address search via the GraphHopper Directions API (own API key)
 :modules:publiclands US public lands: USFS Motor Vehicle Use Map and BLM Surface Management as semi-transparent
                     tile overlays (mapOverlay), downloaded for the visible map area on request, drawn from the device
@@ -52,10 +53,14 @@ fails if it reaches into the core. The core does not know any module except for 
 | Ask Northstar to zoom/pan/recenter/move the focus frame | `ModuleHost.remote(RemoteAction)` | remote (carried out by `screen/RemoteSync.kt`) |
 | Own manifest entries (receiver, permissions) – enabled only while on | `onEnable()`/`onDisable()` switch the component | start with the device: boot receiver |
 | Router for "Navigate" below the destination card (one button per module, the rider picks) | `routeProvider` | offline (BRouter), online (GraphHopper) |
+| Files for the area of every map, loaded together with it and listed on the Maps page | `mapCompanion` | – (offline routing: routing files) |
 | Source in the search dialog besides the offline map search (the rider picks) | `placeSearch` | online address search (GraphHopper) |
 | Panel on the map above the button bar, below the core's banners (short alerts, large buttons while riding) | `MapPanel()` | group ride: "Tom: Breakdown / help! · 1.4 km", quick messages |
 
 Map overlays get the map rotation in `MapFrame.rotationDegrees`; `MapFrame.upright()` draws labels upright on a track-up map.
+
+A module with `alwaysOn = true` has no switch and no page (offline routing). Only for a module that does nothing until the rider
+uses it and needs no setup.
 
 Modules with `debug = true` (testing, field tests) are listed in their own "Debug" section of Menu → Modules.
 Shared helpers for module files: `shareFile()` and `rememberSaveAs()` (module-api); each module that shares files

@@ -49,7 +49,7 @@ internal fun BackToTrackDialog(tracks: TrackController, onOpenModule: (String) -
         if (join != null) {
             ProfileButton()
             ToolHint("Navigate there, then follow the track again")
-            RouterButtons(onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
+            RouterButtons(join.distanceM, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
                 RouteNavigator.start(p, NamedPlace(name, "Back to track", join.lat, join.lon), RouteNavigator.TrackRef(key, tracks.activeReversed))
                 onDismiss()
             }

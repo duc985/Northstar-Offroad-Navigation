@@ -52,9 +52,9 @@ class SegmentStoreTest {
 
     @Test
     fun `downloads, lists and deletes`() {
-        val s = store(); val seen = ArrayList<Int>()
-        s.download("E10_N45", {}) { seen += it }
-        assertContentEquals(content, file.readBytes()); assertEquals(100, seen.last()); assertEquals(seen.sorted().distinct(), seen)
+        val s = store(); val seen = ArrayList<Long>()
+        s.download("E10_N45", {}) { done, total -> seen += done * 100 / total }
+        assertContentEquals(content, file.readBytes()); assertEquals(100L, seen.last()); assertEquals(seen.sorted(), seen)
         File(dir, "notes.txt").writeText("x"); File(dir, "bad.rd5").writeText("x")
         assertEquals(listOf("E10_N45"), s.list().map { it.name })
         s.delete("E10_N45"); assertTrue(s.list().isEmpty())
@@ -63,14 +63,14 @@ class SegmentStoreTest {
     @Test
     fun `an interrupted download continues, a stopped one can be thrown away`() {
         val s = store(); var blocks = 0
-        assertFailsWith<DownloadEnded> { s.download("E10_N45", { if (++blocks > 3) throw DownloadEnded("stopped") }) {} }
+        assertFailsWith<DownloadEnded> { s.download("E10_N45", { if (++blocks > 3) throw DownloadEnded("stopped") }) { _, _ -> } }
         val part = File(dir, "E10_N45.rd5.part"); val have = part.length()
         assertTrue(have in 1 until content.size); assertTrue(s.list().isEmpty(), "a partial file is no routing file")
-        s.download("E10_N45", {}) {}
+        s.download("E10_N45", {}) { _, _ -> }
         assertEquals("bytes=$have-", ranges.last()); assertContentEquals(content, file.readBytes())
 
         blocks = 0
-        assertFailsWith<DownloadEnded> { s.download("E10_N45", { if (++blocks > 3) throw DownloadEnded("stopped") }) {} }
+        assertFailsWith<DownloadEnded> { s.download("E10_N45", { if (++blocks > 3) throw DownloadEnded("stopped") }) { _, _ -> } }
         s.discardPartial("E10_N45")
         assertEquals(listOf("E10_N45.rd5"), dir.list()!!.toList())
     }
@@ -78,25 +78,25 @@ class SegmentStoreTest {
     @Test
     fun `a complete partial file starts again instead of failing for ever`() {
         File(dir, "E10_N45.rd5.part").writeBytes(content)
-        store().download("E10_N45", {}) {}
+        store().download("E10_N45", {}) { _, _ -> }
         assertContentEquals(content, file.readBytes()); assertEquals(listOf("bytes=${content.size}-", null), ranges)
     }
 
     @Test
     fun `a damaged download keeps the older file`() {
-        store().download("E10_N45", {}) {}
+        store().download("E10_N45", {}) { _, _ -> }
         val old = content; content = Random(2).nextBytes(500_000); etag = "\"2\""
-        val e = assertFailsWith<IOException> { store(verify = { "checksum" }).download("E10_N45", {}) {} }
+        val e = assertFailsWith<IOException> { store(verify = { "checksum" }).download("E10_N45", {}) { _, _ -> } }
         assertTrue("damaged" in e.message!!)
         assertContentEquals(old, file.readBytes()); assertEquals(listOf("E10_N45.rd5"), dir.list()!!.toList())
-        store().download("E10_N45", {}) {}
+        store().download("E10_N45", {}) { _, _ -> }
         assertContentEquals(content, file.readBytes())
     }
 
     @Test
     fun `full storage, unknown files and bad names`() {
-        assertTrue("storage" in assertFailsWith<IOException> { store(free = 1000).download("E10_N45", {}) {} }.message!!)
-        assertTrue("no such file" in assertFailsWith<IOException> { store().download("E0_N0", {}) {} }.message!!)
-        assertFailsWith<IllegalArgumentException> { store().download("../E10_N45", {}) {} }
+        assertTrue("storage" in assertFailsWith<IOException> { store(free = 1000).download("E10_N45", {}) { _, _ -> } }.message!!)
+        assertTrue("no such file" in assertFailsWith<IOException> { store().download("E0_N0", {}) { _, _ -> } }.message!!)
+        assertFailsWith<IllegalArgumentException> { store().download("../E10_N45", {}) { _, _ -> } }
     }
 }

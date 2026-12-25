@@ -17,6 +17,8 @@ class RoutingException(
     message: String, cause: Throwable? = null,
     /** The router gave up on the distance: another router may still find the route. */
     val tooFar: Boolean = false,
+    /** Routing files this route needs and the device doesn't have. */
+    val missingFiles: List<String> = emptyList(),
 ) : Exception(message, cause)
 
 /** Reads coordinate arrays [[lon, lat(, ele)], …] (GeoJSON order) – invalid points are dropped. */
@@ -152,7 +154,7 @@ object BRouterFormat {
     fun errorText(text: String): String {
         val t = text.trim()
         val l = t.lowercase()
-        missingTile(t)?.let { return "Offline routing: the routing file $it is missing – download it in Settings › System › Functions › Offline routing" }
+        missingTile(t)?.let { return "Offline routing: routing files for this route are missing ($it)" }
         return when {
             l.isEmpty() -> "BRouter: no answer"
             "from-position not mapped" in l -> "BRouter: no road near your position for this profile (or its routing file is missing)"

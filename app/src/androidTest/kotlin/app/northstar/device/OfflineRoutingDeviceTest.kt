@@ -28,17 +28,15 @@ class OfflineRoutingDeviceTest {
     private val a = GeoPoint(10.0, -29.9998)
     private val c = GeoPoint(10.01340, -29.98174)
 
-    private fun module(on: Boolean) = instrumentation.runOnMainSync { Modules.setEnabled(Modules.byId("brouter")!!, on) }
     private fun route(to: GeoPoint, profile: RouteProfile) =
         Modules.byId("brouter")!!.routeProvider!!.route(a, to, profile, null, RouteAvoid.NONE)
 
     @Before fun files() {
         dir.mkdirs()
         instrumentation.context.assets.open("W30_N10.rd5").use { input -> File(dir, "W30_N10.rd5").outputStream().use { input.copyTo(it) } }
-        module(true)
     }
 
-    @After fun clean() { module(false); dir.deleteRecursively() }
+    @After fun clean() { dir.deleteRecursively() }
 
     @Test
     fun routesAreComputedInTheirOwnProcess() {
@@ -53,5 +51,7 @@ class OfflineRoutingDeviceTest {
     fun aMissingFileIsNamed() {
         val e = assertThrows(RoutingException::class.java) { route(GeoPoint(10.1, -34.0), RouteProfile.ROAD) }
         assertTrue(e.message, "W35_N10" in e.message!!)
+        // Open sea: the server has no such file, nothing to offer for download
+        assertTrue("${e.missingFiles}", e.missingFiles.isEmpty())
     }
 }

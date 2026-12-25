@@ -348,9 +348,10 @@ private fun MapsPage(
                 MapRow(map, onRemoveMap) { TerrainAction(map, downloads) }
             }
         }
-        Hint("Several maps are shown together. Their elevation data is loaded below.")
+        Hint("Several maps are shown together. Their routing files and elevation data are listed below.")
         // The world map is fetched on the download page; here only while one is installed (to see or remove it)
         if (downloads.overview != null) OverviewMapCard(downloads)
+        downloads.companion?.let { CompanionSection(maps, it, downloads) }
         TerrainSection(maps, settings, downloads, onReload, onPickDem)
     }
 }

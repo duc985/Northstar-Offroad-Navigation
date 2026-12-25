@@ -36,7 +36,7 @@ No account, no cloud, no ads, no tracking, no sounds.
 - **Overlays** – UK byways (BOATs) and US public lands (USFS Motor Vehicle Use Map, BLM), downloaded once, then offline.
 - **More options** – ride recording (GPX export), start with the device (hardwired navigation tablets), ride log (debug).
 
-Routing, engine data, remotes, group ride, overlays and recording are optional and off until you switch them on.
+Online routing, engine data, remotes, group ride, overlays and recording are optional and off until you switch them on.
 How the modules are built: [MODULES.md](MODULES.md).
 
 ## Install
@@ -48,7 +48,7 @@ Northstar goes online only for things you start yourself:
 
 - **Maps and elevation data:** the map list and maps from the OpenAndroMaps mirror (GWDG), elevation tiles from AWS Open Data
   (optionally USGS 3DEP for the USA, also on AWS).
-- **Offline routing, if switched on:** routing files from `brouter.de`, when you tap a download. The routes themselves need no internet.
+- **Offline routing:** routing files from `brouter.de`, together with a map you download (can be left out) or when you tap a download. The routes themselves need no internet.
 - **Overlays, if switched on:** UK byways from GitHub (`raw.githubusercontent.com`), US public lands from `apps.fs.usda.gov` and
   `gis.blm.gov` – for US public lands the request names the map area you download.
 - **Online routing, if switched on:** start and destination of the route, or the address you search for and the place on the map,

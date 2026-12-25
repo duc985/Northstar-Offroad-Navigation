@@ -72,6 +72,8 @@ object RouteNavigator {
     private var app: Context? = null
     private var repo: GpxRepository? = null
     private var job: Job? = null
+    /** The router at work. */
+    private var computing: RouteProvider? = null
     private var gate = RerouteGate()
     private var hold = RerouteHold()
     private var requests = 0
@@ -88,6 +90,13 @@ object RouteNavigator {
     /** The destination the offline router just gave up on as too far, until the next route is computed. */
     private val _tooFar = MutableStateFlow<NamedPlace?>(null)
     val tooFar: StateFlow<NamedPlace?> = _tooFar.asStateFlow()
+
+    /** Routing files the last route needs and the device doesn't have, until the next route is computed. */
+    private val _missingFiles = MutableStateFlow<List<String>>(emptyList())
+    val missingFiles: StateFlow<List<String>> = _missingFiles.asStateFlow()
+
+    /** The missing files are there now. */
+    fun filesLoaded() { _missingFiles.value = emptyList() }
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     /** Short messages for the rider (no route, arrived …) – shown by the screen. */
@@ -153,10 +162,16 @@ object RouteNavigator {
         compute(provider, destination, _profile.value, GeoPoint(fix.lat, fix.lon), fix.bearingDeg, reroute = false, then)
     }
 
-    /** Ends the navigation: the route leaves the track list (and is no longer followed). */
-    fun stop() {
+    /** The rider doesn't want to wait: ends the computation, not a navigation that is under way. */
+    fun cancelRouting() {
         job?.cancel(); job = null
         _busy.value = null
+        runCatching { computing?.cancel() }
+    }
+
+    /** Ends the navigation: the route leaves the track list (and is no longer followed). */
+    fun stop() {
+        cancelRouting()
         if (_active.value == null && !routeFile().exists()) return
         _active.value = null
         resume = null
@@ -171,8 +186,10 @@ object RouteNavigator {
     ) {
         job?.cancel()
         _tooFar.value = null
+        _missingFiles.value = emptyList()
         _busy.value = if (reroute) "Recalculating ${provider.label.lowercase()} …" else "Routing ${provider.label.lowercase()} …"
         val avoid = _avoid.value
+        computing = provider
         job = scope.launch {
             try {
                 val route = withContext(Dispatchers.IO) {
@@ -187,6 +204,7 @@ object RouteNavigator {
                 Saved(destination, provider.label, profile, then).write(prefs())
                 _follow.value = FollowRequest(KEY, ++requests)
             } catch (e: RoutingException) {
+                _missingFiles.value = e.missingFiles
                 if (e.tooFar && !provider.online) _tooFar.value = destination
                 _messages.tryEmit(e.message ?: "No route")
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -196,7 +214,8 @@ object RouteNavigator {
                 Log.e("RouteNavigator", "routing failed", e)
                 _messages.tryEmit("Routing failed: ${e.message?.take(80) ?: e.javaClass.simpleName}")
             } finally {
-                _busy.value = null
+                // Cancelled for a newer route: that one is busy now
+                if (job == null || job === coroutineContext[Job]) { _busy.value = null; computing = null }
             }
         }
     }

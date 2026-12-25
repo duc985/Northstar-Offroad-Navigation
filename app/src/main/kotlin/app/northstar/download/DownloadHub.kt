@@ -6,12 +6,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** What to download: a map from the catalog or the elevation tiles for an area. */
+/** What to download: a map from the catalog, the elevation tiles or the routing files for an area. */
 sealed class DownloadRequest {
     abstract val id: String
     abstract val title: String
 
-    data class OamMap(val map: CatalogMap) : DownloadRequest() {
+    /** [companions]: with the files other functions need for its area (routing files). */
+    data class OamMap(val map: CatalogMap, val companions: Boolean = true) : DownloadRequest() {
         override val id get() = "map:" + map.url
         override val title get() = map.name
     }
@@ -26,6 +27,12 @@ sealed class DownloadRequest {
     data class Terrain(val forMap: String, val tiles: List<String>, val usgs: Boolean = false) : DownloadRequest() {
         override val id get() = "dem:$forMap"
         override val title get() = "Elevation data $forMap"
+    }
+
+    /** Files of a module for the area of a map or a route ([app.northstar.module.MapCompanion]); [what]: its title. */
+    data class Companion(val what: String, val forMap: String, val names: List<String>) : DownloadRequest() {
+        override val id get() = "companion:$forMap"
+        override val title get() = "$what $forMap"
     }
 }
 

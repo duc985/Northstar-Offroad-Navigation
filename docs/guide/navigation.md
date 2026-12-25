@@ -30,7 +30,7 @@ Tap **Back to track** on the red card to navigate to the nearest point of the tr
 
 Choose a destination in the [search](search.md) or with “Navigate here”. A pin marks it, and the destination card offers the **offline** (BRouter) and **online** (GraphHopper) buttons – you always choose yourself, Northstar never switches on its own. The turn card shows the next turn and its distance.
 
-Offline routing has no fixed distance limit, but it gives up when a route takes about a minute to calculate. How far that is depends on the device, and Offroad reaches less far than Road: on a DMD Nor7 about 550 km in a straight line with Road and 300 km with Offroad. For destinations that are probably too far (more than 500 km with Road, 300 km with Offroad), a yellow note above the buttons says so before you start. It also appears when offline routing has given up. Use the online button (cloud) then.
+Offline routing has no fixed distance limit, but it gives up when a route takes about a minute to calculate. How far that is depends on the device, and Offroad reaches less far than Road: on a DMD Nor7 about 550 km in a straight line with Road and 300 km with Offroad. For destinations that are probably too far (more than 500 km with Road, 300 km with Offroad), a yellow note above the buttons says so before you start. It also appears when offline routing has given up. Use the online button (cloud) then. **Cancel** ends a calculation that takes too long.
 
 Off the route Northstar calculates a new one with the same router; while you stop at a fuel station or parking place it waits. The route is saved as “Northstar route.gpx” in the track list, and a running navigation continues after a restart of the app.
 
@@ -42,25 +42,11 @@ Navigating to a destination with the turn card
 
 ### Routing files
 
-Offline routing needs routing files once, one for each area of 5° × 5° (about 20–250 MB). Switch on “Offline routing” under **Settings › System › Functions** and open “Offline routing: settings”:
+Offline routing needs routing files, one for each area of 5° × 5° (up to 250 MB). They come with every map you download; there is nothing to switch on. What each map has, and how to update or delete files, is on the page [Installed maps & terrain](maps.md#routing-files-of-the-maps).
 
-```{figure} ../images/offline-routing.webp
-:alt: Page of the offline routing with the two download buttons
+If a route needs a file you don't have – between two maps, or for a map added as a file – the destination card says so and offers **Download routing files** with the size.
 
-The page “Offline routing”
-```
-
-- **Choose a country** lists the files of a country or US state. Files you don't need can be left out.
-- **Files for the map area** takes the area the map shows.
-- If a route needs a file you don't have, Northstar names it, and the page offers it for download.
-
-```{figure} ../images/routing-files.webp
-:alt: The routing files of a country with their sizes
-
-The routing files of a country
-```
-
-The files come from brouter.de. An interrupted download continues with the next try. **Update routing files** loads them again with the current roads; the old file works until the new one is complete. An installed BRouter app is no longer needed, and its files can't be taken over.
+The files come from brouter.de. An interrupted download continues with the next try. An installed BRouter app is not needed, and its files can't be taken over.
 
 ### Avoid motorways and toll roads
 

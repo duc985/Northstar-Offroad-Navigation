@@ -26,12 +26,21 @@ World maps and map regions
 ```
 
 - **Search region:** finds a country or region. Downloads continue in the background.
+- **Download:** shows the size first: the map, the routing files for offline routing and both together. Switch the routing files off if you don't need them.
 - **World map:** pre-rendered world map for fast zooming out. A larger one covers more zoom levels and needs more storage.
 - **Check for updates:** looks for newer versions of the installed maps.
 
 ```{tip}
 Maps can be larger than 1 GB, so use Wi-Fi.
 ```
+
+```{figure} ../images/map-download.webp
+:alt: Sizes of a map and its routing files before the download
+
+Before the download: map and routing files with their sizes
+```
+
+The map can be used as soon as it is there, while the routing files are still loading.
 
 ## Installed maps and terrain
 
@@ -46,6 +55,14 @@ Installed maps and elevation data
 - **Bin:** removes a map.
 - **Elevation data:** needed for hillshading and the elevation profile. One button loads it for all maps.
 - **Own elevation folder:** for users who have their own .hgt files.
+
+### Routing files of the maps
+
+The section **Offline routing** lists the routing files of each map:
+
+- **Download routing files for all maps:** loads what is missing, for example for maps you added as a file.
+- **Update:** loads the files again with the current roads; the old ones work until the new ones are complete. Updating a map does this too when its routing files are older.
+- **Not used by any map:** files left over from a removed map. Maps next to each other share files, so removing a map never deletes them; the bin here does.
 
 ### USGS 3DEP elevation data for the USA
 

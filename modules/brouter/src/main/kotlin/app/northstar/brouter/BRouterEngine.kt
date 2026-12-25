@@ -40,6 +40,9 @@ internal class BRouterEngine(private val segments: File, private val work: File,
         }
     }
 
+    /** Ends the running [route], which then fails. Any thread. */
+    fun cancel() { running?.terminate() }
+
     /** Null = all checksums of the routing [file] are right, else what is wrong. */
     fun check(file: File): String? = try {
         val version = PhysicalFile.checkVersionIntegrity(file)

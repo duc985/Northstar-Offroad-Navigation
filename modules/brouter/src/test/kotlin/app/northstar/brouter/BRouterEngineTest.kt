@@ -83,6 +83,9 @@ class BRouterEngineTest {
     }
 
     @Test
+    fun `cancel without a route is harmless`() { engine.cancel(); assertEquals(3.5, route(a, c, "road").km, 0.1) }
+
+    @Test
     fun `far from any road is an error in words`() {
         val e = assertFailsWith<BRouterEngine.Failed> { route(a, GeoPoint(12.0, -28.0), "road") }
         assertTrue("destination" in BRouterFormat.errorText(e.message!!), e.message)

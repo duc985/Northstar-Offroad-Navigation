@@ -23,6 +23,8 @@ class RoutingService : Service() {
         override fun route(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double, profile: String, headingDeg: Int, answerFile: String): String? =
             guarded { File(answerFile).writeText(engine.route(GeoPoint(fromLat, fromLon), GeoPoint(toLat, toLon), profile, headingDeg.takeIf { it >= 0 })); null }
 
+        override fun cancel() = engine.cancel()
+
         override fun check(file: String): String? = guarded { engine.check(File(file)) }
     }
 
