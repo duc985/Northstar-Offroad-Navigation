@@ -1,5 +1,6 @@
 package app.northstar.screen
 
+import android.util.Log
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +24,7 @@ import app.northstar.ui.coords
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import org.mapsforge.core.model.LatLong
 
 // Info about a track or POI: loaded the same way for the GPX page (ⓘ) and for a tap on the map, which opens the
 // dialogs below with the buttons to ride there.
@@ -37,6 +39,14 @@ internal suspend fun poiFacts(w: Waypoint, nav: NavState?, map: NorthstarMap) = 
     withContext(Dispatchers.IO) { SpotReader(map.dataStore).read(w.lat, w.lon) { ensureActive() } },
     distanceTo(w, nav),
 )
+
+/** What the map's symbol at [at] stands for, from the installed maps; null if they don't say. */
+internal suspend fun mapPlace(at: LatLong, map: NorthstarMap): NamedPlace? = withContext(Dispatchers.IO) {
+    try { SpotReader(map.dataStore).placeAt(at.latitude, at.longitude) }
+    catch (e: Exception) { Log.w("MapInfo", "symbol not found in the map", e); null }
+}
+
+internal fun NamedPlace.asWaypoint() = Waypoint(lat, lon, name, kind.replaceFirstChar { it.uppercase() }.takeIf { !name.contains(kind, ignoreCase = true) })
 
 private fun distanceTo(w: Waypoint, nav: NavState?): Double? = nav?.fix?.let { distanceMeters(GeoPoint(it.lat, it.lon), GeoPoint(w.lat, w.lon)) }
 
@@ -62,12 +72,16 @@ internal fun MapTrackDialog(
     )
 }
 
-/** A POI tapped on the map: its info with "Navigate here", the same as in the point menu ([MapPointDialog]). */
+/** A POI tapped on the map: its info with "Navigate here", the same as in the point menu ([MapPointDialog]); [onSave]: not an own POI yet. */
 @Composable
-internal fun MapPoiDialog(w: Waypoint, nav: NavState?, map: NorthstarMap, onOpenModule: (String) -> Unit, onNavigate: () -> Unit, onDismiss: () -> Unit) {
+internal fun MapPoiDialog(
+    w: Waypoint, nav: NavState?, map: NorthstarMap, onOpenModule: (String) -> Unit, onNavigate: () -> Unit,
+    onSave: (() -> Unit)? = null, onDismiss: () -> Unit,
+) {
     PoiInfoDialog(
         w, { poiFacts(it, nav, map) },
         buttons = {
+            onSave?.let { save -> PanelButton("Save as POI", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) { save(); onDismiss() } }
             ToolHint("Navigate here")
             ProfileButton()
             RouterButtons(distanceTo(w, nav), onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->

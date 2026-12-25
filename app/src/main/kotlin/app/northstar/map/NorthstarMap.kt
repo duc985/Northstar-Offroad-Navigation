@@ -26,7 +26,6 @@ import org.mapsforge.map.datastore.MapDataStore
 import org.mapsforge.map.layer.hills.AdaptiveClasyHillShading
 import org.mapsforge.map.layer.hills.HillsRenderConfig
 import org.mapsforge.map.layer.hills.MemoryCachingHgtReaderTileSource
-import org.mapsforge.map.layer.labels.LabelLayer
 import org.mapsforge.map.layer.renderer.TileRendererLayer
 import org.mapsforge.map.model.DisplayModel
 import org.mapsforge.map.rendertheme.XmlRenderTheme
@@ -120,7 +119,9 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
         )
         tileLayer.setTextScale(look.labelScale)
         tileLayer.setXmlRenderTheme(theme)
-        val labelLayer = LabelLayer(AndroidGraphicFactory.INSTANCE, tileLayer.labelStore)
+        val labelLayer = SymbolLayer(AndroidGraphicFactory.INSTANCE, tileLayer.labelStore)
+
+        tracks.symbolAt = labelLayer::symbolAt
 
         // Low zoom levels from the overview map: rendering all vector maps there is what makes zooming out slow
         overview = look.overview?.let { f ->

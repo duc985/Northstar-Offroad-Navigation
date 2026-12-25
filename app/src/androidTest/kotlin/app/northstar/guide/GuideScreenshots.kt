@@ -160,6 +160,12 @@ class GuideScreenshots {
             check(!shows("This point")) { "the point menu instead of the POI" }
             pause(800); picture("map-poi-info")
         }
+        // No picture: only a check that the map's own symbols answer a tap like the rider's POIs
+        scene("map-symbol", follow = false, at = 40.0) {
+            settled(); tap("Map"); tap("Search place"); pause(800); tap("Fuel station")
+            waitFor("Fairfield Filling Station", 30_000); tap("Fairfield Filling Station"); pause(6_000); tapAt(0.5, 0.51)
+            waitFor("Save as POI"); check(!shows("This point")) { "the point menu instead of the fuel station" }
+        }
         scene("route", follow = false, at = 40.0) {
             settled()
             val target = NamedPlace("Elan Valley", "Map point", main.points.last().lat, main.points.last().lon)
@@ -196,7 +202,10 @@ class GuideScreenshots {
             scrollToSection("UK byways overlays (offline)"); picture("settings-byways")
             closeAll()
             settled(); tap("Map"); pause(13_000); picture("byways-dots")
-            tapAt(0.5, 0.45); repeat(3) { tap("Zoom out") }
+            tapAt(0.5, 0.45)
+            if (shows("Close")) tap("Close") // hit the track or a symbol: the buttons are asked for beside it then
+            if (!shows("Zoom out")) tapAt(0.3, 0.6)
+            repeat(3) { tap("Zoom out") }
             pause(14_000); picture("byways-map")
         }
     }

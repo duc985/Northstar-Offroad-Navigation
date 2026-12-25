@@ -1,5 +1,6 @@
 package app.northstar.search
 
+import app.northstar.core.search.NamedPlace
 import app.northstar.core.search.SpotElement
 import app.northstar.core.search.SpotInfo
 import app.northstar.core.search.SpotLookup
@@ -24,6 +25,13 @@ class SpotReader(private val store: MapDataStore) {
         if (near == null && region == null) return null
         val info = SpotLookup.describe(lat, lon, near?.let { points(it) + lines(it) }.orEmpty(), region?.let(::points).orEmpty())
         return info.takeUnless { it.isEmpty }
+    }
+
+    /** The place whose symbol the map draws exactly at this point; null if it is nothing worth telling. */
+    fun placeAt(lat: Double, lon: Double): NamedPlace? {
+        // The tile and its neighbours: an area can have its middle, and so its symbol, in the next one
+        val r = mapBlock(lat, lon, 14, 1).let { (ul, lr) -> store.readMapData(ul, lr) } ?: return null
+        return SpotLookup.placeAt(lat, lon, points(r) + lines(r))
     }
 
     private fun points(r: MapReadResult) = r.pois.map { element(it.tags, listOf(it.position)) }

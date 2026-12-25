@@ -111,13 +111,18 @@ class TracksLayer(private val density: Float) : Layer() {
     @Volatile private var shownTracks: List<Track> = emptyList() // of [tracks], for the track overlays
 
     /**
-     * Tap on a waypoint → its info; on a track → [onTrackTap] with its key, which returns false to let the tap pass;
-     * other short taps → [onMapTap]; long press anywhere → location info.
+     * What a short tap hits, in this order: an own waypoint → [onWaypointTap]; a symbol of the map → [onSymbolTap] with its
+     * place, which calls `pass` if nothing is known about it; a track → [onTrackTap] with its key; nothing → [onMapTap].
+     * Long press anywhere → location info.
      */
     var onWaypointTap: ((Waypoint) -> Unit)? = null
-    var onTrackTap: ((key: String) -> Boolean)? = null
+    var onSymbolTap: ((LatLong, pass: () -> Unit) -> Unit)? = null
+    var onTrackTap: ((key: String) -> Unit)? = null
     var onLongPressAt: ((LatLong) -> Unit)? = null
     var onMapTap: (() -> Unit)? = null
+
+    /** Place of the map's own symbol near a point (within a radius in px), from the layer that draws them. */
+    internal var symbolAt: ((LatLong, Float) -> LatLong?)? = null
 
     private val gf = AndroidGraphicFactory.INSTANCE
     private val frame = MapFrame(gf, density)
@@ -259,11 +264,19 @@ class TracksLayer(private val density: Float) : Layer() {
         if (tapLatLong == null) return false
         val poi = waypointAt(tapLatLong, TAP_RADIUS)
         if (poi != null) { onWaypointTap?.invoke(poi); return true }
-        val track = trackAt(tapLatLong)
-        if (track != null && onTrackTap?.invoke(track) == true) return true
-        onMapTap?.invoke() // short tap anywhere else (e.g. shows the map buttons)
-        return false
+        val symbol = mapSymbolAt(tapLatLong, SYMBOL_RADIUS)
+        val cb = onSymbolTap
+        if (symbol != null && cb != null) cb(symbol) { tapTrackOrMap(tapLatLong) } else tapTrackOrMap(tapLatLong)
+        return true
     }
+
+    private fun tapTrackOrMap(at: LatLong) {
+        val track = trackAt(at)
+        if (track != null) onTrackTap?.invoke(track) else onMapTap?.invoke() // anywhere else: shows the map buttons
+    }
+
+    /** Place of the map's own symbol (fuel station, café …) drawn nearest to [at], at most [radiusDp] away on the screen. */
+    fun mapSymbolAt(at: LatLong, radiusDp: Float): LatLong? = symbolAt?.invoke(at, dp(radiusDp))
 
     /** The waypoint drawn nearest to [at], at most [radiusDp] away on the screen. */
     fun waypointAt(at: LatLong, radiusDp: Float): Waypoint? {
@@ -633,6 +646,8 @@ class TracksLayer(private val density: Float) : Layer() {
         private const val POIS_FROM_ZOOM = 11
         /** How far (dp) a tap may miss a POI or a track: gloves. */
         private const val TAP_RADIUS = 24f
+        /** The same for the map's symbols: there are many, they must not take the taps for a track beside them. */
+        private const val SYMBOL_RADIUS = 16f
         private const val SURFACE_FROM_ZOOM = 9
         /** Surface blocks in dp: from one to the next, the length of one and the thin edge at its ends. */
         private const val BLOCK_STEP = 17.0
