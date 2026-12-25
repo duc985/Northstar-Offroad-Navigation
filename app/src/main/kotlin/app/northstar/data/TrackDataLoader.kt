@@ -77,9 +77,11 @@ object TrackDataLoader {
 
     /** Only the surface along [track], for tracks that are shown but not followed; null if it can't be told. */
     fun loadSurface(track: Track, store: MapDataStore, ensureActive: () -> Unit = {}): TrackSurface? {
+        val t0 = System.currentTimeMillis()
         val ways = ArrayList<MapWay>()
         readCorridor(tilesAlong(track), store, ensureActive, ways, ArrayList()) { _, _, _ -> }
         return runCatching { TrackSurface(track, ways, emptyList()) }.onFailure { Log.w(TAG, "surface failed", it) }.getOrNull()
+            .also { Log.i(TAG, "surface: ${(track.lengthMeters / 1000).toInt()} km, ${ways.size} ways in ${System.currentTimeMillis() - t0} ms") }
     }
 
     private fun readCorridor(
