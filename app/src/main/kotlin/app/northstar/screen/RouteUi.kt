@@ -36,9 +36,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.northstar.core.GeoPoint
+import app.northstar.core.distanceMeters
 import app.northstar.core.nav.NavState
 import app.northstar.core.route.RouteProfile
 import app.northstar.core.search.NamedPlace
+import app.northstar.location.LocationHub
 import app.northstar.module.RouteProvider
 import app.northstar.modules.Modules
 import app.northstar.routing.RouteNavigator
@@ -95,6 +98,8 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
     val active by RouteNavigator.active.collectAsState()
     val busy by RouteNavigator.busy.collectAsState()
     val tooFar by RouteNavigator.tooFar.collectAsState()
+    val nav by LocationHub.state.collectAsState()
+    val distance = nav?.fix?.let { distanceMeters(GeoPoint(it.lat, it.lon), GeoPoint(destination.lat, destination.lon)) }
     val a = active
     Column(modifier.mapCard().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         when {
@@ -105,9 +110,7 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
             }
             else -> {
                 // Stays until the next try: the rider may not look at the screen when the offline router gives up
-                if (tooFar == destination) {
-                    Text("Too far for offline routing. Use Online (cloud button).", color = Color(0xFFFFB300), fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp))
-                }
+                OfflineReachHint(distance, failed = tooFar == destination)
                 ProfileButton()
                 Text("Navigate", color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
                 RouterButtons(onOpenModule) { RouteNavigator.start(it, destination) }
