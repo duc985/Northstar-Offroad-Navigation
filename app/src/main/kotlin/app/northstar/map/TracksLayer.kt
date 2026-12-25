@@ -15,6 +15,7 @@ import app.northstar.core.nav.SurfaceClass
 import app.northstar.core.nav.SurfaceRun
 import app.northstar.core.nav.poseAt
 import app.northstar.core.nav.simplifyIndices
+import app.northstar.core.overlay.SurfaceBlocks
 import app.northstar.core.overlay.TrackLook
 import org.mapsforge.core.graphics.Align
 import org.mapsforge.core.graphics.Canvas
@@ -46,8 +47,8 @@ import kotlin.math.tan
 /**
  * Draws all GPX content: lines below the map labels, own symbols above them ([symbols], added behind the label layer):
  * - visible tracks, simplified per zoom level and clipped to the screen, with direction arrows and
- *   start/finish symbols (see TrackEnds.kt)
- * - the active track: ridden part dimmed, optionally colored by surface, direction arrows,
+ *   start/finish symbols (see TrackEnds.kt), optionally with blocks in the color of the surface off the asphalt
+ * - the active track: ridden part dimmed, direction arrows,
  *   distance markers every 10 km (10 mi), obstacle markers (gate/barrier/ford)
  * - waypoints with names at higher zoom (tap for details)
  * - while off track: red dashed line from the own position to the nearest track point
@@ -100,8 +101,7 @@ class TracksLayer(private val density: Float) : Layer() {
     @Volatile private var kmMarks: List<Mark> = emptyList()
     @Volatile private var waypoints: List<Mark> = emptyList()
     @Volatile private var obstacles: List<Mark> = emptyList()
-    @Volatile internal var surfaceRuns: List<SurfaceRun>? = null
-        private set
+    @Volatile private var surfaces: Map<Track, List<SurfaceRun>> = emptyMap()
     internal val obstacleCount: Int get() = obstacles.size
     @Volatile private var offTrackLine: DoubleArray? = null // mx0, my0, mx1, my1
     @Volatile private var pin: DoubleArray? = null // long-press marker
@@ -125,6 +125,9 @@ class TracksLayer(private val density: Float) : Layer() {
     private val line = stroke(0, 5f)
     private val casingActive = stroke(CASING, 12f)
     private val lineActive = stroke(0, 8f)
+    // Flat ends: a round one would run into the track's color beside the block
+    private val block = stroke(0, 5f).apply { setStrokeCap(Cap.BUTT) }
+    private val blockActive = stroke(0, 8f).apply { setStrokeCap(Cap.BUTT) }
     private val done = stroke(DONE, 6f)
     private val arrowOutline = stroke(0xFF4A0072.toInt(), 5.5f)
     private val arrow = stroke(CASING, 3f)
@@ -146,7 +149,9 @@ class TracksLayer(private val density: Float) : Layer() {
     private var bn = 0
     // Reused paths: drawn one after the other on a software canvas, so one object per purpose suffices
     private val trackPath = gf.createPath()
-    private val surfacePath = gf.createPath()
+    private val blockPaths = Array(SurfaceClass.entries.size) { gf.createPath() }
+    private val blockEdges = gf.createPath()
+    private val part = DoubleArray(2)
     private val shapePath = gf.createPath()
 
     private var currentRotation: Rotation = Rotation.NULL_ROTATION
@@ -158,8 +163,8 @@ class TracksLayer(private val density: Float) : Layer() {
         tracks = prepare(tracks, items)
         shownTracks = tracks.map { it.item.track }
         val newActive = tracks.firstOrNull { it.item.key == activeKey }
-        // Surface and obstacles belong to the track, not to the direction: turning it round keeps them
-        if (newActive !== active) { surfaceRuns = null; obstacles = emptyList() }
+        // Obstacles belong to the track, not to the direction: turning it round keeps them
+        if (newActive !== active) obstacles = emptyList()
         active = newActive
         activeReversed = reversed
         activeAlong = null
@@ -170,9 +175,14 @@ class TracksLayer(private val density: Float) : Layer() {
         requestRedraw()
     }
 
-    /** Surface runs (null = don't color) and obstacles of the active track. */
-    fun setTrackData(runs: List<SurfaceRun>?, obs: List<Obstacle>) {
-        surfaceRuns = runs
+    /** Surface along the tracks, as far as known ("Track by surface"; empty = don't show it). */
+    fun setSurfaces(runs: Map<Track, List<SurfaceRun>>) {
+        surfaces = runs
+        requestRedraw()
+    }
+
+    /** Obstacles of the active track. */
+    fun setObstacles(obs: List<Obstacle>) {
         obstacles = obs.map { o ->
             Mark(mercX(o.lon), mercY(o.lat), when (o.kind) { ObstacleKind.GATE -> "G"; ObstacleKind.BARRIER -> "B"; ObstacleKind.FORD -> "F" }, kind = o.kind)
         }
@@ -218,6 +228,7 @@ class TracksLayer(private val density: Float) : Layer() {
         alpha = (opacity.coerceIn(0.1f, 1f) * 255).toInt()
         casing.setStrokeWidth(dp(9f * widthScale)); line.setStrokeWidth(dp(5f * widthScale))
         casingActive.setStrokeWidth(dp(12f * widthScale)); lineActive.setStrokeWidth(dp(8f * widthScale))
+        block.setStrokeWidth(dp(5f * widthScale)); blockActive.setStrokeWidth(dp(8f * widthScale))
         done.setStrokeWidth(dp(6f * widthScale))
         done.setColor(withAlpha(DONE))
         this.poiColor = poiColor
@@ -289,6 +300,7 @@ class TracksLayer(private val density: Float) : Layer() {
             line.setColor(colorOf(t.item)); casing.setColor(edgeOf(t.item))
             canvas.drawPath(path, casing)
             canvas.drawPath(path, line)
+            drawSurface(t, idx, 0.0, t.item.track.lengthMeters, block, zoom, canvas, size, ox, oy, w, h)
             if (zoom >= ARROWS_FROM_ZOOM) drawArrows(canvas, bn, w, h, spacing = dp(110f), s = dp(5.5f))
         }
 
@@ -411,22 +423,10 @@ class TracksLayer(private val density: Float) : Layer() {
         }
         val aheadN = bn
 
-        // Surface colors on the remaining part: only runs on screen, with the simplified points of this
-        // zoom level (a long track has thousands of runs – drawing them all every frame is too slow)
-        surfaceRuns?.let { runs ->
-            val from = if (along == null) 0.0 else if (!rev) along else 0.0
-            val to = if (along == null) track.lengthMeters else if (!rev) track.lengthMeters else along
-            for (r in runs) {
-                if (r.surface == SurfaceClass.UNKNOWN || r.endM < from || r.startM > to) continue
-                val a = max(r.startM, from); val b = min(r.endM, to)
-                val ia = segmentAt(cum, a); val ib = segmentAt(cum, b)
-                val x0 = interpX(t, cum, ia, a, size, ox); val y0 = interpY(t, cum, ia, a, size, oy)
-                val x1 = interpX(t, cum, ib, b, size, ox); val y1 = interpY(t, cum, ib, b, size, oy)
-                val pathOrNull = surfaceRunPath(t, idx, ia, ib, x0, y0, x1, y1, size, ox, oy, w, h) ?: continue
-                lineActive.setColor(withAlpha(SURFACE_COLORS[r.surface.ordinal]))
-                canvas.drawPath(pathOrNull, lineActive)
-            }
-        }
+        // Surface on the part still ahead
+        val from = if (along == null || rev) 0.0 else along
+        val to = if (along == null || !rev) track.lengthMeters else along
+        drawSurface(t, idx, from, to, blockActive, zoom, canvas, size, ox, oy, w, h)
 
         if (zoom >= ARROWS_FROM_ZOOM) drawArrows(canvas, aheadN, w, h, spacing = dp(80f), s = dp(7f))
 
@@ -451,31 +451,68 @@ class TracksLayer(private val density: Float) : Layer() {
     }
 
     /**
-     * Path of one surface run from (x0,y0) via the simplified track points between segments [ia] and [ib]
-     * to (x1,y1); parts off screen are skipped. Null if nothing of it is visible.
+     * Blocks in the color of the surface on the stretch [from]..[to] (m along the track) where it leaves the asphalt,
+     * see [SurfaceBlocks]. They follow the simplified line of this zoom level ([idx]), so they lie exactly on it.
      */
-    private fun surfaceRunPath(
-        t: Prepared, idx: IntArray, ia: Int, ib: Int, x0: Float, y0: Float, x1: Float, y1: Float,
-        size: Double, ox: Double, oy: Double, w: Float, h: Float,
-    ): Path? {
-        val path = surfacePath
-        path.clear()
-        var px = x0; var py = y0; var pen = false; var any = false
-        fun seg(x: Float, y: Float) {
-            if (segmentVisible(px, py, x, y, w, h)) {
-                if (!pen) { path.moveTo(px, py); pen = true }
-                path.lineTo(x, y); any = true
-            } else pen = false
-            px = x; py = y
+    private fun drawSurface(
+        t: Prepared, idx: IntArray, from: Double, to: Double, paint: Paint, zoom: Int,
+        canvas: Canvas, size: Double, ox: Double, oy: Double, w: Float, h: Float,
+    ) {
+        val runs = surfaces[t.item.track] ?: return
+        if (zoom < SURFACE_FROM_ZOOM) return
+        val cum = t.item.track.cumulativeMeters
+        val box = t.item.track.boundingBox
+        val meters = dp(1f) * metersPerPixel((box.minLat + box.maxLat) / 2, zoom) // one dp along the track
+        val step = BLOCK_STEP * meters
+        for (p in blockPaths) p.clear()
+        blockEdges.clear()
+        var any = false
+        var known = -1L; var surface: SurfaceClass? = null // of block [known]
+        var openEdge = -1L; var openFill = -1L; var openAt = -1 // blocks that go on beyond the last point
+        for (j in 1 until idx.size) {
+            val a = idx[j - 1]; val b = idx[j]
+            val d0 = cum[a]; val d1 = cum[b]
+            if (d1 <= d0 || d1 <= from || d0 >= to) continue
+            val x0 = t.mx[a] * size - ox; val y0 = t.my[a] * size - oy
+            val x1 = t.mx[b] * size - ox; val y1 = t.my[b] * size - oy
+            if (!SurfaceBlocks.visiblePart(x0, y0, x1, y1, w.toDouble(), h.toDouble(), MARGIN.toDouble(), part)) continue
+            val low = max(from, d0 + (d1 - d0) * part[0]); val high = min(to, d0 + (d1 - d0) * part[1])
+            val joined = openAt == a
+            /** Adds the part of a block that lies on this segment; true if it reaches the segment's end. */
+            fun add(path: Path, start: Double, end: Double, goesOn: Boolean): Boolean {
+                val s = max(start, low); val e = min(end, high)
+                if (s >= e) return false
+                val f0 = (s - d0) / (d1 - d0); val f1 = (e - d0) / (d1 - d0)
+                if (!goesOn) path.moveTo((x0 + (x1 - x0) * f0).toFloat(), (y0 + (y1 - y0) * f0).toFloat())
+                path.lineTo((x0 + (x1 - x0) * f1).toFloat(), (y0 + (y1 - y0) * f1).toFloat())
+                return e >= d1
+            }
+            var k = (low / step).toLong()
+            var nextEdge = -1L; var nextFill = -1L
+            while (k * step < high) {
+                val start = k * step
+                if (k != known) { known = k; surface = SurfaceBlocks.surfaceOf(runs, start, start + step) }
+                val s = surface
+                if (s != null) {
+                    any = true
+                    // A thin edge at both ends keeps the block apart from a track of a similar color
+                    if (add(blockEdges, start, start + BLOCK_LENGTH * meters, joined && openEdge == k)) nextEdge = k
+                    if (add(blockPaths[s.ordinal], start + BLOCK_EDGE * meters, start + (BLOCK_LENGTH - BLOCK_EDGE) * meters, joined && openFill == k)) nextFill = k
+                }
+                k++
+            }
+            openEdge = nextEdge; openFill = nextFill; openAt = b
         }
-        var j = lastIndexAtMost(idx, ia) + 1
-        while (j < idx.size && idx[j] <= ib) {
-            val i = idx[j]
-            seg((t.mx[i] * size - ox).toFloat(), (t.my[i] * size - oy).toFloat())
-            j++
+        if (!any) return
+        paint.setColor(edgeOf(t.item))
+        canvas.drawPath(blockEdges, paint)
+        // Covers more than the see-through line below it, else the two colors would mix
+        val opacity = 255 - (255 - alpha) * (255 - alpha) / 255
+        val own = t.item.shownColor(trackColor)
+        for (s in SurfaceClass.entries) if (s != SurfaceClass.PAVED && s != SurfaceClass.UNKNOWN) {
+            paint.setColor(TrackLook.line(SurfaceBlocks.color(SURFACE_COLORS[s.ordinal], own), night, opacity))
+            canvas.drawPath(blockPaths[s.ordinal], paint)
         }
-        seg(x1, y1)
-        return if (any) path else null
     }
 
     /** Chevrons of size [s] every [spacing] px along the first [n] buffered points, pointing in travel direction. */
@@ -544,16 +581,6 @@ class TracksLayer(private val density: Float) : Layer() {
         canvas.rotate(Rotation(r.degrees, x, y))
     }
 
-    private fun interpX(t: Prepared, cum: DoubleArray, k: Int, d: Double, size: Double, ox: Double): Float {
-        val f = if (cum[k + 1] > cum[k]) ((d - cum[k]) / (cum[k + 1] - cum[k])).coerceIn(0.0, 1.0) else 0.0
-        return ((t.mx[k] + (t.mx[k + 1] - t.mx[k]) * f) * size - ox).toFloat()
-    }
-
-    private fun interpY(t: Prepared, cum: DoubleArray, k: Int, d: Double, size: Double, oy: Double): Float {
-        val f = if (cum[k + 1] > cum[k]) ((d - cum[k]) / (cum[k + 1] - cum[k])).coerceIn(0.0, 1.0) else 0.0
-        return ((t.my[k] + (t.my[k + 1] - t.my[k]) * f) * size - oy).toFloat()
-    }
-
     private fun metersPerPixel(lat: Double, zoom: Int) =
         MercatorProjection.calculateGroundResolution(lat, MercatorProjection.getMapSize(zoom.toByte(), displayModel.tileSize))
 
@@ -585,8 +612,13 @@ class TracksLayer(private val density: Float) : Layer() {
         private const val TEXT = 0xFF212121.toInt()
         private const val MARGIN = 60f
         private const val ARROWS_FROM_ZOOM = 11
+        private const val SURFACE_FROM_ZOOM = 9
+        /** Surface blocks in dp: from one to the next, the length of one and the thin edge at its ends. */
+        private const val BLOCK_STEP = 17.0
+        private const val BLOCK_LENGTH = 11.0
+        private const val BLOCK_EDGE = 0.8
 
-        /** Colors for "color track by surface": paved, gravel, unpaved, trail, unknown (unused). */
+        /** Colors for "Track by surface" (paved only in the track info): paved, gravel, unpaved, trail, unknown (unused). */
         val SURFACE_COLORS = intArrayOf(0xFF455A64.toInt(), 0xFFFFB300.toInt(), 0xFF8D6E63.toInt(), 0xFFD50000.toInt(), 0)
 
         /**

@@ -55,7 +55,38 @@ object TrackDataLoader {
             if (seenFuel.add(key)) fuel += FuelStation(lat, lon, name)
         }
         val corridor = tilesAlong(track)
-        for (tile in corridor) {
+        readCorridor(corridor, store, ensureActive, ways, nodes, ::addFuel)
+        // Fuel stations further out (up to the fuel radius): points only – reading whole tiles that far out would
+        // cost the ways of a wide strip for nothing
+        val inner = corridor.toHashSet()
+        for (tile in tilesAlong(track, NavigationEngine.FUEL_OFFSET_M)) {
+            if (tile in inner) continue
+            ensureActive()
+            val result = runCatching { store.readPoiData(tile) }.getOrNull() ?: continue
+            for (p in result.pois) if (p.tags.any { it.key == "amenity" && it.value == "fuel" }) {
+                addFuel(p.position.latitude, p.position.longitude, p.tags.firstOrNull { it.key == "name" }?.value)
+            }
+        }
+        ensureActive()
+        val surface = runCatching { TrackSurface(track, ways, nodes) }.onFailure { Log.w(TAG, "surface failed", it) }.getOrNull()
+        val fromGpx = ElevationProfile.fromGpx(track)
+        val elevation = fromGpx ?: dem?.let { demProfile(track, it) }
+        Log.i(TAG, "track data: ${fuel.size} fuel, ${ways.size} ways, ${nodes.size} nodes, elevation=${elevation != null} in ${System.currentTimeMillis() - t0} ms")
+        return TrackData(track, fuel, surface, elevation, elevationFromDem = fromGpx == null && elevation != null)
+    }
+
+    /** Only the surface along [track], for tracks that are shown but not followed; null if it can't be told. */
+    fun loadSurface(track: Track, store: MapDataStore, ensureActive: () -> Unit = {}): TrackSurface? {
+        val ways = ArrayList<MapWay>()
+        readCorridor(tilesAlong(track), store, ensureActive, ways, ArrayList()) { _, _, _ -> }
+        return runCatching { TrackSurface(track, ways, emptyList()) }.onFailure { Log.w(TAG, "surface failed", it) }.getOrNull()
+    }
+
+    private fun readCorridor(
+        tiles: List<Tile>, store: MapDataStore, ensureActive: () -> Unit,
+        ways: MutableList<MapWay>, nodes: MutableList<MapNode>, addFuel: (lat: Double, lon: Double, name: String?) -> Unit,
+    ) {
+        for (tile in tiles) {
             ensureActive()
             val result = runCatching { store.readMapData(tile) }.getOrNull() ?: continue
             for (p in result.pois) {
@@ -82,23 +113,6 @@ object TrackDataLoader {
                 }
             }
         }
-        // Fuel stations further out (up to the fuel radius): points only – reading whole tiles that far out would
-        // cost the ways of a wide strip for nothing
-        val inner = corridor.toHashSet()
-        for (tile in tilesAlong(track, NavigationEngine.FUEL_OFFSET_M)) {
-            if (tile in inner) continue
-            ensureActive()
-            val result = runCatching { store.readPoiData(tile) }.getOrNull() ?: continue
-            for (p in result.pois) if (p.tags.any { it.key == "amenity" && it.value == "fuel" }) {
-                addFuel(p.position.latitude, p.position.longitude, p.tags.firstOrNull { it.key == "name" }?.value)
-            }
-        }
-        ensureActive()
-        val surface = runCatching { TrackSurface(track, ways, nodes) }.onFailure { Log.w(TAG, "surface failed", it) }.getOrNull()
-        val fromGpx = ElevationProfile.fromGpx(track)
-        val elevation = fromGpx ?: dem?.let { demProfile(track, it) }
-        Log.i(TAG, "track data: ${fuel.size} fuel, ${ways.size} ways, ${nodes.size} nodes, elevation=${elevation != null} in ${System.currentTimeMillis() - t0} ms")
-        return TrackData(track, fuel, surface, elevation, elevationFromDem = fromGpx == null && elevation != null)
     }
 
     /** Zoom-14 tiles covering a corridor of ±1 tile around the track – or at least [radiusM] wide on each side. */

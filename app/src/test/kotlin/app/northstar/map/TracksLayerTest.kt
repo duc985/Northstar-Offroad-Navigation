@@ -2,13 +2,10 @@ package app.northstar.map
 
 import app.northstar.core.nav.Obstacle
 import app.northstar.core.nav.ObstacleKind
-import app.northstar.core.nav.SurfaceClass
-import app.northstar.core.nav.SurfaceRun
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotSame
-import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 class TracksLayerTest {
@@ -53,20 +50,17 @@ class TracksLayerTest {
     }
 
     @Test
-    fun `reversing the followed track keeps its surface colors and obstacles, another track drops them`() {
+    fun `reversing the followed track keeps its obstacles, another track drops them`() {
         val a = TracksLayer.Item("a#0", app.northstar.testing.straightTrack(), 1)
         val b = TracksLayer.Item("b#0", app.northstar.testing.straightTrack(), 2)
         val layer = TracksLayer(1f)
         layer.setTracks(listOf(a, b), "a#0", reversed = false, waypoints = emptyList())
-        val runs = listOf(SurfaceRun(0.0, 100.0, SurfaceClass.GRAVEL))
-        layer.setTrackData(runs, listOf(Obstacle(ObstacleKind.GATE, 46.0, 14.0, "Gate")))
+        layer.setObstacles(listOf(Obstacle(ObstacleKind.GATE, 46.0, 14.0, "Gate")))
 
         layer.setTracks(listOf(a, b), "a#0", reversed = true, waypoints = emptyList())
-        assertSame(runs, layer.surfaceRuns)
         assertEquals(1, layer.obstacleCount)
 
         layer.setTracks(listOf(a, b), "b#0", reversed = true, waypoints = emptyList())
-        assertNull(layer.surfaceRuns)
         assertEquals(0, layer.obstacleCount)
     }
 

@@ -37,7 +37,7 @@ The info button analyzes the track using the installed maps and the elevation da
 Surface, climb, fuel stations and riding time of a track
 ```
 
-- **Surface:** share of paved, unpaved and trail sections, in the same colors as the map.
+- **Surface:** share of paved, gravel, unpaved and trail sections. Off the asphalt the colors are those of [Track by surface](settings.md#tracks) on the map.
 - **Climb:** meters (or feet) up and down, and the highest point. It needs the elevation data, see [](maps.md).
 - **Fuel:** number of fuel stations within 5 km (3 mi) of the track.
 - **Riding time:** rough estimate at 50 km/h on roads and 30 km/h off-road, without breaks.

@@ -129,6 +129,9 @@ class GuideScreenshots {
 
     private fun maps() {
         scene("map-following", at = 1_300.0) { settled(); tap("Map"); pause(12_000); picture("map-following") }
+        scene("map-surface", follow = false, at = 1_300.0, prepare = { settings.colorBySurface = true }) {
+            settled(); tap("Map"); tap("Zoom out"); pause(15_000); picture("map-surface")
+        }
         scene("map-dock", at = 1_300.0) { settled(); tap("Map"); pause(1_500); picture("map-dock") }
         scene("map-off-track", at = 1_600.0, aside = 140.0) {
             settled(); tap("Map"); pause(12_000); picture("map-off-track")
@@ -335,6 +338,7 @@ class GuideScreenshots {
         // The map opens at the last place and zoom: near enough to see lanes and the track
         saveLastPosition(main.points.first().lat, main.points.first().lon, MAP_ZOOM)
         obdEnabled = false
+        colorBySurface = false
     }
 
     /** Map drawn, position known, height shown (held back in the first seconds after the GPS start). */
