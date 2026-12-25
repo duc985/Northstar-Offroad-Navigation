@@ -65,7 +65,8 @@ class TracksLayer(private val density: Float) : Layer() {
         fun shownColor(forAll: Int?): Int = ownColor ?: forAll ?: color
     }
 
-    private class Prepared(val item: Item) {
+    /** Points of a track ready to draw. Kept while the track is the same: a new [item] only changes how it looks. */
+    internal class Prepared(@Volatile var item: Item) {
         val n = item.track.points.size
         val mx = DoubleArray(n) { mercX(item.track.points[it].lon) }
         val my = DoubleArray(n) { mercY(item.track.points[it].lat) }
@@ -151,8 +152,7 @@ class TracksLayer(private val density: Float) : Layer() {
     // ---------- updates from the UI ----------
 
     fun setTracks(items: List<Item>, activeKey: String?, reversed: Boolean, waypoints: List<Waypoint>) {
-        val old = tracks.associateBy { it.item.key }
-        tracks = items.map { i -> old[i.key]?.takeIf { it.item.track === i.track && it.item.color == i.color && it.item.reversed == i.reversed } ?: Prepared(i) }
+        tracks = prepare(tracks, items)
         shownTracks = tracks.map { it.item.track }
         val newActive = tracks.firstOrNull { it.item.key == activeKey }
         if (newActive !== active || reversed != activeReversed) { surfaceRuns = null; obstacles = emptyList() }
@@ -574,6 +574,12 @@ class TracksLayer(private val density: Float) : Layer() {
             0xFFD500F9.toInt(), 0xFF2962FF.toInt(), 0xFF00B8D4.toInt(),
             0xFF6200EA.toInt(), 0xFF00C853.toInt(), 0xFFC51162.toInt(),
         )
+
+        /** [items] ready to draw; tracks already in [old] keep their points and take over the new look (color, direction). */
+        internal fun prepare(old: List<Prepared>, items: List<Item>): List<Prepared> {
+            val byKey = old.associateBy { it.item.key }
+            return items.map { i -> byKey[i.key]?.takeIf { it.item.track === i.track }?.also { it.item = i } ?: Prepared(i) }
+        }
 
         fun colorFor(fileSlot: Int, trackIndex: Int) = COLORS[(fileSlot * 2 + trackIndex) % COLORS.size]
 
