@@ -45,5 +45,18 @@ adb shell am crash $APP; sleep 3
 adb shell am force-stop $APP   # closes the system's "Northstar keeps stopping"
 run CrashReportDeviceTest
 
+# Opened before the shared storage is there, as right after the device's start: Northstar waits instead of crashing
+echo "== Start without the shared storage"
+VOLUME=$(adb shell sm list-volumes | awk '/^emulated/ {print $1; exit}')
+fresh; allow
+adb shell sm unmount "'$VOLUME'"
+adb shell sm list-volumes | grep -q '^emulated.* unmounted' || { echo "The storage could not be taken away"; FAILED=1; }
+adb shell am start -W -n $APP/$CODE.MainActivity >/dev/null; sleep 5
+BEFORE=$(adb shell pidof $APP | tr -d '\r') || true
+adb shell sm mount "'$VOLUME'"; sleep 10
+AFTER=$(adb shell pidof $APP | tr -d '\r') || true
+FILES=$(adb shell ls /sdcard/Android/data/$APP/files 2>&1) || true   # "maps" is made once the map screen is there
+if [ -n "$BEFORE" ] && [ "$BEFORE" = "$AFTER" ] && grep -q '^maps' <<<"$FILES"; then echo OK; else echo "FAILED: process '$BEFORE' / '$AFTER', files: $FILES"; FAILED=1; fi
+
 adb uninstall $APP >/dev/null
 [ $FAILED = 0 ] && echo "All device tests passed" || { echo "Device tests FAILED"; exit 1; }
