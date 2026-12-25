@@ -43,7 +43,7 @@ import kotlin.math.sin
 import kotlin.math.tan
 
 /**
- * Draws all GPX content in one layer (below the map labels):
+ * Draws all GPX content: lines below the map labels, own symbols above them ([symbols], added behind the label layer):
  * - visible tracks, simplified per zoom level and clipped to the screen, with direction arrows and
  *   start/finish symbols (see TrackEnds.kt)
  * - the active track: ridden part dimmed, optionally colored by surface, direction arrows,
@@ -293,6 +293,32 @@ class TracksLayer(private val density: Float) : Layer() {
         if (act != null) drawActive(act, zoom, canvas, size, ox, oy, w, h)
         for (o in marks) runCatching { o.draw(canvas, frame, shownTracks) }.onFailure { Log.e("TracksLayer", "track overlay failed", it) }
 
+        offTrackLine?.let { l ->
+            val path = shapePath
+            path.clear()
+            path.moveTo((l[0] * size - ox).toFloat(), (l[1] * size - oy).toFloat())
+            path.lineTo((l[2] * size - ox).toFloat(), (l[3] * size - oy).toFloat())
+            canvas.drawPath(path, offTrack)
+        }
+    }
+
+    /**
+     * The rider's POIs, start/finish and the long-press marker: a layer of its own above the map's names and symbols,
+     * which would cover them otherwise.
+     */
+    val symbols: Layer = object : Layer() {
+        override fun draw(boundingBox: BoundingBox, zoomLevel: Byte, canvas: Canvas, topLeftPoint: Point, rotation: Rotation) =
+            drawSymbols(zoomLevel, canvas, topLeftPoint, rotation)
+    }
+
+    private fun drawSymbols(zoomLevel: Byte, canvas: Canvas, topLeftPoint: Point, rotation: Rotation) {
+        currentRotation = rotation
+        val zoom = zoomLevel.toInt()
+        val size = MercatorProjection.getMapSize(zoomLevel, displayModel.tileSize).toDouble()
+        val ox = topLeftPoint.x; val oy = topLeftPoint.y
+        val w = canvas.width.toFloat(); val h = canvas.height.toFloat()
+        val act = active
+
         if (zoom >= 11) for (m in waypoints) {
             val x = (m.mx * size - ox).toFloat(); val y = (m.my * size - oy).toFloat()
             if (!onScreen(x, y, w, h)) continue
@@ -310,14 +336,6 @@ class TracksLayer(private val density: Float) : Layer() {
         // Start and finish last: a POI at the start of a track must not hide them
         for (t in tracks) if (t !== act && t.item.ends) drawEnds(t, t.item.reversed, size, ox, oy, w, h, canvas)
         if (act != null && act.item.ends) drawEnds(act, activeReversed, size, ox, oy, w, h, canvas)
-
-        offTrackLine?.let { l ->
-            val path = shapePath
-            path.clear()
-            path.moveTo((l[0] * size - ox).toFloat(), (l[1] * size - oy).toFloat())
-            path.lineTo((l[2] * size - ox).toFloat(), (l[3] * size - oy).toFloat())
-            canvas.drawPath(path, offTrack)
-        }
 
         pin?.let { p ->
             val x = (p[0] * size - ox).toInt(); val y = (p[1] * size - oy).toInt()

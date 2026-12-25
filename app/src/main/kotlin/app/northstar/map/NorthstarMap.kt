@@ -134,6 +134,7 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
             add(tileLayer)
             add(tracks)      // GPX below the labels so names stay readable
             add(labelLayer)
+            add(tracks.symbols) // own POIs above the map's names and symbols
             add(destinationLayer)
             add(positionLayer)
         }

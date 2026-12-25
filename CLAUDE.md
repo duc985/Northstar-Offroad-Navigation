@@ -131,7 +131,7 @@ core/…/core/search/   Ortssuche als reine Logik: PlaceClassifier (OSM-Tags →
                       PlaceSearch (Treffer sortieren, nächste einer Kategorie), distanceLabel
 search/               MapSearch (liest Namen/POIs aus den installierten Karten), Destination (gewähltes Ziel, gespeichert;
                       Startpunkt fürs spätere Routing mit BRouter/GraphHopper)
-map/                  alles, was Mapsforge zeichnet: NorthstarMap (Karte + Layer), TracksLayer, PositionLayer,
+map/                  alles, was Mapsforge zeichnet: NorthstarMap (Karte + Layer), TracksLayer (eigene POIs, Start/Ziel in `symbols` über den Kartensymbolen), PositionLayer,
                       DestinationLayer (Ziel-Pin), PoiIcons (Garmin-<sym> → eigene Symbole)
 map/ Themen           MapTheme (Liste der eingebauten Themen + ThemeId), ThemeLoader (Thema laden, Elevate-Preset),
                       ThemeFiles (importierte .zip-Themen: Prüfung, Ablage, Löschen)
