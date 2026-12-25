@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import app.northstar.core.gpx.GpxPart
 import app.northstar.core.gpx.PoiVisibility
 import app.northstar.core.gpx.Track
 import app.northstar.core.gpx.Waypoint
@@ -117,6 +118,15 @@ internal class TrackController(private val repo: GpxRepository) {
     fun delete(entry: GpxRepository.Entry) {
         repo.delete(entry)
         entries = entries - entry
+        hidden = repo.hiddenKeys()
+        colors = repo.chosenColors()
+        activeKey = repo.activeKey
+    }
+
+    /** Deletes only the tracks or only the POIs of [entry]; the file's other half stays in the list. */
+    fun delete(entry: GpxRepository.Entry, part: GpxPart) {
+        val left = repo.delete(entry, part)
+        entries = entries.mapNotNull { if (it == entry) left else it }
         hidden = repo.hiddenKeys()
         colors = repo.chosenColors()
         activeKey = repo.activeKey

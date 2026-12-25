@@ -14,7 +14,7 @@ GPX page. The small play symbol (simulated ride) is only in the test build used 
 - **Sync folder:** keeps tracks, POIs and recordings in step with a folder on the device, for example one that a sync app such as Autosync connects to Google Drive.
 - **Subfolders:** files from subfolders of the sync folder (for example one folder per day of a tour) appear as groups with a folder symbol and the number of files and tracks or POIs. Groups start closed: “+” opens one, “−” closes it. The eye of a group shows or hides all its files on the map at once. Only one level of subfolders is read; folders inside a day folder are ignored. While you search, track groups with a match open by themselves. Files imported by hand are not in a group.
 - **Sort:** by name or newest first.
-- **Bin:** deletes a track after a confirmation.
+- **Bin:** deletes a track, a POI file or a single POI after a confirmation. A GPX file with both tracks and POIs is listed in both sections: the bin at the track deletes only its tracks, the bin at the POI file only its POIs. The question then says what stays. Neither changes the file in the sync folder; what you deleted comes back when that file changes there. Deleting a single POI does remove it from the file in the sync folder.
 - **Eye:** shows or hides a track or POI on the map.
 - **Info (i):** opens the track information; at a POI it shows the address.
 - **Start:** starts the track. For the followed track the button reads “Following”; tap it to reverse the direction or stop.
