@@ -34,6 +34,7 @@ run() {
 fresh; run PermissionFlowDeviceTest
 fresh; allow; run SettingsBackupDeviceTest
 fresh; allow; run OfflineRoutingDeviceTest
+fresh; allow; run OrientationDeviceTest
 fresh; allow; run RestartDeviceTest#before
 adb shell am force-stop $APP
 run RestartDeviceTest#after

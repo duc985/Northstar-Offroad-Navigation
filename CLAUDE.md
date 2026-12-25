@@ -29,7 +29,7 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
   on tracks) mit den künstlichen Dateien in `core/src/test/resources/fixtures/` (erfundene Orte im Atlantik, erzeugt von
   `tools/fixtures/make_fixtures.py`; nie echte Tracks). Kosten der BRouter-Profile rechnet `BrfProfile` in `RoutePenaltyTest` nach.
   Byways-Werkzeuge: `python3 -m unittest discover -s tools/overlays/tests` (braucht Pillow).
-- Gerätetests (`app/src/androidTest`) nur für Android-Grenzen: Berechtigungen, Einstellungen sichern/laden, Neustart. Nur im Emulator
+- Gerätetests (`app/src/androidTest`) nur für Android-Grenzen: Berechtigungen, Einstellungen sichern/laden, Drehen, Neustart. Nur im Emulator
   über `tools/device-tests.sh`, **nie** `connectedAndroidTest` (löscht die App samt Karten und Tracks vom Gerät; ist gesperrt).
 - CI: `.github/workflows/ci.yml` bei jedem Push (Unit-Tests, Lint, Debug-Build); `device-tests.yml` nur von Hand oder mit dem Label
   `device-tests` am Pull Request.
@@ -131,7 +131,7 @@ core/…/core/search/   Ortssuche als reine Logik: PlaceClassifier (OSM-Tags →
                       PlaceSearch (Treffer sortieren, nächste einer Kategorie), distanceLabel
 search/               MapSearch (liest Namen/POIs aus den installierten Karten), Destination (gewähltes Ziel, gespeichert;
                       Startpunkt fürs spätere Routing mit BRouter/GraphHopper)
-map/                  alles, was Mapsforge zeichnet: NorthstarMap (Karte + Layer), TracksLayer, PositionLayer,
+map/                  alles, was Mapsforge zeichnet: NorthstarMap (Karte + Layer), TracksLayer (eigene POIs, Start/Ziel in `symbols` über den Kartensymbolen), PositionLayer,
                       DestinationLayer (Ziel-Pin), PoiIcons (Garmin-<sym> → eigene Symbole)
 map/ Themen           MapTheme (Liste der eingebauten Themen + ThemeId), ThemeLoader (Thema laden, Elevate-Preset),
                       ThemeFiles (importierte .zip-Themen: Prüfung, Ablage, Löschen)
@@ -139,9 +139,12 @@ fuel/                 FuelTrip (Tankinhalt, Reichweite)
 settings/             Settings (alle Einstellungen als SharedPreferences), ScreenOrientation (Landscape = Standard/Portrait/Auto, dazu
                       "Turn by 180°" = orientationFlipped, Settings › Dashboard). Android 16+ ignoriert feste Ausrichtung auf
                       Tablets: Manifest-Property PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY hebt das auf, solange targetSdk ≤ 36.
-                      Der Tablet-Emulator ignoriert sie trotzdem (Display-Flag): `adb shell wm set-ignore-orientation-request false`
+                      Der Tablet-Emulator ignoriert sie trotzdem (Display-Flag): `adb shell wm set-ignore-orientation-request false`.
+                      Geräte, die den Wunsch ignorieren (DMD Nor7): `ApplyScreenOrientation` merkt es daran, dass sich der Bildschirm nicht dreht,
+                      stellt auf Auto zurück und die Settings sagen es (`deviceIgnoresOrientation`)
 screen/               Kartenbildschirm: NavigationScreen (Aufbau), MapOverlays (was über der Karte liegt),
                       Dashboard (7"-Querformat: Tempo- und Tankpanel; Tempo-Panel ohne Uhr/GPS – die stehen in der Statuszeile –, Kühlwasser/Batterie nur als farbige Werte: <60 °C blau, ab der Warntemperatur rot (Settings › OBD2 "Coolant warning", Standard 105 °C, Logik core `obd/CoolantWarning.kt`); <12,5 V oder >14,7 V rot; Tank-Zeilen mit grauen Symbolen, Reichweite mit "~" als Schätzung), DashBar (untere Knöpfe), PortraitBar (dieselben Knöpfe ohne Drehzahl/Tank: im Hochformat immer, auf Handys im Querformat bei eingeschaltetem Dashboard – das braucht ≥ 480 dp Höhe), RevScale (Drehzahlskala mit Tausender-Ziffern),
+                      ShrinkingGaps (Zeilen im Tankpanel rücken bei wenig Höhe zusammen, "Reset" bleibt ganz),
                       DashGauges (Tank-Skala E–F mit Symbolen; Blau GAUGE_BLUE in jedem Akzent),
                       MapToolButtons (gemeinsamer ToolDialog; GPX/Lupe/Layer sitzen in der Popup-Leiste "Dock" in MapOverlays), SearchDialog (+ DestinationCard),
                       ThemeDialog (Kartenthema wählen/importieren), TopStatusBar (Statuszeile: schmaler eigener Streifen ganz oben, der Rest liegt darunter; links Akku, Uhr, Modul-Marker,
@@ -230,6 +233,7 @@ Adresse eines POI (ⓘ in `ui/PoiRow.kt` → `ui/PoiInfoDialog.kt`): offline aus
 Akzentfarben: `NorthstarAccent` (Ice blue, Rally Red, Enduro Orange, Trail Green; keine Markennamen), gespeichert als Name ("accentName").
 Trackfarbe: eigene Farbe pro Track (ⓘ, `ui/ColorRow.kt`) vor der gemeinsamen aus Settings › Tracks vor der automatischen (Farbe aus der GPX-Datei, core `gpx/GpxColors.kt`, sonst eine pro Datei); Ablage in core `gpx/TrackColors.kt`
 und Prefs "tracks" (nicht im Backup, wie die Sichtbarkeit). Automatisch behält jede Datei ihren Farbplatz, auch wenn andere dazukommen oder gehen.
+Helle Trackfarben (Gelb) bekommen tags einen dunklen Rand und nachts eine Gegenfarbe zum Nachtfilter (core `overlay/TrackLook.kt`).
 Untergrundfarben nur aus `TracksLayer.SURFACE_COLORS` (Karte, Legende und Trackinfo über `ui/SurfaceLegend.kt`).
 
 Neue Funktionen bekommen eine eigene Datei statt bestehende große Dateien zu verlängern; Logik ohne Android nach `:core`.

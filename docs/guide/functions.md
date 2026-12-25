@@ -30,7 +30,7 @@ The modules further down the page
 
 ## Ride recording
 
-With Ride recording switched on, the map bar has a red record button. Tap it to start; the recording continues in the background, with the screen off and after a restart, until you finish it. While it runs, the button opens this panel:
+With Ride recording switched on, the map bar has a white record button (a dot in a ring). Tap it to start: it turns red, and the recording continues in the background, with the screen off and after a restart, until you finish it. While it runs, the button opens this panel:
 
 ```{figure} ../images/recording.webp
 :alt: Recording panel on the map

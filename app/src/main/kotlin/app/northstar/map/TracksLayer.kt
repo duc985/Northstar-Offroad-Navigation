@@ -15,6 +15,7 @@ import app.northstar.core.nav.SurfaceClass
 import app.northstar.core.nav.SurfaceRun
 import app.northstar.core.nav.poseAt
 import app.northstar.core.nav.simplifyIndices
+import app.northstar.core.overlay.TrackLook
 import org.mapsforge.core.graphics.Align
 import org.mapsforge.core.graphics.Canvas
 import org.mapsforge.core.graphics.Cap
@@ -43,7 +44,7 @@ import kotlin.math.sin
 import kotlin.math.tan
 
 /**
- * Draws all GPX content in one layer (below the map labels):
+ * Draws all GPX content: lines below the map labels, own symbols above them ([symbols], added behind the label layer):
  * - visible tracks, simplified per zoom level and clipped to the screen, with direction arrows and
  *   start/finish symbols (see TrackEnds.kt)
  * - the active track: ridden part dimmed, optionally colored by surface, direction arrows,
@@ -215,7 +216,7 @@ class TracksLayer(private val density: Float) : Layer() {
         casing.setStrokeWidth(dp(9f * widthScale)); line.setStrokeWidth(dp(5f * widthScale))
         casingActive.setStrokeWidth(dp(12f * widthScale)); lineActive.setStrokeWidth(dp(8f * widthScale))
         done.setStrokeWidth(dp(6f * widthScale))
-        casing.setColor(withAlpha(CASING)); casingActive.setColor(withAlpha(CASING)); done.setColor(withAlpha(DONE))
+        done.setColor(withAlpha(DONE))
         this.poiColor = poiColor
         poiSizePx = dp(22f * poiScale.coerceIn(0.5f, 2.5f)).toInt()
         poiIcons.clear()
@@ -229,7 +230,8 @@ class TracksLayer(private val density: Float) : Layer() {
     private val poiIcons = PoiIcons()
 
     private fun withAlpha(c: Int): Int = (c and 0x00FFFFFF) or (((c ushr 24) * alpha / 255) shl 24)
-    private fun colorOf(item: Item): Int = withAlpha(item.shownColor(trackColor))
+    private fun colorOf(item: Item): Int = TrackLook.line(item.shownColor(trackColor), night, alpha)
+    private fun edgeOf(item: Item): Int = TrackLook.edge(item.shownColor(trackColor), night, alpha)
 
     // ---------- input ----------
 
@@ -281,7 +283,7 @@ class TracksLayer(private val density: Float) : Layer() {
                 push((t.mx[i] * size - ox).toFloat(), (t.my[i] * size - oy).toFloat())
             }
             val path = clippedPath(w, h) ?: continue
-            line.setColor(colorOf(t.item))
+            line.setColor(colorOf(t.item)); casing.setColor(edgeOf(t.item))
             canvas.drawPath(path, casing)
             canvas.drawPath(path, line)
             if (zoom >= ARROWS_FROM_ZOOM) drawArrows(canvas, bn, w, h, spacing = dp(110f), s = dp(5.5f))
@@ -292,6 +294,32 @@ class TracksLayer(private val density: Float) : Layer() {
 
         if (act != null) drawActive(act, zoom, canvas, size, ox, oy, w, h)
         for (o in marks) runCatching { o.draw(canvas, frame, shownTracks) }.onFailure { Log.e("TracksLayer", "track overlay failed", it) }
+
+        offTrackLine?.let { l ->
+            val path = shapePath
+            path.clear()
+            path.moveTo((l[0] * size - ox).toFloat(), (l[1] * size - oy).toFloat())
+            path.lineTo((l[2] * size - ox).toFloat(), (l[3] * size - oy).toFloat())
+            canvas.drawPath(path, offTrack)
+        }
+    }
+
+    /**
+     * The rider's POIs, start/finish and the long-press marker: a layer of its own above the map's names and symbols,
+     * which would cover them otherwise.
+     */
+    val symbols: Layer = object : Layer() {
+        override fun draw(boundingBox: BoundingBox, zoomLevel: Byte, canvas: Canvas, topLeftPoint: Point, rotation: Rotation) =
+            drawSymbols(zoomLevel, canvas, topLeftPoint, rotation)
+    }
+
+    private fun drawSymbols(zoomLevel: Byte, canvas: Canvas, topLeftPoint: Point, rotation: Rotation) {
+        currentRotation = rotation
+        val zoom = zoomLevel.toInt()
+        val size = MercatorProjection.getMapSize(zoomLevel, displayModel.tileSize).toDouble()
+        val ox = topLeftPoint.x; val oy = topLeftPoint.y
+        val w = canvas.width.toFloat(); val h = canvas.height.toFloat()
+        val act = active
 
         if (zoom >= 11) for (m in waypoints) {
             val x = (m.mx * size - ox).toFloat(); val y = (m.my * size - oy).toFloat()
@@ -310,14 +338,6 @@ class TracksLayer(private val density: Float) : Layer() {
         // Start and finish last: a POI at the start of a track must not hide them
         for (t in tracks) if (t !== act && t.item.ends) drawEnds(t, t.item.reversed, size, ox, oy, w, h, canvas)
         if (act != null && act.item.ends) drawEnds(act, activeReversed, size, ox, oy, w, h, canvas)
-
-        offTrackLine?.let { l ->
-            val path = shapePath
-            path.clear()
-            path.moveTo((l[0] * size - ox).toFloat(), (l[1] * size - oy).toFloat())
-            path.lineTo((l[2] * size - ox).toFloat(), (l[3] * size - oy).toFloat())
-            canvas.drawPath(path, offTrack)
-        }
 
         pin?.let { p ->
             val x = (p[0] * size - ox).toInt(); val y = (p[1] * size - oy).toInt()
@@ -382,7 +402,7 @@ class TracksLayer(private val density: Float) : Layer() {
             if (!rev) for (j in splitPos + 1 until idx.size) push(sx(idx[j]), sy(idx[j])) else for (j in splitPos downTo 0) push(sx(idx[j]), sy(idx[j]))
         }
         clippedPath(w, h)?.let { path ->
-            lineActive.setColor(colorOf(t.item))
+            lineActive.setColor(colorOf(t.item)); casingActive.setColor(edgeOf(t.item))
             canvas.drawPath(path, casingActive)
             canvas.drawPath(path, lineActive)
         }

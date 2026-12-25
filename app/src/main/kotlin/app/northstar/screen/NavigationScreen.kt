@@ -30,6 +30,7 @@ import app.northstar.core.isNight
 import app.northstar.gpx.GpxRepository
 import app.northstar.location.LocationHub
 import app.northstar.map.NorthstarMap
+import app.northstar.map.OverviewMap
 import app.northstar.map.MapLook
 import app.northstar.map.MapStorage
 import app.northstar.map.Terrain
@@ -89,7 +90,7 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     val context = LocalContext.current
     val activity = context as Activity
     val settings = remember { Settings(context) }
-    app.northstar.settings.ApplyScreenOrientation(activity, settings.orientation, settings.orientationFlipped)
+    app.northstar.settings.ApplyScreenOrientation(activity as androidx.activity.ComponentActivity, settings)
     val look = remember { MapLook(settings.mapScale, settings.labelScale, Terrain.folder(context, settings.demFolder), settings.hiddenMapPois, settings.mapTheme, storage.overviewFile(), settings.poiSize) }
     val map = remember(maps) { NorthstarMap(context, maps.stores, ThemeLoader.load(context, look.theme), look) }
     DisposableEffect(map) {
@@ -127,9 +128,9 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     RouteSync(tracks, ::follow)
     val moduleChips = moduleSync(map, tracks, ::follow)
     val gps = rememberGpsStatus(map, camera, followingTrack = tracks.activeKey != null)
-    NightModeSync(map, settings, gps)
     app.northstar.obd.ObdSync(settings)
     val overview = rememberOverviewMap(settings, storage, tracks, nav)
+    NightModeSync(map, overview, settings, gps)
 
     val importGpx = rememberGpxImport(tracks, map) { camera.lookElsewhere() }
     LaunchedEffect(incomingGpx.value) {
@@ -211,8 +212,8 @@ private fun ReplaySync(tracks: TrackController, follow: (key: String?, reversed:
 
 /** Night mode (on/off/automatic by sunrise-sunset at the current position) and high contrast – without recomposing the screen. */
 @Composable
-private fun NightModeSync(map: NorthstarMap, settings: Settings, gps: GpsStatus) {
-    LaunchedEffect(map) {
+private fun NightModeSync(map: NorthstarMap, overview: OverviewMap?, settings: Settings, gps: GpsStatus) {
+    LaunchedEffect(map, overview) {
         snapshotFlow {
             val night = when (settings.nightMode) {
                 NightMode.ON -> true
@@ -225,6 +226,9 @@ private fun NightModeSync(map: NorthstarMap, settings: Settings, gps: GpsStatus)
                 }
             }
             night to settings.highContrast
-        }.distinctUntilChanged().collect { (night, contrast) -> map.setLook(night, contrast) }
+        }.distinctUntilChanged().collect { (night, contrast) ->
+            map.setLook(night, contrast)
+            overview?.setLook(night, contrast)
+        }
     }
 }

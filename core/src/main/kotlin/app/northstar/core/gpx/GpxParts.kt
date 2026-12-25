@@ -17,7 +17,7 @@ enum class GpxPart(private val tag: String) {
     /** True if [gpx] holds this part and nothing else: deleting it means deleting the file. */
     fun isAllOf(gpx: GpxFile) = entries.none { it != this && it.isIn(gpx) }
 
-    /** [gpx] without this part. [title] is the name the file goes by; it stays even if it came from the only track. */
-    fun without(gpx: GpxFile, title: String): GpxFile =
-        if (this == TRACKS) gpx.copy(name = title, tracks = emptyList()) else gpx.copy(waypoints = emptyList())
+    /** [gpx] without this part. */
+    fun without(gpx: GpxFile): GpxFile =
+        if (this == TRACKS) gpx.copy(tracks = emptyList()) else gpx.copy(waypoints = emptyList())
 }

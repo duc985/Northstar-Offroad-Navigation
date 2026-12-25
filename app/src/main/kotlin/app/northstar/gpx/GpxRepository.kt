@@ -20,8 +20,13 @@ class GpxRepository(private val context: Context) {
 
     /** [colorSlot]: the file's automatic track color ([TrackColors]), set by [loadAll]. */
     data class Entry(val file: File, val gpx: GpxFile, val colorSlot: Int = 0) {
-        /** The file's own name; without one the name of its only track; else the file name. */
-        val title: String get() = gpx.name ?: gpx.tracks.singleOrNull()?.takeIf { it.hasOwnName }?.name ?: file.nameWithoutExtension
+        /**
+         * The file's own name, else the file name – not the name of its only track: among the files of a tour that one
+         * misleads and sorts "D3.1" before "Day 1" (the GPX page shows it below, [onlyTrackName]).
+         */
+        val title: String get() = gpx.name ?: file.nameWithoutExtension
+        /** Name of the file's only track, if it has one of its own that says something else than [title]. */
+        val onlyTrackName: String? get() = gpx.tracks.singleOrNull()?.takeIf { it.hasOwnName && it.name != title }?.name
         fun trackKey(index: Int) = "${file.name}#$index"
         /** Visibility key of the file's waypoints (POIs) – shown or hidden apart from its tracks. */
         val poiKey: String get() = "${file.name}#poi"
@@ -46,7 +51,7 @@ class GpxRepository(private val context: Context) {
     /** [entry] without the part the rider deleted; if nothing else is left in the file, it is listed as it is. */
     private fun withoutRemoved(entry: Entry, removed: Set<String>): Entry =
         GpxPart.entries.fold(entry) { e, part ->
-            if (part.key(e.file.name) !in removed || part.isAllOf(e.gpx)) e else e.copy(gpx = part.without(e.gpx, e.title))
+            if (part.key(e.file.name) !in removed || part.isAllOf(e.gpx)) e else e.copy(gpx = part.without(e.gpx))
         }
 
     /** Gives every file its automatic color, which it keeps from then on. */
@@ -89,7 +94,7 @@ class GpxRepository(private val context: Context) {
             setChosenColors(chosenColors().filterKeys { !ofPart(it) })
             if (activeKey?.let(::ofPart) == true) activeKey = null
         }
-        return entry.copy(gpx = part.without(entry.gpx, entry.title))
+        return entry.copy(gpx = part.without(entry.gpx))
     }
 
     /** The file [name] came in anew (imported again, or changed in the sync folder): deleted parts are back in the list. */

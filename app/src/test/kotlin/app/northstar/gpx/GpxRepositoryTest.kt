@@ -121,24 +121,16 @@ class GpxRepositoryTest {
     }
 
     @Test
-    fun `a file named after its only track keeps that title without it`() {
-        val ctx = FakeContext(tmp)
-        val xml = mixed.replace(Regex("<trk><name>Day 2.*</trk>"), "")
-        val entry = GpxRepository(ctx).importFile(File(tmp, "x.gpx").apply { writeText(xml) })
-        assertEquals("Day 1", entry.title)
-        assertEquals("Day 1", GpxRepository(ctx).delete(entry, GpxPart.TRACKS)!!.title)
-        assertEquals("Day 1", GpxRepository(ctx).loadAll().single().title)
-    }
-
-    @Test
-    fun `the title is the file's name, else its only track's own name, else the file name`() {
+    fun `the title is the file's name, else the file name - its only track is named apart`() {
         val f = File("x.gpx")
         val named = straightTrack(name = "Day 1")
         val unnamed = app.northstar.core.gpx.Track("x 1", named.points, hasOwnName = false)
-        assertEquals("File", GpxRepository.Entry(f, GpxFile("File", listOf(named), emptyList())).title)
-        assertEquals("Day 1", GpxRepository.Entry(f, GpxFile(null, listOf(named), emptyList())).title)
-        assertEquals("x", GpxRepository.Entry(f, GpxFile(null, listOf(unnamed), emptyList())).title)
-        assertEquals("x", GpxRepository.Entry(f, GpxFile(null, listOf(named, named), emptyList())).title)
-        assertEquals("x.gpx#2", GpxRepository.Entry(f, GpxFile(null, emptyList(), emptyList())).trackKey(2))
+        fun entry(name: String?, vararg tracks: app.northstar.core.gpx.Track) = GpxRepository.Entry(f, GpxFile(name, tracks.toList(), emptyList()))
+        assertEquals("File" to "Day 1", entry("File", named).let { it.title to it.onlyTrackName })
+        assertEquals("x" to "Day 1", entry(null, named).let { it.title to it.onlyTrackName })
+        assertEquals("Day 1" to null, entry("Day 1", named).let { it.title to it.onlyTrackName }, "not twice")
+        assertEquals("x" to null, entry(null, unnamed).let { it.title to it.onlyTrackName })
+        assertEquals("x" to null, entry(null, named, named).let { it.title to it.onlyTrackName })
+        assertEquals("x.gpx#2", entry(null).trackKey(2))
     }
 }

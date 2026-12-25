@@ -37,7 +37,7 @@ class OverviewMap(context: Context, stores: List<MapDataStore>, theme: XmlRender
         tiles.setXmlRenderTheme(theme)
         // Long tracks are fitted at low zoom: there the raster overview map is much faster than the vector maps
         raster = overviewFile?.let { f -> runCatching { OverviewSwitch(MbTiles.open(f), view.model.mapViewPosition, listOf(tiles)) }.getOrNull() }
-        view.layerManager.layers.apply { raster?.let { add(it.layer) }; add(tiles); add(tracks); add(position) }
+        view.layerManager.layers.apply { raster?.let { add(it.layer) }; add(tiles); add(tracks); add(tracks.symbols); add(position) }
     }
 
     /** Fits the active track (or keeps the position centered at zoom 11 without a track). */
@@ -54,6 +54,12 @@ class OverviewMap(context: Context, stores: List<MapDataStore>, theme: XmlRender
             fitted = null
             view.setCenter(LatLong(lat, lon)); view.setZoomLevel(11)
         }
+    }
+
+    /** Night and high-contrast color filters, as on the big map ([applyMapLook]). */
+    fun setLook(night: Boolean, highContrast: Boolean) {
+        tracks.night = night
+        view.applyMapLook(night, highContrast)
     }
 
     fun destroy() {
