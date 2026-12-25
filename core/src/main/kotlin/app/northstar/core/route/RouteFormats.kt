@@ -13,7 +13,11 @@ import kotlin.math.abs
 const val MAX_ROUTE_POINTS = 500_000
 
 /** A router said no (no route, bad key, limit reached …) – [message] is shown to the rider. */
-class RoutingException(message: String, cause: Throwable? = null) : Exception(message, cause)
+class RoutingException(
+    message: String, cause: Throwable? = null,
+    /** The router gave up on the distance: another router may still find the route. */
+    val tooFar: Boolean = false,
+) : Exception(message, cause)
 
 /** Reads coordinate arrays [[lon, lat(, ele)], …] (GeoJSON order) – invalid points are dropped. */
 internal fun readLonLat(coords: List<*>?): List<TrackPoint> {
@@ -110,7 +114,7 @@ object BRouterFormat {
     fun parse(text: String): Route {
         val t = text.trimStart()
         // BRouter answers errors as plain text
-        if (!t.startsWith("{")) throw RoutingException(errorText(t))
+        if (!t.startsWith("{")) throw error(t)
         val feature = Json.parse(t).arr("features")?.firstOrNull() ?: throw RoutingException(NO_ROUTE)
         val points = readLonLat(feature.obj("geometry").arr("coordinates"))
         if (points.size < 2) throw RoutingException(NO_ROUTE)
@@ -134,6 +138,16 @@ object BRouterFormat {
     fun missingTile(text: String): String? =
         Regex("""datafile\s+(\S+)\.rd5\s+not found""", RegexOption.IGNORE_CASE).find(text)?.groupValues?.get(1)
 
+    /** BRouter has no fixed limit in km: it gives up when the time or the memory for one route is used up. */
+    fun isTooFar(text: String): Boolean = TOO_FAR_ERRORS.any { it in text.lowercase() }
+
+    private val TOO_FAR_ERRORS = listOf("operation killed", "timeout", MEMORY_LIMIT)
+    /** BRouter's own words when a route needs more memory than it may use. */
+    const val MEMORY_LIMIT = "memory limit reached"
+
+    /** BRouter's plain-text error as an exception for the rider. */
+    fun error(text: String) = RoutingException(errorText(text), tooFar = isTooFar(text))
+
     /** BRouter's plain-text errors in words the rider can act on; unknown ones are shown as they are. */
     fun errorText(text: String): String {
         val t = text.trim()
@@ -145,7 +159,7 @@ object BRouterFormat {
             "to-position not mapped" in l || "via-position not mapped" in l ->
                 "BRouter: no road near the destination for this profile (or its routing file is missing)"
             "island" in l -> "BRouter: destination is cut off from your position for this profile – try the other profile"
-            "operation killed" in l || "timeout" in l -> "BRouter: route took too long – destination too far for offline routing"
+            isTooFar(l) -> "Destination too far for offline routing – use Online"
             else -> "BRouter: ${t.take(200)}"
         }
     }

@@ -75,6 +75,14 @@ class BRouterEngineTest {
     }
 
     @Test
+    fun `out of time counts as too far`() {
+        val profile = BRouterProfiles.apply(asset("northstar-road.brf").readText(), RouteAvoid.NONE)
+        // The clock only runs in milliseconds, so a small network may be done in time once
+        val e = (1..50).firstNotNullOfOrNull { runCatching { engine.route(a, c, profile, null, timeoutMs = 1) }.exceptionOrNull() }
+        assertTrue(e is BRouterEngine.Failed && BRouterFormat.isTooFar(e.message!!), "$e")
+    }
+
+    @Test
     fun `far from any road is an error in words`() {
         val e = assertFailsWith<BRouterEngine.Failed> { route(a, GeoPoint(12.0, -28.0), "road") }
         assertTrue("destination" in BRouterFormat.errorText(e.message!!), e.message)

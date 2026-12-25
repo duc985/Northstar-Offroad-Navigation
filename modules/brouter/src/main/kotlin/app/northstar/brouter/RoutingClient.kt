@@ -23,7 +23,7 @@ internal object RoutingClient {
             val error = call(c) { it.route(from.lat, from.lon, to.lat, to.lon, profile, heading, out.path) }
             if (error != null) {
                 BRouterFormat.missingTile(error)?.let(missing)
-                throw RoutingException(BRouterFormat.errorText(error))
+                throw BRouterFormat.error(error)
             }
             return out.readText()
         } finally {
@@ -48,7 +48,7 @@ internal object RoutingClient {
             if (!latch.await(10, TimeUnit.SECONDS)) throw RoutingException(NO_ANSWER)
             return block(service ?: throw RoutingException(NO_ANSWER))
         } catch (e: android.os.RemoteException) {
-            throw RoutingException("Offline routing stopped while computing – destination too far for this device?", e)
+            throw RoutingException("Offline routing stopped while computing – try again or use Online", e)
         } finally {
             runCatching { c.unbindService(connection) }
         }

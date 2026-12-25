@@ -85,6 +85,10 @@ object RouteNavigator {
     private val _busy = MutableStateFlow<String?>(null)
     val busy: StateFlow<String?> = _busy.asStateFlow()
 
+    /** The destination the offline router just gave up on as too far, until the next route is computed. */
+    private val _tooFar = MutableStateFlow<NamedPlace?>(null)
+    val tooFar: StateFlow<NamedPlace?> = _tooFar.asStateFlow()
+
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     /** Short messages for the rider (no route, arrived …) – shown by the screen. */
     val messages: SharedFlow<String> = _messages.asSharedFlow()
@@ -166,6 +170,7 @@ object RouteNavigator {
         reroute: Boolean, then: TrackRef?,
     ) {
         job?.cancel()
+        _tooFar.value = null
         _busy.value = if (reroute) "Recalculating ${provider.label.lowercase()} …" else "Routing ${provider.label.lowercase()} …"
         val avoid = _avoid.value
         job = scope.launch {
@@ -182,6 +187,7 @@ object RouteNavigator {
                 Saved(destination, provider.label, profile, then).write(prefs())
                 _follow.value = FollowRequest(KEY, ++requests)
             } catch (e: RoutingException) {
+                if (e.tooFar && !provider.online) _tooFar.value = destination
                 _messages.tryEmit(e.message ?: "No route")
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e

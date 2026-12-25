@@ -94,6 +94,7 @@ internal fun RouteTurnCard(nav: NavState?, tracks: TrackController, modifier: Mo
 internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit, modifier: Modifier = Modifier) {
     val active by RouteNavigator.active.collectAsState()
     val busy by RouteNavigator.busy.collectAsState()
+    val tooFar by RouteNavigator.tooFar.collectAsState()
     val a = active
     Column(modifier.mapCard().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         when {
@@ -103,6 +104,10 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
                 PanelButton("Stop navigation", Color(0xFFD50000), Color.White) { RouteNavigator.stop() }
             }
             else -> {
+                // Stays until the next try: the rider may not look at the screen when the offline router gives up
+                if (tooFar == destination) {
+                    Text("Too far for offline routing. Use Online (cloud button).", color = Color(0xFFFFB300), fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp))
+                }
                 ProfileButton()
                 Text("Navigate", color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
                 RouterButtons(onOpenModule) { RouteNavigator.start(it, destination) }

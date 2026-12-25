@@ -30,6 +30,8 @@ Tap **Back to track** on the red card to navigate to the nearest point of the tr
 
 Choose a destination in the [search](search.md) or with “Navigate here”. A pin marks it, and the destination card offers the **offline** (BRouter) and **online** (GraphHopper) buttons – you always choose yourself, Northstar never switches on its own. The turn card shows the next turn and its distance.
 
+Offline routing has no fixed distance limit, but it gives up when a route takes about a minute to calculate. How far that is depends on the device, and Offroad reaches less far than Road. The destination card then says “Too far for offline routing”: use the online button (cloud) for this destination.
+
 Off the route Northstar calculates a new one with the same router; while you stop at a fuel station or parking place it waits. The route is saved as “Northstar route.gpx” in the track list, and a running navigation continues after a restart of the app.
 
 ```{figure} ../images/route.webp

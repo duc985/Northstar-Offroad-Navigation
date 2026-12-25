@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.IBinder
 import android.util.Log
 import app.northstar.core.GeoPoint
+import app.northstar.core.route.BRouterFormat
 import java.io.File
 
 /** Runs [BRouterEngine] in the process ":routing" (see the manifest). */
@@ -31,7 +32,7 @@ class RoutingService : Service() {
     } catch (e: BRouterEngine.Failed) {
         e.message
     } catch (e: OutOfMemoryError) {
-        "not enough memory – destination too far for offline routing on this device"
+        BRouterFormat.MEMORY_LIMIT
     } catch (e: Throwable) {
         Log.w("Routing", "engine", e)
         e.message ?: e.javaClass.simpleName
