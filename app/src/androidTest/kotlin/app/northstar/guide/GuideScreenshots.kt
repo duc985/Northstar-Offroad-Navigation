@@ -89,6 +89,7 @@ class GuideScreenshots {
             gpxPages()
             mapPages()
             groupRide()
+            checks()
         } finally {
             gps.stop(); thread.join(3_000)
         }
@@ -327,6 +328,54 @@ class GuideScreenshots {
             waitFor("Tom: ", 70_000, start = true)
             pause(1_500); picture("group-map")
             Modules.byId("group")!!.onMapButton(); pause(1_200); picture("group-messages")
+        }
+    }
+
+    /** TEMPORARY: the card of the followed track together with everything else ("FAILED-": kept out of the guide). */
+    private fun checks() {
+        val all = { settings.overviewMap = true; settings.elevationCard = true; settings.showSpeed = true }
+        fun Screen.shot(name: String) = picture("FAILED-check-$name")
+        scene("check-all", at = 700.0, prepare = all) {
+            settled(); pause(4_000); shot("dashboard")
+            tapAt(0.2, 0.4); pause(1_500); shot("dashboard-dock")
+            tap("Home"); pause(12_000); shot("apps")
+            tap("Map"); pause(1_500); shot("full-dock"); pause(11_000); shot("full")
+        }
+        scene("check-portrait", at = 700.0, prepare = { all(); settings.orientation = ScreenOrientation.PORTRAIT }) {
+            settled(); pause(4_000); shot("portrait")
+            tapAt(0.5, 0.5); pause(1_500); shot("portrait-dock")
+            openGpx(); tap("Track info"); waitUntil("track analysis", 60_000) { !shows("Analysing", start = true) }
+            pause(1_500); shot("portrait-info")
+        }
+        scene("check-portrait-settings", prepare = { settings.orientation = ScreenOrientation.PORTRAIT }) {
+            openSettings("Tracks"); scrollTo("Arrival"); shot("portrait-settings")
+        }
+        scene("check-route", follow = false, at = 40.0, prepare = all) {
+            settled()
+            val target = NamedPlace("Elan Valley", "Map point", main.points.last().lat, main.points.last().lon)
+            Destination.set(target); RouteNavigator.start(DemoRouter(main.points), target)
+            waitUntil("route") { RouteNavigator.active.value != null }
+            pause(12_000); shot("route-dashboard"); tap("Map"); pause(12_000); shot("route-full")
+        }
+        scene("check-settings", at = 700.0) {
+            settled(); openSettings("Tracks"); scrollTo("Arrival"); shot("settings")
+            tap("Bar"); tap("Arrival"); pause(500); shot("settings-changed"); closeAll(); pause(1_500); shot("no-bar-no-arrival")
+            check(!Settings(context).aheadBar && !Settings(context).aheadArrival) { "not saved" }
+            instrumentation.runOnMainSync { activities().forEach { it.finish() } }; SystemClock.sleep(2_000)
+            start(); settled(); check(!shows("arrival")) { "lost after a new start" }
+            shot("after-restart"); tap("Map"); pause(12_000); shot("full-no-bar-no-arrival"); tapAt(0.5, 0.5); tap("Back"); pause(800)
+            openSettings("Tracks"); scrollTo("Card on the dashboard"); tap("Card on the dashboard"); closeAll(); pause(1_500)
+            check(!shows("unpaved")) { "card still there" }; shot("card-off")
+        }
+        scene("check-phone", at = 700.0, prepare = all) {
+            device.executeShellCommand("wm size 1280x576"); device.executeShellCommand("wm density 224"); pause(5_000)
+            shot("phone"); pause(10_000); shot("phone-2")
+            device.executeShellCommand("wm size 1280x800"); device.executeShellCommand("wm density 213"); pause(3_000)
+        }
+        scene("check-phone-portrait", at = 700.0, prepare = { all(); settings.orientation = ScreenOrientation.PORTRAIT }) {
+            device.executeShellCommand("wm size 576x1280"); device.executeShellCommand("wm density 224"); pause(8_000)
+            settled(); shot("phone-portrait")
+            device.executeShellCommand("wm size 1280x800"); device.executeShellCommand("wm density 213"); pause(3_000)
         }
     }
 
