@@ -203,6 +203,9 @@ internal fun MapCameraEffects(camera: MapCamera, map: NorthstarMap, settings: Se
             val t = withFrameNanos { it }
             if (t - lastFrame < FRAME_NS) continue
             lastFrame = t
+            // "Show on the map" (POI, track, search result) has just stopped following and moved the map: this loop still
+            // runs until the next composition and would pull the map back to the rider
+            if (camera.follow != follow) continue
             var pose = animation.at(t)
             if (useCompass) compass.heading.value?.let { pose = pose.copy(headingDeg = it) }
             val zoom = if (settings.autoZoom && camera.zoomPausedUntil == 0L) (s.autoZoom + camera.zoomOffset).coerceIn(MIN_ZOOM, MAX_ZOOM) else null
