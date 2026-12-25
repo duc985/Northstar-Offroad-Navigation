@@ -402,6 +402,9 @@ class RecordingTest {
         for (i in 5 until 10) TrackRecorder.onFix(fix(i))
         storage.free = 0
         val file = assertNotNull(TrackRecorder.stop())
+        TrackRecorder.cleaning?.join()
+        val clean = File(file.parentFile, file.nameWithoutExtension + " clean.gpx")
+        assertFalse(clean.exists(), "no cleaned copy of an unfinished recording: both would write at the same time")
         assertFalse(GpxRecording.isFinished(file))
         assertTrue(file in TrackRecorder.list(ctx)); assertFalse(GpxRecording.isFinished(file))
         // A waypoint file that could not be moved in yet
@@ -410,6 +413,7 @@ class RecordingTest {
         assertTrue(file in TrackRecorder.list(ctx)); assertTrue(GpxRecording.isFinished(file))
         assertEquals(4, points(file)); assertEquals("WP 1", parse(file).waypoints.single().name)
         assertFalse(RecordedWaypoints.fileFor(file).exists())
+        assertEquals(4, points(clean)); assertEquals("WP 1", parse(clean).waypoints.single().name)
     }
 
     @Test
