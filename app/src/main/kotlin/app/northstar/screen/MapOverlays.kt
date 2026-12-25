@@ -118,6 +118,9 @@ private val SCALE_BAR_ROOM = 160.dp
 /** The dashboard needs this much height: speed and fuel panels above the rev bar and the button bar. */
 private val DASH_MIN_HEIGHT = 480.dp
 
+/** Less than this is no overview of a track any more. */
+private val OVERVIEW_MIN_HEIGHT = 100.dp
+
 /** The menu bar (dock): hidden, a short tap on the map shows it for 10 s (every button press restarts the timer). */
 @Stable
 internal class DockState(showAtStart: Boolean = true) {
@@ -306,11 +309,12 @@ internal fun MapOverlays(
             if (settings.elevationCard && prof != null && match != null && !compact && !panels) {
                 ElevationCard(prof, match.alongM, tracks.activeReversed, Modifier.fillMaxWidth())
             }
+            // Only as a whole or nearly so: where the other cards leave just a strip (curve and route on a phone) it says nothing
             overview?.let { ov ->
-                AndroidView(
+                BoxWithConstraints { if (maxHeight >= OVERVIEW_MIN_HEIGHT) AndroidView(
                     factory = { ov.view },
                     modifier = Modifier.size(cardWidth, if (compact) 140.dp else cardWidth).clip(RoundedCornerShape(16.dp)).border(2.dp, NorthstarColors.MapCard, RoundedCornerShape(16.dp)),
-                )
+                ) }
             }
             },
         )
