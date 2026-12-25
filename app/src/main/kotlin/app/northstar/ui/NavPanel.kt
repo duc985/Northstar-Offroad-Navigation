@@ -26,18 +26,21 @@ import androidx.compose.ui.unit.sp
 import app.northstar.core.nav.NavState
 import app.northstar.core.nav.ObstacleKind
 import app.northstar.map.TracksLayer
+import app.northstar.screen.TrackAhead
 
 /**
- * Navigation data for the active track: remaining distance and offset, next waypoint, next fuel
+ * Navigation data for the active track: remaining distance (by surface) and offset, arrival, next waypoint, next fuel
  * station, next obstacle and remaining climb; when off track a red warning with an arrow to the track.
  * [screenUpDeg] is read in the draw phase only, so the arrow follows the map rotation without
  * recomposing the screen every frame.
  */
 @Composable
-fun NavPanel(
+internal fun NavPanel(
     nav: NavState, screenUpDeg: () -> Float, modifier: Modifier = Modifier, minWidth: Dp = 0.dp,
     /** Off track: a tap on the red warning routes back to the track (riding aid); null = not offered. */
     onBackToTrack: (() -> Unit)? = null,
+    /** Unpaved and paved still to come, arrival (not off the track: there the way back counts); [brief]: little height. */
+    ahead: TrackAhead? = null, brief: Boolean = false,
 ) {
     val match = nav.match ?: return
     val off = match.offTrack
@@ -66,6 +69,7 @@ fun NavPanel(
                 if (match.distanceToTrackM >= 20) "left · ${distance(match.distanceToTrackM)} off" else "left",
                 color = muted, fontSize = 14.sp,
             )
+            ahead?.let { SurfaceLeft(it, brief) }
         }
         nav.nextObstacle?.let { o ->
             val (label, color) = when (o.item.kind) {

@@ -37,7 +37,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +59,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.northstar.core.FuelSegment
 import app.northstar.core.FuelZone
-import app.northstar.core.nav.EtaEstimator
 import app.northstar.core.nav.FuelLevel
 import app.northstar.core.nav.NavState
 import app.northstar.core.nav.TrackMatch
@@ -238,8 +236,6 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
     val trip by FuelTrip.state.collectAsState()
     val g = trip.gauge
     var confirm by remember { mutableStateOf(false) }
-    val eta = remember { EtaEstimator() }
-    LaunchedEffect(nav?.fix?.receivedAtMs) { nav?.let { eta.update(it.speedMps, it.fix.receivedAtMs) } }
     val fuel = nav?.nextFuel?.takeIf { match != null }
     // "Next fuel": the next station on the track (or the track's end without one) against the range (core FuelCheck)
     val ahead = if (match != null) fuelAhead(nav, tracks, g.rangeKm) else null
@@ -288,10 +284,9 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
                     null -> Color.White
                 },
             )
-            val secs = match?.let { eta.secondsFor(it.remainingM) }
             InfoRow(
                 NorthstarIcons.Flag, "Track end" + (match?.let { " · ${units.distance(it.remainingM, 0)}" } ?: ""),
-                secs?.let { units.clock(System.currentTimeMillis() + it.toLong() * 1000) } ?: NO_VALUE,
+                match?.let { trackAhead(nav, tracks)?.arrival } ?: NO_VALUE,
             )
         }
         if (confirm) {

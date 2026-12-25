@@ -61,6 +61,8 @@ class NorthstarApp : Application(), AppStarter {
         app.northstar.fuel.FuelTrip.init(this)
         // Trip 1 / Trip 2 on the dashboard
         app.northstar.fuel.TripMeters.init(this)
+        // Own pace on paved and unpaved stretches for the arrival at the end of the track
+        app.northstar.location.RidePace.init()
         app.northstar.search.Destination.init(this)
         // Navigation to the destination (routes from the routing modules)
         app.northstar.routing.RouteNavigator.init(this)

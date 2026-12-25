@@ -403,6 +403,7 @@ private fun TrackInfoDialog(track: Track, key: String, actions: TrackActions, en
                 }
                 // Header stays, tiles and color scroll on a short screen (small phone)
                 Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    summary?.let { ProgressTile(track, it.progress) }
                     FigureTiles(summary, null)
                     val auto = if (track.color != null) "As in Settings › Tracks (Auto there: color from the GPX file)" else "As in Settings › Tracks"
                     ColorRow("Color on the map", TRACK_COLORS, actions.colors[key] ?: 0, autoLabel = auto) { actions.onColor(key, it) }

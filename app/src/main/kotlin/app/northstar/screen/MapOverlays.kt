@@ -234,6 +234,8 @@ internal fun MapOverlays(
         // Landscape/small screens: slightly smaller buttons; on narrow maps (dashboard) small enough that all fit
         val moduleButtons by app.northstar.modules.Modules.mapButtons.collectAsState(emptyList())
         val compact = maxHeight < 520.dp || maxWidth < 440.dp
+        // Phone in landscape: no height for the bar in the card of the followed track
+        val low = maxHeight < 420.dp
         val dockBack: (() -> Unit)? = when {
             dash && fullMap -> ({ fullMap = false })
             mapOnly && dashFits -> ({ settings.dashboard = true })
@@ -279,6 +281,8 @@ internal fun MapOverlays(
                 .padding(start = edge, top = edge, bottom = edge + sideLift),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // Dashboard: what is left of the followed track by surface (the full map has it in its card on the right)
+            if (panels) trackAhead(nav, tracks)?.let { TrackAheadCard(it, Modifier.fillMaxWidth()) }
             // Top: speed (optional) – GPS problems are always shown; below it the next curve
             if ((!panels && settings.showSpeed) || (!dataPanels && !gps.gpsOk)) SpeedCard(nav, gps)
             // Navigation to the destination: next turn, then destination with Navigate offline/online (screen/RouteUi.kt)
@@ -315,6 +319,7 @@ internal fun MapOverlays(
                 NavPanel(
                     s, { -camera.rotation.floatValue }, Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(end = edge, top = edge), minWidth = cardWidth,
                     onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
+                    ahead = trackAhead(s, tracks), brief = low,
                 )
             }
         }

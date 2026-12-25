@@ -274,5 +274,6 @@ internal fun summarize(d: TrackData, reversed: Boolean): TrackSummary {
         fuelCount = AlongTrackIndex(d.track, d.fuel, NavigationEngine.FUEL_OFFSET_M, { it.lat }, { it.lon }).onTrack.size,
         rideHours = RideTime.hours(d.track.lengthMeters / 1000, d.surface?.summaryKm),
         climbEstimated = d.elevationFromDem,
+        progress = d.surface?.progress,
     )
 }

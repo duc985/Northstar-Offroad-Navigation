@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.northstar.core.nav.RideTime
 import app.northstar.core.nav.SurfaceClass
+import app.northstar.core.nav.SurfaceProgress
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -43,6 +44,8 @@ class TrackSummary(
     val rideHours: Double,
     /** Elevations from terrain data, not from the GPX: the climb is an estimate. */
     val climbEstimated: Boolean = false,
+    /** Ridden and left by surface, for the followed track ([ProgressTile]). */
+    val progress: SurfaceProgress? = null,
 )
 
 

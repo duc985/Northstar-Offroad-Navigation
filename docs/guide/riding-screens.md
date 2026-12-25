@@ -14,7 +14,7 @@ Where it fits, the dashboard is the start screen.
 Map, speed panel and fuel panel
 ```
 
-- **Map (left):** your position, tracks and POIs. The gear opens the map settings.
+- **Map (left):** your position, tracks and POIs. The gear opens the map settings. While you follow a track, a card shows how much unpaved and paved riding is left and when you arrive, see [](navigation.md).
 - **Speed (center):** heading and speed in large digits, below them the guidance box. At the bottom: coolant temperature and battery voltage from the OBD2 adapter, each with its symbol, and the engine lamp centered below them.
 - **Coolant and battery colors:** coolant below 60 °C is blue (engine still cold), then white, and red and blinking from the warning temperature on (105 °C unless you change it under Settings › OBD2). The battery is white between 12.5 and 14.7 V and red below 12.5 V (battery weak) or above 14.7 V (charging regulator). Without an OBD2 connection both show a dash.
 - **Guidance box:** the next curve of the followed track. Off the track it turns red and points back; tap it to navigate back to the track.
@@ -27,7 +27,7 @@ Speed panel (left) and fuel panel (right)
 ```
 
 - **Since fill-up, Today, Trip 1, Trip 2:** distances, each with a grey symbol in front. Tap a trip, then “Reset?” to set it to zero.
-- **Next fuel, Track end:** distance to the next fuel station on the track, plus the detour off the track to reach it (e.g. “0.7 km +4.9 km”); the color shows whether the range reaches it (green = yes, amber = less than 30 km left on arrival, red = no). Track end: remaining distance and arrival time at the end of the track.
+- **Next fuel, Track end:** distance to the next fuel station on the track, plus the detour off the track to reach it (e.g. “0.7 km +4.9 km”); the color shows whether the range reaches it (green = yes, amber = less than 30 km left on arrival, red = no). Track end: remaining distance and estimated arrival at the end of the track, without breaks.
 - **Reset:** tap it after filling up and confirm with “Reset – tank full”.
 - **Rev bar:** engine speed from the OBD2 adapter with the thousands as digits; the last fifth is red. A tap on the rev bar opens Settings › OBD2, where you choose the adapter.
 
