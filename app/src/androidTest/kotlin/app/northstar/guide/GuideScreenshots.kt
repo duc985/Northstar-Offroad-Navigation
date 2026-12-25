@@ -245,7 +245,8 @@ class GuideScreenshots {
             openSettings("Map"); scrollTo("Download maps")
             tap("Download maps"); waitUntil("download page") { !shows("Installed maps & terrain") }
             pause(6_000); picture("download-maps")
-            scrollTo("Search region"); type("Malta"); waitFor("Download", 60_000); tap("Download")
+            scrollTo("Search region"); type("Malta"); pause(10_000)
+            tap("Download", last = true) // the first ones belong to the world maps
             waitFor("Together", 30_000, start = true); pause(6_000); picture("map-download")
         }
     }
