@@ -6,10 +6,7 @@ import org.mapsforge.map.scalebar.ImperialUnitAdapter
 import org.mapsforge.map.scalebar.MapScaleBar
 import org.mapsforge.map.scalebar.MetricUnitAdapter
 import android.content.Context
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
 import android.util.Log
-import android.view.View
 import app.northstar.core.GeoPoint
 import app.northstar.core.angleDiff
 import app.northstar.core.destination
@@ -224,26 +221,10 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
     fun zoomIn() = view.model.mapViewPosition.zoomIn()
     fun zoomOut() = view.model.mapViewPosition.zoomOut()
 
-    /**
-     * Color filters: night = inverted brightness with hue kept (roads/tracks keep their colors), slightly
-     * dimmed; high contrast = stronger contrast and saturation against glare (like DMD2 "High Contrast").
-     */
+    /** Night and high-contrast color filters ([applyMapLook]). */
     fun setLook(night: Boolean, highContrast: Boolean) {
         tracks.night = night
-        val m = ColorMatrix()
-        if (highContrast && !night) {
-            val c = 1.25f; val t = (1 - c) * 128
-            m.set(floatArrayOf(c, 0f, 0f, 0f, t, 0f, c, 0f, 0f, t, 0f, 0f, c, 0f, t, 0f, 0f, 0f, 1f, 0f))
-            m.postConcat(ColorMatrix().apply { setSaturation(1.15f) })
-        }
-        if (night) {
-            m.set(app.northstar.core.overlay.NightLook.matrix())
-        }
-        if (night || highContrast) {
-            view.setLayerType(View.LAYER_TYPE_HARDWARE, android.graphics.Paint().apply { colorFilter = ColorMatrixColorFilter(m) })
-        } else {
-            view.setLayerType(View.LAYER_TYPE_NONE, null)
-        }
+        view.applyMapLook(night, highContrast)
     }
 
     companion object {

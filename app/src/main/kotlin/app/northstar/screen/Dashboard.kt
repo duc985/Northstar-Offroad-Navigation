@@ -85,6 +85,7 @@ import kotlin.math.roundToInt
 /** Height of the rev bar plus the button bar under the dashboard. */
 private val PANEL_SHAPE = RoundedCornerShape(16.dp)
 private const val NO_VALUE = "–"
+private val FUEL_ROWS = ShrinkingGaps(8.dp)
 
 private fun Modifier.panel(color: Color = NorthstarColors.Tile) =
     depth(PANEL_SHAPE, color)
@@ -246,51 +247,53 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
     val level = if (ahead?.level == FuelLevel.SHORT) NorthstarColors.Danger else zoneColor(g.zone)
 
     Column(modifier.panel().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("FUEL", color = NorthstarColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Spacer(Modifier.weight(1f))
-            Text("${units.volume(g.tankL, if (units.gallons) 1 else 0)} · ${units.consumption(g.litersPer100Km)}", color = NorthstarColors.Muted, fontSize = 13.sp)
-            GearButton("Tank and consumption", Modifier.padding(start = 6.dp), onClick = onSettings)
+        // "Reset" below always has its full height; the rows share what is left
+        Column(Modifier.weight(1f), verticalArrangement = FUEL_ROWS) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("FUEL", color = NorthstarColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Spacer(Modifier.weight(1f))
+                Text("${units.volume(g.tankL, if (units.gallons) 1 else 0)} · ${units.consumption(g.litersPer100Km)}", color = NorthstarColors.Muted, fontSize = 13.sp)
+                GearButton("Tank and consumption", Modifier.padding(start = 6.dp), onClick = onSettings)
+            }
+            // Gauge: pump, range left in segments of 50 km with a marker at the fill level, E / F (screen/DashGauges.kt)
+            FuelScale(g.segments(), if (g.tankL > 0) (g.leftL / g.tankL).toFloat().coerceIn(0f, 1f) else 0f, Modifier.fillMaxWidth())
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(units.volumeNumber(g.leftL, 1), color = Color.White, fontSize = 40.sp, style = MapNumber)
+                Text(" ${units.volumeUnit}", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
+                Spacer(Modifier.weight(1f))
+                // "~": the range is an estimate from tank size and consumption, not measured
+                Text("~ ", color = level, fontSize = 28.sp, style = MapNumber, modifier = Modifier.padding(bottom = 4.dp))
+                Text("${units.fromKm(g.rangeKm).roundToInt()}", color = level, fontSize = 40.sp, style = MapNumber)
+                Text(" ${units.distanceUnit} range", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
+            }
+            InfoRow(NorthstarIcons.Fuel, "Since fill-up", units.distance(trip.sinceRefuelKm * 1000, 1))
+            InfoRow(NorthstarIcons.Calendar, "Today", units.distance(trip.todayKm * 1000, 1))
+            // Trip 1 / Trip 2: tap once, then tap "Reset?" to set it back to 0 (screen/TripRow.kt)
+            val trips by TripMeters.state.collectAsState()
+            TripRow(1, trips.trip1Km)
+            TripRow(2, trips.trip2Km)
+            // Next fuel: distance (+ detour off the track); green/amber/red = what is left of the range there
+            InfoRow(
+                NorthstarIcons.Fuel, "Next fuel" + (fuel?.item?.name?.let { " · $it" } ?: if (ahead != null) " · none on track" else ""),
+                when {
+                    // Distance on the track, plus the detour off it; whether the range reaches it shows in the color
+                    fuel != null -> units.distance(fuel.distanceM, 1) + (if (fuel.offsetM >= 100) " +${units.distance(fuel.offsetM, 1)}" else "")
+                    ahead != null -> "${if (ahead.marginKm >= 0) "+" else "−"}${units.fromKm(kotlin.math.abs(ahead.marginKm)).roundToInt()} ${units.distanceUnit} at end"
+                    else -> NO_VALUE
+                },
+                valueColor = when (ahead?.level) {
+                    FuelLevel.SHORT -> NorthstarColors.Danger
+                    FuelLevel.TIGHT -> NorthstarColors.Warn
+                    FuelLevel.OK -> NorthstarColors.Trail
+                    null -> Color.White
+                },
+            )
+            val secs = match?.let { eta.secondsFor(it.remainingM) }
+            InfoRow(
+                NorthstarIcons.Flag, "Track end" + (match?.let { " · ${units.distance(it.remainingM, 0)}" } ?: ""),
+                secs?.let { units.clock(System.currentTimeMillis() + it.toLong() * 1000) } ?: NO_VALUE,
+            )
         }
-        // Gauge: pump, range left in segments of 50 km with a marker at the fill level, E / F (screen/DashGauges.kt)
-        FuelScale(g.segments(), if (g.tankL > 0) (g.leftL / g.tankL).toFloat().coerceIn(0f, 1f) else 0f, Modifier.fillMaxWidth())
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(units.volumeNumber(g.leftL, 1), color = Color.White, fontSize = 40.sp, style = MapNumber)
-            Text(" ${units.volumeUnit}", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
-            Spacer(Modifier.weight(1f))
-            // "~": the range is an estimate from tank size and consumption, not measured
-            Text("~ ", color = level, fontSize = 28.sp, style = MapNumber, modifier = Modifier.padding(bottom = 4.dp))
-            Text("${units.fromKm(g.rangeKm).roundToInt()}", color = level, fontSize = 40.sp, style = MapNumber)
-            Text(" ${units.distanceUnit} range", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
-        }
-        InfoRow(NorthstarIcons.Fuel, "Since fill-up", units.distance(trip.sinceRefuelKm * 1000, 1))
-        InfoRow(NorthstarIcons.Calendar, "Today", units.distance(trip.todayKm * 1000, 1))
-        // Trip 1 / Trip 2: tap once, then tap "Reset?" to set it back to 0 (screen/TripRow.kt)
-        val trips by TripMeters.state.collectAsState()
-        TripRow(1, trips.trip1Km)
-        TripRow(2, trips.trip2Km)
-        // Next fuel: distance (+ detour off the track); green/amber/red = what is left of the range there
-        InfoRow(
-            NorthstarIcons.Fuel, "Next fuel" + (fuel?.item?.name?.let { " · $it" } ?: if (ahead != null) " · none on track" else ""),
-            when {
-                // Distance on the track, plus the detour off it; whether the range reaches it shows in the color
-                fuel != null -> units.distance(fuel.distanceM, 1) + (if (fuel.offsetM >= 100) " +${units.distance(fuel.offsetM, 1)}" else "")
-                ahead != null -> "${if (ahead.marginKm >= 0) "+" else "−"}${units.fromKm(kotlin.math.abs(ahead.marginKm)).roundToInt()} ${units.distanceUnit} at end"
-                else -> NO_VALUE
-            },
-            valueColor = when (ahead?.level) {
-                FuelLevel.SHORT -> NorthstarColors.Danger
-                FuelLevel.TIGHT -> NorthstarColors.Warn
-                FuelLevel.OK -> NorthstarColors.Trail
-                null -> Color.White
-            },
-        )
-        val secs = match?.let { eta.secondsFor(it.remainingM) }
-        InfoRow(
-            NorthstarIcons.Flag, "Track end" + (match?.let { " · ${units.distance(it.remainingM, 0)}" } ?: ""),
-            secs?.let { units.clock(System.currentTimeMillis() + it.toLong() * 1000) } ?: NO_VALUE,
-        )
-        Spacer(Modifier.weight(1f))
         if (confirm) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WideButton("Cancel", NorthstarColors.Raised, Color.White, Modifier.weight(1f)) { confirm = false }

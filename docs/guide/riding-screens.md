@@ -87,7 +87,7 @@ The buttons from left to right:
 - **Position:** centers the map on your position again and follows you.
 - **Minus and plus:** zoom out and in.
 
-When **Ride recording** is switched on the bar also has a red record button, and with the **LoRa group ride** switched on a group button; both sit after Layers.
+When **Ride recording** is switched on the bar also has a record button (white, red while recording), and with the **LoRa group ride** switched on a group button; both sit after Layers.
 
 ### A point on the map
 
@@ -111,6 +111,8 @@ Landscape is the standard. The screen does not turn by itself, so the picture st
 - **Landscape (default) or Portrait:** holds the screen in that orientation.
 - **Auto:** follows the device, in all four directions.
 - **Turn by 180°:** turns the held orientation upside down, for a device mounted the other way round. Tap it again to turn back.
+
+Some navigation tablets, for example the DMD Nor7, do not let an app turn the screen. Northstar notices this after a few seconds, goes back to **Auto** and says so in the settings. The rotation setting of the device itself may still turn the screen.
 
 In portrait Northstar shows the map with the button bar below it and without the dashboard panels.
 

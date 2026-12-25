@@ -56,6 +56,12 @@ class OverviewMap(context: Context, stores: List<MapDataStore>, theme: XmlRender
         }
     }
 
+    /** Night and high-contrast color filters, as on the big map ([applyMapLook]). */
+    fun setLook(night: Boolean, highContrast: Boolean) {
+        tracks.night = night
+        view.applyMapLook(night, highContrast)
+    }
+
     fun destroy() {
         raster?.destroy()
         view.destroyAll()
