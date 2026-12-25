@@ -195,7 +195,10 @@ object TrackRecorder {
         // Still being continued: count what the file holds (unreadable → keep the file rather than lose a ride)
         val points = if (s.resuming) runCatching { s.file.bufferedReader().useLines { GpxRecording.readPoints(it) }.size }.getOrDefault(2) else s.points
         // A ride without a track but with a waypoint is worth keeping
-        if (points < 2 && !marked) { s.file.delete(); null } else s.file.also(::writeCleaned)
+        if (points < 2 && !marked) { s.file.delete(); null } else s.file.also {
+            // Without its end (storage full) it gets the cleaned copy when it is finished, see finishLeftovers
+            if (runCatching { GpxRecording.isFinished(it) }.getOrDefault(false)) cleaning = thread(name = "recording-clean") { writeCleaned(it) }
+        }
     }
 
     /** Writes the cleaned copy of the last finished recording (tests wait for it). */
@@ -203,20 +206,20 @@ object TrackRecorder {
         private set
 
     /**
-     * Beside the recording as it was received, a copy without GPS jumps (core TrackCleaner): "Ride_… clean.gpx". In the
-     * background – a long ride takes a moment. The recording itself is never changed.
+     * Beside the recording as it was received, a copy without GPS jumps (core TrackCleaner): "Ride_… clean.gpx". Takes a
+     * moment for a long ride. The recording itself is never changed. Only of a finished recording: finishing moves the
+     * waypoints into the file, and must not meet a second writer.
      */
     private fun writeCleaned(raw: File) {
-        cleaning = thread(name = "recording-clean") {
-            val tmp = File(raw.parentFile, raw.name + ".tmp")
-            runCatching {
-                val title = title(raw) + CLEAN_TITLE
-                val clean = raw.bufferedReader().useLines { TrackCleaner.clean(it, title) } ?: return@thread
-                tmp.writeText(clean.gpx)
-                check(tmp.renameTo(File(raw.parentFile, raw.nameWithoutExtension + CLEAN_SUFFIX + ".gpx"))) { "rename failed" }
-                Log.i(TAG, "cleaned copy: ${clean.removed} points taken out")
-            }.onFailure { Log.e(TAG, "cleaned copy of $raw", it); tmp.delete() }
-        }
+        val target = File(raw.parentFile, raw.nameWithoutExtension + CLEAN_SUFFIX + ".gpx")
+        // Named after the copy: "<recording>.gpx.tmp" belongs to RecordedWaypoints.finish
+        val tmp = File(raw.parentFile, target.name + ".tmp")
+        runCatching {
+            val clean = raw.bufferedReader().useLines { TrackCleaner.clean(it, title(raw) + CLEAN_TITLE) } ?: return
+            tmp.writeText(clean.gpx)
+            check(tmp.renameTo(target)) { "rename failed" }
+            Log.i(TAG, "cleaned copy: ${clean.removed} points taken out")
+        }.onFailure { Log.e(TAG, "cleaned copy of $raw", it); tmp.delete() }
     }
 
     /**
@@ -250,7 +253,7 @@ object TrackRecorder {
         }
     }
 
-    /** Finished recordings, newest first (the running one is not included). */
+    /** Finished recordings, newest first (the running one is not included). Reads and may write files – not on the main thread. */
     fun list(context: Context): List<File> {
         finishLeftovers(context)
         val running = _stats.value?.file
@@ -259,13 +262,16 @@ object TrackRecorder {
     }
 
     /** Recordings left without an end (not even that fitted on the full storage) – tried again whenever they are listed. */
-    private fun finishLeftovers(context: Context) = synchronized(lock) {
-        val running = _stats.value?.file?.name ?: context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_FILE, null)
-        dir(context).listFiles { f -> f.length() > 0 && f.name.startsWith("Ride_") && f.name.endsWith(".gpx") && f.name != running }.orEmpty().forEach { f ->
-            runCatching {
-                if (!GpxRecording.isFinished(f)) { GpxRecording.repairTail(f); RecordedWaypoints.finish(f, makeRoom = false, append) }
-            }.onFailure { Log.w(TAG, "cannot finish ${f.name}", it) }
+    private fun finishLeftovers(context: Context) {
+        val finished = synchronized(lock) {
+            val running = _stats.value?.file?.name ?: context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_FILE, null)
+            dir(context).listFiles { f -> f.length() > 0 && f.name.startsWith("Ride_") && f.name.endsWith(".gpx") && f.name != running }.orEmpty().filter { f ->
+                runCatching {
+                    !GpxRecording.isFinished(f) && run { GpxRecording.repairTail(f); RecordedWaypoints.finish(f, makeRoom = false, append); true }
+                }.onFailure { Log.w(TAG, "cannot finish ${f.name}", it) }.getOrDefault(false)
+            }
         }
+        finished.forEach(::writeCleaned) // without the lock: the next fix must not wait for it
     }
 
     /**
