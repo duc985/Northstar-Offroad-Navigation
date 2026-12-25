@@ -61,6 +61,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -270,7 +271,11 @@ fun MenuSheet(
 /** Landscape menu: full height on the left, the map stays visible on the right (a tap there closes the menu). */
 @Composable
 private fun SidePanel(width: Dp, onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    val shown = remember { MutableTransitionState(false) }.apply { targetState = true }
+    // Slides in when it is opened. A screen that was recreated with the menu open (map downloaded, map size …) shows it
+    // at once: sliding in again let the dashboard flash up
+    var wasOpen by rememberSaveable { mutableStateOf(false) }
+    val shown = remember { MutableTransitionState(wasOpen) }.apply { targetState = true }
+    LaunchedEffect(Unit) { wasOpen = true }
     Box(Modifier.fillMaxSize()) {
         AnimatedVisibility(shown, enter = fadeIn(tween(200))) {
             Box(

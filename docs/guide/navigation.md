@@ -50,7 +50,7 @@ The files come from brouter.de. An interrupted download continues with the next 
 
 ### Avoid motorways and toll roads
 
-The profile button on the destination card (Road or Offroad) opens a menu with the routing profile and the switches “Avoid motorways” and “Avoid toll roads”. They work with offline and online routing and are remembered. Avoiding is a strong penalty, not a ban: where there is no other way, the route still uses such a road.
+The profile button on the destination card (Road or Offroad) opens a menu with the routing profile and the switches “Avoid motorways” and “Avoid toll roads”. Your choice is remembered. Offline routing needs nothing else for it; online, GraphHopper only does this with a paid plan and refuses such a route with a free key. Avoiding is a strong penalty, not a ban: where there is no other way, the route still uses such a road.
 
 ```{figure} ../images/route-profile.webp
 :alt: Profile menu with “Avoid motorways” and “Avoid toll roads”

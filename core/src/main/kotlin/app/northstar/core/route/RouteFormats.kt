@@ -109,6 +109,9 @@ object GraphHopperFormat {
     /** The "message" of an error answer, if the text is one. */
     fun errorMessage(text: String): String? =
         runCatching { Json.parse(text).str("message") }.getOrNull()?.take(200)
+
+    /** The service refused a custom model ([RouteAvoid]) because of the key's free plan: "Free packages cannot use flexible mode". */
+    fun needsPaidPlan(message: String?): Boolean = message?.contains("flexible mode", ignoreCase = true) == true
 }
 
 /** GeoJSON answer of BRouter (`trackFormat=json`) with voice hints. */

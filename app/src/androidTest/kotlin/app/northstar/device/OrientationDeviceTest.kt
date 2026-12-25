@@ -11,6 +11,7 @@ import app.northstar.MainActivity
 import app.northstar.settings.ScreenOrientation
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -40,5 +41,9 @@ class OrientationDeviceTest {
     fun landscapeStaysWhereTheDisplayTurns() = assertEquals(ScreenOrientation.LANDSCAPE, choiceAfterStart(displayIgnoresApps = false))
 
     @Test
-    fun autoWhereTheDisplayStays() = assertEquals(ScreenOrientation.AUTO, choiceAfterStart(displayIgnoresApps = true))
+    fun autoWhereTheDisplayStays() {
+        assertEquals(ScreenOrientation.AUTO, choiceAfterStart(displayIgnoresApps = true))
+        // Remembered, so the settings leave out "Turn by 180°" after a restart too
+        assertTrue(context.getSharedPreferences("device", Context.MODE_PRIVATE).getBoolean("ignoresOrientation", false))
+    }
 }

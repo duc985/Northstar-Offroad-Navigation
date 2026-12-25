@@ -7,6 +7,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -42,6 +43,13 @@ class RouteTest {
         assertEquals("Cannot find point 0", e.message)
         assertEquals("Wrong key", GraphHopperFormat.errorMessage("""{"message":"Wrong key"}"""))
         assertNull(GraphHopperFormat.errorMessage("<html>"))
+    }
+
+    @Test
+    fun `avoiding roads with a free GraphHopper key is told apart from other errors`() {
+        assertTrue(GraphHopperFormat.needsPaidPlan("Free packages cannot use flexible mode"))
+        assertFalse(GraphHopperFormat.needsPaidPlan("Cannot find point 0"))
+        assertFalse(GraphHopperFormat.needsPaidPlan(null))
     }
 
     @Test
