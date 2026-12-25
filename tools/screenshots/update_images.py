@@ -3,6 +3,7 @@
 Converts to WebP and replaces a picture only when something visible changed, so that a new version doesn't store sixty
 pictures again because the clock moved on. Pictures nobody took this time stay as they are.
 """
+import io
 import sys
 from pathlib import Path
 
@@ -13,15 +14,25 @@ CROPS = {
     "status-line": ("obd2-live", 0, 0, 1280, 23),
     "dashboard-panels": ("obd2-live", 519, 24, 1274, 610),
 }
-# Share of the pixels that must differ clearly (more than LEVEL of 255) before a picture is replaced
-CHANGED, LEVEL = 0.004, 40
+# Pixels that must differ clearly (more than LEVEL of 255) before a picture is replaced: a single changed digit does
+PIXELS, LEVEL = 12, 40
+# Height of the status line of a whole screen. Its clock and battery always differ, so it doesn't count
+STATUS, SCREENS = 24, {(1280, 800), (800, 1280)}
 
 
 def changed(old, new):
     if old.size != new.size:
         return True
-    hist = ImageChops.difference(old.convert("L"), new.convert("L")).histogram()
-    return sum(hist[LEVEL:]) > CHANGED * new.width * new.height
+    diff = ImageChops.difference(old.convert("L"), new.convert("L"))
+    if new.size in SCREENS:
+        diff = diff.crop((0, STATUS, new.width, new.height))
+    return sum(diff.histogram()[LEVEL:]) > PIXELS
+
+
+def webp(picture):
+    data = io.BytesIO()
+    picture.save(data, "WEBP", quality=86, method=6)
+    return data.getvalue()
 
 
 def update(source, target):
@@ -32,11 +43,13 @@ def update(source, target):
     replaced = []
     for name, picture in pictures.items():
         file = target / f"{name}.webp"
+        data = webp(picture)
         if file.exists():
-            with Image.open(file) as old:
-                if not changed(old.convert("RGB"), picture):
+            # Both as WebP: otherwise the losses of the format would count as a change
+            with Image.open(file) as old, Image.open(io.BytesIO(data)) as new:
+                if not changed(old.convert("RGB"), new.convert("RGB")):
                     continue
-        picture.save(file, "WEBP", quality=86, method=6)
+        file.write_bytes(data)
         replaced.append(name)
     return replaced
 

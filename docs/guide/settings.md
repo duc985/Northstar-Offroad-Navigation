@@ -68,7 +68,7 @@ Line width, opacity, color and track by surface
 ```
 
 - **Line width and Opacity:** change how tracks are drawn, in steps; lower opacity lets the map shine through.
-- **Color:** one color for all tracks, or “Auto”. With “Auto”, a track gets the color stored in its GPX file (for example by Garmin BaseCamp); without one, each file gets a color, which it keeps when others are added or deleted. A color chosen for a single track in its [track information](tracks-and-pois.md#track-information) comes first.
+- **Color:** one color for all tracks, or “Auto”. With “Auto”, a track gets the color stored in its GPX file (for example by Garmin BaseCamp); without one, each file gets a color, which it keeps when others are added or deleted. A color chosen for a single track in its [track information](tracks-and-pois.md#track-information) comes first. Light colors such as yellow get a dark edge, so they stand out from the roads of the map.
 - **Track by surface:** colors the followed track by paved, gravel, unpaved and trail.
 
 ## POIs

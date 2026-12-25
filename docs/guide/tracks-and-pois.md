@@ -83,7 +83,7 @@ Choices before a track is started
 - **Forward or Reverse:** the riding direction.
 - **From the start or From here:** joins at the beginning or at the nearest point of the track.
 - **Road:** the profile for the way to the track. Tap it to change to Offroad.
-- **Phone or cloud symbol:** navigates to the track with offline or online routing and hands over to the track there. The routing function has to be switched on first.
+- **Phone or cloud symbol:** navigates to the track with offline or online routing and hands over to the track there. Offline routing needs the [routing files](navigation.md#routing-files) of the area, online routing the “Online routing” function with your API key.
 - **Follow track now:** follows the track at once without navigating to it.
 
 ## POIs
