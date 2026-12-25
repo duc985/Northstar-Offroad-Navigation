@@ -340,6 +340,7 @@ private fun FileCard(entry: GpxRepository.Entry, hidden: Set<String>, activeKey:
     val activeIndex = keys.indexOf(activeKey).takeIf { it >= 0 }
     val details = listOfNotNull(
         plural(tracks.size, "track").takeIf { multi },
+        entry.onlyTrackName,
         units.longDistance(tracks.sumOf { it.lengthMeters }),
         plural(entry.gpx.waypoints.size, "waypoint").takeIf { entry.gpx.waypoints.isNotEmpty() },
     ).joinToString(" · ")
