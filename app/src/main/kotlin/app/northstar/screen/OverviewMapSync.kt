@@ -36,10 +36,10 @@ internal fun rememberOverviewMap(settings: Settings, storage: MapStorage, tracks
     DisposableEffect(Unit) { onDispose { overview?.close() } }
 
     val activeTrack = tracks.activeTrack
-    LaunchedEffect(overview, activeTrack, tracks.activeKey, tracks.activeReversed) {
+    LaunchedEffect(overview, activeTrack, tracks.activeKey, tracks.activeReversed, tracks.colors) {
         val ov = overview ?: return@LaunchedEffect
         val key = tracks.activeKey
-        val items = if (activeTrack != null && key != null) listOf(TracksLayer.Item(key, activeTrack, TracksLayer.colorFor(0, 0), ends = key != app.northstar.routing.RouteNavigator.KEY)) else emptyList()
+        val items = if (activeTrack != null && key != null) listOf(TracksLayer.Item(key, activeTrack, TracksLayer.colorFor(0, 0), ownColor = tracks.colors[key], ends = key != app.northstar.routing.RouteNavigator.KEY)) else emptyList()
         ov.tracks.setTracks(items, key, tracks.activeReversed, emptyList())
     }
     // Once a second is enough for the small map (5–10 Hz receivers would redraw it with every fix)

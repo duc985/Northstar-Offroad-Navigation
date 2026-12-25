@@ -39,6 +39,9 @@ internal class TrackController(private val repo: GpxRepository) {
         private set
     var hidden by mutableStateOf(repo.hiddenKeys())
         private set
+    /** Colors the rider chose for single tracks (track key → color); the others follow Settings › Tracks. */
+    var colors by mutableStateOf(repo.chosenColors())
+        private set
     var activeKey by mutableStateOf(repo.activeKey)
         private set
     var activeReversed by mutableStateOf(repo.activeReversed)
@@ -72,10 +75,11 @@ internal class TrackController(private val repo: GpxRepository) {
     /** Re-read the GPX files from disk. */
     suspend fun reload() { entries = withContext(Dispatchers.IO) { repo.loadAll() } }
 
-    /** After files were changed or removed outside the list (sync folder): also visibility and the followed track. */
+    /** After files were changed or removed outside the list (sync folder): also visibility, colors and the followed track. */
     suspend fun reloadAll() {
         reload()
         hidden = repo.hiddenKeys()
+        colors = repo.chosenColors()
         activeKey = repo.activeKey
     }
 
@@ -88,6 +92,12 @@ internal class TrackController(private val repo: GpxRepository) {
     fun setVisible(keys: List<String>, visible: Boolean) {
         hidden = if (visible) hidden - keys.toSet() else hidden + keys
         repo.setHidden(hidden)
+    }
+
+    /** Gives one track its own color; 0 = automatic again. */
+    fun setColor(key: String, color: Int) {
+        colors = if (color == 0) colors - key else colors + (key to color)
+        repo.setChosenColors(colors)
     }
 
     /** Shows or hides one POI of a file ([w]), or all of them (null). */
@@ -108,6 +118,7 @@ internal class TrackController(private val repo: GpxRepository) {
         repo.delete(entry)
         entries = entries - entry
         hidden = repo.hiddenKeys()
+        colors = repo.chosenColors()
         activeKey = repo.activeKey
     }
 
@@ -174,13 +185,14 @@ internal fun TrackSync(tracks: TrackController, map: NorthstarMap, look: MapLook
 
     // Map layers: visible tracks with stable colors, active track, visible POIs
     // While a route leads to a track's start, that track is not active yet but already shows its riding direction
+    val colors = tracks.colors
     val approach = RouteNavigator.active.collectAsState().value?.then
-    LaunchedEffect(entries, hidden, activeKey, activeReversed, approach) {
-        val items = entries.flatMapIndexed { fi, e ->
+    LaunchedEffect(entries, hidden, colors, activeKey, activeReversed, approach) {
+        val items = entries.flatMap { e ->
             e.gpx.tracks.mapIndexedNotNull { ti, t ->
                 val key = e.trackKey(ti)
                 if (key in hidden && key != activeKey) null else TracksLayer.Item(
-                    key, t, TracksLayer.colorFor(fi, ti),
+                    key, t, TracksLayer.colorFor(e.colorSlot, ti), ownColor = colors[key],
                     reversed = approach?.key == key && approach.reversed, ends = key != RouteNavigator.KEY,
                 )
             }

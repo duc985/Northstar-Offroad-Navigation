@@ -217,6 +217,8 @@ die Aufnahme lässt sie aus, und `nav/AltitudeFilter.kt` hält unplausible Höhe
 Adresse eines POI (ⓘ in `ui/PoiRow.kt` → `ui/PoiInfoDialog.kt`): offline aus den Karten, gelesen in `search/SpotReader.kt`, Logik in core
 `search/SpotLookup.kt`. Schalter in den Settings sind flache Kacheln (`ToggleTile` in `ToggleGrid`: breit zwei nebeneinander, sonst eine).
 Akzentfarben: `NorthstarAccent` (Ice blue, Rally Red, Enduro Orange, Trail Green; keine Markennamen), gespeichert als Name ("accentName").
+Trackfarbe: eigene Farbe pro Track (ⓘ, `ui/ColorRow.kt`) vor der gemeinsamen aus Settings › Tracks vor der automatischen; Ablage in core `gpx/TrackColors.kt`
+und Prefs "tracks" (nicht im Backup, wie die Sichtbarkeit). Automatisch behält jede Datei ihren Farbplatz, auch wenn andere dazukommen oder gehen.
 Untergrundfarben nur aus `TracksLayer.SURFACE_COLORS` (Karte, Legende und Trackinfo über `ui/SurfaceLegend.kt`).
 
 Neue Funktionen bekommen eine eigene Datei statt bestehende große Dateien zu verlängern; Logik ohne Android nach `:core`.

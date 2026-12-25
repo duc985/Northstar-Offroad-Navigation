@@ -191,6 +191,8 @@ internal fun NavMenu(
             onRename = { entry, title ->
                 scope.launch { Toast.makeText(context, folderSync.rename(entry, title), Toast.LENGTH_SHORT).show() }
             },
+            colors = tracks.colors,
+            onColor = { key, color -> tracks.setColor(key, color) },
             sortByDate = tracks.sortByDate,
             onSortByDate = { tracks.changeSortByDate(it) },
             onAddPoi = { addingPoi = true },

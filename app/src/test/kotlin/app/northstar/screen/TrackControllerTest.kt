@@ -41,12 +41,16 @@ class TrackControllerTest {
         c.setVisible(listOf("ACT.gpx#1"), true)
         assertEquals(setOf("ACT.gpx#0"), c.hidden)
 
+        c.setColor("ACT.gpx#0", -5); c.setColor("ACT.gpx#1", -6); c.setColor("ACT.gpx#1", 0)
+        assertEquals(mapOf("ACT.gpx#0" to -5), c.colors, "0 = automatic again")
+        assertEquals(c.colors, TrackController(GpxRepository(ctx)).colors, "kept for the next start")
+
         val fp = app.northstar.core.ridelog.RideLogFormat.fingerprint(c.entries.single().gpx.tracks[1])
         assertEquals("ACT.gpx#1", c.keyOf(fp))
         assertNull(c.keyOf("nothing"))
 
         c.delete(c.entries.single())
-        assertTrue(c.entries.isEmpty()); assertNull(c.activeKey); assertTrue(c.hidden.isEmpty())
+        assertTrue(c.entries.isEmpty()); assertNull(c.activeKey); assertTrue(c.hidden.isEmpty()); assertTrue(c.colors.isEmpty())
         assertNull(c.activeTrack)
     }
 }
