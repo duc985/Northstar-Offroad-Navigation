@@ -44,6 +44,19 @@ Surface, climb, fuel stations and riding time of a track
 - **Color on the map:** gives this track its own color, which comes before the color in Settings › Tracks. It is kept after a restart and when you rename the track. “Auto” goes back to the color from the settings. In a file with several tracks, each track has its own info button and color.
 - **Pencil:** renames the track.
 
+## Recordings
+
+Finished ride recordings are listed at the bottom of the GPX page, see [](functions.md). Tap one, or its info button, to see the figures of the ride:
+
+- **Date and time:** the start and end of the ride.
+- **Distance:** the recorded way, and the number of waypoints.
+- **Riding time:** the time on the move, with breaks and the total time below it. Stops and pauses count as breaks.
+- **Average speed:** without breaks, and the top speed. Both are calculated from the recorded positions, so they can differ a little from the speedometer.
+- **Climb:** meters (or feet) up and down, and the highest point, from the GPS heights.
+- **Pencil:** renames the recording. Its cleaned copy and the copy in the sync folder get the new name too.
+
+**Add to tracks** takes a recording into the track list, so you can follow it.
+
 ## Starting a track
 
 Start asks how you want to ride the track.

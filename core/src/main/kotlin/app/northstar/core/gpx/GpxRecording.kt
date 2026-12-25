@@ -51,6 +51,12 @@ ${waypoints.joinToString("") { it + "\n" }}<trk><name>${escape(name)}</name><trk
         return segments.filter { it.isNotEmpty() }
     }
 
+    private val NAME = Regex("""<metadata><name>(.*?)</name>""")
+
+    /** The name a recording was given in its [header] or by [GpxRename]; null if it has none. Reads only the first lines. */
+    fun readName(lines: Sequence<String>): String? = lines.take(8).firstNotNullOfOrNull { NAME.find(it) }?.groupValues?.get(1)
+        ?.replace("&lt;", "<")?.replace("&gt;", ">")?.replace("&quot;", "\"")?.replace("&amp;", "&")?.trim()?.takeIf { it.isNotEmpty() }
+
     /** All positions of a recording (segments joined). */
     fun readPoints(lines: Sequence<String>): List<GeoPoint> = readSegments(lines).flatten()
 
