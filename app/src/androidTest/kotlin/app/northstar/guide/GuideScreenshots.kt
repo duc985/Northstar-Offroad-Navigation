@@ -165,7 +165,14 @@ class GuideScreenshots {
             waitUntil("question about the region") { shows("Download (", start = true) || shows("Show on map") }
             pause(500); picture("byways-dialog")
             if (shows("Download (", start = true)) tap("Download (", start = true) else tap("Show on map")
-            waitUntil("byways of Wales", 90_000) { shows("Data: ", start = true) }
+            // GitHub sometimes doesn't answer an emulator in the cloud: the region is tapped again then
+            for (attempt in 1..3) {
+                waitUntil("byways of Wales", 90_000) { shows("Data: ", start = true) || shows("“Wales” could not be downloaded", start = true) }
+                if (shows("Data: ", start = true)) break
+                check(attempt < 3) { "the byways of Wales could not be downloaded" }
+                Log.w(TAG, "byways: download failed, again")
+                pause(15_000); scrollTo("Wales", toY = 0.5); tap("Wales"); tap("Download (", start = true)
+            }
             scrollToSection("UK byways overlays (offline)"); picture("settings-byways")
             closeAll()
             settled(); tap("Map"); pause(13_000); picture("byways-dots")

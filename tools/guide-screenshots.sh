@@ -59,9 +59,9 @@ SOURCE=app/src/androidTest/kotlin/app/northstar/guide/GuideScreenshots.kt
 [ -n "$SCENES" ] || SCENES=$(grep -o ' scene("[^"]*"' $SOURCE | cut -d'"' -f2 | awk -v s="${SHARD:-0}" -v n="${SHARDS:-1}" '(NR - 1) % n == s')
 FAILED=(); DONE=0
 adb logcat -c || true
-adb logcat -s Guide:V AndroidRuntime:E & LOG=$!
+adb logcat -s Guide:V Overlays:W AndroidRuntime:E & LOG=$!
 run_scene() { # "am instrument" reports success even when tests fail
-  RESULT=$(timeout 150 "$ADB" -s "$SERIAL" shell am instrument -w -e class app.northstar.guide.GuideScreenshots -e scenes "$1" \
+  RESULT=$(timeout 270 "$ADB" -s "$SERIAL" shell am instrument -w -e class app.northstar.guide.GuideScreenshots -e scenes "$1" \
     $APP.test/androidx.test.runner.AndroidJUnitRunner </dev/null) || true
   grep -q '^OK (' <<<"$RESULT"
 }
