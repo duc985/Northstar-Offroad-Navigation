@@ -1,0 +1,11 @@
+Coming from 0.7.3 or older: Android installs this version as a second app. Take over settings and tracks, then uninstall the old one. Steps in the user guide.
+
+New:
+- Offline routing built in, no BRouter app needed
+- A color for every track, colors from GPX files
+- Figures and new names for recordings
+- Crash report that stays on your device
+
+Fixed:
+- Deleting POIs no longer deletes the tracks of the same file
+- Crash when opened right after the device started
