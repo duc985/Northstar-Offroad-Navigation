@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.northstar.core.gpx.BoundingBox
 import app.northstar.core.gpx.GpxFolders
+import app.northstar.core.gpx.GpxPart
 import app.northstar.core.gpx.NaturalOrder
 import app.northstar.core.gpx.PoiVisibility
 import androidx.compose.ui.focus.focusRequester
@@ -296,7 +297,7 @@ private fun PoiCard(entry: GpxRepository.Entry, own: Boolean, hidden: Set<String
             val turn by animateFloatAsState(if (open) 90f else 0f, label = "chevron")
             IconButton(onClick = onOpen) { Icon(NorthstarIcons.Chevron, if (open) "Hide the list" else "List the POIs", Modifier.rotate(turn)) }
         },
-        below = { DeleteQuestion(confirmDelete, entry.title, { confirmDelete = false }) { actions.onDelete(entry) } },
+        below = { DeletePartQuestion(confirmDelete, entry, GpxPart.POIS, actions) { confirmDelete = false } },
     )
 }
 @Composable
@@ -325,7 +326,7 @@ private fun FilterChip(text: String, selected: Boolean, onClick: () -> Unit) = R
 /**
  * One GPX file: a card with a small picture of the route. A file with one track (most) is a single row; files with
  * several tracks (e.g. ACT days, TET sections) are collapsed, the eye shows/hides all of their tracks at once.
- * The followed track is highlighted. The bin behind the name deletes the file (asked first).
+ * The followed track is highlighted. The bin behind the name deletes the tracks (asked first).
  */
 @Composable
 private fun FileCard(entry: GpxRepository.Entry, hidden: Set<String>, activeKey: String?, query: String, actions: TrackActions) {
@@ -380,7 +381,7 @@ private fun FileCard(entry: GpxRepository.Entry, hidden: Set<String>, activeKey:
             }
         },
         below = {
-            DeleteQuestion(confirmDelete, entry.title, { confirmDelete = false }) { actions.onDelete(entry) }
+            DeletePartQuestion(confirmDelete, entry, GpxPart.TRACKS, actions) { confirmDelete = false }
             if (multi) {
                 AnimatedVisibility(visible = open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                     // Sections indented under the file, a line on the left ties them to it
@@ -574,6 +575,17 @@ private fun FileButtons(entry: GpxRepository.Entry, actions: TrackActions, renam
     if (onRename != null) IconButton(onClick = { renaming = true }) { Icon(NorthstarIcons.Edit, "Rename", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     IconButton(onClick = onDelete) { Icon(NorthstarIcons.Delete, "Delete file", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     Spacer(Modifier.width(20.dp))
+}
+
+/** Delete this half of the file? If it holds tracks and POIs, the question says that the others stay. */
+@Composable
+private fun DeletePartQuestion(asked: Boolean, entry: GpxRepository.Entry, part: GpxPart, actions: TrackActions, onClose: () -> Unit) {
+    val question = when {
+        part.isAllOf(entry.gpx) -> "Delete “${entry.title}”?"
+        part == GpxPart.POIS -> "Delete the POIs of “${entry.title}”? The tracks stay."
+        else -> "Delete the tracks of “${entry.title}”? The POIs stay."
+    }
+    DeleteQuestion(asked, entry.title, onClose, question) { onClose(); actions.onDelete(entry, part) }
 }
 
 /** Asks for a new name ([current] to start from); Save is offered for a changed, non-empty name. */

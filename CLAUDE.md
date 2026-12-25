@@ -187,6 +187,8 @@ kommt aus dem Sync-Pfad (core `gpx/GpxFolders.kt`) und erscheint als zugeklappte
 Verschieben in einen anderen Ordner behält die lokale Kopie (gleicher Inhalt wird übernommen). Stift (Name + Symbol, `ui/PoiEditDialog.kt`), Mülleimer und
 Auge sitzen an jedem POI (`ui/PoiRow.kt`), "My POIs" selbst hat nur den Pfeil. Ändern/Löschen in core `gpx/PoiFile.kt` (Ergebnis wird
 zurückgelesen), Symbol als GPX-`<sym>` (`PoiSymbols.symOf`), Sichtbarkeit pro POI über Position + Beschreibung (`gpx/PoiVisibility.kt`).
+Datei mit Tracks und POIs: der Mülleimer löscht nur den Teil, an dem er sitzt (core `gpx/GpxParts.kt`, Prefs "tracks" `removed_parts`); die Datei bleibt
+ganz, damit Umbenennen oder POI-Änderungen nie eine halbe Datei in den Sync-Ordner schreiben. Erneuter Import oder Änderung dort bringt den Teil zurück.
 Tankbalken: 50-km-Segmente aus core `Fuel.kt` (`FuelGauge.segments`). Ruhe beim Tanken: core `route/RerouteHold.kt`,
 Tankstellen/Parkplätze aus der Karte über `routing/StopFinder.kt`. Aufnahme-Knopf in der Dock-Leiste = `mapButton` der
 Modul-API: startet; läuft die Aufnahme, öffnet er das Feld `RecordingPanel.kt` (Distanz, Pause/Resume, Finish mit Rückfrage, Add waypoint).

@@ -90,11 +90,13 @@ class SyncFolder(private val context: Context, private val repo: GpxRepository) 
                         val owned = synced.values.map { it.localName }.toSet() - leaving
                         val name = fetch(tree, docs.getValue(action.remote.path)) { tmp -> adoptOrCopy(tmp, action.remote.path, owned) }
                         synced[action.remote.path] = FolderSyncPlan.Synced(action.remote.path, action.remote.stamp, name)
+                        if (name !in leaving) repo.restoreParts(name) // new here, not just moved
                         leaving -= name // taken over once only
                         added++
                     }
                     is Action.Update -> {
                         fetch(tree, docs.getValue(action.remote.path)) { tmp -> tmp.copyTo(File(dir, action.localName), overwrite = true) }
+                        repo.restoreParts(action.localName)
                         synced[action.remote.path] = FolderSyncPlan.Synced(action.remote.path, action.remote.stamp, action.localName)
                         updated++
                     }

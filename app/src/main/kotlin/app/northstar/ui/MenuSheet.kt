@@ -117,7 +117,8 @@ class TrackActions(
     /** Show/hide tracks on the map (one track or all tracks of a file). */
     val onToggle: (keys: List<String>, visible: Boolean) -> Unit,
     val onZoomTo: (BoundingBox) -> Unit,
-    val onDelete: (GpxRepository.Entry) -> Unit,
+    /** Deletes the file's tracks or its POIs; the other half stays. */
+    val onDelete: (GpxRepository.Entry, app.northstar.core.gpx.GpxPart) -> Unit,
     /** Follow a track; null stops following. */
     val onFollow: (key: String?) -> Unit,
     val onReverse: () -> Unit,

@@ -167,7 +167,7 @@ internal fun NavMenu(
                 map.zoomTo(b.minLat, b.minLon, b.maxLat, b.maxLon)
                 menu.close()
             },
-            onDelete = { entry -> tracks.delete(entry) },
+            onDelete = { entry, part -> tracks.delete(entry, part) },
             // "Start" asks first: navigate to the track's start, or follow it right away
             onFollow = { key -> if (key != null) { menu.close(); onStart(key) } else onFollow(null, false) },
             onReverse = { onFollow(tracks.activeKey, !tracks.activeReversed) },

@@ -6,6 +6,7 @@ import android.provider.OpenableColumns
 import android.util.Log
 import app.northstar.core.gpx.GpxFile
 import app.northstar.core.gpx.GpxParser
+import app.northstar.core.gpx.GpxPart
 import app.northstar.core.gpx.GpxRename
 import app.northstar.core.gpx.TrackColors
 import java.io.File
@@ -29,16 +30,24 @@ class GpxRepository(private val context: Context) {
     private val dir = File(context.filesDir, "gpx").apply { mkdirs() }
     private val prefs = context.getSharedPreferences("tracks", Context.MODE_PRIVATE)
 
-    fun loadAll(): List<Entry> =
-        dir.listFiles { f -> f.isFile && f.name.endsWith(".gpx", ignoreCase = true) }
+    fun loadAll(): List<Entry> {
+        val removed = removedParts()
+        return dir.listFiles { f -> f.isFile && f.name.endsWith(".gpx", ignoreCase = true) }
             .orEmpty()
             .sortedBy { it.name.lowercase() }
             .mapNotNull { f ->
                 runCatching { Entry(f, f.inputStream().buffered().use { GpxParser.parse(it, f.nameWithoutExtension) }) }
                     .onFailure { Log.w(TAG, "skipping unreadable ${f.name}", it) }
-                    .getOrNull()
+                    .getOrNull()?.let { withoutRemoved(it, removed) }
             }
             .let(::withColorSlots)
+    }
+
+    /** [entry] without the part the rider deleted; if nothing else is left in the file, it is listed as it is. */
+    private fun withoutRemoved(entry: Entry, removed: Set<String>): Entry =
+        GpxPart.entries.fold(entry) { e, part ->
+            if (part.key(e.file.name) !in removed || part.isAllOf(e.gpx)) e else e.copy(gpx = part.without(e.gpx, e.title))
+        }
 
     /** Gives every file its automatic color, which it keeps from then on. */
     private fun withColorSlots(entries: List<Entry>): List<Entry> {
@@ -57,13 +66,40 @@ class GpxRepository(private val context: Context) {
     fun import(uri: Uri): List<Entry> {
         val displayName = queryDisplayName(uri) ?: "import.gpx"
         val input = requireNotNull(context.contentResolver.openInputStream(uri)) { "cannot open $uri" }
-        return input.use { importer.import(it, displayName) }.map { (f, gpx) -> Entry(f, gpx) }
+        return input.use { importer.import(it, displayName) }.map { (f, gpx) -> restoreParts(f.name); Entry(f, gpx) }
     }
 
     /** Takes one of Northstar's own GPX files (a ride recording) into the track list. */
-    fun importFile(file: File): Entry = importer.importFile(file, file.name).let { (f, gpx) -> Entry(f, gpx) }
+    fun importFile(file: File): Entry = importer.importFile(file, file.name).let { (f, gpx) -> restoreParts(f.name); Entry(f, gpx) }
 
     fun delete(entry: Entry) = deleteFile(entry.file.name)
+
+    /**
+     * Deletes only the tracks or only the POIs of [entry] and returns what is left of it; null if that was all, then the
+     * file is gone. The other half stays, and so does the file ([GpxPart]).
+     */
+    fun delete(entry: Entry, part: GpxPart): Entry? {
+        if (part.isAllOf(entry.gpx)) { delete(entry); return null }
+        val name = entry.file.name
+        prefs.edit { putStringSet(KEY_REMOVED, removedParts() + part.key(name)) }
+        val poi = entry.poiKey
+        fun ofPart(key: String) = key.startsWith("$name#") && (key == poi || key.startsWith("$poi:")) == (part == GpxPart.POIS)
+        setHidden(hiddenKeys().filterNot(::ofPart).toSet())
+        if (part == GpxPart.TRACKS) {
+            setChosenColors(chosenColors().filterKeys { !ofPart(it) })
+            if (activeKey?.let(::ofPart) == true) activeKey = null
+        }
+        return entry.copy(gpx = part.without(entry.gpx, entry.title))
+    }
+
+    /** The file [name] came in anew (imported again, or changed in the sync folder): deleted parts are back in the list. */
+    fun restoreParts(name: String) {
+        val removed = removedParts()
+        val left = removed - GpxPart.entries.map { it.key(name) }.toSet()
+        if (left != removed) prefs.edit { putStringSet(KEY_REMOVED, left) }
+    }
+
+    private fun removedParts(): Set<String> = prefs.getStringSet(KEY_REMOVED, emptySet()).orEmpty().toSet()
 
     /** Removes the file [name] from the track list (with its visibility, colors and followed state). */
     fun deleteFile(name: String) {
@@ -71,6 +107,7 @@ class GpxRepository(private val context: Context) {
         prefs.edit { putStringSet(KEY_HIDDEN, hidden) }
         setChosenColors(chosenColors().filterKeys { !it.startsWith("$name#") })
         saveColorSlots(colorSlots() - name)
+        restoreParts(name)
         if (activeKey?.startsWith("$name#") == true) activeKey = null
         File(dir, name).delete()
     }
@@ -98,6 +135,7 @@ class GpxRepository(private val context: Context) {
     private fun moveKeys(old: String, new: String) {
         fun move(k: String) = if (k.startsWith("$old#")) new + k.substring(old.length) else k
         prefs.edit { putStringSet(KEY_HIDDEN, hiddenKeys().map(::move).toSet()) }
+        prefs.edit { putStringSet(KEY_REMOVED, removedParts().map(::move).toSet()) }
         setChosenColors(chosenColors().mapKeys { (k, _) -> move(k) })
         saveColorSlots(colorSlots().mapKeys { (f, _) -> if (f == old) new else f })
         activeKey?.let { activeKey = move(it) }
@@ -151,6 +189,7 @@ class GpxRepository(private val context: Context) {
     private companion object {
         const val TAG = "GpxRepository"
         const val KEY_HIDDEN = "hidden"
+        const val KEY_REMOVED = "removed_parts"
         const val KEY_COLORS = "colors"
         const val KEY_COLOR_SLOTS = "color_slots"
         const val KEY_ACTIVE = "active"
