@@ -208,7 +208,7 @@ private fun SettingsContent(
                 Spacer(Modifier.size(6.dp))
             }
             ToggleTile(
-                NorthstarIcons.Layers, "Track by surface", "Colors the followed track by what you ride on", s.colorBySurface,
+                NorthstarIcons.Layers, "Track by surface", "Marks where a track leaves the asphalt", s.colorBySurface,
                 Modifier.fillMaxWidth(), legend = { SurfaceLegend() },
             ) { s.colorBySurface = it }
         }

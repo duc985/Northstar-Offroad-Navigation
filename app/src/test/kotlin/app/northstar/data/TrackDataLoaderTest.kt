@@ -41,6 +41,22 @@ class TrackDataLoaderTest {
     }
 
     @Test
+    fun `the surface of a track on the map is read once per set of maps`() {
+        val store = FakeStore(BoundingBox(45.9, 13.9, 46.2, 14.1), ways = { listOf(way(listOf(46.0 to 14.0, lat1 to 14.0), "highway" to "track", "tracktype" to "grade2")) })
+        val runs = assertNotNull(TrackDataLoader.loadSurface(track, store)).runs
+        assertEquals(listOf(SurfaceClass.GRAVEL), runs.map { it.surface })
+        assertEquals(TrackDataLoader.load(track, store, null).surface?.runs, runs, "as for the followed track")
+
+        val dir = java.nio.file.Files.createTempDirectory("surface").toFile()
+        try {
+            SurfaceStore(dir, "maps").save(track, runs)
+            assertEquals(runs, SurfaceStore(dir, "maps").load(track))
+            assertNull(SurfaceStore(dir, "newer maps").load(track))
+            assertNull(SurfaceStore(dir, "maps").load(straightTrack(n = 5)))
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test
     fun `the corridor covers the track and its neighbours, and a cancel stops the reading`() {
         val tiles = TrackDataLoader.tilesAlong(track)
         assertEquals(tiles.size, tiles.toSet().size)
