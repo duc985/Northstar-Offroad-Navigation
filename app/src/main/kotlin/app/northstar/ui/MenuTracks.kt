@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -39,7 +40,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,13 +57,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -71,21 +68,17 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.northstar.core.gpx.BoundingBox
 import app.northstar.core.gpx.GpxFolders
 import app.northstar.core.gpx.GpxPart
 import app.northstar.core.gpx.NaturalOrder
 import app.northstar.core.gpx.PoiVisibility
 import app.northstar.core.gpx.Track
-import app.northstar.core.gpx.TrackPoint
 import app.northstar.gpx.GpxRepository
 import kotlin.math.cos
 import kotlin.math.max
 
 /** Search and filter appear from this many tracks on – a short list doesn't need them. */
 private const val SEARCH_FROM_TRACKS = 6
-
-private enum class TrackFilter(val label: String) { ALL("All"), SHOWN("Shown"), HIDDEN("Hidden") }
 
 @OptIn(ExperimentalLayoutApi::class) // WindowInsets.isImeVisible
 @Composable
@@ -101,20 +94,14 @@ internal fun TracksPage(
     var searching by remember { mutableStateOf(false) }
     val window = LocalWindowInfo.current.containerSize
     val typing = searching && window.width > window.height && WindowInsets.isImeVisible
-    if (!typing) PageHeader("GPX", onBack)
-    if (!typing) actions.sync?.let { SyncFolderRow(it) }
     // Two sections: files with tracks, and files with waypoints (POIs); a file with both is in each.
     // Order: by name (digits first, "Day 2" before "Day 10") or newest first
     val order: Comparator<GpxRepository.Entry> =
         if (actions.sortByDate) compareByDescending { it.file.lastModified() } else Comparator { a, b -> NaturalOrder.compare(a.title, b.title) }
     val trackFiles = entries.filter { it.gpx.tracks.isNotEmpty() }.sortedWith(order)
     val poiFiles = entries.filter { it.gpx.waypoints.isNotEmpty() }.sortedWith(order)
-    if (entries.isNotEmpty() && !typing) Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Sort", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 4.dp))
-        FilterChip("Name", !actions.sortByDate) { actions.onSortByDate(false) }
-        FilterChip("Newest", actions.sortByDate) { actions.onSortByDate(true) }
-    }
     var query by rememberSaveable { mutableStateOf("") }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf(TrackFilter.ALL) }
     val trackCount = trackFiles.sumOf { it.gpx.tracks.size }
     val searchable = trackCount >= SEARCH_FROM_TRACKS
@@ -128,15 +115,17 @@ internal fun TracksPage(
             TrackFilter.HIDDEN -> keys.any { it in hidden }
         }
     }
-    if (searchable) {
-        SearchField(query, onFocus = { searching = it }) { query = it }
-        // A chosen filter stays in sight: it can be why a track is missing
-        if (typing && filter == TrackFilter.ALL) Spacer(Modifier.height(10.dp))
-        else Row(Modifier.padding(top = 10.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (f in TrackFilter.entries) {
-                FilterChip(if (f == TrackFilter.ALL) "${f.label} $trackCount" else f.label, filter == f) { filter = f }
-            }
-        }
+    if (searchable && searchOpen) {
+        val close = { searchOpen = false; searching = false; query = "" }
+        BackHandler(onBack = close)
+        GpxSearchHeader(query, onFocus = { searching = it }, onChange = { query = it }, onClose = close)
+    } else {
+        GpxHeader(actions.sync, onBack, onSearch = if (searchable) ({ searchOpen = true }) else null)
+    }
+    if (!typing) actions.sync?.let { SyncProblem(it) }
+    // While typing, a chosen filter stays in sight: it can be why a track is missing
+    if (entries.isNotEmpty() && (!typing || filter != TrackFilter.ALL)) {
+        FilterSortRow(filter.takeIf { searchable }, trackCount, { filter = it }, actions.sortByDate, actions.onSortByDate)
     }
     // The list keeps its scroll anchor when items are inserted above it, so a freshly
     // imported track could end up out of view – scroll to it instead
@@ -226,42 +215,6 @@ internal fun TracksPage(
     }
 }
 
-/**
- * The synced folder: its name and what the last sync did, "Sync" to run it now; a tap on the text picks another
- * folder. Without a folder: a short explanation and "Choose folder".
- */
-@Composable
-private fun SyncFolderRow(sync: SyncFolderUi) {
-    Row(
-        Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(TileShape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .border(tileBorder(), TileShape).padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(NorthstarIcons.Sync, null, Modifier.size(24.dp), tint = if (sync.label != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button, onClickLabel = "Choose sync folder", onClick = sync.onChoose)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-        ) {
-            Text(sync.label?.let { "Sync folder: $it" } ?: "Sync folder", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                when {
-                    sync.busy -> "Syncing …"
-                    sync.label == null -> "Keep tracks, POIs and recordings in step with e.g. Google Drive (via a sync app)"
-                    else -> sync.status ?: "tracks · poi · recordings"
-                },
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (sync.label == null) {
-            FilledTonalButton(onClick = sync.onChoose, modifier = Modifier.height(44.dp), contentPadding = PaddingValues(horizontal = 14.dp)) { Text("Choose folder") }
-        } else {
-            FilledTonalButton(onClick = sync.onSync, enabled = !sync.busy, modifier = Modifier.height(44.dp), contentPadding = PaddingValues(horizontal = 14.dp)) { Text("Sync") }
-        }
-    }
-}
-
 /** "+ Track", "+ POI" beside a section title. */
 @Composable
 private fun AddButton(text: String, onClick: () -> Unit) {
@@ -279,7 +232,6 @@ private fun TitleWithGear(title: String, extra: (@Composable () -> Unit)? = null
         GearButton("$title settings", onClick = onGear)
     }
 }
-
 
 /**
  * The waypoints (POIs) of one GPX file: count; a tap lists them one by one ([PoiRow]), where each has its own pencil,
@@ -309,28 +261,6 @@ private fun PoiCard(entry: GpxRepository.Entry, own: Boolean, hidden: Set<String
         below = { DeletePartQuestion(confirmDelete, entry, GpxPart.POIS, actions) { confirmDelete = false } },
     )
 }
-@Composable
-private fun SearchField(query: String, onFocus: (Boolean) -> Unit, onChange: (String) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().height(52.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(start = 16.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(NorthstarIcons.Search, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Box(Modifier.weight(1f).padding(start = 10.dp)) {
-            if (query.isEmpty()) Text("Search tracks", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            BasicTextField(
-                query, onChange, singleLine = true, modifier = Modifier.fillMaxWidth().onFocusChanged { onFocus(it.isFocused) },
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            )
-        }
-        if (query.isNotEmpty()) IconButton(onClick = { onChange("") }) { Icon(NorthstarIcons.Close, "Clear search") }
-    }
-}
-
-@Composable
-private fun FilterChip(text: String, selected: Boolean, onClick: () -> Unit) = RaisedChip(text, selected, height = 40.dp, onClick = onClick)
 
 /**
  * One GPX file: a card with a small picture of the route. A file with one track (most) is a single row; files with

@@ -191,6 +191,8 @@ Fadenkreuz: springt nach `Settings.crosshairSeconds` (Aus/10/30/60 s) ohne Bedie
 Elevate führt Tankstellen unter "shops": dieses Overlay ist in `ThemeLoader` immer an (sonst fehlen sie), Tankstellen haben
 Vorrang vor Nachbarsymbolen. "Symbol size" (`Settings.poiSize`) gilt für eigene und Karten-POIs; `map/ThemeSymbols.kt` zeigt die
 echten Symbole des Themas in den Settings.
+GPX-Seite oben (`ui/GpxHeader.kt`) bewusst nur zwei Reihen, damit die Liste Platz hat: Titel mit Sync-Ordner/letztem Sync, Lupe (Suchfeld ersetzt den Titel) und Sync;
+darunter Filter und Sortier-Knopf. Text zum Sync nur bei einem Problem (`FolderSyncState.problem`).
 GPX-Seite: Karten für Tracks, POI-Dateien und einzelne POIs sind dieselbe Zeile `ui/GpxRow.kt`. Sync-Ordner: eine Ebene Unterordner unter
 `tracks/` und `poi/` (z. B. Tagestrips) wird mit eingelesen, tiefere Ordner bewusst ignoriert; die Trackliste bleibt flach, der Ordner
 kommt aus dem Sync-Pfad (core `gpx/GpxFolders.kt`) und erscheint als zugeklappte Gruppe mit +/− und Auge (`ui/GpxFolderRow.kt`).

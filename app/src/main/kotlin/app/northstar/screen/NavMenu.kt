@@ -225,7 +225,7 @@ internal fun NavMenu(
                 }
             },
             sync = SyncFolderUi(
-                label = folderSync.label, status = folderSync.status, busy = folderSync.busy,
+                label = folderSync.label, status = folderSync.status, problem = folderSync.problem, busy = folderSync.busy,
                 onChoose = { pickSyncFolder.launch(null) },
                 onSync = { scope.launch { folderSync.sync() } },
             ),
