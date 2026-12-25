@@ -141,7 +141,7 @@ settings/             Settings (alle Einstellungen als SharedPreferences), Scree
                       Tablets: Manifest-Property PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY hebt das auf, solange targetSdk ≤ 36.
                       Der Tablet-Emulator ignoriert sie trotzdem (Display-Flag): `adb shell wm set-ignore-orientation-request false`.
                       Geräte, die den Wunsch ignorieren (DMD Nor7): `ApplyScreenOrientation` merkt es daran, dass sich der Bildschirm nicht dreht,
-                      stellt auf Auto zurück und die Settings sagen es (`deviceIgnoresOrientation`)
+                      stellt auf Auto zurück und die Settings sagen es, ohne "Turn by 180°" (`deviceIgnoresOrientation`, Prefs "device", nicht im Backup)
 screen/               Kartenbildschirm: NavigationScreen (Aufbau), MapOverlays (was über der Karte liegt),
                       Dashboard (7"-Querformat: Tempo- und Tankpanel; Tempo-Panel ohne Uhr/GPS – die stehen in der Statuszeile –, Kühlwasser/Batterie nur als farbige Werte: <60 °C blau, ab der Warntemperatur rot (Settings › OBD2 "Coolant warning", Standard 105 °C, Logik core `obd/CoolantWarning.kt`); <12,5 V oder >14,7 V rot; Tank-Zeilen mit grauen Symbolen, Reichweite mit "~" als Schätzung), DashBar (untere Knöpfe), PortraitBar (dieselben Knöpfe ohne Drehzahl/Tank: im Hochformat immer, auf Handys im Querformat bei eingeschaltetem Dashboard – das braucht ≥ 480 dp Höhe), RevScale (Drehzahlskala mit Tausender-Ziffern),
                       ShrinkingGaps (Zeilen im Tankpanel rücken bei wenig Höhe zusammen, "Reset" bleibt ganz),

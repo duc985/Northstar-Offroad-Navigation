@@ -112,7 +112,7 @@ Landscape is the standard. The screen does not turn by itself, so the picture st
 - **Auto:** follows the device, in all four directions.
 - **Turn by 180°:** turns the held orientation upside down, for a device mounted the other way round. Tap it again to turn back.
 
-Some navigation tablets, for example the DMD Nor7, do not let an app turn the screen. Northstar notices this after a few seconds, goes back to **Auto** and says so in the settings. The rotation setting of the device itself may still turn the screen.
+Some navigation tablets, for example the DMD Nor7, do not let an app turn the screen. Northstar notices this after a few seconds, goes back to **Auto** and says so in the settings. From then on it leaves out **Turn by 180°**, which has no effect there. The rotation setting of the device itself may still turn the screen.
 
 In portrait Northstar shows the map with the button bar below it and without the dashboard panels.
 

@@ -67,7 +67,7 @@ object GraphHopperModule : NorthstarModule() {
         override val label = "Online"
         override val online = true
         override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route {
-            // Avoiding needs a custom model, which only the POST request takes (flexible mode, may be slower)
+            // Avoiding needs a custom model, which only the POST request takes (flexible mode: paid plans only)
             if (avoid.any) return GraphHopperFormat.parseRoute(post("route", GraphHopperRequest.routeBody(from, to, profile, avoid)))
             val q = buildString {
                 append("point=").append(pt(from)).append("&point=").append(pt(to))
@@ -114,9 +114,10 @@ object GraphHopperModule : NorthstarModule() {
             if (code in 200..299) return text
             val msg = GraphHopperFormat.errorMessage(text)
             throw RoutingException(
-                when (code) {
-                    401 -> "GraphHopper: API key not accepted"
-                    429 -> "GraphHopper: request limit reached (free plan: per day / per minute)"
+                when {
+                    GraphHopperFormat.needsPaidPlan(msg) -> "GraphHopper: avoiding motorways or toll roads needs a paid plan – switch it off in the profile menu or route offline"
+                    code == 401 -> "GraphHopper: API key not accepted"
+                    code == 429 -> "GraphHopper: request limit reached (free plan: per day / per minute)"
                     else -> "GraphHopper: ${msg ?: "error $code"}"
                 },
             )
@@ -154,7 +155,7 @@ object GraphHopperModule : NorthstarModule() {
             OutlinedButton(onClick = {
                 runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://graphhopper.com/dashboard/")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }) { Text("Get a free key (graphhopper.com)") }
-            Hint("\"Avoid motorways\" and \"Avoid toll roads\" (in the profile menu at Navigate) are sent to GraphHopper as a custom model – such routes take a little longer to compute.")
+            Hint("\"Avoid motorways\" and \"Avoid toll roads\" (in the profile menu at Navigate) need a paid GraphHopper plan online: with a free key GraphHopper refuses such routes. Offline they work without a plan.")
             Hint("Free plan: non-commercial use, a limited number of requests per day. Every route, every recalculation after leaving the route and every online search counts.")
             Hint("Profiles: the free plan has no motorcycle profile – \"Road\" uses the car profile, \"Offroad\" the bike profile (may use cycle paths that are closed to motorcycles: watch the signs).")
             Hint("Routing and search: powered by GraphHopper API (graphhopper.com), map data © OpenStreetMap contributors (ODbL).")

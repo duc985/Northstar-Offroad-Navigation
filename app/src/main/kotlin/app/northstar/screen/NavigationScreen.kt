@@ -76,7 +76,11 @@ private fun MapScreen(storage: MapStorage, incomingGpx: MutableState<Uri?>) {
 
     val m = maps
     when {
-        m == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Loading maps …", fontSize = 20.sp) }
+        m == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            // Mostly done in a moment: then no text that only flashes up
+            val slow by produceState(false) { delay(500); value = true }
+            if (slow) Text("Loading maps …", fontSize = 20.sp)
+        }
         else -> NavigationScreen(m, storage, addMaps, incomingGpx)
     }
 }

@@ -147,11 +147,11 @@ private fun SettingsContent(
             Card {
                 Segments(
                     "Screen orientation", app.northstar.settings.ScreenOrientation.entries, s.orientation, { it.label },
-                    note = if (app.northstar.settings.deviceIgnoresOrientation) "This device doesn't let the app turn the screen, so it stays on Auto. The device's own rotation setting may do it."
+                    note = if (app.northstar.settings.deviceIgnoresOrientation) "This device doesn't let the app turn the screen. The device's own rotation setting may do it."
                         else "Landscape or Portrait holds the screen – on the bike it doesn't turn by itself",
                 ) { s.orientation = it }
-                // Device mounted the other way round: turn the screen by 180° (pressed in while on)
-                if (s.orientation != app.northstar.settings.ScreenOrientation.AUTO) {
+                // Device mounted the other way round: turn the screen by 180° (pressed in while on) – not where it has no effect
+                if (s.orientation != app.northstar.settings.ScreenOrientation.AUTO && !app.northstar.settings.deviceIgnoresOrientation) {
                     RaisedChip(
                         if (s.orientationFlipped) "Turned by 180° · tap to turn back" else "Turn by 180°", s.orientationFlipped,
                         Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth(),

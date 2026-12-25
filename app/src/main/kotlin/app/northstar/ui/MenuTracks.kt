@@ -19,6 +19,9 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -54,6 +57,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -82,6 +87,7 @@ private const val SEARCH_FROM_TRACKS = 6
 
 private enum class TrackFilter(val label: String) { ALL("All"), SHOWN("Shown"), HIDDEN("Hidden") }
 
+@OptIn(ExperimentalLayoutApi::class) // WindowInsets.isImeVisible
 @Composable
 internal fun TracksPage(
     entries: List<GpxRepository.Entry>,
@@ -91,15 +97,19 @@ internal fun TracksPage(
     onBack: () -> Unit,
     onSettings: (SettingsSection?) -> Unit = {},
 ) {
-    PageHeader("GPX", onBack)
-    actions.sync?.let { SyncFolderRow(it) }
+    // Typing in landscape: the keyboard leaves little height, so only the search field and the matches stay
+    var searching by remember { mutableStateOf(false) }
+    val window = LocalWindowInfo.current.containerSize
+    val typing = searching && window.width > window.height && WindowInsets.isImeVisible
+    if (!typing) PageHeader("GPX", onBack)
+    if (!typing) actions.sync?.let { SyncFolderRow(it) }
     // Two sections: files with tracks, and files with waypoints (POIs); a file with both is in each.
     // Order: by name (digits first, "Day 2" before "Day 10") or newest first
     val order: Comparator<GpxRepository.Entry> =
         if (actions.sortByDate) compareByDescending { it.file.lastModified() } else Comparator { a, b -> NaturalOrder.compare(a.title, b.title) }
     val trackFiles = entries.filter { it.gpx.tracks.isNotEmpty() }.sortedWith(order)
     val poiFiles = entries.filter { it.gpx.waypoints.isNotEmpty() }.sortedWith(order)
-    if (entries.isNotEmpty()) Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (entries.isNotEmpty() && !typing) Row(Modifier.padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Sort", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 4.dp))
         FilterChip("Name", !actions.sortByDate) { actions.onSortByDate(false) }
         FilterChip("Newest", actions.sortByDate) { actions.onSortByDate(true) }
@@ -119,8 +129,10 @@ internal fun TracksPage(
         }
     }
     if (searchable) {
-        SearchField(query) { query = it }
-        Row(Modifier.padding(top = 10.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SearchField(query, onFocus = { searching = it }) { query = it }
+        // A chosen filter stays in sight: it can be why a track is missing
+        if (typing && filter == TrackFilter.ALL) Spacer(Modifier.height(10.dp))
+        else Row(Modifier.padding(top = 10.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (f in TrackFilter.entries) {
                 FilterChip(if (f == TrackFilter.ALL) "${f.label} $trackCount" else f.label, filter == f) { filter = f }
             }
@@ -298,7 +310,7 @@ private fun PoiCard(entry: GpxRepository.Entry, own: Boolean, hidden: Set<String
     )
 }
 @Composable
-private fun SearchField(query: String, onChange: (String) -> Unit) {
+private fun SearchField(query: String, onFocus: (Boolean) -> Unit, onChange: (String) -> Unit) {
     Row(
         Modifier.fillMaxWidth().height(52.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(start = 16.dp, end = 4.dp),
@@ -308,7 +320,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
         Box(Modifier.weight(1f).padding(start = 10.dp)) {
             if (query.isEmpty()) Text("Search tracks", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             BasicTextField(
-                query, onChange, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                query, onChange, singleLine = true, modifier = Modifier.fillMaxWidth().onFocusChanged { onFocus(it.isFocused) },
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             )
