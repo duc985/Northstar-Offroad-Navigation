@@ -15,6 +15,7 @@ import app.northstar.core.nav.SurfaceClass
 import app.northstar.core.nav.SurfaceRun
 import app.northstar.core.nav.poseAt
 import app.northstar.core.nav.simplifyIndices
+import app.northstar.core.overlay.TrackLook
 import org.mapsforge.core.graphics.Align
 import org.mapsforge.core.graphics.Canvas
 import org.mapsforge.core.graphics.Cap
@@ -215,7 +216,7 @@ class TracksLayer(private val density: Float) : Layer() {
         casing.setStrokeWidth(dp(9f * widthScale)); line.setStrokeWidth(dp(5f * widthScale))
         casingActive.setStrokeWidth(dp(12f * widthScale)); lineActive.setStrokeWidth(dp(8f * widthScale))
         done.setStrokeWidth(dp(6f * widthScale))
-        casing.setColor(withAlpha(CASING)); casingActive.setColor(withAlpha(CASING)); done.setColor(withAlpha(DONE))
+        done.setColor(withAlpha(DONE))
         this.poiColor = poiColor
         poiSizePx = dp(22f * poiScale.coerceIn(0.5f, 2.5f)).toInt()
         poiIcons.clear()
@@ -229,7 +230,8 @@ class TracksLayer(private val density: Float) : Layer() {
     private val poiIcons = PoiIcons()
 
     private fun withAlpha(c: Int): Int = (c and 0x00FFFFFF) or (((c ushr 24) * alpha / 255) shl 24)
-    private fun colorOf(item: Item): Int = withAlpha(item.shownColor(trackColor))
+    private fun colorOf(item: Item): Int = TrackLook.line(item.shownColor(trackColor), night, alpha)
+    private fun edgeOf(item: Item): Int = TrackLook.edge(item.shownColor(trackColor), night, alpha)
 
     // ---------- input ----------
 
@@ -281,7 +283,7 @@ class TracksLayer(private val density: Float) : Layer() {
                 push((t.mx[i] * size - ox).toFloat(), (t.my[i] * size - oy).toFloat())
             }
             val path = clippedPath(w, h) ?: continue
-            line.setColor(colorOf(t.item))
+            line.setColor(colorOf(t.item)); casing.setColor(edgeOf(t.item))
             canvas.drawPath(path, casing)
             canvas.drawPath(path, line)
             if (zoom >= ARROWS_FROM_ZOOM) drawArrows(canvas, bn, w, h, spacing = dp(110f), s = dp(5.5f))
@@ -382,7 +384,7 @@ class TracksLayer(private val density: Float) : Layer() {
             if (!rev) for (j in splitPos + 1 until idx.size) push(sx(idx[j]), sy(idx[j])) else for (j in splitPos downTo 0) push(sx(idx[j]), sy(idx[j]))
         }
         clippedPath(w, h)?.let { path ->
-            lineActive.setColor(colorOf(t.item))
+            lineActive.setColor(colorOf(t.item)); casingActive.setColor(edgeOf(t.item))
             canvas.drawPath(path, casingActive)
             canvas.drawPath(path, lineActive)
         }

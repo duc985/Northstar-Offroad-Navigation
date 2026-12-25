@@ -9,7 +9,8 @@ object GpxColors {
     private val GARMIN = mapOf(
         "black" to 0xFF212121, "darkred" to 0xFF8B0000, "darkgreen" to 0xFF1B5E20, "darkyellow" to 0xFFA68A00,
         "darkblue" to 0xFF0D2F9E, "darkmagenta" to 0xFF8E0A9A, "darkcyan" to 0xFF00697A, "lightgray" to 0xFF9E9E9E,
-        "darkgray" to 0xFF616161, "red" to 0xFFD50000, "green" to 0xFF00C853, "yellow" to 0xFFFFD600,
+        "darkgray" to 0xFF616161, "red" to 0xFFD50000, "green" to 0xFF00C853,
+        "yellow" to 0xFFFFEA00, // lemon: away from orange and the yellow of the map's roads (FFDF33)
         "blue" to 0xFF2962FF, "magenta" to 0xFFD500F9, "cyan" to 0xFF00B8D4,
     ).mapValues { it.value.toInt() }
 

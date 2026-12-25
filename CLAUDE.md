@@ -228,6 +228,7 @@ Adresse eines POI (ⓘ in `ui/PoiRow.kt` → `ui/PoiInfoDialog.kt`): offline aus
 Akzentfarben: `NorthstarAccent` (Ice blue, Rally Red, Enduro Orange, Trail Green; keine Markennamen), gespeichert als Name ("accentName").
 Trackfarbe: eigene Farbe pro Track (ⓘ, `ui/ColorRow.kt`) vor der gemeinsamen aus Settings › Tracks vor der automatischen (Farbe aus der GPX-Datei, core `gpx/GpxColors.kt`, sonst eine pro Datei); Ablage in core `gpx/TrackColors.kt`
 und Prefs "tracks" (nicht im Backup, wie die Sichtbarkeit). Automatisch behält jede Datei ihren Farbplatz, auch wenn andere dazukommen oder gehen.
+Helle Trackfarben (Gelb) bekommen tags einen dunklen Rand und nachts eine Gegenfarbe zum Nachtfilter (core `overlay/TrackLook.kt`).
 Untergrundfarben nur aus `TracksLayer.SURFACE_COLORS` (Karte, Legende und Trackinfo über `ui/SurfaceLegend.kt`).
 
 Neue Funktionen bekommen eine eigene Datei statt bestehende große Dateien zu verlängern; Logik ohne Android nach `:core`.
