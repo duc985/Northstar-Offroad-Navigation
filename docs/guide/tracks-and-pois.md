@@ -46,7 +46,20 @@ Surface, climb, fuel stations and riding time of a track
 
 ## Recordings
 
-Finished ride recordings are listed at the bottom of the GPX page, see [](functions.md). Tap one, or its info button, to see the figures of the ride:
+Finished ride recordings are listed at the bottom of the GPX page, see [](functions.md). Tap one, or its info button, to see the figures of the ride.
+
+```{figure} ../images/gpx-recordings.webp
+:alt: Recordings at the end of the GPX page
+
+Recordings at the end of the GPX page
+```
+
+```{figure} ../images/recording-info.webp
+:alt: Figures of a recorded ride
+
+Distance, riding time, speed and climb of a recorded ride
+```
+
 
 - **Date and time:** the start and end of the ride.
 - **Distance:** the recorded way, and the number of waypoints.
