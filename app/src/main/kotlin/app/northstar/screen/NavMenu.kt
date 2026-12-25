@@ -21,7 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import app.northstar.BuildConfig
 import app.northstar.data.TrackData
-import app.northstar.data.TrackDataLoader
 import app.northstar.download.MapDownloads
 import app.northstar.core.nav.AlongTrackIndex
 import app.northstar.core.nav.NavState
@@ -41,7 +40,6 @@ import app.northstar.ui.ModulesUi
 import app.northstar.ui.TrackActions
 import app.northstar.ui.TrackSummary
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -178,18 +176,8 @@ internal fun NavMenu(
                 camera.resumeFollow()
                 menu.close()
             } else null,
-            onInfo = { t ->
-                // The followed track is analysed already; others are read from the map now (cancelled with the popup)
-                tracks.trackData?.takeIf { it.track === t }?.let { summarize(it, false) }
-                    ?: withContext(Dispatchers.IO) { summarize(TrackDataLoader.load(t, map.dataStore, map.dem) { ensureActive() }, false) }
-            },
-            onPoiInfo = { w ->
-                val fix = nav?.fix
-                app.northstar.ui.PoiFacts(
-                    withContext(Dispatchers.IO) { app.northstar.search.SpotReader(map.dataStore).read(w.lat, w.lon) { ensureActive() } },
-                    fix?.let { app.northstar.core.distanceMeters(app.northstar.core.GeoPoint(it.lat, it.lon), app.northstar.core.GeoPoint(w.lat, w.lon)) },
-                )
-            },
+            onInfo = { trackSummary(it, tracks, map) },
+            onPoiInfo = { poiFacts(it, nav, map) },
             onRename = { entry, title ->
                 scope.launch { Toast.makeText(context, folderSync.rename(entry, title), Toast.LENGTH_SHORT).show() }
             },

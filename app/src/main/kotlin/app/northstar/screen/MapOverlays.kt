@@ -153,8 +153,8 @@ internal fun MapOverlays(
     onOpenModule: (String) -> Unit,
     onReload: () -> Unit,
     onFollow: (key: String?, reversed: Boolean) -> Unit,
-    /** Crosshair tapped (map moved away from the position): the point menu for this map point (screen/MapPoint.kt). */
-    onPoint: (org.mapsforge.core.model.LatLong) -> Unit = {},
+    /** Crosshair tapped (map moved away from the position): the point menu for the middle of the map (screen/MapPoint.kt). */
+    onPoint: () -> Unit = {},
     /** The point menu is open: no crosshair meanwhile (its pin marks the point). */
     pointOpen: Boolean = false,
 ) {
@@ -251,7 +251,7 @@ internal fun MapOverlays(
             Box(Modifier.fillMaxSize().border(6.dp, Color(0xE6D50000), RoundedCornerShape(if (panels) 16.dp else 0.dp)))
         }
         // Map moved away from the position: crosshair in the middle, a tap opens the point menu (navigate, save as POI)
-        if (!camera.follow && !pointOpen) MapCrosshair(Modifier.align(Alignment.Center)) { onPoint(map.center) }
+        if (!camera.follow && !pointOpen) MapCrosshair(Modifier.align(Alignment.Center), onPoint)
 
         val edge = 8.dp
         val cardWidth = if (maxWidth < 400.dp) 156.dp else 180.dp

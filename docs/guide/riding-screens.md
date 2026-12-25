@@ -89,12 +89,32 @@ The buttons from left to right:
 
 When **Ride recording** is switched on the bar also has a record button (white, red while recording), and with the **LoRa group ride** switched on a group button; both sit after Layers.
 
+### Tap a track or a POI
+
+A tap on a track on the map opens its [track information](tracks-and-pois.md#track-information) with the button **Start**, which asks how to [start the track](tracks-and-pois.md#starting-a-track). A tap on one of your POIs shows its address and distance; below them, **Navigate here** takes you there.
+
+If you move the map so that you see another part of the track you are following, a tap on it opens the track information too, with **Reverse direction** and **Stop following**. While the map follows your position, a tap on the followed track shows the button bar instead.
+
+```{figure} ../images/map-track-info.webp
+:alt: Track information opened from the map, with the Start button
+
+A tap on a track on the map
+```
+
+```{figure} ../images/map-poi-info.webp
+:alt: Address of a POI opened from the map, with Navigate here below it
+
+A tap on a POI on the map
+```
+
 ### A point on the map
 
 If you move the map by hand (or with the joystick of the remote), a crosshair appears in the middle. Tap it, press button A on the remote, or press and hold any spot on the map to open **This point**:
 
 - **Name and Save as POI:** saves the point into “My POIs”.
 - **Navigate here:** sets the point as destination and calculates the route; choose Road or Offroad and the phone (offline) or cloud (online) symbol.
+
+If the crosshair is right on one of your POIs, the POI opens instead.
 
 After the time set under “Crosshair off after” (10 s by default) without operation, the map jumps back to your position.
 

@@ -27,9 +27,7 @@ import app.northstar.routing.RouteNavigator
  */
 @Composable
 internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key: String?, reversed: Boolean) -> Unit, onOpenModule: (String) -> Unit, onDismiss: () -> Unit) {
-    val entry = tracks.entries.firstOrNull { e -> e.gpx.tracks.indices.any { e.trackKey(it) == key } }
-    val track = entry?.let { e -> e.gpx.tracks.indices.firstOrNull { e.trackKey(it) == key }?.let { e.gpx.tracks[it] } }
-    if (track == null || track.points.isEmpty()) { LaunchedEffect(key) { onDismiss() }; return }
+    val (entry, track) = tracks.find(key)?.takeIf { it.second.points.isNotEmpty() } ?: run { LaunchedEffect(key) { onDismiss() }; return }
     val nav by LocationHub.state.collectAsState()
     val fix = nav?.fix
     val name = track.name.ifBlank { entry.title }

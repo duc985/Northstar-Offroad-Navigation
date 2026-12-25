@@ -178,7 +178,9 @@ Tageslicht in der Statuszeile – UI in `screen/RidingAids.kt`, Logik in core `n
 `nav/TrackJoin.kt`, `Daylight.kt`. Schneller Wegpunkt: Remote B halten → `screen/Waypoints.kt` schreibt in "My POIs" (kein
 "Mark"-Knopf mehr). Punkt-Menü `screen/MapPoint.kt`: Karte verschoben (Hand/Joystick, `camera.follow` aus) →
 Fadenkreuz in der Kartenmitte; Tipp darauf, Remote A oder langer Druck auf die Karte öffnet "This point" (Name,
-"Save as POI", "Navigate here" = Ziel setzen + Route); Remote: A erneut/B schließt bzw. zurück zur Position. Start-Dialog: Richtung (Forward/Reverse) und Einstieg (From the start/From here). Auto-Zoom
+"Save as POI", "Navigate here" = Ziel setzen + Route); Remote: A erneut/B schließt bzw. zurück zur Position. Tipp auf Track oder eigenen POI auf der Karte → Info mit
+"Start" bzw. "Navigate here" (`screen/MapInfo.kt`, Treffer in core `overlay/TrackTap.kt`); auch ein POI genau unter dem Fadenkreuz. Der verfolgte Track
+reagiert nur bei verschobener Karte, sonst holt der Tipp den Dock. Start-Dialog: Richtung (Forward/Reverse) und Einstieg (From the start/From here). Auto-Zoom
 behält eigene Zoomschritte als Offset (`MapCamera.zoomOffset`). Vor neuen Funktionen prüfen, ob es sie schon gibt.
 
 Dashboard ausgeschaltet, Querformat (`mapOnly` in `screen/MapOverlays.kt`): nur Karte, keine Knopfleiste. Der Dock (Tipp auf die Karte) ist der

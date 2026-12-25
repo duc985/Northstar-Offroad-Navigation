@@ -17,6 +17,7 @@ import app.northstar.core.nav.poseAt
 import app.northstar.core.nav.simplifyIndices
 import app.northstar.core.overlay.SurfaceBlocks
 import app.northstar.core.overlay.TrackLook
+import app.northstar.core.overlay.TrackTap
 import org.mapsforge.core.graphics.Align
 import org.mapsforge.core.graphics.Canvas
 import org.mapsforge.core.graphics.Cap
@@ -68,12 +69,12 @@ class TracksLayer(private val density: Float) : Layer() {
     }
 
     /** Points of a track ready to draw. Kept while the track is the same: a new [item] only changes how it looks. */
-    internal class Prepared(@Volatile var item: Item) {
+    internal class Prepared(@Volatile var item: Item) : TrackTap.Line {
         val n = item.track.points.size
-        val mx = DoubleArray(n) { mercX(item.track.points[it].lon) }
-        val my = DoubleArray(n) { mercY(item.track.points[it].lat) }
+        override val mx = DoubleArray(n) { mercX(item.track.points[it].lon) }
+        override val my = DoubleArray(n) { mercY(item.track.points[it].lat) }
         // Bounding box in Mercator units – tracks completely off screen are skipped per frame
-        val minX = mx.min(); val maxX = mx.max(); val minY = my.min(); val maxY = my.max()
+        override val minX = mx.min(); override val maxX = mx.max(); override val minY = my.min(); override val maxY = my.max()
         fun visible(size: Double, ox: Double, oy: Double, w: Float, h: Float) =
             maxX * size - ox >= -MARGIN && minX * size - ox <= w + MARGIN && maxY * size - oy >= -MARGIN && minY * size - oy <= h + MARGIN
         private val simplified = HashMap<Int, IntArray>()
@@ -109,8 +110,12 @@ class TracksLayer(private val density: Float) : Layer() {
     @Volatile private var trackOverlays: List<TrackOverlay> = emptyList() // the same, on the tracks
     @Volatile private var shownTracks: List<Track> = emptyList() // of [tracks], for the track overlays
 
-    /** Tap on a waypoint → details; other short taps → [onMapTap]; long press anywhere → location info. */
+    /**
+     * Tap on a waypoint → its info; on a track → [onTrackTap] with its key, which returns false to let the tap pass;
+     * other short taps → [onMapTap]; long press anywhere → location info.
+     */
     var onWaypointTap: ((Waypoint) -> Unit)? = null
+    var onTrackTap: ((key: String) -> Boolean)? = null
     var onLongPressAt: ((LatLong) -> Unit)? = null
     var onMapTap: (() -> Unit)? = null
 
@@ -252,13 +257,26 @@ class TracksLayer(private val density: Float) : Layer() {
     // Mapsforge may pass null for the points (e.g. layerXY on long press)
     override fun onTap(tapLatLong: LatLong?, layerXY: Point?, tapXY: Point?): Boolean {
         if (tapLatLong == null) return false
-        if (lastZoom >= 11) {
-            val tol = dp(24f) * metersPerPixel(tapLatLong.latitude, lastZoom)
-            val hit = waypoints.minByOrNull { distM(tapLatLong, it) }?.takeIf { distM(tapLatLong, it) <= tol }?.waypoint
-            if (hit != null) { onWaypointTap?.invoke(hit); return true }
-        }
+        val poi = waypointAt(tapLatLong, TAP_RADIUS)
+        if (poi != null) { onWaypointTap?.invoke(poi); return true }
+        val track = trackAt(tapLatLong)
+        if (track != null && onTrackTap?.invoke(track) == true) return true
         onMapTap?.invoke() // short tap anywhere else (e.g. shows the map buttons)
         return false
+    }
+
+    /** The waypoint drawn nearest to [at], at most [radiusDp] away on the screen. */
+    fun waypointAt(at: LatLong, radiusDp: Float): Waypoint? {
+        if (lastZoom < POIS_FROM_ZOOM) return null
+        val tol = dp(radiusDp) * metersPerPixel(at.latitude, lastZoom)
+        return waypoints.minByOrNull { distM(at, it) }?.takeIf { distM(at, it) <= tol }?.waypoint
+    }
+
+    /** Key of the track under a finger at [at]; a computed route (no [Item.ends]) doesn't count. */
+    private fun trackAt(at: LatLong): String? {
+        val shown = tracks.filter { it.item.ends }
+        val size = MercatorProjection.getMapSize(lastZoom.toByte(), displayModel.tileSize).toDouble()
+        return TrackTap.nearest(shown, mercX(at.longitude), mercY(at.latitude), dp(TAP_RADIUS) / size)?.let { shown[it].item.key }
     }
 
     override fun onLongPress(tapLatLong: LatLong?, layerXY: Point?, tapXY: Point?): Boolean {
@@ -336,7 +354,7 @@ class TracksLayer(private val density: Float) : Layer() {
         val w = canvas.width.toFloat(); val h = canvas.height.toFloat()
         val act = active
 
-        if (zoom >= 11) for (m in waypoints) {
+        if (zoom >= POIS_FROM_ZOOM) for (m in waypoints) {
             val x = (m.mx * size - ox).toFloat(); val y = (m.my * size - oy).toFloat()
             if (!onScreen(x, y, w, h)) continue
             // Symbol by the GPX <sym> name, upright on a rotated map; smaller while zoomed out
@@ -612,6 +630,9 @@ class TracksLayer(private val density: Float) : Layer() {
         private const val TEXT = 0xFF212121.toInt()
         private const val MARGIN = 60f
         private const val ARROWS_FROM_ZOOM = 11
+        private const val POIS_FROM_ZOOM = 11
+        /** How far (dp) a tap may miss a POI or a track: gloves. */
+        private const val TAP_RADIUS = 24f
         private const val SURFACE_FROM_ZOOM = 9
         /** Surface blocks in dp: from one to the next, the length of one and the thin edge at its ends. */
         private const val BLOCK_STEP = 17.0

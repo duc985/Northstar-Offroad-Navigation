@@ -62,7 +62,7 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                 // moved) → back to the position
                 RemoteAction.Recenter -> when {
                     popup -> sendKey(activity, KeyEvent.KEYCODE_DPAD_CENTER)
-                    !camera.follow && dialogs.location == null -> dialogs.openPoint(map, map.center)
+                    !camera.follow && dialogs.location == null -> dialogs.openCenter(map)
                     else -> { dialogs.closePoint(map); camera.resumeFollow() }
                 }
                 // B closes the point menu (or another popup); otherwise track-up ↔ north-up

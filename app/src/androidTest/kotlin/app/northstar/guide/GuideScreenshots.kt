@@ -145,6 +145,21 @@ class GuideScreenshots {
             pause(4_000); tapAt(0.5, 0.5); pause(1_000)
             waitFor("This point"); picture("map-point")
         }
+        scene("map-track-info", follow = false, at = 1_300.0) {
+            // Not followed: the rider is on the track, a quarter of the map's height below the middle (track up)
+            settled(); tap("Map"); pause(12_000); tapAt(0.5, 0.75)
+            waitFor("Color on the map"); waitUntil("track analysis", 60_000) { !shows("Analysing", start = true) }
+            check(shows("Start")) { "no Start button in the info of the tapped track" }
+            pause(1_500); picture("map-track-info")
+        }
+        scene("map-poi-info", follow = false, at = 1_300.0) {
+            // Shown from the list the POI is right under the crosshair: the tap opens the POI, not "This point"
+            openGpx(); scrollTo("List the POIs"); tap("List the POIs"); scrollTo("Picnic stop"); tap("Picnic stop")
+            pause(1_500); tap("Map"); pause(3_000); tapAt(0.5, 0.51)
+            waitFor("Navigate here"); waitUntil("address") { !shows("Looking it up", start = true) }
+            check(!shows("This point")) { "the point menu instead of the POI" }
+            pause(800); picture("map-poi-info")
+        }
         scene("route", follow = false, at = 40.0) {
             settled()
             val target = NamedPlace("Elan Valley", "Map point", main.points.last().lat, main.points.last().lon)

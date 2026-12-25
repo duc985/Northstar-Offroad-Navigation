@@ -73,6 +73,11 @@ internal class TrackController(private val repo: GpxRepository) {
         e.gpx.tracks.getOrNull(n)?.let { e.trackKey(n) to it }
     }
 
+    /** File and track of [key]; null if it is no longer in the list. */
+    fun find(key: String): Pair<GpxRepository.Entry, Track>? = entries.firstNotNullOfOrNull { e ->
+        e.gpx.tracks.indices.firstOrNull { e.trackKey(it) == key }?.let { e to e.gpx.tracks[it] }
+    }
+
     /** Re-read the GPX files from disk. */
     suspend fun reload() { entries = withContext(Dispatchers.IO) { repo.loadAll() } }
 
