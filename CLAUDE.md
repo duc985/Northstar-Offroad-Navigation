@@ -188,7 +188,8 @@ einzige Weg zurück und hat dort zusätzlich "Back to dashboard" (schaltet die E
 und "Settings"; er erscheint von selbst, sobald das Menü geschlossen ist.
 
 Fadenkreuz: springt nach `Settings.crosshairSeconds` (Aus/10/30/60 s) ohne Bedienung zur Position zurück, auch im Stand
-(`MapCamera.autoResume`; Menü oder Dialog offen = Countdown wartet). Karten-POIs: Kachel "Map POIs" mit Zahnrad
+(`MapCamera.autoResume`; Menü oder Dialog offen = Countdown wartet). Ausnahme "auf Karte zeigen" (Track, POI, Suchtreffer: `MapCamera.showArea`, `viewing`): bleibt im Stand
+unbegrenzt, beim Fahren zurück nach 30 s ohne Berührung (core `nav/MapReturn.kt`), dazu Knopf "Back to my position". Karten-POIs: Kachel "Map POIs" mit Zahnrad
 (`screen/PoiCategoriesDialog.kt`), Kategorien in core `search/MapPoiCategory.kt`, ausgeblendet in `map/PoiHidingDataStore.kt`.
 Elevate führt Tankstellen unter "shops": dieses Overlay ist in `ThemeLoader` immer an (sonst fehlen sie), Tankstellen haben
 Vorrang vor Nachbarsymbolen. "Symbol size" (`Settings.poiSize`) gilt für eigene und Karten-POIs; `map/ThemeSymbols.kt` zeigt die

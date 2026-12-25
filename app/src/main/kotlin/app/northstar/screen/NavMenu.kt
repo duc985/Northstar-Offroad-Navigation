@@ -161,12 +161,7 @@ internal fun NavMenu(
         tracks = TrackActions(
             onImport = { pickGpx.launch(arrayOf("application/gpx+xml", "application/xml", "text/xml", "application/zip", "application/octet-stream")) },
             onToggle = { keys, visible -> tracks.setVisible(keys, visible) },
-            onZoomTo = { b ->
-                camera.lookElsewhere()
-                map.resetRotation()
-                map.zoomTo(b.minLat, b.minLon, b.maxLat, b.maxLon)
-                menu.close()
-            },
+            onZoomTo = { b -> camera.showArea(b); menu.close() },
             onDelete = { entry, part -> tracks.delete(entry, part) },
             // "Start" asks first: navigate to the track's start, or follow it right away
             onFollow = { key -> if (key != null) { menu.close(); onStart(key) } else onFollow(null, false) },
@@ -186,12 +181,7 @@ internal fun NavMenu(
             sortByDate = tracks.sortByDate,
             onSortByDate = { tracks.changeSortByDate(it) },
             onAddPoi = { addingPoi = true },
-            onShowPoi = { w ->
-                camera.lookElsewhere()
-                map.resetRotation()
-                map.zoomTo(w.lat - 0.004, w.lon - 0.004, w.lat + 0.004, w.lon + 0.004)
-                menu.close()
-            },
+            onShowPoi = { w -> camera.showPlace(w.lat, w.lon); menu.close() },
             ownPoiFile = ownPoiFile,
             folders = folderSync.folders,
             poiColor = settings.poiColor,

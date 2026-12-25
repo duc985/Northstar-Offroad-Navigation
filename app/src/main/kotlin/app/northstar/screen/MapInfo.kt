@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
@@ -53,19 +54,20 @@ private fun distanceTo(w: Waypoint, nav: NavState?): Double? = nav?.fix?.let { d
 /** A track tapped on the map: its info with "Start" ([onStart]: the start dialog) – or, while it is followed, reverse and stop. */
 @Composable
 internal fun MapTrackDialog(
-    key: String, tracks: TrackController, map: NorthstarMap, onStart: (key: String) -> Unit,
+    key: String, tracks: TrackController, map: NorthstarMap, camera: MapCamera, onStart: (key: String) -> Unit,
     onFollow: (key: String?, reversed: Boolean) -> Unit, onDismiss: () -> Unit,
 ) {
     val (entry, track) = tracks.find(key) ?: run { LaunchedEffect(key) { onDismiss() }; return }
     val quiet = MaterialTheme.colorScheme.surfaceContainerHighest
     TrackInfoDialog(
-        track, { trackSummary(it, tracks, map) }, tracks.colors[key] ?: 0, { tracks.setColor(key, it) }, title = entry.title,
+        track, { trackSummary(it, tracks, map) }, tracks.colors[key] ?: 0, { tracks.setColor(key, it) },
+        onShow = { onDismiss(); camera.showArea(track.boundingBox) }, title = entry.title,
         buttons = {
             if (key == tracks.activeKey) {
-                PanelButton("Reverse direction", quiet, Color.White) { onDismiss(); onFollow(key, !tracks.activeReversed) }
-                PanelButton("Stop following", quiet, Color.White) { onDismiss(); onFollow(null, false) }
+                PanelButton("Reverse direction", quiet, Color.White, Modifier.weight(1f)) { onDismiss(); onFollow(key, !tracks.activeReversed) }
+                PanelButton("Stop following", quiet, Color.White, Modifier.weight(1f)) { onDismiss(); onFollow(null, false) }
             } else {
-                PanelButton("Start", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary) { onDismiss(); onStart(key) }
+                PanelButton("Start", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.weight(1f)) { onDismiss(); onStart(key) }
             }
         },
         onDismiss = onDismiss,

@@ -22,6 +22,8 @@ import app.northstar.core.nav.NavState
 import app.northstar.core.nav.PoseAnimation
 import app.northstar.core.nav.differs
 import app.northstar.location.CompassHeading
+import app.northstar.core.gpx.BoundingBox
+import app.northstar.core.nav.MapReturn
 import app.northstar.location.LocationHub
 import app.northstar.map.NorthstarMap
 import app.northstar.settings.Settings
@@ -43,6 +45,8 @@ private const val FRAME_NS = 30_000_000L
 private const val MAX_ZOOM_OFFSET = 3
 private const val MIN_ZOOM = 5
 private const val MAX_ZOOM = 20
+/** Surroundings of a place shown on the map, in degrees (~450 m). */
+private const val PLACE_DEG = 0.004
 
 /** Hardware zoom keys (volume up/down): +1 / -1. Filled by the activity. */
 internal val zoomKeys = MutableSharedFlow<Int>(extraBufferCapacity = 8)
@@ -53,7 +57,13 @@ internal val zoomKeys = MutableSharedFlow<Int>(extraBufferCapacity = 8)
  */
 @Stable
 internal class MapCamera(context: Context, private val map: NorthstarMap, settings: Settings) {
-    var follow by mutableStateOf(true)
+    private var following by mutableStateOf(true)
+    var follow: Boolean
+        get() = following
+        set(on) { following = on; if (on) viewing = false }
+    /** The map shows something the rider asked for ([showArea]): it stays there, see [MapReturn]. */
+    var viewing by mutableStateOf(false)
+        private set
     /** Track-up or north-up: kept in the settings, so it survives a restart and a map reload. */
     var trackUp by settings::trackUp
     /** Last time the rider moved, zoomed or turned the map (elapsed realtime). */
@@ -89,8 +99,21 @@ internal class MapCamera(context: Context, private val map: NorthstarMap, settin
     /** Back to following the position, auto-zoom on again. */
     fun resumeFollow() { follow = true; zoomPausedUntil = 0 }
 
-    /** The rider looks somewhere else (zoom to a track …): pause following like a touch would. */
-    fun lookElsewhere() { follow = false; lastTouch = SystemClock.elapsedRealtime() }
+    /** The map is moved with the remote: pause following like a touch would. */
+    fun panned() { follow = false; lastTouch = SystemClock.elapsedRealtime() }
+
+    /** The rider looks at something on the map (an imported track …): it stays until they want to go back. */
+    fun lookElsewhere() { panned(); viewing = true }
+
+    /** "Show on the map": the whole area, north up. */
+    fun showArea(b: BoundingBox) {
+        lookElsewhere()
+        map.resetRotation()
+        map.zoomTo(b.minLat, b.minLon, b.maxLat, b.maxLon)
+    }
+
+    /** The same for a single place with its surroundings. */
+    fun showPlace(lat: Double, lon: Double) = showArea(BoundingBox(lat - PLACE_DEG, lon - PLACE_DEG, lat + PLACE_DEG, lon + PLACE_DEG))
 
     fun northUp() { map.resetRotation(); rotation.floatValue = 0f }
 
@@ -106,10 +129,11 @@ internal class MapCamera(context: Context, private val map: NorthstarMap, settin
         return shown?.headingDeg == null && !(compassWhenStanding && compass.available)
     }
 
-    /** Called every second: map untouched for a while → crosshair off, back to the position (riding or standing). */
+    /** Called every second: map untouched for a while → crosshair off, back to the position ([MapReturn]). */
     fun autoResume(s: NavState?, gpsOk: Boolean, elapsed: Long) {
         if (menuOpen || dialogOpen) { lastTouch = elapsed; return }
-        if (!follow && resumeAfterMs > 0 && s != null && gpsOk && elapsed - lastTouch >= resumeAfterMs) follow = true
+        if (!MapReturn.counts(viewing, s?.speedMps ?: 0.0)) { lastTouch = elapsed; return }
+        if (!follow && s != null && gpsOk && MapReturn.isDue(viewing, resumeAfterMs, elapsed - lastTouch)) follow = true
     }
 }
 

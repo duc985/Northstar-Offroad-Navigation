@@ -313,7 +313,7 @@ private fun FileCard(entry: GpxRepository.Entry, hidden: Set<String>, activeKey:
                     Icon(NorthstarIcons.Chevron, if (open) "Collapse" else "Expand", Modifier.rotate(turn))
                 }
             } else {
-                InfoButton(tracks[0], keys[0], actions, entry)
+                InfoButton(tracks[0], keys[0], keys[0] in hidden, actions, entry)
                 actions.onSimulate?.let { simulate ->
                     IconButton(onClick = { simulate(tracks[0]) }) { Icon(NorthstarIcons.Play, "Simulate ride (test)") }
                 }
@@ -362,7 +362,7 @@ private fun TrackRow(track: Track, key: String, hidden: Set<String>, isActive: B
                 maxLines = 1, modifier = Modifier.padding(start = 8.dp, end = 4.dp),
             )
         }
-        InfoButton(track, key, actions)
+        InfoButton(track, key, key in hidden, actions)
         actions.onSimulate?.let { simulate ->
             IconButton(onClick = { simulate(track) }) { Icon(NorthstarIcons.Play, "Simulate ride (test)") }
         }
@@ -372,12 +372,13 @@ private fun TrackRow(track: Track, key: String, hidden: Set<String>, isActive: B
 
 /** ⓘ of a track: opens its figures (surface, climb, fuel, obstacles) and its color as a popup. */
 @Composable
-private fun InfoButton(track: Track, key: String, actions: TrackActions, entry: GpxRepository.Entry? = null) {
+private fun InfoButton(track: Track, key: String, hidden: Boolean, actions: TrackActions, entry: GpxRepository.Entry? = null) {
     var open by remember(track) { mutableStateOf(false) }
     IconButton(onClick = { open = true }) { Icon(NorthstarIcons.Info, "Track info") }
     val rename = actions.onRename
     if (open) TrackInfoDialog(
         track, actions.onInfo, actions.colors[key] ?: 0, { actions.onColor(key, it) },
+        onShow = { open = false; if (hidden) actions.onToggle(listOf(key), true); actions.onZoomTo(track.boundingBox) },
         title = entry?.title, onRename = if (entry != null && rename != null) ({ rename(entry, it) }) else null,
     ) { open = false }
 }

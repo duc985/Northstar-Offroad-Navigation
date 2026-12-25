@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -285,8 +286,7 @@ internal fun MapOverlays(
             RouteTurnCard(nav, tracks, Modifier.fillMaxWidth())
             destination?.let { d ->
                 DestinationCard(d, nav?.fix?.let { org.mapsforge.core.model.LatLong(it.lat, it.lon) }, onShow = {
-                    camera.lookElsewhere(); map.resetRotation()
-                    map.zoomTo(d.lat - 0.004, d.lon - 0.004, d.lat + 0.004, d.lon + 0.004)
+                    camera.showPlace(d.lat, d.lon)
                     routeChoice = true; routeChoiceTouch = System.currentTimeMillis()
                 }, modifier = Modifier.fillMaxWidth())
                 if (routeChoice) RoutePanel(d, onOpenModule, Modifier.fillMaxWidth())
@@ -336,6 +336,10 @@ internal fun MapOverlays(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             app.northstar.crash.CrashBanner()
+            // A track, POI or search result is shown: it stays, so the way back must be in sight (the dock hides)
+            if (camera.viewing && !pointOpen) Button(onClick = { camera.resumeFollow() }, modifier = Modifier.heightIn(min = 56.dp)) {
+                Icon(NorthstarIcons.MyLocation, null, Modifier.size(24.dp)); Spacer(Modifier.width(10.dp)); Text("Back to my position", fontSize = 18.sp)
+            }
             val activeKey = tracks.activeKey
             if (nav?.wrongDirection == true && activeKey != null) {
                 Banner("Wrong direction", "Reverse track") { onFollow(activeKey, !tracks.activeReversed) }

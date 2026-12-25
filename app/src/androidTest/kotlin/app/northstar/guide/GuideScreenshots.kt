@@ -151,6 +151,11 @@ class GuideScreenshots {
             waitFor("Color on the map"); waitUntil("track analysis", 60_000) { !shows("Analysing", start = true) }
             check(shows("Start")) { "no Start button in the info of the tapped track" }
             pause(1_500); picture("map-track-info")
+            // Longer than "Crosshair off after": what was asked for stays, and returns after a while of riding
+            tap("Show on map"); pause(14_000)
+            check(shows("Back to my position")) { "the map did not stay at the track" }
+            picture("map-track-shown")
+            waitUntil("return to the position while riding", 40_000) { !shows("Back to my position") }
         }
         scene("map-poi-info", follow = false, at = 1_300.0) {
             // Shown from the list the POI is right under the crosshair: the tap opens the POI, not "This point"

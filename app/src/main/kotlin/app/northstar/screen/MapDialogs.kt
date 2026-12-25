@@ -81,7 +81,7 @@ internal fun MapDialogsHost(
         MapPoiDialog(p.asWaypoint(), nav, map, onOpenModule, onNavigate = { camera.resumeFollow() }, onSave = { savePoi(p) }) { dialogs.place = null }
     }
     dialogs.track?.let { key ->
-        MapTrackDialog(key, tracks, map, onStart, onFollow) { dialogs.track = null }
+        MapTrackDialog(key, tracks, map, camera, onStart, onFollow) { dialogs.track = null }
     }
     dialogs.location?.let { ll ->
         MapPointDialog(ll, nav, tracks, onOpenModule, onNavigate = { camera.resumeFollow() }, savePoi = savePoi) {

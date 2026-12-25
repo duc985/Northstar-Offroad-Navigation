@@ -45,7 +45,7 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                 RemoteAction.ZoomIn -> camera.manualZoom(+1)
                 RemoteAction.ZoomOut -> camera.manualZoom(-1)
                 is RemoteAction.Pan -> when {
-                    !popup -> { camera.lookElsewhere(); map.panBy(a.dx, a.dy) }
+                    !popup -> { camera.panned(); map.panBy(a.dx, a.dy) }
                     // Panning repeats every 100 ms – the frame moves at most every POPUP_STEP_MS
                     SystemClock.uptimeMillis() - lastPopupStep < POPUP_STEP_MS -> Unit
                     else -> {
