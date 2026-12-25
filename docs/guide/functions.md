@@ -48,7 +48,7 @@ Recording panel on the map
 Finishing and saving a recording
 ```
 
-Two files are saved: the original and a copy “… clean.gpx” without GPS jumps. The first 20 seconds after the GPS starts are left out, because the position can still be far off. If the storage is full, “NOT RECORDING” appears in the status line. On the function page you can share, save, add as track or delete recordings.
+Two files are saved: the original and a copy “… clean.gpx” without GPS jumps. The first 20 seconds after the GPS starts are left out, because the position can still be far off. If the storage is full, “NOT RECORDING” appears in the status line. On the function page you can share, save, add as track or delete recordings. The info button shows the figures of a ride and lets you rename it, see [](tracks-and-pois.md).
 
 ## Start with the device
 

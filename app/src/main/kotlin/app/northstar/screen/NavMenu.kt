@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -131,11 +132,12 @@ internal fun NavMenu(
     if (choosingTheme) ThemeDialog(settings, reload) { choosingTheme = false }
     if (!menu.isOpen) return
     // Finished ride recordings for the bottom of the GPX page (read again each time the page opens)
-    val recordings by produceState(emptyList<app.northstar.ui.RecordingItem>(), menu.page, tracks.entries) {
+    var recordingsVersion by remember { mutableIntStateOf(0) }
+    val recordings by produceState(emptyList<app.northstar.ui.RecordingItem>(), menu.page, tracks.entries, recordingsVersion) {
         value = withContext(Dispatchers.IO) {
             app.northstar.recording.TrackRecorder.list(context).map { f ->
                 app.northstar.ui.RecordingItem(
-                    f, f.nameWithoutExtension.replace('_', ' '),
+                    f, app.northstar.recording.TrackRecorder.title(f),
                     runCatching { app.northstar.recording.TrackRecorder.lengthM(context, f) }.getOrNull(), f.lastModified(),
                 )
             }
@@ -214,6 +216,12 @@ internal fun NavMenu(
                     runCatching { tracks.add(file) }
                         .onSuccess { Toast.makeText(context, "Added to tracks", Toast.LENGTH_SHORT).show() }
                         .onFailure { Toast.makeText(context, "Can't add: ${it.message?.take(60)}", Toast.LENGTH_LONG).show() }
+                }
+            },
+            onRenameRecording = { file, title ->
+                scope.launch {
+                    Toast.makeText(context, folderSync.renameRecording(file, title), Toast.LENGTH_SHORT).show()
+                    recordingsVersion++
                 }
             },
             sync = SyncFolderUi(

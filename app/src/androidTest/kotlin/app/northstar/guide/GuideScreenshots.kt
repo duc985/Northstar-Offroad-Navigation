@@ -11,6 +11,9 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import app.northstar.MainActivity
 import app.northstar.core.GeoPoint
+import app.northstar.core.distanceMeters
+import app.northstar.core.gpx.GpxRecording
+import app.northstar.core.gpx.RecordedWaypoints
 import app.northstar.core.gpx.TrackPoint
 import app.northstar.core.route.Maneuver
 import app.northstar.core.route.Route
@@ -26,6 +29,7 @@ import app.northstar.modules.Modules
 import app.northstar.obd.ObdHub
 import app.northstar.obd.ObdLink
 import app.northstar.obd.ObdState
+import app.northstar.recording.TrackRecorder
 import app.northstar.routing.RouteNavigator
 import app.northstar.search.Destination
 import app.northstar.settings.ClockFormat
@@ -36,6 +40,7 @@ import app.northstar.settings.TemperatureUnits
 import app.northstar.settings.VolumeUnits
 import app.northstar.ui.lastSettingsCategory
 import java.io.File
+import kotlin.math.sin
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -223,6 +228,13 @@ class GuideScreenshots {
             waitUntil("track analysis", 60_000) { !shows("Analysing", start = true) }
             pause(1_500); picture("track-info")
         }
+        scene("recording-info", prepare = { demoRecording() }) {
+            openGpx(); scrollTo("Elan Valley ride", toY = 0.5); pause(800); picture("gpx-recordings")
+            press("Recording info"); waitUntil("figures of the recording") { shows("Climb") }
+            pause(800); picture("recording-info")
+            tap("Rename", last = true); type("Elan Valley, Sunday"); tap("Save", last = true)
+            waitFor("Elan Valley, Sunday")
+        }
         scene("route-profile", follow = false, at = 1_300.0) {
             openGpx(); tap("Start"); pause(1_000); picture("start-dialog")
             tap("Road ▾"); picture("route-profile")
@@ -378,6 +390,26 @@ class GuideScreenshots {
             """<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${t.name}</name><trkseg>""" +
                 t.points.joinToString("") { """<trkpt lat="${it.lat}" lon="${it.lon}"/>""" } + "</trkseg></trk></gpx>",
         )
+    }
+
+    /** A finished recording of a made-up ride along the demo track: hills, a break and a waypoint. The only one in the list. */
+    private fun demoRecording() {
+        val folder = TrackRecorder.dir(context).apply { listFiles()?.forEach { it.delete() } }
+        val start = 1_781_430_300_000L // 14 June 2026, 10:45 in Wales
+        var ms = start; var m = 0.0
+        val lines = main.points.mapIndexed { i, p ->
+            if (i > 0) {
+                val d = distanceMeters(main.points[i - 1].toGeoPoint(), p.toGeoPoint())
+                m += d; ms += (d / (7 + 4 * sin(m / 400)) * 1000).toLong().coerceAtLeast(1_000)
+                if (i == main.points.size / 2) ms += 14 * 60_000
+            }
+            GpxRecording.point(p.lat, p.lon, 230 + 60 * sin(m / 700), ms)
+        }
+        val waypoint = RecordedWaypoints.line(main.points[20].lat, main.points[20].lon, null, start, "WP 10:50", "Marked")
+        File(folder, "Elan_Valley_ride.gpx").apply {
+            writeText(GpxRecording.header("Elan Valley ride", listOf(waypoint.trimEnd())) + lines.joinToString("") + GpxRecording.FOOTER)
+            setLastModified(ms)
+        }
     }
 
     private companion object {

@@ -12,7 +12,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,7 +37,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -72,7 +70,6 @@ import app.northstar.core.gpx.BoundingBox
 import app.northstar.core.gpx.GpxFolders
 import app.northstar.core.gpx.NaturalOrder
 import app.northstar.core.gpx.PoiVisibility
-import androidx.compose.ui.focus.focusRequester
 import app.northstar.core.gpx.Track
 import app.northstar.core.gpx.TrackPoint
 import app.northstar.gpx.GpxRepository
@@ -211,7 +208,7 @@ internal fun TracksPage(
             item(key = "recTitle") { SectionTitle("Recordings") }
             val recs = if (actions.sortByDate) actions.recordings.sortedByDescending { it.dateMs }
                 else actions.recordings.sortedWith { a, b -> NaturalOrder.compare(a.title, b.title) }
-            items(recs, key = { "rec:" + it.file.name }) { r -> RecordingCard(r, actions) }
+            items(recs, key = { "rec:" + it.file.name }) { r -> RecordingRow(r, actions) }
         }
     }
 }
@@ -574,57 +571,4 @@ private fun FileButtons(entry: GpxRepository.Entry, actions: TrackActions, renam
     if (onRename != null) IconButton(onClick = { renaming = true }) { Icon(NorthstarIcons.Edit, "Rename", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     IconButton(onClick = onDelete) { Icon(NorthstarIcons.Delete, "Delete file", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     Spacer(Modifier.width(20.dp))
-}
-
-/** Asks for a new name ([current] to start from); Save is offered for a changed, non-empty name. */
-@Composable
-private fun RenameDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var text by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(current, androidx.compose.ui.text.TextRange(0, current.length))) }
-    val name = text.text.trim()
-    val ok = name.isNotEmpty() && name != current
-    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-            Column(Modifier.padding(20.dp).widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("Rename", style = MaterialTheme.typography.titleLarge)
-                androidx.compose.material3.OutlinedTextField(
-                    text, { text = it.copy(text = it.text.take(80)) }, singleLine = true,
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
-                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { if (ok) onSave(name) }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onDismiss, modifier = Modifier.height(48.dp)) { Text("Cancel") }
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = { onSave(name) }, enabled = ok, modifier = Modifier.height(48.dp)) { Text("Save") }
-                }
-            }
-        }
-    }
-}
-/** A finished ride recording: name, date and length; "Add" takes it into the track list (then it can be followed, renamed …). */
-@Composable
-private fun RecordingCard(r: RecordingItem, actions: TrackActions) {
-    Row(
-        Modifier.fillMaxWidth().clip(TileShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).border(tileBorder(), TileShape)
-            .padding(start = 10.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier.size(48.dp).background(NorthstarColors.Night, RoundedCornerShape(14.dp))
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp)),
-            contentAlignment = Alignment.Center,
-        ) { Icon(NorthstarIcons.Record, null, Modifier.size(20.dp), tint = NorthstarColors.Danger) }
-        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-            Text(r.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val date = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.US).format(java.util.Date(r.dateMs)) + ", " + units.clock(r.dateMs)
-            Text(listOfNotNull(date, r.lengthM?.let { units.longDistance(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        FilledTonalButton(
-            onClick = { actions.onAddRecording(r.file) }, contentPadding = PaddingValues(horizontal = 14.dp), modifier = Modifier.height(44.dp),
-            colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-            border = BorderStroke(1.dp, NorthstarColors.MapCardLine),
-        ) { Text("Add to tracks") }
-    }
 }

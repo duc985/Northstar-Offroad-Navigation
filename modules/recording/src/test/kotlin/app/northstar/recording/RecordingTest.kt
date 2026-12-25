@@ -15,6 +15,7 @@ import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -430,6 +431,53 @@ class RecordingTest {
             assertFalse(TrackRecorder.stats.value!!.failed)
             assertEquals(1, parse(TrackRecorder.stop()!!).waypoints.size)
         } finally { TrackRecorder.clock = { 0L } }
+    }
+
+    @Test
+    fun `renaming takes the cleaned copy along and keeps the date`() {
+        val ctx = Ctx(tmp)
+        TrackRecorder.init(ctx)
+        fun record(): File {
+            TrackRecorder.start(); gpsRunning()
+            for (i in 0 until 5) TrackRecorder.onFix(fix(i))
+            return assertNotNull(TrackRecorder.stop()).also { TrackRecorder.cleaning!!.join() }
+        }
+        val renamed = mutableListOf<Pair<String, String>>()
+        TrackRecorder.onRenamed = { old, new -> renamed += old.name to new.name }
+        try {
+            val file = record()
+            file.setLastModified(1_700_000_000_000)
+            val new = TrackRecorder.rename(ctx, file, " Süd/Alps & more ")
+            assertEquals("S_d_Alps _ more.gpx", new.name)
+            assertEquals("Süd/Alps & more", TrackRecorder.title(new))
+            assertEquals(1_700_000_000_000, new.lastModified())
+            assertEquals(5, new.inputStream().use { GpxParser.parse(it, "x") }.tracks.single().points.size)
+            val clean = File(new.parentFile, "S_d_Alps _ more clean.gpx")
+            assertEquals("Süd/Alps & more (cleaned)", TrackRecorder.title(clean))
+            assertEquals(setOf(new, clean), TrackRecorder.list(ctx).toSet(), "nothing left under the old name")
+            assertEquals(listOf(file.name to new.name, file.nameWithoutExtension + " clean.gpx" to clean.name), renamed)
+            assertEquals(88.9, TrackRecorder.info(new).lengthM, 1.0)
+
+            // The same name again: a file of its own, nothing overwritten
+            val second = TrackRecorder.rename(ctx, record(), "Süd/Alps & more")
+            assertEquals("S_d_Alps _ more (2).gpx", second.name)
+            assertEquals(4, TrackRecorder.list(ctx).size)
+            // Only the cleaned copy: the original keeps its name
+            TrackRecorder.rename(ctx, clean, "Short")
+            assertTrue(new.exists()); assertFalse(clean.exists())
+        } finally {
+            TrackRecorder.onRenamed = { _, _ -> }
+        }
+    }
+
+    @Test
+    fun `the running recording is not renamed`() {
+        val ctx = Ctx(tmp)
+        TrackRecorder.init(ctx)
+        TrackRecorder.start()
+        val file = assertNotNull(TrackRecorder.stats.value).file
+        assertFailsWith<IllegalStateException> { TrackRecorder.rename(ctx, file, "x") }
+        assertTrue(file.exists())
     }
 
     @Test
