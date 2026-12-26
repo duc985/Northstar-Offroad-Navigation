@@ -1,19 +1,11 @@
 # Pictures of the user guide (docs/images), taken from the app on an emulator. Read the Docs builds the guide from main.
-# - New version on main (or a change of how the pictures are taken): takes them and commits the changed ones to main.
-# - By hand: Actions › Guide screenshots › Run workflow.
-# - Label "screenshots" on a pull request of this repository: takes them and commits the changed ones to its branch
-#   (again: take the label off and put it back).
+# Only started on purpose, once per version while preparing the release, because a run takes about 15 minutes:
+# - Label "screenshots" on the release's pull request (branch of this repository): takes them and commits the changed ones
+#   to that branch (again: take the label off and put it back).
+# - By hand: Actions › Guide screenshots › Run workflow. Commits to the branch chosen there.
 name: Guide screenshots
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - app/build.gradle.kts
-      - app/src/androidTest/assets/guide/**
-      - app/src/androidTest/kotlin/app/northstar/guide/**
-      - tools/guide-screenshots.sh
-      - tools/screenshots/**
   workflow_dispatch:
   pull_request:
     types: [labeled]
