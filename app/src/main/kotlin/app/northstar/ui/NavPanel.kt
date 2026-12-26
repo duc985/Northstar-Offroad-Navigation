@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,7 +20,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -84,21 +84,25 @@ internal fun NavPanel(
             }
         }
         nav.nextWaypoint?.let { w ->
-            Row1("${TracksLayer.cleanName(w.waypoint.name).ifEmpty { "Waypoint" }} · ${units.longDistance(w.distanceM)}", fg)
+            PairRow(TracksLayer.cleanName(w.waypoint.name).ifEmpty { "Waypoint" }, units.longDistance(w.distanceM), fg)
         }
         nav.nextFuel?.let { f ->
             val detour = if (f.offsetM >= 100) " (+${units.longDistance(f.offsetM)})" else ""
-            Row1("⛽ ${f.item.name ?: "Fuel"} · ${units.longDistance(f.distanceM)}$detour", fg, maxLines = 2)
+            PairRow("⛽ ${f.item.name ?: "Fuel"}", "${units.longDistance(f.distanceM)}$detour", fg)
         }
         nav.climb?.takeIf { it.upM >= 10 || it.downM >= 10 }?.let { c ->
-            Row1("↑ ${units.heightText(c.upM)}  ↓ ${units.heightText(c.downM)}", fg)
+            PairRow("↑ ${units.heightText(c.upM)}", "↓ ${units.heightText(c.downM)}", fg, bold = false)
         }
     }
 }
 
+/** [first] and [second] on one line, or below each other where that is too narrow: only a long [first] (a name) is ever cut, never the distance. */
 @Composable
-private fun Row1(text: String, color: Color, maxLines: Int = 1) {
-    Text(text, color = color, fontSize = 13.sp, lineHeight = 16.sp, textAlign = TextAlign.End, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+private fun PairRow(first: String, second: String, color: Color, bold: Boolean = true) {
+    FlowRow(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)) {
+        Text(first, color = color, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(second, color = color, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = if (bold) FontWeight.Bold else null, maxLines = 1)
+    }
 }
 
 /** Arrow pointing up at 0°, rotated clockwise by [degrees] (read in the draw phase). */
