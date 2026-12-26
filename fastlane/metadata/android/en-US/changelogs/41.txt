@@ -6,6 +6,6 @@ New:
 - More room on the GPX page, smaller recording panel
 
 Fixed:
+- Offline routing starts by itself once its files are loaded
 - A POI shown on the map stays in view while riding
 - The distance to the next fuel station is never cut off
-- Reverse keeps surface colors and gates
