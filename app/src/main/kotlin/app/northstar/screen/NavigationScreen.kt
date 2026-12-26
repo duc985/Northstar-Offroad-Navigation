@@ -154,6 +154,7 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
                 onFollow = ::follow,
                 onPoint = { dialogs.openCenter(map) },
                 pointOpen = dialogs.location != null,
+                onFuel = { dialogs.place = it.asPlace() },
             )
             MapDialogsHost(
                 dialogs, map, dock, nav, tracks, camera, onOpenModule = { menu.showModule(it) }, savePoi = savePoi,

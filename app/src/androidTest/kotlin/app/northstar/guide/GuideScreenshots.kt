@@ -102,6 +102,11 @@ class GuideScreenshots {
             settled()
             picture("dashboard")
         }
+        // No track followed: the nearest fuel station in the fuel panel and on the map
+        scene("nearest-fuel", follow = false, at = 700.0) {
+            settled(); picture("nearest-fuel-dashboard")
+            tap("Map"); pause(12_000); picture("nearest-fuel")
+        }
         scene("apps-dashboard", at = 700.0) {
             settled(); tap("Home")
             pause(1_500); picture("apps-dashboard")
