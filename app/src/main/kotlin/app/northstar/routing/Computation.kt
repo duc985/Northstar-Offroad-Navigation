@@ -1,13 +1,15 @@
 package app.northstar.routing
 
 import app.northstar.download.DownloadJob
-import app.northstar.download.DownloadRequest
 import app.northstar.download.Phase
+import app.northstar.download.bringing
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withContext
 
 /**
@@ -23,10 +25,15 @@ internal suspend fun <T> runRouter(context: CoroutineContext = Dispatchers.IO, b
     }
 }
 
-/** Returns when a download of the routing files [names] that is running or still to come has finished; a failed one may be tried again. */
+/**
+ * Returns when a download that brings the routing files [names] – running or still to come, for this route or with a map –
+ * has finished; a failed one may be tried again.
+ */
 internal suspend fun awaitFiles(jobs: Flow<List<DownloadJob>>, names: List<String>) {
-    fun List<DownloadJob>.mine() = firstOrNull { (it.request as? DownloadRequest.Companion)?.names == names }
-    // First seen running: an old finished one says nothing about files deleted since
-    jobs.first { it.mine()?.active == true }
-    jobs.first { it.mine()?.phase == Phase.DONE }
+    while (true) {
+        // First seen running: an old finished one says nothing about files deleted since
+        val id = jobs.mapNotNull { list -> list.bringing(names)?.takeIf { it.active }?.id }.first()
+        val end = jobs.map { list -> list.firstOrNull { it.id == id } }.first { it?.active != true }
+        if (end?.phase == Phase.DONE) return
+    }
 }

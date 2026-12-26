@@ -63,6 +63,7 @@ object RouteNavigator {
         val then: TrackRef? = null,
     ) {
         val guidance = RouteGuidance(route)
+        val goal = RouteGoal(destination, then)
     }
 
     /** A track in the list, with its direction. */
@@ -95,19 +96,23 @@ object RouteNavigator {
     val tooFar: StateFlow<NamedPlace?> = _tooFar.asStateFlow()
 
     /** Routing files the last route needs and the device doesn't have, until the next route is computed. */
-    private val _missingFiles = MutableStateFlow<List<String>>(emptyList())
-    val missingFiles: StateFlow<List<String>> = _missingFiles.asStateFlow()
+    private val _missingFiles = MutableStateFlow<MissingFiles?>(null)
+    val missingFiles: StateFlow<MissingFiles?> = _missingFiles.asStateFlow()
 
     /** The route that failed for missing files: tried again once they are there. */
     private class Waiting(val provider: RouteProvider, val destination: NamedPlace, val then: TrackRef?, val followed: String?)
     private var waiting: Waiting? = null
 
-    /** The rider tapped "Offline" and then the download for this very route: go on without a third tap, unless they do something else by now. */
+    /**
+     * The rider tapped "Offline" and then the download for this very route: go on without a third tap, unless they do
+     * something else by now. A navigation to the destination before may still run: [start] replaces it, as with a tap
+     * (and any newer request of the rider has dropped [waiting] already).
+     */
     private fun filesLoaded() {
-        _missingFiles.value = emptyList()
+        _missingFiles.value = null
         val w = waiting ?: return
         waiting = null
-        if (_busy.value != null || _active.value != null || repo?.activeKey != w.followed) return
+        if (repo?.activeKey != w.followed) return
         if (w.then == null && Destination.place.value != w.destination) return
         start(w.provider, w.destination, w.then)
     }
@@ -144,7 +149,7 @@ object RouteNavigator {
         resume = if (routeFile().exists()) Saved.read(prefs) else null
         if (resume == null) routeFile().delete()
         scope.launch { LocationHub.state.collect { s -> if (s != null) onNavigation(s) } }
-        scope.launch { _missingFiles.collectLatest { names -> if (names.isNotEmpty()) { awaitFiles(DownloadHub.jobs, names); filesLoaded() } } }
+        scope.launch { _missingFiles.collectLatest { m -> if (m != null) { awaitFiles(DownloadHub.jobs, m.names); filesLoaded() } } }
     }
 
     fun setProfile(p: RouteProfile) {
@@ -201,8 +206,8 @@ object RouteNavigator {
     ) {
         job?.cancel()
         _tooFar.value = null
-        _missingFiles.value = emptyList()
-        waiting = null
+        // Recalculating the route under way leaves alone what the rider is loading for the next one
+        if (!reroute || waiting == null) { _missingFiles.value = null; waiting = null }
         _busy.value = if (reroute) "Recalculating ${provider.label.lowercase()} …" else "Routing ${provider.label.lowercase()} …"
         val avoid = _avoid.value
         computing = provider
@@ -218,9 +223,11 @@ object RouteNavigator {
                 _follow.value = FollowRequest(KEY, ++requests)
             } catch (e: RoutingException) {
                 if (e.missingFiles.isNotEmpty() && !reroute) waiting = Waiting(provider, destination, then, repo?.activeKey)
-                _missingFiles.value = e.missingFiles
+                if (!reroute || waiting == null) {
+                    _missingFiles.value = e.missingFiles.takeIf { it.isNotEmpty() }?.let { MissingFiles(it, RouteGoal(destination, then)) }
+                }
                 if (e.tooFar && !provider.online) _tooFar.value = destination
-                _messages.tryEmit(e.message ?: "No route")
+                _messages.tryEmit(if (e.missingFiles.isNotEmpty()) missingFilesText(then) else e.message ?: "No route")
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -265,9 +272,18 @@ object RouteNavigator {
         )
         if (gate.update(m.offTrack && !quiet, now)) {
             gate.routed(now)
-            compute(a.provider, a.destination, a.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, a.then)
+            recalculate(a, s)
         }
     }
+
+    /** Short: Android cuts a toast after two lines. The button is on the destination's card, or in the dialog the rider came from. */
+    internal fun missingFilesText(then: TrackRef?) =
+        if (then == null) "Routing files missing – tap “Download routing files”"
+        else "Routing files missing – open “Start” or “Back to track” again to download them"
+
+    /** Off the route: the same navigation from here. */
+    internal fun recalculate(a: Active, s: NavState) =
+        compute(a.provider, a.destination, a.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, a.then)
 
     /** True while the engine follows this route (the screen may not have swapped in a new one yet). */
     fun following(a: Active): Boolean {

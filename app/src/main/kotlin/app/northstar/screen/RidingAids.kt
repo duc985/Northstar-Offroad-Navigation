@@ -19,6 +19,7 @@ import app.northstar.core.search.NamedPlace
 import app.northstar.core.search.distanceLabel
 import app.northstar.fuel.FuelTrip
 import app.northstar.location.LocationHub
+import app.northstar.routing.RouteGoal
 import app.northstar.routing.RouteNavigator
 import app.northstar.settings.Settings
 import app.northstar.ui.distance
@@ -49,8 +50,10 @@ internal fun BackToTrackDialog(tracks: TrackController, onOpenModule: (String) -
         if (join != null) {
             ProfileButton()
             ToolHint("Navigate there, then follow the track again")
-            RouterButtons(join.distanceM, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
-                RouteNavigator.start(p, NamedPlace(name, "Back to track", join.lat, join.lon), RouteNavigator.TrackRef(key, tracks.activeReversed))
+            val goal = RouteGoal(NamedPlace(name, "Back to track", join.lat, join.lon), RouteNavigator.TrackRef(key, tracks.activeReversed))
+            CloseWhenNavigating(goal, onDismiss)
+            RouterButtons(goal, join.distanceM, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
+                RouteNavigator.start(p, goal.destination, goal.then)
                 onDismiss()
             }
         }
