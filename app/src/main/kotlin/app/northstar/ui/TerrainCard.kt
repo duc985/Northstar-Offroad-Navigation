@@ -55,7 +55,7 @@ internal fun TerrainSection(
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
                     Text("Elevation data", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Needed for hillshading and the elevation profile · free SRTM data, up to 9 MB per 1° tile",
+                        "Needed for hillshading and the elevation profile · free data (SRTM and others), up to 9 MB per 1° tile",
                         style = MaterialTheme.typography.bodySmall, color = note,
                     )
                 }
@@ -167,12 +167,12 @@ private fun TerrainByMap(maps: List<MapStorage.MapEntry>, downloads: DownloadUi)
  */
 @Composable
 private fun UsgsSwitch(maps: List<MapStorage.MapEntry>, settings: Settings) {
-    val inUsa = remember(maps) { maps.mapNotNull { it.bounds }.any { b -> TerrainTiles.forBounds(b, usgs = true).any(TerrainTiles::wantsUsgs) } }
+    val inUsa = remember(maps) { maps.mapNotNull { it.bounds }.any { b -> TerrainTiles.forBounds(b).any(TerrainTiles::wantsUsgs) } }
     if (!inUsa && !settings.usgsElevation) return
     Spacer(Modifier.height(12.dp))
     ToggleTile(
         NorthstarIcons.Terrain, "USGS 3DEP for the USA",
-        "Bare-earth elevation from lidar for US tiles (no trees, no gaps, also Alaska north of 60°) · up to 60 MB per tile",
+        "Bare-earth elevation from lidar for US tiles (no trees, no gaps) · up to 60 MB per tile",
         settings.usgsElevation, Modifier.fillMaxWidth(),
     ) { settings.usgsElevation = it }
 }

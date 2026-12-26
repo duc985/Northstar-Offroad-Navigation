@@ -43,7 +43,8 @@ class GpxImporter(private val dir: File, private val tempDir: File) {
     private fun importZip(zipFile: File, displayName: String): List<Pair<File, GpxFile>> {
         val out = mutableListOf<Pair<File, GpxFile>>()
         ZipFile(zipFile).use { zip ->
-            val gpx = zip.entries().toList().filter { !it.isDirectory && it.name.endsWith(".gpx", ignoreCase = true) }
+            val gpx = zip.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".gpx", ignoreCase = true) }
+                .take(MAX_ZIP_ENTRIES + 1).toList() // the archive can hold any number of other files
             require(gpx.size <= MAX_ZIP_ENTRIES) { "archive has more than $MAX_ZIP_ENTRIES GPX files" }
             var unpacked = 0L
             for (e in gpx) {
@@ -78,10 +79,22 @@ class GpxImporter(private val dir: File, private val tempDir: File) {
         val base = baseName(displayName)
         val gpx = file.inputStream().buffered().use { GpxParser.parse(it, base) }
         val hash = sha256(file)
-        dir.listFiles { f -> f.isFile && f.length() == file.length() }.orEmpty().firstOrNull { sha256(it) == hash }?.let { return it to gpx }
-        val target = uniqueFile(base)
-        file.copyTo(target)
-        return target to gpx
+        // Looked up and written under one lock: the same file imported twice at once is one track
+        synchronized(LOCK) {
+            dir.listFiles { f -> f.isFile && f.name != PART && f.length() == file.length() }.orEmpty()
+                .firstOrNull { runCatching { sha256(it) }.getOrNull() == hash } // one deleted at this moment is no match
+                ?.let { return it to gpx }
+            // Under its name only when complete: a full storage or a killed app must not leave half a track in the list
+            val target = uniqueFile(base)
+            val part = File(dir, PART)
+            try {
+                file.copyTo(part, overwrite = true)
+                if (!part.renameTo(target)) throw IOException("cannot store ${target.name}")
+            } finally {
+                part.delete()
+            }
+            return target to gpx
+        }
     }
 
     private fun uniqueFile(base: String): File {
@@ -93,6 +106,9 @@ class GpxImporter(private val dir: File, private val tempDir: File) {
 
     companion object {
         private const val TAG = "GpxImporter"
+        private const val PART = "import.part"
+        /** One for all importers: they share the track folder. */
+        private val LOCK = Any()
         /** Largest single GPX (TET country files are a few MB, ACT ≈ 2.5 MB). */
         const val MAX_GPX_BYTES = 50_000_000L
         /** Largest file to import at all (GPX or ZIP). */

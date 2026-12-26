@@ -160,8 +160,8 @@ class DownloadUi(
     val terrainBytes: Long get() = terrainSizes.values.sum()
     fun job(id: String) = jobs.firstOrNull { it.id == id }
 
-    /** Elevation tiles of a map area (with 3DEP also Alaska north of 60°). */
-    fun terrainNeeded(bounds: DoubleArray): List<String> = TerrainTiles.forBounds(bounds, usgs)
+    /** Elevation tiles of a map area. */
+    fun terrainNeeded(bounds: DoubleArray): List<String> = TerrainTiles.forBounds(bounds)
     fun terrainMissing(tiles: Collection<String>): List<String> = TerrainTiles.missing(tiles, terrainTiles, usgsDone, usgs)
     fun terrainEstimate(missing: Collection<String>): Long = TerrainTiles.estimateBytes(missing, usgs)
     fun terrainRequest(forMap: String, tiles: List<String>) = DownloadRequest.Terrain(forMap, tiles, usgs)

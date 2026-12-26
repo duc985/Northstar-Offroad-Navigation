@@ -139,4 +139,25 @@ class GpxParserTest {
         assertEquals(listOf("Test 1", "Test 2", "Day 3"), gpx.tracks.map { it.name })
         assertEquals(listOf(false, false, true), gpx.tracks.map { it.hasOwnName })
     }
+
+    @Test
+    fun `text with markup inside is read completely`() {
+        val gpx = parse(
+            """
+            <gpx version="1.1" creator="t">
+              <wpt lat="46.0" lon="14.0"><name>Pass <b>Road</b> 7</name><desc>open <i>May</i> to <i>October</i></desc><sym>Summit</sym></wpt>
+              <trk><name>Day <b>1</b></name><trkseg><trkpt lat="46.0" lon="14.0"><ele>500</ele></trkpt><trkpt lat="46.01" lon="14.0"/></trkseg></trk>
+            </gpx>
+            """,
+        )
+        val w = gpx.waypoints.single()
+        assertEquals("Pass Road 7", w.name); assertEquals("open May to October", w.description); assertEquals("Summit", w.sym)
+        assertEquals("Day 1", gpx.tracks.single().name)
+        assertEquals(500.0, gpx.tracks.single().points.first().ele)
+    }
+
+    @Test
+    fun `endless text outside of the elements that are read is refused too`() {
+        assertFailsWith<GpxParseException> { parse("<gpx><extensions>" + "x".repeat(GpxParser.MAX_TEXT_CHARS + 1) + "</extensions><wpt lat=\"1\" lon=\"2\"/></gpx>") }
+    }
 }

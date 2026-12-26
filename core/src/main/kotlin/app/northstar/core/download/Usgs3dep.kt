@@ -2,7 +2,6 @@ package app.northstar.core.download
 
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.floor
 
 /**
  * USGS 3DEP elevation (public domain) for the USA: the 1 arc second product (~30 m, the same grid as SRTM 1"), but
@@ -41,18 +40,6 @@ object Usgs3dep {
         val name = (if (north >= 0) "n" else "s") + "%02d".format(Locale.ROOT, abs(north)) +
             (if (lon >= 0) "e" else "w") + "%03d".format(Locale.ROOT, abs(lon))
         return "$BASE_URL$name/USGS_1_$name.tif"
-    }
-
-    /** Tiles of the box that only 3DEP has: Alaska north of SRTM's 60°N limit. */
-    fun tilesBeyondSrtm(minLat: Double, minLon: Double, maxLat: Double, maxLon: Double): List<String> {
-        val out = ArrayList<String>()
-        for (la in floor(minLat).toInt().coerceAtLeast(60)..floor(maxLat).toInt().coerceAtMost(89)) {
-            for (lo in floor(minLon).toInt().coerceAtLeast(-180)..floor(maxLon).toInt().coerceAtMost(179)) {
-                val name = DemTiles.nameFor(la + 0.5, lo + 0.5)
-                if (covers(name)) out += name
-            }
-        }
-        return out
     }
 
     /** South-west corner of an SRTM tile name, null if it is none. */

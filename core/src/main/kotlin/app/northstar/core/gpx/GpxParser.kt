@@ -54,7 +54,12 @@ object GpxParser {
         var fileName: String? = null
 
         private val path = ArrayDeque<String>()
+        /** Text of the element in [TEXT_ELEMENTS] being read, with that of markup inside it (`<name>A<b>B</b></name>`). */
         private val text = StringBuilder()
+        /** Depth of that element in [path], -1 outside of one. */
+        private var textDepth = -1
+        /** Characters since the last tag outside of such an element: not kept, but limited too (entity bombs). */
+        private var skippedChars = 0
 
         private var trackName: String? = null
         private var trackColor: Int? = null
@@ -71,7 +76,8 @@ object GpxParser {
 
         override fun startElement(uri: String?, localName: String, qName: String?, attrs: Attributes) {
             val name = localName.ifEmpty { qName.orEmpty() }
-            text.setLength(0)
+            skippedChars = 0
+            if (textDepth < 0 && name in TEXT_ELEMENTS) { textDepth = path.size; text.setLength(0) }
             when (name) {
                 "trk", "rte" -> if (parent() == "gpx") { trackName = null; trackColor = null; segments = mutableListOf(); trackPoints = mutableListOf<TrackPoint>().also { segments += it } }
                 "trkseg" -> if (parent() == "trk" && trackPoints?.isNotEmpty() == true) trackPoints = mutableListOf<TrackPoint>().also { segments += it }
@@ -88,13 +94,19 @@ object GpxParser {
         override fun resolveEntity(publicId: String?, systemId: String?): InputSource = InputSource(StringReader(""))
 
         override fun characters(ch: CharArray, start: Int, length: Int) {
+            if (textDepth < 0) {
+                skippedChars += length
+                if (skippedChars > MAX_TEXT_CHARS) throw GpxParseException("element text too long")
+                return
+            }
             if (text.length + length > MAX_TEXT_CHARS) throw GpxParseException("element text too long")
             text.appendRange(ch, start, start + length)
         }
 
         override fun endElement(uri: String?, localName: String, qName: String?) {
             val name = path.removeLast()
-            val value = text.toString().trim()
+            skippedChars = 0
+            val value = if (path.size == textDepth) { textDepth = -1; text.toString().trim() } else ""
             val parent = parent()
             when (name) {
                 "ele" -> if (parent in POINT_ELEMENTS) ptEle = TrackPoint.plausibleElevation(value.toDoubleOrNull())
@@ -121,7 +133,6 @@ object GpxParser {
                     trackPoints = null; segments = mutableListOf()
                 }
             }
-            text.setLength(0)
         }
 
         private fun parent(): String? = path.lastOrNull()
@@ -151,6 +162,7 @@ object GpxParser {
 
         companion object {
             val POINT_ELEMENTS = setOf("trkpt", "rtept", "wpt")
+            val TEXT_ELEMENTS = setOf("name", "desc", "cmt", "ele", "sym", "color", "DisplayColor")
             const val MAX_JOIN_GAP_M = 200.0
         }
     }

@@ -17,6 +17,7 @@ import androidx.core.app.ServiceCompat
 import app.northstar.MainActivity
 import app.northstar.R
 import app.northstar.core.download.CatalogMap
+import app.northstar.core.download.DemTiles
 import app.northstar.core.download.TerrainTiles
 import app.northstar.map.MapStorage
 import app.northstar.map.Terrain
@@ -157,8 +158,7 @@ class DownloadService : Service() {
         val dir = partialDir(this)
         val part = File(dir, Downloader.safeName(m.url.substringAfterLast('/')) + ".part")
         val mapsDir = MapStorage(this).mapsDir
-        // ZIP + unpacked map need space at the same time (the map is a bit larger than the ZIP)
-        val need = (m.sizeBytes - part.length()) + (m.sizeBytes * 1.3).toLong()
+        val need = Downloader.neededBytes(m.sizeBytes, part.length())
         require(StatFs(dir.path).availableBytes > need) { "not enough free storage (needs ${need / 1_000_000} MB)" }
         val update = MapDownloads(this).installed().any { it.url == m.url }
         val d = downloader(req)
@@ -174,10 +174,9 @@ class DownloadService : Service() {
         try {
             names = d.unpackMaps(part, mapsDir) { MapFile(it, null).close() }
             for (name in names) MapDownloads(this).record(name, m)
-        } catch (e: Stopped) {
-            throw e // the complete ZIP stays: "Resume" unpacks it without loading it again
         } catch (e: Exception) {
-            deletePartial(part); throw e
+            if (!Downloader.keepsDownload(e)) deletePartial(part)
+            throw e
         }
         deletePartial(part)
         if (req.companions) queueCompanions(m, names.map { File(mapsDir, it) }, update)
@@ -225,9 +224,7 @@ class DownloadService : Service() {
         val part = File(partialDir(this), Downloader.safeName(c.file) + ".part")
         val storage = MapStorage(this)
         // Exact size from the server (the catalog only knows it roughly)
-        val size = Http.open(c.url).run {
-            try { requestMethod = "HEAD"; require(responseCode == 200) { "HTTP $responseCode" }; contentLengthLong } finally { disconnect() }
-        }
+        val size = downloader(req).sizeOf(c.url)
         val need = size - part.length() + 50_000_000L
         require(StatFs(part.parentFile!!.path).availableBytes > need) { "not enough free storage (needs ${need / 1_000_000} MB)" }
         try {
@@ -267,15 +264,19 @@ class DownloadService : Service() {
         val usgsDone = Terrain.usgsDone(this)
         val usgsTodo = if (req.usgs) req.tiles.filter { TerrainTiles.wantsUsgs(it) && it !in usgsDone } else emptyList()
         val todo = req.tiles.filter { it !in have }
-        // SRTM ~10 MB per tile; a 3DEP tile keeps ~25 MB and needs room for the GeoTIFF while it is converted
-        require(StatFs(dir.path).availableBytes > todo.size * 20_000_000L + usgsTodo.size * 30_000_000L) { "not enough free storage" }
+        // Twice the estimate for the standard tiles; a 3DEP tile keeps ~25 MB and needs room for the GeoTIFF while it is converted
+        val need = todo.sumOf { DemTiles.estimatedBytes(it) * 2 } + usgsTodo.size * 30_000_000L
+        require(StatFs(dir.path).availableBytes > need) { "not enough free storage (needs about ${need / 1_000_000} MB)" }
         val d = downloader(req)
         req.tiles.forEachIndexed { i, tile ->
             checkCancel(req)
             DownloadHub.put(DownloadJob(req, Phase.DOWNLOADING, i.toLong(), req.tiles.size.toLong()))
             notify("${req.title}: tile ${i + 1} / ${req.tiles.size}", i * 100 / req.tiles.size, 100)
             if (tile in usgsTodo && d.fetchUsgsTile(tile, dir)) return@forEachIndexed
-            if (tile !in have) d.fetchTile(tile, dir)
+            if (tile in have) return@forEachIndexed
+            // The estimate can be too low for mountains
+            require(StatFs(dir.path).availableBytes > TILE_RESERVE) { "not enough free storage" }
+            d.fetchTile(tile, dir)
         }
     }
 
@@ -319,6 +320,8 @@ class DownloadService : Service() {
         private const val TAG = "DownloadService"
         private const val CHANNEL_ID = "downloads"
         private const val NOTIFICATION_ID = 2
+        /** Always kept free while loading elevation tiles. */
+        private const val TILE_RESERVE = 50_000_000L
         private const val ACTION_CANCEL = "app.northstar.download.CANCEL"
         private const val EXTRA_ID = "id"
 

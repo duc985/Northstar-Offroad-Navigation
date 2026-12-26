@@ -40,6 +40,8 @@ class ResumableFetch(
             val failure: IOException = try {
                 val code = c.responseCode
                 val append = code == 206
+                // The server is busy or has a hiccup: worth another attempt, unlike "not found"
+                if (busy(code)) throw IOException("HTTP $code")
                 require(code == 200 || code == 206) { "HTTP $code" }
                 val total = if (append) have + c.contentLengthLong else c.contentLengthLong
                 if (expected > 0 && total > 0) require(total == expected) { "the map changed on the server – open the download page again" }
@@ -76,6 +78,9 @@ class ResumableFetch(
     companion object {
         /** Suffix of the version marker beside a partial file. */
         const val VERSION = ".version"
+        /** An answer that may be gone in a moment: server error, time-out, too many requests. */
+        fun busy(code: Int) = code >= 500 || code == 408 || code == 429
+
         const val MAX_ATTEMPTS = 5
         const val RETRY_PAUSE_MS = 3_000L
         private const val BLOCK = 256 * 1024

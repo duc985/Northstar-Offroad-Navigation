@@ -116,4 +116,16 @@ class GpxImporterTest {
         assertEquals(5, GpxImporter.copyLimited("hello".byteInputStream(), out, 5, "x"))
         assertFailsWith<IllegalArgumentException> { GpxImporter.copyLimited("hello!".byteInputStream(), ByteArrayOutputStream(), 5, "x") }
     }
+
+    @Test
+    fun `the same file imported at the same moment is one track`() {
+        val data = gpxXml("Twice").toByteArray()
+        val start = java.util.concurrent.CountDownLatch(1)
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(8)
+        val all = List(8) { pool.submit(java.util.concurrent.Callable { start.await(); importer.import(data.inputStream(), "twice.gpx").single().first.name }) }
+        start.countDown()
+        assertEquals(setOf("twice.gpx"), all.map { it.get() }.toSet())
+        pool.shutdown()
+        assertEquals(listOf("twice.gpx"), dir.list()!!.toList(), "one track, no temp file")
+    }
 }
