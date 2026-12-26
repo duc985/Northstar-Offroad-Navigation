@@ -1,9 +1,9 @@
 New:
-- Tap a track or POI on the map to see its info, start it or navigate there
+- Tap a track, POI, ford or gate on the map for its info
 - Paved and unpaved distance ahead, arrival by your own pace
 - Nearest fuel station, also near a followed track
 - Track by surface on all visible tracks
-- More room on the GPX page, smaller recording panel
+- Clearer map card and start dialog, more room on the GPX page
 
 Fixed:
 - Offline routing starts by itself once its files are loaded
