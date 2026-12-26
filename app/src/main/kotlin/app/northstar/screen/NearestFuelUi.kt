@@ -47,8 +47,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 
-// "Nearest fuel station" (riding aid): without a followed track, on the map as a card and on the dashboard in the fuel
-// panel. With a track the stations along it count instead (NavState.nextFuel).
+// "Nearest fuel station" (riding aid): on the map as a card and on the dashboard in the fuel panel. With a followed track
+// the next station along it comes first (NavState.nextFuel), and this one only shows as well where it is clearly nearer.
 
 /** The nearest station from the installed maps while [on]; null = none within reach, not read yet or no position. */
 @Composable
@@ -65,6 +65,16 @@ internal fun rememberNearestFuel(map: NorthstarMap, nav: NavState?, on: Boolean)
     return remember(area, here) { here?.let { area?.nearest(it) } }
 }
 
+/** With a followed track only a station clearly nearer than the next one along it (core [NearestFuel.isNearerThan]). */
+@Composable
+internal fun besideTrack(nearest: NearestFuel?, nav: NavState?, followsTrack: Boolean): NearestFuel? {
+    val shown = remember { booleanArrayOf(false) } // no state: read for the next fix only
+    val match = nav?.match
+    if (!followsTrack || match == null) return nearest
+    return nearest?.takeIf { it.isNearerThan(nav.nextFuel, if (match.offTrack) match.distanceToTrackM else 0.0, shown[0]) }
+        .also { shown[0] = it != null }
+}
+
 /** For the info dialog with "Navigate here", as for a tap on the station's symbol. */
 internal fun FuelStation.asPlace() = NamedPlace(name ?: SearchCategory.FUEL.label, SearchCategory.FUEL.kind, lat, lon)
 
@@ -75,9 +85,12 @@ internal fun fuelColor(level: FuelLevel?): Color = when (level) {
     null -> Color.White
 }
 
-/** On the map, where the card of a followed track would be: arrow, straight distance (green/amber/red = range) and name. */
+/**
+ * On the map at the top right, below the card of a followed track: arrow, straight distance (green/amber/red = range) and name.
+ * [direct]: says that it is the straight distance, as the card above has the one along the track.
+ */
 @Composable
-internal fun NearestFuelCard(fuel: NearestFuel, screenUpDeg: () -> Float, modifier: Modifier, onClick: () -> Unit) {
+internal fun NearestFuelCard(fuel: NearestFuel, screenUpDeg: () -> Float, modifier: Modifier, direct: Boolean = false, onClick: () -> Unit) {
     val trip by FuelTrip.state.collectAsState()
     Column(
         modifier.mapCard().clickable(role = Role.Button, onClickLabel = "Nearest fuel station", onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
@@ -87,6 +100,7 @@ internal fun NearestFuelCard(fuel: NearestFuel, screenUpDeg: () -> Float, modifi
             DirectionArrow({ (fuel.bearingDeg - screenUpDeg()).toFloat() }, Color.White, Modifier.size(28.dp))
             Text(units.shortDistance(fuel.distanceM), color = fuelColor(fuel.level(trip.gauge.rangeKm)), fontSize = 26.sp, style = MapNumber, maxLines = 1)
         }
+        if (direct) Text("nearest, direct", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, maxLines = 1)
         Text("⛽ ${fuel.station.name ?: "Fuel"}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 17.sp, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

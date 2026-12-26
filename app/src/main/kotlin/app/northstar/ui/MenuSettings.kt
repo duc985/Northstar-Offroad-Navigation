@@ -253,7 +253,7 @@ private fun SettingsContent(
         Section(SettingsSection.SYSTEM) {
             // Switched-on modules show their own card here (e.g. the recording with its Start/Stop)
             for (m in modules.enabled) key(m.id) { m.MenuCard(modules.host) }
-            ModulesTile(modules) { onPage(MenuPage.MODULES) }
+            ModulesTile(modules, functionsSummary(ridingAids(s), modules.listed.count { it in modules.enabled }, modules.listed.size)) { onPage(MenuPage.MODULES) }
             BackupRows()
             CrashReportRow()
             LinkRow(NorthstarIcons.Info, "About Northstar", "Version, licenses, map attribution") { onPage(MenuPage.ABOUT) }
@@ -454,17 +454,14 @@ private fun LinkTile(icon: ImageVector, title: String, subtitle: String, modifie
 
 /** "Functions" across the full width; switched-on modules show their marker (e.g. "● REC"). */
 @Composable
-internal fun ModulesTile(modules: ModulesUi, onClick: () -> Unit) {
+internal fun ModulesTile(modules: ModulesUi, summary: String, onClick: () -> Unit) {
     Tile(Modifier.fillMaxWidth(), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconSquare(NorthstarIcons.Module)
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 Text("Functions", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    // Counts what the page lists (the rail modules are in their own settings)
-                    modules.listed.count { it in modules.enabled }.let { n -> if (n == 0) "All off" else "$n of ${modules.listed.size} on" },
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                )
+                // Counts what the page lists (the rail modules are in their own settings)
+                Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
             }
             for (m in modules.enabled) if (m in modules.listed) key(m.id) { ModuleChip(m) }
             Icon(NorthstarIcons.Open, null, Modifier.padding(start = 6.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

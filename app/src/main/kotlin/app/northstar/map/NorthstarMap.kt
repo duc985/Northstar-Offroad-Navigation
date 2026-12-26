@@ -7,16 +7,14 @@ import org.mapsforge.map.scalebar.MapScaleBar
 import org.mapsforge.map.scalebar.MetricUnitAdapter
 import android.content.Context
 import android.util.Log
-import app.northstar.core.GeoPoint
 import app.northstar.core.angleDiff
-import app.northstar.core.destination
 import app.northstar.core.nav.DisplayPose
 import app.northstar.core.nav.LookAhead
 import app.northstar.core.search.MapPoiCategory
 import org.mapsforge.core.model.BoundingBox
 import org.mapsforge.core.model.LatLong
+import org.mapsforge.core.model.MapPosition
 import org.mapsforge.core.model.Rotation
-import org.mapsforge.core.util.MercatorProjection
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.layer.hills.DemFolder
 import org.mapsforge.map.android.input.TouchGestureHandler
@@ -168,16 +166,15 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
         }
 
         followedPose = pose; followedTrackUp = trackUp
-        val lookAhead = LookAhead.fraction(trackUp && heading != null, h, coveredBottomPx, (POSITION_ROOM_DP * view.resources.displayMetrics.density).toInt())
-        if (lookAhead != 0.0 && h > 0) {
-            // Map center is lookAhead (fraction of the height) above the own position on the screen
-            val mapSize = MercatorProjection.getMapSize(position.zoomLevel, view.model.displayModel.tileSize)
-            val metersPerPixel = MercatorProjection.calculateGroundResolution(pose.lat, mapSize)
-            val ahead = destination(GeoPoint(pose.lat, pose.lon), -rotationDeg, h * lookAhead * metersPerPixel)
-            position.setCenter(LatLong(ahead.lat, ahead.lon))
-        } else {
-            position.setCenter(LatLong(pose.lat, pose.lon))
-        }
+        position.setCenter(centerFor(pose, trackUp, position.zoomLevel))
+    }
+
+    /** Map center for the followed position: [LookAhead] says where on the screen the position sits. */
+    private fun centerFor(pose: DisplayPose, trackUp: Boolean, zoom: Byte): LatLong {
+        val heading = pose.headingDeg.takeIf { trackUp }
+        val h = view.height
+        val lookAhead = LookAhead.fraction(heading != null, h, coveredBottomPx, (POSITION_ROOM_DP * view.resources.displayMetrics.density).toInt())
+        return followCenter(pose.lat, pose.lon, heading ?: 0.0, h * lookAhead, zoom, view.model.displayModel.tileSize)
     }
 
     private var coveredBottomPx = 0
@@ -188,8 +185,11 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
     fun coverBottom(px: Int, following: Boolean) {
         if (px == coveredBottomPx) return
         coveredBottomPx = px
-        if (following) followedPose?.let { update(it, true, followedTrackUp, null) }
+        if (following) recenter()
     }
+
+    /** Puts the followed position back in its place, also without a new fix (standing, GPS lost). */
+    fun recenter() { followedPose?.let { update(it, true, followedTrackUp, null) } }
 
     /** Pin at the chosen destination (search result); null removes it. */
     fun setDestination(p: app.northstar.core.search.NamedPlace?) = destinationLayer.set(p)
@@ -240,8 +240,20 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
         view.model.mapViewPosition.moveCenter(-mx, -my)
     }
 
-    fun zoomIn() = view.model.mapViewPosition.zoomIn()
-    fun zoomOut() = view.model.mapViewPosition.zoomOut()
+    /**
+     * One zoom step ([step] +1 or -1). While [following] around the own position, which stays in its place on the screen –
+     * Mapsforge zooms around the middle, and the position sits below it. Else around the middle (crosshair).
+     */
+    fun zoomBy(step: Int, following: Boolean) {
+        val position = view.model.mapViewPosition
+        val pose = followedPose.takeIf { following } ?: return position.zoom(step.toByte())
+        val zoom = (position.zoomLevel + step).coerceIn(position.zoomLevelMin.toInt(), position.zoomLevelMax.toInt()).toByte()
+        position.setPivot(LatLong(pose.lat, pose.lon))
+        position.setMapPosition(MapPosition(centerFor(pose, followedTrackUp, zoom), zoom.toDouble(), position.rotation))
+    }
+
+    /** Height of the map on the screen: the place of the followed position depends on it. */
+    val height: Int get() = view.height
 
     /** Night and high-contrast color filters ([applyMapLook]). */
     fun setLook(night: Boolean, highContrast: Boolean) {

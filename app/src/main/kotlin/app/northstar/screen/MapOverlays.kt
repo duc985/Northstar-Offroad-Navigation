@@ -204,8 +204,8 @@ internal fun MapOverlays(
     val routeFilesLoading = routeFiles.isNotEmpty() && app.northstar.download.DownloadHub.jobs.collectAsState().value
         .bringing(routeFiles)?.active == true
     LaunchedEffect(routeChoice, routeChoiceTouch, routeProfile, routeBusy, routeFilesLoading) { if (routeChoice && routeBusy == null && !routeFilesLoading) { delay(ROUTE_CHOICE_VISIBLE_MS); routeChoice = false } }
-    // Riding aid (screen/NearestFuelUi.kt): the nearest fuel station while no track is followed
-    val nearestFuel = rememberNearestFuel(map, nav, settings.nearestFuel && tracks.activeKey == null && gps.gpsOk)
+    // Riding aid (screen/NearestFuelUi.kt): the nearest fuel station; with a followed track only if nearer than the next one on it
+    val nearestFuel = besideTrack(rememberNearestFuel(map, nav, settings.nearestFuel && gps.gpsOk), nav, tracks.activeKey != null)
     BoxWithConstraints(Modifier.fillMaxSize().background(NorthstarColors.Night)) {
     // Landscape dashboard: map, speed and fuel panels side by side, rev bar and button bar below. Made for 7" tablets:
     // a phone in landscape (~390dp high) has no room for the panels above the bars – it gets the map and the button bar
@@ -333,20 +333,21 @@ internal fun MapOverlays(
         )
 
         // Top right: navigation data
-        nav?.let { s ->
-            if (tracks.activeKey != null && s.match != null && !panels) {
+        if (!panels) Column(
+            Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(end = edge, top = edge),
+            horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val onTrack = nav?.takeIf { tracks.activeKey != null && it.match != null }
+            onTrack?.let { s ->
                 NavPanel(
-                    s, { -camera.rotation.floatValue }, Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(end = edge, top = edge), minWidth = cardWidth,
+                    s, { -camera.rotation.floatValue }, minWidth = cardWidth,
                     onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
                     ahead = trackAhead(s, tracks), lines = aheadLines(settings, low),
                 )
             }
-        }
-        if (!panels) nearestFuel?.let { f ->
-            NearestFuelCard(
-                f, { -camera.rotation.floatValue },
-                Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(end = edge, top = edge).width(cardWidth),
-            ) { onFuel(f.station) }
+            nearestFuel?.let { f ->
+                NearestFuelCard(f, { -camera.rotation.floatValue }, Modifier.width(cardWidth), direct = onTrack != null) { onFuel(f.station) }
+            }
         }
 
         Dock(
