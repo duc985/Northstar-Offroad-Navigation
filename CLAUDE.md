@@ -52,6 +52,7 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
 - Versionen für Tester baut der Workflow "Release" im Repo `duc985/northstar-releases` (Anleitung dort: `RELEASING.md`): nimmt `main`, testet,
   signiert nach Freigabe durch den Nutzer (GitHub-Environment `release`) und legt einen **Entwurf** mit `Northstar-<version>.apk` an (`assembleRelease`,
   gleiche APK wie F-Droid). Zu den Testern kommt er erst mit "Publish release"; das macht nur der Nutzer oder jemand auf seine ausdrückliche Freigabe.
+  Danach kommt die Markierung `v<version>` in dieses Repo, genau auf den gebauten Commit (steht am Ende des Release-Texts); F-Droid soll neue Versionen daran erkennen.
 - F-Droid: Der Release-Build muss reproduzierbar bleiben (gleicher Quellcode = gleiche APK; keine Zeitstempel, Pfade oder Git-Daten
   einbauen). Texte und Bilder für den Store-Eintrag liegen in `fastlane/metadata/android/en-US/` (`short_description.txt` höchstens
   80 Zeichen, kein Markdown); zu jeder Version gehört `changelogs/<versionCode>.txt` (höchstens 500 Zeichen, Englisch).

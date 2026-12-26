@@ -11,7 +11,8 @@ Northstar is a navigator for riding off-road: it shows offline maps, follows you
 <ul>
 <li>Next curve, distance left, climb ahead, gates, barriers and fords</li>
 <li>Warning when you leave the track, and the way back to it</li>
-<li>Next fuel station, tank level and range</li>
+<li>Paved and unpaved distance left, arrival estimated from your own pace</li>
+<li>Next fuel station on the track or the nearest one without a track, tank level and range</li>
 <li>GPX and ZIP import, reverse direction, stages of a trip in folders</li>
 </ul>
 

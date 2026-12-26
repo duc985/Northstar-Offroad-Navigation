@@ -1,0 +1,11 @@
+New:
+- Tap a track or POI on the map to see its info, start it or navigate there
+- Paved and unpaved distance still ahead, arrival by your own pace
+- Nearest fuel station while no track is followed
+- Track by surface on all visible tracks
+- More room on the GPX page, smaller recording panel
+
+Fixed:
+- A POI shown on the map stays in view while riding
+- The distance to the next fuel station is never cut off
+- Reverse keeps surface colors and gates

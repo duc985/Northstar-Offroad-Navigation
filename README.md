@@ -4,11 +4,11 @@ Off-road motorcycle navigation for Android: offline maps, GPX tracks to follow, 
 No account, no cloud, no ads, no tracking, no sounds.
 
 <p>
-  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/1.png" width="820" alt="Dashboard: map with the followed track, speed, next curve, fuel range, trip figures and rev scale">
+  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/1.png" width="820" alt="Dashboard: map with the followed track and what is left of it, speed, next curve, fuel range, trip figures and rev scale">
 </p>
 <p>
-  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/2.png" width="407" alt="Full-screen map with the followed track, next curve and distance left">
-  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/4.png" width="407" alt="GPX page with the track list next to the dashboard">
+  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/2.png" width="407" alt="Full-screen map with the followed track, next curve, unpaved and paved distance left and arrival">
+  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/4.png" width="407" alt="Track info opened with a tap on the map: surface, climb, fuel stations, riding time and color">
 </p>
 
 **[User guide](https://northstar-offroad-navigation-and-dashboard.readthedocs.io/en/latest/)** – every screen and setting explained, with pictures.
@@ -21,6 +21,12 @@ No account, no cloud, no ads, no tracking, no sounds.
 - **Follow a GPX track** (TET, ACT, your own): direction arrows, start and finish symbols, distance left, arrow back to the track when off it, wrong-direction
   warning, next curve, gates, barriers and fords, the next fuel station, climb ahead, reverse direction, next stage of
   a multi-day file. GPX and ZIP import, also via "share with Northstar".
+- **What is still ahead** – unpaved and paved distance left, and the arrival estimated from your own pace on each surface.
+  Colored blocks show where a track leaves the asphalt, if you like.
+- **Tap the map** – a track opens its info (surface, climb, fuel stations, riding time, color) with "Start"; a point of interest its
+  address with "Navigate here".
+- **Fuel** – tank level and range from your consumption, a warning when the next station on the track is out of range, and the
+  nearest station when you follow no track.
 - **Built for riding** – track-up or north-up, auto-zoom by speed, night map, high contrast, dark "Northstar Night" look,
   portrait and landscape (bike mount), screen stays on, GPS keeps running in the background, 1–10 Hz receivers.
 - **Navigate to a destination** – offline search for towns, streets, fuel stations, cafés and hotels, then a route with turn
@@ -34,7 +40,7 @@ No account, no cloud, no ads, no tracking, no sounds.
 - **Group ride over LoRa** – riders on the map, quick messages and a meeting point through your own Meshtastic node, without a
   mobile network. Not yet tested on a real ride.
 - **Overlays** – UK byways (BOATs) and US public lands (USFS Motor Vehicle Use Map, BLM), downloaded once, then offline.
-- **More options** – ride recording (GPX export), start with the device (hardwired navigation tablets), ride log (debug).
+- **More options** – ride recording (GPX export, figures of each ride), start with the device (hardwired navigation tablets), ride log (debug).
 
 Online routing, engine data, remotes, group ride, overlays and recording are optional and off until you switch them on.
 How the modules are built: [MODULES.md](MODULES.md).
@@ -54,7 +60,9 @@ Northstar goes online only for things you start yourself:
 - **Online routing, if switched on:** start and destination of the route, or the address you search for and the place on the map,
   go to graphhopper.com with your API key; off the route the new route is requested from your position.
 
-No analytics, no crash reports. The LoRa group ride uses no internet: your node sends your position by radio to the group.
+No analytics, and nothing is sent by itself. After a crash Northstar writes a report that stays on your device; only you can share it
+([what is in it](https://northstar-offroad-navigation-and-dashboard.readthedocs.io/en/latest/more/crash-reports.html)).
+The LoRa group ride uses no internet: your node sends your position by radio to the group.
 
 Northstar is young. It is tested with unit and fuzz tests, on phones, a tablet and real rides; the long field test on
 a dedicated navigation tablet is still ahead. Reports of anything odd are welcome (see below).
@@ -87,7 +95,7 @@ keyPassword=…
 ```
 
 Dependencies are checked against the checksums in `gradle/verification-metadata.xml`. After changing a dependency,
-update them with `./gradlew --write-verification-metadata sha256 assembleDebug assembleRelease test lint`.
+update them with `./gradlew --write-verification-metadata sha256 assembleDebug assembleRelease assembleDebugAndroidTest test lint`.
 
 Project layout: `:core` (pure Kotlin: GPX, track matching, navigation), `:module-api`, `:app`, `:modules:*` –
 details in [MODULES.md](MODULES.md).
