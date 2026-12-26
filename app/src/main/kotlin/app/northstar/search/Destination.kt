@@ -20,16 +20,23 @@ object Destination {
     fun init(context: Context) {
         val p = context.getSharedPreferences("destination", Context.MODE_PRIVATE).also { prefs = it }
         val name = p.getString("name", null) ?: return
-        val lat = p.getFloat("lat", Float.NaN).toDouble()
-        val lon = p.getFloat("lon", Float.NaN).toDouble()
+        val lat = p.degrees("lat")
+        val lon = p.degrees("lon")
         if (lat.isFinite() && lon.isFinite()) _place.value = NamedPlace(name, p.getString("kind", "") ?: "", lat, lon)
+    }
+
+    /** Saved as text; older versions saved a Float, which moved the place by up to a metre – not the same one any more. */
+    private fun SharedPreferences.degrees(key: String): Double = when (val v = all[key]) {
+        is String -> v.toDoubleOrNull() ?: Double.NaN
+        is Float -> v.toDouble()
+        else -> Double.NaN
     }
 
     fun set(p: NamedPlace?) {
         _place.value = p
         prefs?.edit()?.apply {
             if (p == null) clear()
-            else putString("name", p.name).putString("kind", p.kind).putFloat("lat", p.lat.toFloat()).putFloat("lon", p.lon.toFloat())
+            else putString("name", p.name).putString("kind", p.kind).putString("lat", p.lat.toString()).putString("lon", p.lon.toString())
         }?.apply()
     }
 }

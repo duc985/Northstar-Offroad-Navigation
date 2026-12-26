@@ -44,6 +44,7 @@ import app.northstar.core.search.NamedPlace
 import app.northstar.location.LocationHub
 import app.northstar.module.RouteProvider
 import app.northstar.modules.Modules
+import app.northstar.routing.RouteGoal
 import app.northstar.routing.RouteNavigator
 import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.Switch
@@ -115,7 +116,7 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
                 // Stays until the next try: the rider may not look at the screen when the offline router gives up
                 ProfileButton()
                 Text("Navigate", color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
-                RouterButtons(distance, onOpenModule, failed = tooFar == destination) { RouteNavigator.start(it, destination) }
+                RouterButtons(RouteGoal(destination), distance, onOpenModule, failed = tooFar == destination) { RouteNavigator.start(it, destination) }
             }
         }
     }
@@ -168,11 +169,13 @@ private fun AvoidItem(text: String, on: Boolean, onChange: (Boolean) -> Unit) {
  * what stands in the way of offline routing: too far ([distanceM], straight line; [failed] = it just gave up), files missing.
  */
 @Composable
-internal fun RouterButtons(distanceM: Double?, onOpenModule: (String) -> Unit, failed: Boolean = false, onStart: (RouteProvider) -> Unit) {
+internal fun RouterButtons(
+    goal: RouteGoal, distanceM: Double?, onOpenModule: (String) -> Unit, failed: Boolean = false, onStart: (RouteProvider) -> Unit,
+) {
     val enabled by Modules.enabled.collectAsState()
     val routers = Modules.all.filter { it.routeProvider != null }.sortedBy { it.routeProvider!!.online }
     OfflineReachHint(distanceM, failed)
-    MissingRoutingFiles()
+    MissingRoutingFiles(goal)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (m in routers) {
             val p = m.routeProvider!!

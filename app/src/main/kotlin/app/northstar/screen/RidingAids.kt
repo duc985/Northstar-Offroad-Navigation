@@ -19,6 +19,7 @@ import app.northstar.core.search.NamedPlace
 import app.northstar.core.search.distanceLabel
 import app.northstar.fuel.FuelTrip
 import app.northstar.location.LocationHub
+import app.northstar.routing.RouteGoal
 import app.northstar.routing.RouteNavigator
 import app.northstar.settings.Settings
 import app.northstar.ui.distance
@@ -49,8 +50,10 @@ internal fun BackToTrackDialog(tracks: TrackController, onOpenModule: (String) -
         if (join != null) {
             ProfileButton()
             ToolHint("Navigate there, then follow the track again")
-            RouterButtons(join.distanceM, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
-                RouteNavigator.start(p, NamedPlace(name, "Back to track", join.lat, join.lon), RouteNavigator.TrackRef(key, tracks.activeReversed))
+            val goal = RouteGoal(NamedPlace(name, "Back to track", join.lat, join.lon), RouteNavigator.TrackRef(key, tracks.activeReversed))
+            CloseWhenNavigating(goal, onDismiss)
+            RouterButtons(goal, join.distanceM, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
+                RouteNavigator.start(p, goal.destination, goal.then)
                 onDismiss()
             }
         }
@@ -62,8 +65,8 @@ internal fun fuelAhead(nav: NavState?, tracks: TrackController, rangeKm: Double)
     val match = nav?.match ?: return null
     if (tracks.activeKey == null) return null
     val station = nav.nextFuel?.let { (it.distanceM + it.offsetM) / 1000 }
-    val known = tracks.trackData?.track === tracks.activeTrack && tracks.trackData != null
-    return FuelCheck.check(rangeKm, station, match.remainingM / 1000, known)
+    // From the same fix as the station: the track's data can be there before the first fix that knows its stations
+    return FuelCheck.check(rangeKm, station, match.remainingM / 1000, nav.fuelKnown)
 }
 
 /** The range doesn't reach the next fuel on the track (or the track's end when none is ahead). ✕ hides it until it changes. */
@@ -76,7 +79,7 @@ internal fun FuelWarningBanner(nav: NavState?, tracks: TrackController, settings
     LaunchedEffect(short, f?.stationKm == null) { hidden = false }
     if (!short || hidden) return
     val range = "range ${units.fromKm(trip.gauge.rangeKm).toInt()} ${units.distanceUnit}"
-    val text = f!!.stationKm?.let { "Next fuel ${units.fromKm(it).toInt()} ${units.distanceUnit} · $range" } ?: "No fuel on track · $range"
+    val text = f!!.stationKm?.let { "Next fuel on track ${units.fromKm(it).toInt()} ${units.distanceUnit} · $range" } ?: "No fuel on track · $range"
     Banner(text, "OK", color = Color(0xF0E65100), onClose = null) { hidden = true }
 }
 

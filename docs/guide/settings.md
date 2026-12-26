@@ -204,7 +204,7 @@ Dashboard with US units: miles, mph, 12-hour clock and gallons
 Functions, saving and loading settings, About
 ```
 
-- **Functions:** opens the page for riding aids and extra functions, see [](functions.md). The row counts the functions listed there.
+- **Functions:** opens the page for riding aids and extra functions, see [](functions.md). The row counts the riding aids and the modules that are on.
 - **Save settings:** writes all settings to a file, including the members of your LoRa group. The file also contains your key for online routing, so do not pass it on. Maps, tracks and downloaded overlays are not in it.
 - **Load settings:** reads a saved file, for example after a new installation, and restarts the app. Every setting is then as it was when you saved, also those you have changed since.
 - **Crash report:** only there after Northstar has crashed, see [](../more/crash-reports.md).

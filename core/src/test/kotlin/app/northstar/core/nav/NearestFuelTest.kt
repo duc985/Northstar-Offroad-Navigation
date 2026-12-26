@@ -61,6 +61,32 @@ class NearestFuelTest {
         assertFalse(edge.isGoodFor(at(180.0, 1.5)))
     }
 
+    private fun next(s: FuelStation, km: Double, offKm: Double) = Ahead(s, km * 1000, offKm * 1000)
+
+    @Test
+    fun `beside a track only a clearly nearer station`() {
+        val near = NearestFuel(station("Repsol", 200.0, 4.1), 4_100.0, 200.0)
+        val far = station("Petrolis", 0.0, 30.0)
+        // The field test of 0.7.6: 38 km along the track +3.9 km, another one 4.1 km away; and 0.9 +4.9 km against 1.9 km
+        assertTrue(near.isNearerThan(next(far, 38.0, 3.9)))
+        assertTrue(NearestFuel(station("Argos", 90.0, 1.9), 1_900.0, 90.0).isNearerThan(next(far, 0.9, 4.9)))
+        // By road it could be just as far
+        assertFalse(near.isNearerThan(next(far, 5.5, 0.5)))
+        assertTrue(near.isNearerThan(next(far, 5.5, 0.5), shown = true), "once shown it stays, no flicker")
+        assertFalse(near.isNearerThan(next(far, 5.0, 0.5), shown = true))
+        // None ahead on the track, or not known yet
+        assertTrue(near.isNearerThan(null))
+        // Off the track the way back to it counts
+        assertTrue(near.isNearerThan(next(far, 5.5, 0.5), toTrackM = 3_000.0))
+    }
+
+    @Test
+    fun `never the station that is next on the track anyway`() {
+        val s = station("OMV", 90.0, 2.0)
+        val area = destination(GeoPoint(s.lat, s.lon), 0.0, 40.0).let { FuelStation(it.lat, it.lon, "OMV") }
+        assertFalse(NearestFuel(area, 2_000.0, 90.0).isNearerThan(next(s, 30.0, 0.1)), "a loop of the track leads there late")
+    }
+
     @Test
     fun `range against the road, longer than the straight line`() {
         val n = NearestFuel(FuelStation(46.0, 14.5, null), 50_000.0, 0.0) // about 70 km by road

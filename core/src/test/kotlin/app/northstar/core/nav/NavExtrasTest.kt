@@ -107,6 +107,29 @@ class NavExtrasTest {
         assertEquals(2000.0, r.distanceM, 10.0)
     }
 
+    @Test
+    fun `no station ahead is only said once the track was searched`() {
+        val t = buildTrack(0.0 to 10_000.0)
+        val e = NavigationEngine().apply { setTrack(t, false, emptyList()) }
+        fun state(sec: Int) = t.poseAt(1000.0).let { e.update(GpsFix(it.lat, it.lon, 0.0, null, 5.0, sec * 1000L)) }
+        fun fuel(s: NavState) = FuelCheck.check(100.0, s.nextFuel?.let { it.distanceM / 1000 }, s.match!!.remainingM / 1000, s.fuelKnown)
+        assertFalse(state(0).fuelKnown)
+        assertNull(fuel(state(1)), "not searched yet: nothing to say, no \"none on track\"")
+        val at = t.poseAt(3000.0)
+        // This state was published before the data came: it must go on saying nothing
+        val before = state(2)
+        e.setTrackData(t, listOf(FuelStation(at.lat, at.lon, "OMV")), null, null)
+        assertNull(fuel(before))
+        assertEquals(2.0, fuel(state(3))!!.stationKm!!, 0.05)
+        // Another track: unknown again, then searched without a result
+        val o = buildTrack(0.0 to 5_000.0)
+        e.setTrack(o, false, emptyList())
+        assertFalse(state(4).fuelKnown)
+        e.setTrackData(o, emptyList(), null, null)
+        assertTrue(state(5).fuelKnown)
+        assertNull(fuel(state(6))!!.stationKm)
+    }
+
     // ---------- surface + obstacles ----------
 
     private fun way(t: Track, from: Double, to: Double, vararg tags: Pair<String, String>, offsetM: Double = 4.0): MapWay {

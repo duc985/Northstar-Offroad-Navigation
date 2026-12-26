@@ -97,15 +97,33 @@ internal class MapCamera(context: Context, private val map: NorthstarMap, settin
      */
     var zoomOffset = 0
 
+    /** Zoom level the camera knows of; another one on the map while following = the rider's double tap. */
+    var knownZoom = 0
+
     fun manualZoom(d: Int) {
-        zoomPausedUntil = SystemClock.elapsedRealtime() + RESUME_AFTER_MS
-        lastTouch = SystemClock.elapsedRealtime()
-        zoomOffset = (zoomOffset + d.coerceIn(-1, 1)).coerceIn(-MAX_ZOOM_OFFSET, MAX_ZOOM_OFFSET)
-        if (d > 0) map.zoomIn() else map.zoomOut()
+        val step = d.coerceIn(-1, 1)
+        zoomedByRider(step)
+        map.zoomBy(step, follow)
+        knownZoom = map.zoomLevel
     }
 
-    /** Back to following the position, auto-zoom on again. */
-    fun resumeFollow() { follow = true; zoomPausedUntil = 0 }
+    /** Auto-zoom pauses and goes on from the rider's level later. */
+    private fun zoomedByRider(steps: Int) {
+        zoomPausedUntil = SystemClock.elapsedRealtime() + RESUME_AFTER_MS
+        lastTouch = SystemClock.elapsedRealtime()
+        zoomOffset = (zoomOffset + steps).coerceIn(-MAX_ZOOM_OFFSET, MAX_ZOOM_OFFSET)
+    }
+
+    /** Called before a frame while following: a double tap zoomed the map past the camera – it counts like the zoom buttons. */
+    fun noticeDoubleTap() {
+        if (map.zoomLevel != knownZoom) { zoomedByRider(map.zoomLevel - knownZoom); knownZoom = map.zoomLevel }
+    }
+
+    /** Back to following the position, auto-zoom on again. Already following: the position goes back to its place. */
+    fun resumeFollow() {
+        if (follow) map.recenter()
+        follow = true; zoomPausedUntil = 0
+    }
 
     /** The map is moved with the remote: pause following like a touch would. */
     fun panned() { follow = false; lastTouch = SystemClock.elapsedRealtime() }
@@ -146,8 +164,14 @@ internal class MapCamera(context: Context, private val map: NorthstarMap, settin
     }
 }
 
-/** What was last handed to the map (pose + camera mode) – to skip redundant redraws. */
-private class AppliedCamera(var pose: DisplayPose? = null, var follow: Boolean? = null, var trackUp: Boolean? = null, var zoom: Int? = null)
+/**
+ * What was last handed to the map (pose + camera mode), and the map's own zoom level and height with it – to skip redundant
+ * redraws. The last two change without the camera (double tap, dashboard on/off) and move the position away from its place.
+ */
+internal data class AppliedCamera(val pose: DisplayPose, val follow: Boolean, val trackUp: Boolean, val zoom: Int?, val mapZoom: Int, val mapHeight: Int) {
+    /** Tiny differences of the pose don't count. */
+    fun needsRedraw(last: AppliedCamera?) = last == null || pose.differs(last.pose) || copy(pose = last.pose) != last
+}
 
 /** Touch, zoom keys, start position, compass and the smooth movement of the map with each fix. */
 @SuppressLint("ClickableViewAccessibility")
@@ -203,7 +227,7 @@ internal fun MapCameraEffects(camera: MapCamera, map: NorthstarMap, settings: Se
     // pose expected at the next fix (no lag, no jumps); frames only read it – also at 10 Hz and in fast replays
     val follow = camera.follow
     val trackUp = camera.trackUp
-    val applied = remember { AppliedCamera() }
+    val applied = remember { arrayOfNulls<AppliedCamera>(1) } // no state: written for every frame
     LaunchedEffect(follow, trackUp, compassOn) {
         val animation = camera.animation
         var leg: NavState? = null
@@ -241,12 +265,14 @@ internal fun MapCameraEffects(camera: MapCamera, map: NorthstarMap, settings: Se
             if (camera.follow != follow) continue
             var pose = animation.at(t)
             if (useCompass) compass.heading.value?.let { pose = pose.copy(headingDeg = it) }
+            if (follow && applied[0]?.follow == true) camera.noticeDoubleTap()
             val zoom = if (settings.autoZoom && camera.zoomPausedUntil == 0L) (s.autoZoom + camera.zoomOffset).coerceIn(MIN_ZOOM, MAX_ZOOM) else null
             // Redraw only on a real change – standing still, the engine keeps the pose identical
-            val a = applied
-            if (a.pose == null || pose.differs(a.pose!!) || a.follow != follow || a.trackUp != trackUp || a.zoom != zoom) {
+            val next = AppliedCamera(pose, follow, trackUp, zoom, map.zoomLevel, map.height)
+            if (next.needsRedraw(applied[0])) {
                 map.update(pose, follow, trackUp, zoom)
-                a.pose = pose; a.follow = follow; a.trackUp = trackUp; a.zoom = zoom
+                camera.knownZoom = map.zoomLevel
+                applied[0] = next.copy(mapZoom = camera.knownZoom)
             }
             camera.rotation.floatValue = map.currentRotation
             // Arrived: no frames until the next fix (with the compass: keep turning)
