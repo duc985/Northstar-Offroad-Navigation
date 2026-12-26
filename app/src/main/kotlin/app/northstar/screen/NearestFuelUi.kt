@@ -101,6 +101,6 @@ internal fun NearestFuelCard(fuel: NearestFuel, screenUpDeg: () -> Float, modifi
             Text(units.shortDistance(fuel.distanceM), color = fuelColor(fuel.level(trip.gauge.rangeKm)), fontSize = 26.sp, style = MapNumber, maxLines = 1)
         }
         if (direct) Text("nearest, direct", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, maxLines = 1)
-        Text("⛽ ${fuel.station.name ?: "Fuel"}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 17.sp, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text("⛽ ${fuel.station.name ?: "Fuel station"}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 17.sp, textAlign = TextAlign.End, maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 }

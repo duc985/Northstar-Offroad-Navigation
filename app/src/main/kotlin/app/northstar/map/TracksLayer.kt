@@ -1,5 +1,7 @@
 package app.northstar.map
 
+import app.northstar.core.distanceMeters
+import app.northstar.core.GeoPoint
 import app.northstar.core.units
 import android.util.Log
 import app.northstar.module.MapFrame
@@ -92,7 +94,7 @@ class TracksLayer(private val density: Float) : Layer() {
 
     private class Mark(
         val mx: Double, val my: Double, val label: String, val waypoint: Waypoint? = null, val kind: ObstacleKind? = null,
-        val poiKind: PoiKind = PoiKind.DEFAULT, val poiColor: Int? = null,
+        val poiKind: PoiKind = PoiKind.DEFAULT, val poiColor: Int? = null, val obstacle: Obstacle? = null,
     )
 
     @Volatile private var tracks: List<Prepared> = emptyList()
@@ -111,11 +113,13 @@ class TracksLayer(private val density: Float) : Layer() {
     @Volatile private var shownTracks: List<Track> = emptyList() // of [tracks], for the track overlays
 
     /**
-     * What a short tap hits, in this order: an own waypoint → [onWaypointTap]; a symbol of the map → [onSymbolTap] with its
+     * What a short tap hits, in this order: an own waypoint → [onWaypointTap]; a gate, barrier or ford on the followed track →
+     * [onObstacleTap]; a symbol of the map → [onSymbolTap] with its
      * place, which calls `pass` if nothing is known about it; a track → [onTrackTap] with its key; nothing → [onMapTap].
      * Long press anywhere → location info.
      */
     var onWaypointTap: ((Waypoint) -> Unit)? = null
+    var onObstacleTap: ((Obstacle) -> Unit)? = null
     var onSymbolTap: ((LatLong, pass: () -> Unit) -> Unit)? = null
     var onTrackTap: ((key: String) -> Unit)? = null
     var onLongPressAt: ((LatLong) -> Unit)? = null
@@ -165,7 +169,7 @@ class TracksLayer(private val density: Float) : Layer() {
     private val shapePath = gf.createPath()
 
     private var currentRotation: Rotation = Rotation.NULL_ROTATION
-    @Volatile private var lastZoom = 12
+    @Volatile internal var lastZoom = 12 // set by draw(); internal for tests
 
     // ---------- updates from the UI ----------
 
@@ -194,7 +198,7 @@ class TracksLayer(private val density: Float) : Layer() {
     /** Obstacles of the active track. */
     fun setObstacles(obs: List<Obstacle>) {
         obstacles = obs.map { o ->
-            Mark(mercX(o.lon), mercY(o.lat), when (o.kind) { ObstacleKind.GATE -> "G"; ObstacleKind.BARRIER -> "B"; ObstacleKind.FORD -> "F" }, kind = o.kind)
+            Mark(mercX(o.lon), mercY(o.lat), when (o.kind) { ObstacleKind.GATE -> "G"; ObstacleKind.BARRIER -> "B"; ObstacleKind.FORD -> "F" }, kind = o.kind, obstacle = o)
         }
         requestRedraw()
     }
@@ -264,6 +268,8 @@ class TracksLayer(private val density: Float) : Layer() {
         if (tapLatLong == null) return false
         val poi = waypointAt(tapLatLong, TAP_RADIUS)
         if (poi != null) { onWaypointTap?.invoke(poi); return true }
+        val obstacle = obstacleAt(tapLatLong, TAP_RADIUS)
+        if (obstacle != null && onObstacleTap != null) { onObstacleTap?.invoke(obstacle); return true }
         val symbol = mapSymbolAt(tapLatLong, SYMBOL_RADIUS)
         val cb = onSymbolTap
         if (symbol != null && cb != null) cb(symbol) { tapTrackOrMap(tapLatLong) } else tapTrackOrMap(tapLatLong)
@@ -283,6 +289,14 @@ class TracksLayer(private val density: Float) : Layer() {
         if (lastZoom < POIS_FROM_ZOOM) return null
         val tol = dp(radiusDp) * metersPerPixel(at.latitude, lastZoom)
         return waypoints.minByOrNull { distM(at, it) }?.takeIf { distM(at, it) <= tol }?.waypoint
+    }
+
+    /** The gate, barrier or ford drawn nearest to [at], at most [radiusDp] away on the screen. */
+    private fun obstacleAt(at: LatLong, radiusDp: Float): Obstacle? {
+        if (lastZoom < OBSTACLES_FROM_ZOOM) return null
+        val tol = dp(radiusDp) * metersPerPixel(at.latitude, lastZoom)
+        fun far(o: Obstacle) = distanceMeters(GeoPoint(at.latitude, at.longitude), GeoPoint(o.lat, o.lon))
+        return obstacles.mapNotNull { it.obstacle }.minByOrNull(::far)?.takeIf { far(it) <= tol }
     }
 
     /** Key of the track under a finger at [at]; a computed route (no [Item.ends]) doesn't count. */
@@ -461,7 +475,7 @@ class TracksLayer(private val density: Float) : Layer() {
 
         if (zoom >= ARROWS_FROM_ZOOM) drawArrows(canvas, aheadN, w, h, spacing = dp(80f), s = dp(7f))
 
-        if (zoom >= 13) for (m in obstacles) {
+        if (zoom >= OBSTACLES_FROM_ZOOM) for (m in obstacles) {
             val x = (m.mx * size - ox).toFloat(); val y = (m.my * size - oy).toFloat()
             if (!onScreen(x, y, w, h)) continue
             val f = when (m.kind) { ObstacleKind.GATE -> gateFill; ObstacleKind.FORD -> fordFill; else -> barrierFill }
@@ -644,6 +658,7 @@ class TracksLayer(private val density: Float) : Layer() {
         private const val MARGIN = 60f
         private const val ARROWS_FROM_ZOOM = 11
         private const val POIS_FROM_ZOOM = 11
+        private const val OBSTACLES_FROM_ZOOM = 13
         /** How far (dp) a tap may miss a POI or a track: gloves. */
         private const val TAP_RADIUS = 24f
         /** The same for the map's symbols: there are many, they must not take the taps for a track beside them. */

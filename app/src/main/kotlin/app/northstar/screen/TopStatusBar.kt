@@ -35,6 +35,8 @@ import app.northstar.ui.NorthstarColors
 import app.northstar.ui.StatusLine
 
 private val TEXT_SIZE = 12.sp
+/** Only the markers ("● REC"): they say whether the ride is recorded, so large enough for a glance. */
+private val CHIP_SIZE = 17.sp
 
 /**
  * The status line (battery, clock, module markers, sunset · GPS, altitude · Bluetooth devices) once for the whole screen: small plain text in its
@@ -50,7 +52,8 @@ internal fun TopStatusBar(gps: GpsStatus, nav: NavState?, chips: List<StatusChip
     val moduleDevices by Modules.devices.collectAsState(emptyList())
     val devices = listOfNotNull(DeviceLink("OBD2", obd.link == ObdLink.CONNECTED).takeIf { settings.obdEnabled }) + moduleDevices
     val density = LocalDensity.current
-    val line = with(density) { (TEXT_SIZE * 1.3f).toDp() }
+    val size = if (settings.showStatusLine) TEXT_SIZE else CHIP_SIZE
+    val line = with(density) { (size * 1.3f).toDp() }
     // Camera cutout at the top (phone held upright): the text goes right below it
     val strip = if (shown) with(density) { WindowInsets.displayCutout.getTop(this).toDp() } + line else 0.dp
     Box(Modifier.fillMaxSize().background(NorthstarColors.Night)) {
@@ -62,7 +65,7 @@ internal fun TopStatusBar(gps: GpsStatus, nav: NavState?, chips: List<StatusChip
             gps.nowMs, gps.battery.first, gps.battery.second, if (gps.gpsOk) nav?.altitudeM else null,
             Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = strip - line).height(line).wrapContentHeight()
                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).padding(horizontal = 8.dp),
-            chips = chips, chipsOnly = !settings.showStatusLine, fontSize = TEXT_SIZE,
+            chips = chips, chipsOnly = !settings.showStatusLine, fontSize = size,
             gps = if (settings.showGpsStatus) GpsQuality(gps.gpsOk && nav != null, nav?.fix?.accuracyM) else null,
             // Riding aid: sunset and daylight left at the position (offline, screen/RidingAids.kt)
             daylight = nav?.fix?.takeIf { settings.daylight }?.let { daylightText(it.lat, it.lon, gps.nowMs) },

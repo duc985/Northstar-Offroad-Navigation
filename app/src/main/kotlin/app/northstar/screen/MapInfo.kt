@@ -1,5 +1,10 @@
 package app.northstar.screen
 
+import app.northstar.ui.NorthstarColors
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.util.Log
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -62,13 +67,19 @@ internal fun MapTrackDialog(
 ) {
     val (entry, track) = tracks.find(key) ?: run { LaunchedEffect(key) { onDismiss() }; return }
     val quiet = MaterialTheme.colorScheme.surfaceContainerHighest
+    var stopping by remember(key) { mutableStateOf(false) }
     TrackInfoDialog(
         track, { trackSummary(it, tracks, map) }, tracks.colors[key] ?: 0, { tracks.setColor(key, it) },
-        onShow = { onDismiss(); camera.showArea(track.boundingBox) }, title = entry.title,
+        onShow = { onDismiss(); camera.showArea(track.boundingBox) }, title = entry.title, showOnMap = !stopping,
         buttons = {
-            if (key == tracks.activeKey) {
+            // Next to "Reverse", easily hit with gloves: stopping asks once. "Stop now" is not where
+            // "Stop following" was: a bouncing double tap keeps following
+            if (stopping) {
+                PanelButton("Stop now", NorthstarColors.Danger, NorthstarColors.Night, Modifier.weight(1f)) { onDismiss(); onFollow(null, false) }
+                PanelButton("Keep following", quiet, Color.White, Modifier.weight(1f)) { stopping = false }
+            } else if (key == tracks.activeKey) {
                 PanelButton("Reverse", quiet, Color.White, Modifier.weight(1f)) { onDismiss(); onFollow(key, !tracks.activeReversed) }
-                PanelButton("Stop following", quiet, Color.White, Modifier.weight(1f)) { onDismiss(); onFollow(null, false) }
+                PanelButton("Stop following", quiet, Color.White, Modifier.weight(1f)) { stopping = true }
             } else {
                 PanelButton("Start", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.weight(1f)) { onDismiss(); onStart(key) }
             }

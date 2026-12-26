@@ -38,7 +38,7 @@ import app.northstar.screen.PanelButton
 @Composable
 internal fun TrackInfoDialog(
     track: Track, load: suspend (Track) -> TrackSummary?, color: Int, onColor: (Int) -> Unit, onShow: () -> Unit,
-    title: String? = null, onRename: ((String) -> Unit)? = null, buttons: @Composable RowScope.() -> Unit = {}, onDismiss: () -> Unit,
+    title: String? = null, showOnMap: Boolean = true, onRename: ((String) -> Unit)? = null, buttons: @Composable RowScope.() -> Unit = {}, onDismiss: () -> Unit,
 ) {
     var renaming by remember { mutableStateOf(false) }
     if (renaming && onRename != null) RenameDialog(title ?: track.name, { renaming = false }) { onRename(it); renaming = false; onDismiss() }
@@ -65,7 +65,7 @@ internal fun TrackInfoDialog(
                     ColorRow("Color on the map", TRACK_COLORS, color, autoLabel = auto, onColor)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PanelButton("Show on map", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White, Modifier.weight(1f), onShow)
+                    if (showOnMap) PanelButton("Show on map", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White, Modifier.weight(1f), onShow)
                     buttons()
                 }
             }

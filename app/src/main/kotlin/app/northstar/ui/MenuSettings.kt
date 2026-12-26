@@ -1,5 +1,7 @@
 package app.northstar.ui
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
@@ -371,7 +373,7 @@ private fun StepRow(title: String, value: String, onMinus: () -> Unit, onPlus: (
     Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         RoundButton(NorthstarIcons.Remove, "Less", onMinus)
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.width(130.dp).padding(horizontal = 10.dp))
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, modifier = Modifier.width(130.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.3f)).padding(horizontal = 4.dp))
         RoundButton(NorthstarIcons.Add, "More", onPlus)
     }
 }

@@ -2,6 +2,8 @@ package app.northstar.map
 
 import app.northstar.core.nav.Obstacle
 import app.northstar.core.nav.ObstacleKind
+import org.mapsforge.core.model.LatLong
+import org.mapsforge.map.model.DisplayModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -73,5 +75,29 @@ class TracksLayerTest {
         assertEquals(9, TracksLayer.Item("a#0", red, auto).shownColor(null), "Settings on Auto")
         assertEquals(2, TracksLayer.Item("a#0", red, auto).shownColor(2), "one color for all tracks")
         assertEquals(3, TracksLayer.Item("a#0", red, auto, ownColor = 3).shownColor(2))
+    }
+
+    @Test
+    fun `a tap on an obstacle opens it before the track, but not where it isn't drawn`() {
+        val layer = TracksLayer(1f)
+        layer.setDisplayModel(DisplayModel())
+        layer.setTracks(listOf(TracksLayer.Item("a#0", app.northstar.testing.straightTrack(), 1)), "a#0", reversed = false, waypoints = emptyList())
+        val gate = Obstacle(ObstacleKind.GATE, 46.0, 14.0, "Gate")
+        layer.setObstacles(listOf(gate))
+        val tapped = mutableListOf<Any>()
+        layer.onObstacleTap = { tapped += it }
+        layer.onTrackTap = { tapped += "track" }
+        layer.onMapTap = { tapped += "map" }
+
+        layer.lastZoom = 15
+        layer.onTap(LatLong(46.0, 14.0), null, null)
+        assertEquals(listOf<Any>(gate), tapped.toList())
+
+        tapped.clear(); layer.onTap(LatLong(46.05, 14.05), null, null)
+        assertEquals(false, gate in tapped, "too far away")
+
+        tapped.clear(); layer.lastZoom = 12
+        layer.onTap(LatLong(46.0, 14.0), null, null)
+        assertEquals(false, gate in tapped, "no obstacles on the map at this zoom")
     }
 }

@@ -1,11 +1,14 @@
 package app.northstar.ui
 
+import app.northstar.core.nav.isStation
+import app.northstar.core.gpx.Waypoint
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.layout.Layout
 import app.northstar.core.units
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -78,17 +81,17 @@ internal fun NavPanel(
                 ObstacleKind.BARRIER -> o.item.label to NorthstarColors.Danger
                 ObstacleKind.FORD -> "Ford" to Color(0xFF7FB8FF)
             }
-            Row(Modifier.padding(top = 2.dp)) {
-                Text("$label · ", color = if (off) fg else color, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(distance(o.distanceM), color = fg, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            }
+            PairRow(label, distance(o.distanceM), fg, firstColor = if (off) fg else color)
         }
-        nav.nextWaypoint?.let { w ->
+        // A waypoint at the station itself ("… GAS") would only say the same twice; it lends an unnamed station its name
+        val atStation = nav.nextWaypoint?.takeIf { w -> nav.nextFuel?.let { w.waypoint.isStation(it.item) } == true }
+        nav.nextWaypoint?.takeIf { atStation == null }?.let { w ->
             PairRow(TracksLayer.cleanName(w.waypoint.name).ifEmpty { "Waypoint" }, units.longDistance(w.distanceM), fg)
         }
         nav.nextFuel?.let { f ->
-            val detour = if (f.offsetM >= 100) " (+${units.longDistance(f.offsetM)})" else ""
-            PairRow("⛽ ${f.item.name ?: "Fuel"}", "${units.longDistance(f.distanceM)}$detour", fg)
+            val detour = if (f.offsetM >= 100) " +${units.longDistance(f.offsetM)}" else ""
+            val name = f.item.name ?: atStation?.let { TracksLayer.cleanName(it.waypoint.name).takeIf(String::isNotEmpty) } ?: "Fuel station"
+            PairRow("⛽ $name", "${units.longDistance(f.distanceM)}$detour", fg)
         }
         nav.climb?.takeIf { it.upM >= 10 || it.downM >= 10 }?.let { c ->
             PairRow("↑ ${units.heightText(c.upM)}", "↓ ${units.heightText(c.downM)}", fg, bold = false)
@@ -96,12 +99,29 @@ internal fun NavPanel(
     }
 }
 
-/** [first] and [second] on one line, or below each other where that is too narrow: only a long [first] (a name) is ever cut, never the distance. */
+/**
+ * [first] on the left and [second] on the right of one line, like the rows by surface above. Where that is too narrow [first]
+ * (a name) gets up to two lines of its own and [second] the next one: the distance is never cut, a name hardly ever.
+ */
 @Composable
-private fun PairRow(first: String, second: String, color: Color, bold: Boolean = true) {
-    FlowRow(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)) {
-        Text(first, color = color, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(second, color = color, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = if (bold) FontWeight.Bold else null, maxLines = 1)
+private fun PairRow(first: String, second: String, color: Color, bold: Boolean = true, firstColor: Color = color) {
+    Layout(
+        {
+            Text(first, color = firstColor, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = if (firstColor != color) FontWeight.Bold else null, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(second, color = color, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = if (bold) FontWeight.Bold else null, maxLines = 1, softWrap = false)
+        },
+        Modifier.fillMaxWidth().padding(top = 4.dp),
+    ) { (name, value), size ->
+        val gap = 8.dp.roundToPx()
+        val loose = size.copy(minWidth = 0, minHeight = 0)
+        val v = value.measure(loose)
+        val oneLine = name.maxIntrinsicWidth(size.maxHeight) + gap + v.width <= size.maxWidth
+        val n = name.measure(if (oneLine) loose.copy(maxWidth = size.maxWidth - gap - v.width) else loose)
+        val h = if (oneLine) maxOf(n.height, v.height) else n.height + v.height
+        layout(size.maxWidth, h) {
+            n.place(0, if (oneLine) (h - n.height) / 2 else 0)
+            v.place(size.maxWidth - v.width, h - v.height)
+        }
     }
 }
 

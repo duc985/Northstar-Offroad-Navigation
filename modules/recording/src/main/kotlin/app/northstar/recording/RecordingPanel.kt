@@ -1,5 +1,7 @@
 package app.northstar.recording
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -63,23 +65,25 @@ internal fun RecordingMapPanel(host: ModuleHost) {
     val paused by TrackRecorder.paused.collectAsState()
     val failed by remember { TrackRecorder.stats.map { it?.failed == true }.distinctUntilChanged() }.collectAsState(false)
     var finishing by remember { mutableStateOf(false) }
+    // Shown on the button itself for a moment: a toast would cover the distance
+    var answer by remember { mutableStateOf<WaypointAnswer?>(null) }
+    LaunchedEffect(answer) { if (answer != null) { delay(ANSWER_MS); answer = null } }
     RecordingControls(
         paused, finishing, failed && !paused,
         onPause = { TrackRecorder.setPaused(!paused); if (paused) host.startGps() },
         onFinish = { finishing = true },
         onWaypoint = {
             val name = TrackRecorder.addWaypoint()
-            val text = when {
-                name != null -> "Waypoint added: $name"
-                TrackRecorder.stats.value?.failed == true -> "Storage full? Waypoint not added"
-                else -> "No GPS position – waypoint not added"
+            answer = when {
+                name != null -> WaypointAnswer("✓ $name", true)
+                TrackRecorder.stats.value?.failed == true -> WaypointAnswer("Storage full", false)
+                else -> WaypointAnswer("No GPS position", false)
             }
-            Toast.makeText(host.context, text, Toast.LENGTH_SHORT).show()
             host.redrawMap()
         },
         onConfirm = { finishRecording(host) },
         onCancel = { finishing = false },
-        onClose = { panelOpen.value = false },
+        onClose = { panelOpen.value = false }, answer = answer,
     )
 }
 
@@ -95,7 +99,7 @@ internal fun finishRecording(host: ModuleHost) {
 @Composable
 internal fun RecordingControls(
     paused: Boolean, finishing: Boolean, failed: Boolean,
-    onPause: () -> Unit, onFinish: () -> Unit, onWaypoint: () -> Unit, onConfirm: () -> Unit, onCancel: () -> Unit, onClose: () -> Unit,
+    onPause: () -> Unit, onFinish: () -> Unit, onWaypoint: () -> Unit, onConfirm: () -> Unit, onCancel: () -> Unit, onClose: () -> Unit, answer: WaypointAnswer? = null,
 ) {
     Column(
         Modifier.widthIn(max = if (finishing) 360.dp else 560.dp).fillMaxWidth()
@@ -133,9 +137,9 @@ internal fun RecordingControls(
                     if (paused) PanelAction(NorthstarIcons.Play, "Resume", NorthstarColors.Warn, NorthstarColors.Night, onClick = onPause)
                     else PanelAction(NorthstarIcons.Pause, "Pause", iconColor = NorthstarColors.Warn, onClick = onPause)
                     PanelAction(NorthstarIcons.Flag, "Finish", iconColor = RecordRed, onClick = onFinish)
-                    if (wide) PanelAction(NorthstarIcons.Pin, "Add waypoint", iconColor = WaypointBlue, onClick = onWaypoint)
+                    if (wide) WaypointAction(answer, onWaypoint)
                 }
-                if (!wide) Row { PanelAction(NorthstarIcons.Pin, "Add waypoint", iconColor = WaypointBlue, onClick = onWaypoint) }
+                if (!wide) Row { WaypointAction(answer, onWaypoint) }
             }
         }
     }
@@ -164,6 +168,17 @@ private fun RowScope.PanelAction(
     if (icon != null) { Icon(icon, null, Modifier.size(24.dp), tint = iconColor); Spacer(Modifier.width(6.dp)) }
     // Shrinks instead of losing a word where the device's font size makes "Add waypoint" too wide
     Text(text, autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 17.sp, stepSize = 0.5.sp), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+}
+
+/** What came of "Add waypoint". */
+internal class WaypointAnswer(val text: String, val added: Boolean)
+private const val ANSWER_MS = 3_000L
+
+@Composable
+private fun RowScope.WaypointAction(answer: WaypointAnswer?, onClick: () -> Unit) = when {
+    answer == null -> PanelAction(NorthstarIcons.Pin, "Add waypoint", iconColor = WaypointBlue, onClick = onClick)
+    answer.added -> PanelAction(null, answer.text, WaypointBlue, NorthstarColors.Night, onClick = onClick)
+    else -> PanelAction(null, answer.text, NorthstarColors.Warn, NorthstarColors.Night, onClick = onClick)
 }
 
 internal val WaypointBlue = Color(0xFF6EC6FF)

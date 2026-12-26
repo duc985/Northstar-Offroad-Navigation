@@ -108,7 +108,9 @@ When **Ride recording** is switched on the bar also has a record button (white, 
 
 ### Tap a track or a POI
 
-A tap on a track on the map opens its [track information](tracks-and-pois.md#track-information) with the button **Start**, which asks how to [start the track](tracks-and-pois.md#starting-a-track). For the track you are following, the window has **Reverse** and **Stop following** instead.
+A tap on a track on the map opens its [track information](tracks-and-pois.md#track-information) with the button **Start**, which asks how to [start the track](tracks-and-pois.md#starting-a-track). For the track you are following, the window has **Reverse** and **Stop following** instead; stopping asks once more.
+
+A tap on a ford (F), gate (G) or barrier (B) of the followed track shows how far away it is and which ones come after it.
 
 A tap on a POI shows its address and distance; below them, **Navigate here** takes you there. This works for your own POIs and for those of the map, such as fuel stations, cafés and named peaks. A POI of the map also has **Save as POI**, which copies it into “My POIs”.
 
@@ -139,7 +141,7 @@ A track shown on the map: it stays until you go back
 If you move the map by hand (or with the joystick of the remote), a crosshair appears in the middle. Tap it, press button A on the remote, or press and hold any spot on the map to open **This point**:
 
 - **Name and Save as POI:** saves the point into “My POIs”.
-- **Navigate here:** sets the point as destination and calculates the route; choose Road or Offroad and the phone (offline) or cloud (online) symbol.
+- **Navigate here:** sets the point as destination and calculates the route; choose Road or Offroad and **Offline** or **Online**.
 
 If the crosshair is right on a POI, the POI opens instead.
 
