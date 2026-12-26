@@ -69,6 +69,6 @@ The section **Offline routing** lists the routing files of each map:
 When one of your maps reaches into the USA, the elevation card offers the switch **USGS 3DEP for the USA**. With it on, the US tiles come from the 3D Elevation Program of the U.S. Geological Survey instead of SRTM:
 
 - **More exact:** bare earth from lidar where available, no tree canopy and no gaps – better hillshading and elevation profiles that no longer overstate the climb.
-- **Alaska:** also covers Alaska north of 60° N, where SRTM has no data.
+- **Alaska:** more detail north of 60° N, where SRTM ends and the standard data is often coarser.
 - **Size:** about 20–60 MB per 1° tile instead of 9 MB for SRTM; the buttons show the size. Northstar converts each tile on the device.
 - **Off by default:** tiles without 3DEP data (sea, Canada, Mexico) keep SRTM.

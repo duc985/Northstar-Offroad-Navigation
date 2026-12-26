@@ -40,6 +40,7 @@ class DownloaderTest {
 
     init {
         server.createContext("/map.zip") { ex ->
+            if (refuse(ex)) return@createContext
             val range = ex.requestHeaders.getFirst("Range")
             val ifRange = ex.requestHeaders.getFirst("If-Range")
             synchronized(requests) { requests += range to ifRange }
@@ -47,6 +48,7 @@ class DownloaderTest {
             val partial = from != null && (ifRange == null || ifRange == etag)
             val body = if (partial) content.copyOfRange(from!!, content.size) else content
             ex.responseHeaders.add("ETag", etag)
+            if (ex.requestMethod == "HEAD") { ex.responseHeaders.add("Content-Length", "${content.size}"); ex.sendResponseHeaders(200, -1); ex.close(); return@createContext }
             ex.sendResponseHeaders(if (partial) 206 else 200, body.size.toLong())
             ex.responseBody.use { out ->
                 val cut = breakAfter
@@ -55,6 +57,7 @@ class DownloaderTest {
             }
         }
         server.createContext("/skadi/") { ex ->
+            if (refuse(ex)) return@createContext
             val name = ex.requestURI.path.substringAfterLast('/').removeSuffix(".hgt.gz")
             val data = tiles[name]
             if (data == null) { ex.sendResponseHeaders(404, -1); ex.close(); return@createContext }
@@ -62,6 +65,7 @@ class DownloaderTest {
             ex.responseBody.use { it.write(data) }
         }
         server.createContext("/usgs/") { ex ->
+            if (refuse(ex)) return@createContext
             val name = ex.requestURI.path.substringAfterLast('/')
             val data = usgs[name]
             if (data == null) { ex.sendResponseHeaders(404, -1); ex.close(); return@createContext }
@@ -69,6 +73,18 @@ class DownloaderTest {
             ex.responseBody.use { it.write(data) }
         }
         server.start()
+    }
+
+    /** The next [refusals] requests are answered with [refusal] (e.g. 503: server busy). */
+    @Volatile var refusal = 503
+    @Volatile var refusals = 0
+    @Volatile var asked = 0
+    private fun refuse(ex: com.sun.net.httpserver.HttpExchange): Boolean {
+        asked++
+        if (refusals <= 0) return false
+        refusals--
+        ex.sendResponseHeaders(refusal, -1); ex.close()
+        return true
     }
 
     /** 3DEP GeoTIFFs by file name, e.g. USGS_1_n40w106.tif. */
@@ -196,7 +212,87 @@ class DownloaderTest {
     @Test
     fun `unpacking needs free space`() {
         val d = Downloader(check = {}, freeBytes = { 10L })
-        assertFailsWith<IllegalArgumentException> { d.unpackMaps(mapZip("A.map" to byteArrayOf(1)), File(tmp, "m").apply { mkdirs() }) {} }
+        assertFailsWith<NoStorage> { d.unpackMaps(mapZip("A.map" to byteArrayOf(1)), File(tmp, "m").apply { mkdirs() }) {} }
+    }
+
+    @Test
+    fun `a busy server is asked again, a missing file is not`() {
+        refusals = 3
+        val file = File(tmp, "map.zip.part")
+        downloader().fetchResumable("$base/map.zip", file, content.size.toLong())
+        assertContentEquals(content, file.readBytes())
+        assertEquals(4, asked)
+
+        refusal = 429; refusals = 2; asked = 0
+        assertEquals(content.size.toLong(), downloader().sizeOf("$base/map.zip"))
+        assertEquals(3, asked)
+
+        refusal = 404; refusals = 1; asked = 0
+        assertFailsWith<IllegalArgumentException> { downloader().fetchResumable("$base/map.zip", File(tmp, "p"), content.size.toLong()) }
+        assertEquals(1, asked)
+
+        refusal = 500; refusals = 1000; asked = 0
+        assertFailsWith<IOException> { downloader().fetchResumable("$base/map.zip", File(tmp, "p"), content.size.toLong()) }
+        assertEquals(ResumableFetch.MAX_ATTEMPTS + 1, asked)
+    }
+
+    @Test
+    fun `elevation tiles are asked for again too, until the rider cancels`() {
+        tiles["N61E008"] = gz(ByteArray(1201 * 1201 * 2))
+        refusals = 2
+        assertTrue(downloader().fetchTile("N61E008", tmp))
+        usgs["USGS_1_n40w106.tif"] = geoTiff(south = 39, west = -106, height = 5f)
+        refusals = 2
+        assertTrue(downloader().fetchUsgsTile("N39W106", tmp))
+
+        refusals = 1000; asked = 0
+        var checks = 0
+        assertFailsWith<Cancelled> { downloader { if (++checks > 2) throw Cancelled() }.fetchTile("N61E008", tmp) }
+        assertEquals(2, asked)
+    }
+
+    @Test
+    fun `a damaged map is refused and replaces nothing`() {
+        val maps = File(tmp, "maps").apply { mkdirs() }
+        File(maps, "A.map").writeText("old")
+        val zip = File(tmp, "stored.zip")
+        val data = Random(3).nextBytes(10_000)
+        ZipOutputStream(zip.outputStream()).use { z ->
+            z.putNextEntry(ZipEntry("A.map").apply { method = ZipEntry.STORED; size = data.size.toLong(); crc = java.util.zip.CRC32().apply { update(data) }.value })
+            z.write(data); z.closeEntry()
+        }
+        val bytes = zip.readBytes(); bytes[5_000] = (bytes[5_000] + 1).toByte(); zip.writeBytes(bytes)
+        val e = assertFailsWith<IOException> { downloader().unpackMaps(zip, maps) {} }
+        assertTrue("damaged" in e.message!!)
+        assertFalse(Downloader.keepsDownload(e))
+        assertEquals("old", File(maps, "A.map").readText())
+        assertEquals(listOf("A.map"), maps.list()!!.toList())
+    }
+
+    @Test
+    fun `an archive that unpacks to far more than a map is stopped`() {
+        val maps = File(tmp, "maps").apply { mkdirs() }
+        val zip = mapZip("A.map" to ByteArray(Downloader.MIN_UNPACK_LIMIT.toInt() + 1_000_000))
+        assertFailsWith<IOException> { downloader().unpackMaps(zip, maps) {} }
+        assertTrue(maps.list()!!.isEmpty())
+    }
+
+    @Test
+    fun `storage that runs out while unpacking keeps the download`() {
+        val maps = File(tmp, "maps").apply { mkdirs() }
+        val zip = mapZip("A.map" to Random(4).nextBytes(18_000_000))
+        var asks = 0
+        val e = assertFailsWith<NoStorage> { Downloader(freeBytes = { if (++asks == 1) Long.MAX_VALUE else 0L }).unpackMaps(zip, maps) {} }
+        assertTrue(Downloader.keepsDownload(e)); assertTrue(Downloader.keepsDownload(Stopped()))
+        assertFalse(Downloader.keepsDownload(Cancelled()))
+        assertTrue(maps.list()!!.isEmpty(), "no half map left")
+        assertEquals(listOf("A.map"), downloader().unpackMaps(zip, maps) {}, "unpacked once there is space")
+    }
+
+    @Test
+    fun `the space needed counts what is already loaded`() {
+        assertEquals(250L, Downloader.neededBytes(100, 0))
+        assertEquals(150L, Downloader.neededBytes(100, 100))
     }
 
     private fun gz(data: ByteArray) = ByteArrayOutputStream().also { GZIPOutputStream(it).use { z -> z.write(data) } }.toByteArray()

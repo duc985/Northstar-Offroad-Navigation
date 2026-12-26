@@ -2,6 +2,7 @@ package app.northstar.screen
 
 import app.northstar.gpx.GpxRepository
 import app.northstar.testing.FakeContext
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -52,5 +53,21 @@ class TrackControllerTest {
         c.delete(c.entries.single())
         assertTrue(c.entries.isEmpty()); assertNull(c.activeKey); assertTrue(c.hidden.isEmpty()); assertTrue(c.colors.isEmpty())
         assertNull(c.activeTrack)
+    }
+
+    @Test
+    fun `a track deleted while the files are read stays deleted`() = kotlinx.coroutines.runBlocking {
+        fun big(n: Int) = "<gpx version=\"1.1\"><trk><name>T$n</name><trkseg>" +
+            (0 until 3000).joinToString("") { "<trkpt lat=\"${46 + it * 0.0001}\" lon=\"14.0\"/>" } + "</trkseg></trk></gpx>"
+        repeat(10) { round ->
+            val c = TrackController(GpxRepository(FakeContext(File(tmp, "$round").apply { mkdirs() })))
+            repeat(3) { n -> c.add(File(tmp, "f$n.gpx").apply { writeText(big(n)) }) }
+            val gone = c.entries.first()
+            // Another file is imported at the same time
+            val import = launch(kotlinx.coroutines.Dispatchers.Unconfined) { c.add(File(tmp, "new.gpx").apply { writeText(big(9)) }) }
+            kotlinx.coroutines.delay(1L + round % 5)
+            c.delete(gone); import.join()
+            assertEquals(setOf("f1.gpx", "f2.gpx", "new.gpx"), c.entries.map { it.file.name }.toSet())
+        }
     }
 }

@@ -12,6 +12,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.HttpURLConnection
+import java.util.zip.CRC32
+import java.util.zip.CheckedOutputStream
 import java.util.zip.GZIPInputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -19,6 +21,9 @@ import java.util.zip.ZipOutputStream
 
 /** The rider cancelled this download: its partial file is not needed any more. */
 class Cancelled : DownloadEnded("cancelled")
+
+/** Not enough free storage to unpack: the complete download is kept, "Resume" unpacks it once there is space. */
+class NoStorage : IOException("not enough free storage to unpack – free some, then tap Resume")
 
 /** Android stopped the download service (time limit): the partial file is kept for "Resume". */
 class Stopped : DownloadEnded("stopped")
@@ -46,18 +51,36 @@ class Downloader(
 
     /**
      * Unpacks the map files from a downloaded ZIP into [mapsDir]. Each one must pass [verify] (a readable Mapsforge
-     * map) before it replaces anything. Only the file name of an entry is used, never its path. Returns the names.
+     * map) before it replaces anything. Only the file name of an entry is used, never its path.
+     * An archive can lie about its sizes: what it really unpacks to is limited ([MAX_RATIO]) and never fills the
+     * storage ([NoStorage]); damaged entries are found by their checksum (ZipFile doesn't compare it). Returns the names.
      */
     fun unpackMaps(zipFile: File, mapsDir: File, verify: (File) -> Unit): List<String> = ZipFile(zipFile).use { zip ->
         val entries = zip.entries().toList().filter { !it.isDirectory && it.name.endsWith(".map", ignoreCase = true) }
         require(entries.isNotEmpty()) { "no map in the archive" }
+        var left = maxOf(zipFile.length() * MAX_RATIO, MIN_UNPACK_LIMIT)
         entries.map { e ->
             check()
             val name = safeName(e.name.substringAfterLast('/'))
-            require(e.size < 0 || freeBytes(mapsDir) > e.size + UNPACK_RESERVE) { "not enough free storage to unpack" }
+            if (e.size >= 0 && freeBytes(mapsDir) <= e.size + UNPACK_RESERVE) throw NoStorage()
             val tmp = File(mapsDir, "$name.tmp")
             try {
-                zip.getInputStream(e).use { input -> tmp.outputStream().use { copy(input, it) } }
+                val crc = CRC32()
+                var size = 0L
+                var sinceFreeCheck = 0L
+                zip.getInputStream(e).use { input ->
+                    CheckedOutputStream(tmp.outputStream(), crc).use { out ->
+                        copy(input, out) { n ->
+                            size += n; left -= n; sinceFreeCheck += n
+                            if (left < 0) throw IOException("the archive unpacks to far more than a map")
+                            if (sinceFreeCheck >= FREE_CHECK_BYTES) {
+                                sinceFreeCheck = 0
+                                if (freeBytes(mapsDir) < UNPACK_RESERVE) throw NoStorage()
+                            }
+                        }
+                    }
+                }
+                if (e.size >= 0 && size != e.size || e.crc >= 0 && crc.value != e.crc) throw IOException("the download is damaged")
                 try { verify(tmp) } catch (x: Exception) { throw IOException("downloaded map is not readable", x) }
                 val target = File(mapsDir, name)
                 if (!tmp.renameTo(target)) throw IOException("cannot store $name")
@@ -70,13 +93,55 @@ class Downloader(
 
     /**
      * One elevation tile: .hgt.gz from the server → checked → stored as `<tile>.zip` (Mapsforge reads zipped hgt).
-     * Returns false if the server has no data for it (e.g. open sea).
+     * Returns false if the server has no data for it. A busy server or a broken connection is tried again.
      */
-    fun fetchTile(tile: String, dir: File): Boolean {
+    fun fetchTile(tile: String, dir: File): Boolean = retrying { fetchTileOnce(tile, dir) }
+
+    /** Runs [attempt] again after a failure of the server or the connection, a few times with growing pauses. */
+    private fun <T> retrying(attempt: () -> T): T {
+        var attempts = 0
+        while (true) {
+            check()
+            try {
+                return attempt()
+            } catch (e: DownloadEnded) {
+                throw e
+            } catch (e: IOException) {
+                if (++attempts > ResumableFetch.MAX_ATTEMPTS) throw e
+                sleep(ResumableFetch.RETRY_PAUSE_MS * attempts)
+            }
+        }
+    }
+
+    /** Exact size of the file at [url] in bytes, from the server. */
+    fun sizeOf(url: String): Long = retrying {
+        open(url, 0).run {
+            try {
+                requestMethod = "HEAD"
+                if (ResumableFetch.busy(responseCode)) throw IOException("HTTP $responseCode")
+                require(responseCode == 200) { "HTTP $responseCode" }
+                contentLengthLong
+            } finally { disconnect() }
+        }
+    }
+
+    /** Opens [url] and waits for the answer; a busy server or a failed connection is tried again. */
+    private fun openAnswered(url: String): HttpURLConnection = retrying {
+        val c = open(url, 0)
+        try {
+            if (ResumableFetch.busy(c.responseCode)) throw IOException("HTTP ${c.responseCode}")
+        } catch (e: IOException) {
+            c.disconnect(); throw e
+        }
+        c
+    }
+
+    private fun fetchTileOnce(tile: String, dir: File): Boolean {
         val c = open(DemTiles.url(tile), 0)
         try {
             val code = c.responseCode
             if (code == 404 || code == 403) return false
+            if (ResumableFetch.busy(code)) throw IOException("HTTP $code")
             require(code == 200) { "HTTP $code" }
             val tmp = File(dir, "$tile.zip.tmp")
             try {
@@ -91,7 +156,7 @@ class Downloader(
                         zip.closeEntry()
                     }
                 }
-                if (size !in DemTiles.HGT_SIZES) throw IOException("tile $tile has an unexpected size")
+                if (size !in DemTiles.HGT_SIZES) throw DownloadEnded("tile $tile has an unexpected size") // the same again, no use in another attempt
                 if (!tmp.renameTo(File(dir, "$tile.zip"))) throw IOException("cannot store $tile")
             } finally {
                 tmp.delete()
@@ -115,7 +180,7 @@ class Downloader(
         val url = Usgs3dep.url(tile)
         try {
             part.delete()
-            val c = open(url, 0)
+            val c = openAnswered(url)
             var total = -1L
             try {
                 val code = c.responseCode
@@ -184,6 +249,24 @@ class Downloader(
         private const val BLOCK = 256 * 1024
         /** Free space kept when unpacking. */
         const val UNPACK_RESERVE = 50_000_000L
+        /** Unpacked size at most this many times the archive's (maps: up to 1.41). */
+        const val MAX_RATIO = 5L
+        /** Small archives may always unpack to this much. */
+        const val MIN_UNPACK_LIMIT = 20_000_000L
+        /** Free storage is looked at again each time this much was written. */
+        private const val FREE_CHECK_BYTES = 16_000_000L
+
+        /**
+         * Whether the complete download stays after unpacking failed with [e]: yes if only the storage or the time was
+         * missing ("Resume" unpacks it without loading it again), no if it is damaged or was cancelled.
+         */
+        fun keepsDownload(e: Exception): Boolean = e is NoStorage || e is Stopped
+
+        /**
+         * Free bytes needed to load the rest of a ZIP of [size] bytes ([loaded] are there) and unpack it: both are there
+         * at the same time, and a map is up to 1.41× its ZIP (Finland).
+         */
+        fun neededBytes(size: Long, loaded: Long): Long = (size - loaded) + (size * 1.5).toLong()
 
         /** Subfolder for 3DEP tiles and the marker of a tile without 3DEP data (as in [app.northstar.map.Terrain]). */
         const val USGS_DIR = "usgs"

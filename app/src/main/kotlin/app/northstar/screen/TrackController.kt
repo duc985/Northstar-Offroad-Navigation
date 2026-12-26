@@ -32,6 +32,8 @@ import app.northstar.settings.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** The imported GPX files, which tracks are hidden, and the followed (active) track with its map data. */
@@ -80,7 +82,18 @@ internal class TrackController(private val repo: GpxRepository) {
     }
 
     /** Re-read the GPX files from disk. */
-    suspend fun reload() { entries = withContext(Dispatchers.IO) { repo.loadAll() } }
+    suspend fun reload() = reading.withLock { // one after the other: the last one has the newest list
+        do {
+            val before = deletions
+            val read = withContext(Dispatchers.IO) { repo.loadAll() }
+            // A file deleted meanwhile may still be in what was read
+            if (before == deletions) entries = read
+        } while (before != deletions)
+    }
+
+    private val reading = Mutex()
+    /** Files or parts of files deleted so far ([reload] compares). */
+    private var deletions = 0
 
     /** After files were changed or removed outside the list (sync folder): also visibility, colors and the followed track. */
     suspend fun reloadAll() {
@@ -123,6 +136,7 @@ internal class TrackController(private val repo: GpxRepository) {
 
     fun delete(entry: GpxRepository.Entry) {
         repo.delete(entry)
+        deletions++
         entries = entries - entry
         hidden = repo.hiddenKeys()
         colors = repo.chosenColors()
@@ -132,6 +146,7 @@ internal class TrackController(private val repo: GpxRepository) {
     /** Deletes only the tracks or only the POIs of [entry]; the file's other half stays in the list. */
     fun delete(entry: GpxRepository.Entry, part: GpxPart) {
         val left = repo.delete(entry, part)
+        deletions++
         entries = entries.mapNotNull { if (it == entry) left else it }
         hidden = repo.hiddenKeys()
         colors = repo.chosenColors()

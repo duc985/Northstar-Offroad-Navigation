@@ -101,9 +101,6 @@ class GeoTiffDemTest {
         assertFalse(Usgs3dep.covers("N60W100"))  // Canada
         assertFalse(Usgs3dep.covers("bad"))
         assertNull(Usgs3dep.corner("N95W106"))
-        // Alaska beyond SRTM's 60°N; nothing for the Alps
-        assertEquals(listOf("N64W148", "N64W147", "N65W148", "N65W147"), Usgs3dep.tilesBeyondSrtm(64.2, -147.9, 65.5, -146.1))
-        assertEquals(emptyList(), Usgs3dep.tilesBeyondSrtm(46.0, 13.0, 47.0, 14.0))
     }
 
     /** A real 3DEP tile, if one lies in testdata/dem (not in the repository): converts and gives plausible heights. */
@@ -129,7 +126,7 @@ class TerrainTilesTest {
 
     @Test
     fun `3DEP only changes what is missing when switched on`() {
-        val tiles = TerrainTiles.forBounds(colorado, usgs = true)
+        val tiles = TerrainTiles.forBounds(colorado)
         assertEquals(listOf("N39W107", "N39W106", "N40W107", "N40W106"), tiles)
         val have = tiles.toSet() // all there from SRTM
         assertEquals(emptyList(), TerrainTiles.missing(tiles, have, emptySet(), usgs = false))
@@ -140,12 +137,14 @@ class TerrainTilesTest {
     }
 
     @Test
-    fun `Alaska north of 60 degrees only with 3DEP, the Alps never`() {
+    fun `Alaska from 3DEP if switched on, the Alps never`() {
         val fairbanks = doubleArrayOf(64.5, -148.0, 65.2, -147.2)
-        assertEquals(emptyList(), TerrainTiles.forBounds(fairbanks, usgs = false))
-        assertEquals(listOf("N64W148", "N65W148"), TerrainTiles.forBounds(fairbanks, usgs = true))
+        val tiles = TerrainTiles.forBounds(fairbanks)
+        assertEquals(listOf("N64W148", "N65W148"), tiles)
+        assertEquals(2 * 4_000_000L, TerrainTiles.estimateBytes(tiles, usgs = false))
+        assertEquals(2 * 60_000_000L, TerrainTiles.estimateBytes(tiles, usgs = true))
         val alps = doubleArrayOf(46.2, 13.1, 46.8, 13.9)
         assertEquals(listOf("N46E013"), TerrainTiles.missing(listOf("N46E013"), emptySet(), emptySet(), usgs = true))
-        assertEquals(9_000_000L, TerrainTiles.estimateBytes(TerrainTiles.forBounds(alps, true), usgs = true))
+        assertEquals(9_000_000L, TerrainTiles.estimateBytes(TerrainTiles.forBounds(alps), usgs = true))
     }
 }

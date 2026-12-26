@@ -10,6 +10,7 @@ import app.northstar.module.FrameStats
 import app.northstar.module.NorthstarModule
 import app.northstar.module.ModuleHost
 import app.northstar.module.StatusChip
+import app.northstar.ui.NorthstarColors
 import app.northstar.ui.NorthstarIcons
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,13 +40,28 @@ object RideLogModule : NorthstarModule() {
 
     override fun onEnable(host: ModuleHost) {
         this.host = host
+        RideLog.onFailedChange = ::showState
+        logging = true
         RideLog.start(host.context)
-        chip.value = StatusChip("LOG", Color(0xFF9FB4BD))
+        showState()
     }
 
     override fun onDisable() {
         RideLog.stop()
-        chip.value = null
+        logging = false
+        showState()
+    }
+
+    @Volatile private var logging = false
+
+    /** Also called from the log thread: whether the log can be written (storage full). */
+    @Synchronized
+    private fun showState() {
+        chip.value = when {
+            !logging -> null
+            RideLog.failed -> StatusChip("NOT LOGGING", NorthstarColors.Warn, shortText = "NO LOG")
+            else -> StatusChip("LOG", Color(0xFF9FB4BD))
+        }
     }
 
     /** Last fix of a replay (elapsed realtime) – drawing statistics of a period with replay frames are dropped. */

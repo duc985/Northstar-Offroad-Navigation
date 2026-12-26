@@ -425,6 +425,7 @@ internal fun MapOverlays(
 private fun SpeedCard(nav: NavState?, gps: GpsStatus) {
     val context = LocalContext.current
     val fixAction: ((Context) -> Unit)? = when {
+        !gps.hasReceiver -> null
         !gps.hasPermission -> { c -> c.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", c.packageName, null))) }
         !gps.locationOn -> { c -> c.startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
         else -> null
@@ -445,6 +446,7 @@ private fun SpeedCard(nav: NavState?, gps: GpsStatus) {
             Text("GPS", color = NorthstarColors.Night, fontSize = 32.sp, style = MapNumber)
             Text(
                 when {
+                    !gps.hasReceiver && nav == null -> "not on this device"
                     !gps.hasPermission -> "no permission – tap"
                     !gps.locationOn -> "location off – tap"
                     nav == null -> "searching …"

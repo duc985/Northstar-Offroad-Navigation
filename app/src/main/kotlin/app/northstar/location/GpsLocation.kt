@@ -8,6 +8,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import app.northstar.core.Geoid
 import app.northstar.core.nav.GpsFix
 
@@ -28,9 +29,15 @@ class GpsLocation(context: Context) {
             override fun onProviderEnabled(provider: String) = Unit
             override fun onProviderDisabled(provider: String) = Unit
         }
-        listener = l
         // As fast as the receiver can (most phones 1 Hz, navigation tablets 5–10 Hz); the navigation detects the rate
-        manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, MIN_INTERVAL_MS, 0f, l, Looper.getMainLooper())
+        try {
+            manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, MIN_INTERVAL_MS, 0f, l, Looper.getMainLooper())
+        } catch (e: IllegalArgumentException) {
+            // A device without a GPS receiver (WLAN tablet) has no such provider – the map and replays work all the same
+            Log.w("GpsLocation", "no GPS on this device", e)
+            return
+        }
+        listener = l
     }
 
     fun stop() {

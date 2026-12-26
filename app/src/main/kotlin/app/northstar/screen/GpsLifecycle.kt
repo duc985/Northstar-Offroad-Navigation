@@ -43,6 +43,9 @@ internal class GpsStatus(context: Context) {
     /** Location switched on in Android. */
     var locationOn by mutableStateOf(true)
         internal set
+    /** The device has a GPS receiver. */
+    var hasReceiver by mutableStateOf(true)
+        internal set
     /** A fix arrived recently. */
     var gpsOk by mutableStateOf(false)
         internal set
@@ -52,6 +55,9 @@ internal class GpsStatus(context: Context) {
     var battery by mutableStateOf(batteryState(context))
         internal set
 }
+
+/** False only if the device says so: without a GPS receiver Android has no GPS provider. */
+internal fun hasGps(manager: LocationManager?): Boolean = manager == null || LocationManager.GPS_PROVIDER in manager.allProviders
 
 private fun locationGranted(c: Context) =
     ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -111,6 +117,7 @@ internal fun rememberGpsStatus(map: NorthstarMap, camera: MapCamera, followingTr
             if (!gps.hasPermission) gps.hasPermission = locationGranted(context)
             val elapsed = SystemClock.elapsedRealtime()
             val s = LocationHub.state.value
+            if (s == null) gps.hasReceiver = hasGps(locationManager)
             // When it really arrived – a replayed fix carries the ride's time
             gps.gpsOk = s != null && elapsed - LocationHub.publishedAtMs < GPS_TIMEOUT_MS
             map.setGpsState(s?.fix?.accuracyM, s != null && !gps.gpsOk)
