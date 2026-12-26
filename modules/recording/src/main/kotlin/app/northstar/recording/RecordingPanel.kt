@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -157,11 +158,12 @@ private fun RowScope.PanelAction(
 ) = Button(
     onClick = onClick, shape = RoundedCornerShape(14.dp),
     colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = content),
-    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
     modifier = Modifier.weight(1f).height(52.dp),
 ) {
-    if (icon != null) { Icon(icon, null, Modifier.size(24.dp), tint = iconColor); Spacer(Modifier.width(8.dp)) }
-    Text(text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    if (icon != null) { Icon(icon, null, Modifier.size(24.dp), tint = iconColor); Spacer(Modifier.width(6.dp)) }
+    // Shrinks instead of losing a word where the device's font size makes "Add waypoint" too wide
+    Text(text, autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 17.sp, stepSize = 0.5.sp), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
 }
 
 internal val WaypointBlue = Color(0xFF6EC6FF)
