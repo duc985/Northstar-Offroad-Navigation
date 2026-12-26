@@ -13,6 +13,7 @@ import org.mapsforge.core.model.Tile
 import org.mapsforge.core.util.MercatorProjection
 import org.mapsforge.map.layer.hills.DemFolder
 import org.mapsforge.map.datastore.MapDataStore
+import org.mapsforge.map.datastore.Way
 import org.mapsforge.map.elevation.ElevationAPI
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -56,16 +57,17 @@ object TrackDataLoader {
         }
         val corridor = tilesAlong(track)
         readCorridor(corridor, store, ensureActive, ways, nodes, ::addFuel)
-        // Fuel stations further out (up to the fuel radius): points only – reading whole tiles that far out would
-        // cost the ways of a wide strip for nothing
+        // Fuel stations further out (up to the fuel radius). With the ways: one station in six is only an area in the
+        // map, without a point. Nothing else is kept of that wide strip.
         val inner = corridor.toHashSet()
         for (tile in tilesAlong(track, NavigationEngine.FUEL_OFFSET_M)) {
             if (tile in inner) continue
             ensureActive()
-            val result = runCatching { store.readPoiData(tile) }.getOrNull() ?: continue
+            val result = runCatching { store.readMapData(tile) }.getOrNull() ?: continue
             for (p in result.pois) if (p.tags.any { it.key == "amenity" && it.value == "fuel" }) {
                 addFuel(p.position.latitude, p.position.longitude, p.tags.firstOrNull { it.key == "name" }?.value)
             }
+            for (w in result.ways) addFuelArea(w, ::addFuel)
         }
         ensureActive()
         val surface = runCatching { TrackSurface(track, ways, nodes) }.onFailure { Log.w(TAG, "surface failed", it) }.getOrNull()
@@ -100,13 +102,7 @@ object TrackDataLoader {
                 }
             }
             for (w in result.ways) {
-                // Fuel stations are often mapped as areas, not points
-                if (w.tags.any { it.key == "amenity" && it.value == "fuel" }) {
-                    w.latLongs.firstOrNull()?.takeIf { it.isNotEmpty() }?.let { ring ->
-                        addFuel(ring.sumOf { it.latitude } / ring.size, ring.sumOf { it.longitude } / ring.size, w.tags.firstOrNull { it.key == "name" }?.value)
-                    }
-                    continue
-                }
+                if (addFuelArea(w, addFuel)) continue
                 if (w.tags.none { it.key == "highway" || it.key == "ford" }) continue
                 val tags = w.tags.filter { it.key in WAY_TAGS }.associate { it.key to it.value }
                 for (part in w.latLongs) {
@@ -115,6 +111,15 @@ object TrackDataLoader {
                 }
             }
         }
+    }
+
+    /** Fuel stations are often mapped as areas, not points: adds [w] at its middle if it is one. */
+    private fun addFuelArea(w: Way, addFuel: (lat: Double, lon: Double, name: String?) -> Unit): Boolean {
+        if (w.tags.none { it.key == "amenity" && it.value == "fuel" }) return false
+        w.latLongs.firstOrNull()?.takeIf { it.isNotEmpty() }?.let { ring ->
+            addFuel(ring.sumOf { it.latitude } / ring.size, ring.sumOf { it.longitude } / ring.size, w.tags.firstOrNull { it.key == "name" }?.value)
+        }
+        return true
     }
 
     /** Zoom-14 tiles covering a corridor of ±1 tile around the track – or at least [radiusM] wide on each side. */
