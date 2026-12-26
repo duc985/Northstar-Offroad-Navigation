@@ -75,6 +75,13 @@ class BRouterEngineTest {
     }
 
     @Test
+    fun `before the first download the missing file is named too`() {
+        segments.deleteRecursively() // a new installation: no file was ever loaded, not even the folder is there
+        val e = assertFailsWith<BRouterEngine.Failed> { route(a, c, "road") }
+        assertEquals("W30_N10", BRouterFormat.missingTile(e.message!!), e.message)
+    }
+
+    @Test
     fun `out of time counts as too far`() {
         val profile = BRouterProfiles.apply(asset("northstar-road.brf").readText(), RouteAvoid.NONE)
         // The clock only runs in milliseconds, so a small network may be done in time once

@@ -1,6 +1,7 @@
 package app.northstar.screen
 
 import app.northstar.core.units
+import app.northstar.download.bringing
 import app.northstar.ui.depth
 import android.content.Context
 import android.content.Intent
@@ -200,7 +201,7 @@ internal fun MapOverlays(
         if (routeTooFar != null || routeFiles.isNotEmpty()) { routeChoice = true; routeChoiceTouch = System.currentTimeMillis() }
     }
     val routeFilesLoading = routeFiles.isNotEmpty() && app.northstar.download.DownloadHub.jobs.collectAsState().value
-        .any { it.active && (it.request as? app.northstar.download.DownloadRequest.Companion)?.names == routeFiles }
+        .bringing(routeFiles)?.active == true
     LaunchedEffect(routeChoice, routeChoiceTouch, routeProfile, routeBusy, routeFilesLoading) { if (routeChoice && routeBusy == null && !routeFilesLoading) { delay(ROUTE_CHOICE_VISIBLE_MS); routeChoice = false } }
     // Riding aid (screen/NearestFuelUi.kt): the nearest fuel station while no track is followed
     val nearestFuel = rememberNearestFuel(map, nav, settings.nearestFuel && tracks.activeKey == null && gps.gpsOk)

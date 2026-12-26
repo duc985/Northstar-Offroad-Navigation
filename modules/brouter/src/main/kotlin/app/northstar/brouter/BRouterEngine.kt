@@ -24,6 +24,8 @@ internal class BRouterEngine(private val segments: File, private val work: File,
     fun route(from: GeoPoint, to: GeoPoint, profile: String, headingDeg: Int?, timeoutMs: Long = TIMEOUT_MS): String {
         running?.terminate()
         return synchronized(this) {
+            // Without the folder (no file was ever loaded) BRouter complains about it instead of naming the file it needs
+            segments.mkdirs()
             val context = RoutingContext().apply { memoryclass = memoryMb; localFunction = profileFile(profile).path }
             val params = RoutingParamCollector()
             val points: List<OsmNodeNamed> = params.getWayPointList("${from.lon},${from.lat}|${to.lon},${to.lat}")

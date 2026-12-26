@@ -31,8 +31,14 @@ sealed class DownloadRequest {
 
     /** Files of a module for the area of a map or a route ([app.northstar.module.MapCompanion]); [what]: its title. */
     data class Companion(val what: String, val forMap: String, val names: List<String>) : DownloadRequest() {
-        override val id get() = "companion:$forMap"
+        /** Two routes need different files: the second download must not count as the first one. */
+        override val id get() = "companion:$forMap" + if (forMap == FOR_ROUTE) names.joinToString(",", ":") else ""
         override val title get() = "$what $forMap"
+
+        companion object {
+            /** [forMap] of the files a route needs. */
+            const val FOR_ROUTE = "for this route"
+        }
     }
 }
 
@@ -49,6 +55,10 @@ data class DownloadJob(
     val id get() = request.id
     val active get() = phase == Phase.QUEUED || phase == Phase.DOWNLOADING || phase == Phase.UNPACKING
 }
+
+/** The download that brings all module files [names] (a map or another route may need more of them): the running one, else the latest. */
+fun List<DownloadJob>.bringing(names: List<String>): DownloadJob? =
+    filter { j -> (j.request as? DownloadRequest.Companion)?.names?.containsAll(names) == true }.let { all -> all.firstOrNull { it.active } ?: all.lastOrNull() }
 
 /** Download state for the UI (published by [DownloadService]). */
 object DownloadHub {
