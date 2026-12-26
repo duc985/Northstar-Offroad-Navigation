@@ -93,6 +93,8 @@ class Settings(context: Context) {
     var markWaypoint by pref(prefs.getBoolean("markWaypoint", true)) { putBoolean("markWaypoint", it) }
     /** Warning when the next fuel station on the track is beyond the range. */
     var fuelWarning by pref(prefs.getBoolean("fuelWarning", true)) { putBoolean("fuelWarning", it) }
+    /** Direction and distance to the nearest fuel station while no track is followed. */
+    var nearestFuel by pref(prefs.getBoolean("nearestFuel", true)) { putBoolean("nearestFuel", it) }
     /** Sunset and daylight left in the status line. */
     var daylight by pref(prefs.getBoolean("daylight", true)) { putBoolean("daylight", it) }
 

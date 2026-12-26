@@ -61,7 +61,9 @@ import androidx.compose.ui.unit.sp
 import app.northstar.core.FuelSegment
 import app.northstar.core.FuelZone
 import app.northstar.core.nav.FuelLevel
+import app.northstar.core.nav.FuelStation
 import app.northstar.core.nav.NavState
+import app.northstar.core.nav.NearestFuel
 import app.northstar.core.nav.TrackMatch
 import app.northstar.core.obd.CoolantWarning
 import app.northstar.fuel.FuelTrip
@@ -98,12 +100,14 @@ internal fun DashPanels(
     nav: NavState?, gps: GpsStatus, tracks: TrackController, coolantWarnC: Int, screenUpDeg: () -> Float, onSettings: (SettingsSection?) -> Unit, modifier: Modifier,
     /** Off track: a tap on the red guidance box routes back to the track (riding aid); null = not offered. */
     onBackToTrack: (() -> Unit)? = null,
+    /** Without a followed track: the nearest fuel station (riding aid), a tap opens its info. */
+    nearestFuel: NearestFuel? = null, onFuel: (FuelStation) -> Unit = {},
 ) {
     val match = nav?.match?.takeIf { tracks.activeKey != null }
     val ok = gps.gpsOk && nav != null
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SpeedPanel(nav.takeIf { ok }, match, coolantWarnC, screenUpDeg, { onSettings(SettingsSection.DASHBOARD) }, Modifier.weight(0.42f).fillMaxHeight(), onBackToTrack)
-        FuelPanel(nav, match, tracks, { onSettings(SettingsSection.FUEL) }, Modifier.weight(0.58f).fillMaxHeight())
+        FuelPanel(nav, match, tracks, { onSettings(SettingsSection.FUEL) }, Modifier.weight(0.58f).fillMaxHeight(), nearestFuel, screenUpDeg, onFuel)
     }
 }
 
@@ -229,11 +233,14 @@ private fun Guidance(nav: NavState?, match: TrackMatch?, screenUpDeg: () -> Floa
 
 /**
  * Fuel estimate: tank gauge, fuel left and range from the kilometers since the last fill-up, today's
- * kilometers, Trip 1 / Trip 2, the next station on the track and the arrival. Tank size and consumption are set
- * here (gear), "Reset" (after a fill-up) asks once before it resets.
+ * kilometers, Trip 1 / Trip 2, the next station on the track (or the nearest one without a track) and the arrival.
+ * Tank size and consumption are set here (gear), "Reset" (after a fill-up) asks once before it resets.
  */
 @Composable
-private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackController, onSettings: () -> Unit, modifier: Modifier) {
+private fun FuelPanel(
+    nav: NavState?, match: TrackMatch?, tracks: TrackController, onSettings: () -> Unit, modifier: Modifier,
+    nearestFuel: NearestFuel?, screenUpDeg: () -> Float, onFuel: (FuelStation) -> Unit,
+) {
     val trip by FuelTrip.state.collectAsState()
     val g = trip.gauge
     var confirm by remember { mutableStateOf(false) }
@@ -270,7 +277,11 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
             TripRow(1, trips.trip1Km)
             TripRow(2, trips.trip2Km)
             // Next fuel: distance (+ detour off the track); green/amber/red = what is left of the range there
-            InfoRow(
+            if (nearestFuel != null) InfoRow(
+                NorthstarIcons.Fuel, "Nearest fuel" + (nearestFuel.station.name?.let { " · $it" } ?: ""), units.shortDistance(nearestFuel.distanceM),
+                valueColor = fuelColor(nearestFuel.level(g.rangeKm)), modifier = Modifier.clickable(role = Role.Button) { onFuel(nearestFuel.station) },
+                arrow = { (nearestFuel.bearingDeg - screenUpDeg()).toFloat() },
+            ) else InfoRow(
                 NorthstarIcons.Fuel, "Next fuel" + (fuel?.item?.name?.let { " · $it" } ?: if (ahead != null) " · none on track" else ""),
                 when {
                     // Distance on the track, plus the detour off it; whether the range reaches it shows in the color
@@ -278,12 +289,7 @@ private fun FuelPanel(nav: NavState?, match: TrackMatch?, tracks: TrackControlle
                     ahead != null -> "${if (ahead.marginKm >= 0) "+" else "−"}${units.fromKm(kotlin.math.abs(ahead.marginKm)).roundToInt()} ${units.distanceUnit} at end"
                     else -> NO_VALUE
                 },
-                valueColor = when (ahead?.level) {
-                    FuelLevel.SHORT -> NorthstarColors.Danger
-                    FuelLevel.TIGHT -> NorthstarColors.Warn
-                    FuelLevel.OK -> NorthstarColors.Trail
-                    null -> Color.White
-                },
+                valueColor = fuelColor(ahead?.level),
             )
             InfoRow(
                 NorthstarIcons.Flag, "Track end" + (match?.let { " · ${units.distance(it.remainingM, 0)}" } ?: ""),
@@ -308,16 +314,21 @@ internal fun zoneColor(zone: FuelZone) = when (zone) {
 }
 
 @Composable
-private fun InfoRow(icon: ImageVector, label: String, value: String, valueColor: Color = Color.White) {
+private fun InfoRow(
+    icon: ImageVector, label: String, value: String, valueColor: Color = Color.White, modifier: Modifier = Modifier,
+    /** Direction to it, clockwise from the top of the screen (read in the draw phase). */
+    arrow: (() -> Float)? = null,
+) {
     // A label too long for its line (name of a fuel station) gets two smaller ones, hardly higher than the value next to it
     var long by remember(label) { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         RowIcon(icon)
         Text(
             label, color = NorthstarColors.Muted, fontSize = if (long) 13.sp else 16.sp, lineHeight = if (long) 14.sp else TextUnit.Unspecified,
             maxLines = if (long) 2 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 6.dp),
             onTextLayout = { if (!long && it.isLineEllipsized(0)) long = true },
         )
+        arrow?.let { DirectionArrow(it, valueColor, Modifier.padding(end = 8.dp).size(18.dp)) }
         Text(value, color = valueColor, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }

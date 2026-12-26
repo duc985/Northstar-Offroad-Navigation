@@ -13,6 +13,7 @@ Riding aids and the first functions
 - **Off-track warning:** red frame around the map when you leave the track; a tap on the red “to track” card routes back to the nearest point.
 - **Quick waypoint:** hold button B on the handlebar remote to save your position into “My POIs”.
 - **Next fuel warning:** warns you when the next fuel station on the track is beyond your range.
+- **Nearest fuel station:** while no track is followed, shows the direction and distance to the nearest fuel station (see [](riding-screens.md#nearest-fuel-station)).
 - **Daylight:** shows sunset and the remaining daylight in the status bar (calculated offline).
 
 ## Modules

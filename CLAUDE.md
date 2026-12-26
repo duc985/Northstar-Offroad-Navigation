@@ -175,7 +175,8 @@ Fahrhilfen (Settings › Functions, oben "Riding aids", Schalter in `Settings`, 
 Kartenrahmen bei Off-Track; Tipp auf die vorhandene rote "to track"-Karte (NavPanel / Dashboard-Guidance) öffnet
 "Back to track" (routet zum nächsten Trackpunkt) – kein zusätzliches Banner, keine Peilungszeile; "Next fuel"-Warnung,
 Tageslicht in der Statuszeile – UI in `screen/RidingAids.kt`, Logik in core `nav/FuelAhead.kt`,
-`nav/TrackJoin.kt`, `Daylight.kt`. Schneller Wegpunkt: Remote B halten → `screen/Waypoints.kt` schreibt in "My POIs" (kein
+`nav/TrackJoin.kt`, `Daylight.kt`. Ohne Track: nächste Tankstelle (Luftlinie, bis 50 km, Tipp = Info mit "Navigate here") in `screen/NearestFuelUi.kt`,
+gelesen in `fuel/FuelStations.kt`, Logik in core `nav/NearestFuel.kt` (neu gelesen erst, wenn eine ungelesene Tankstelle näher sein könnte). Schneller Wegpunkt: Remote B halten → `screen/Waypoints.kt` schreibt in "My POIs" (kein
 "Mark"-Knopf mehr). Punkt-Menü `screen/MapPoint.kt`: Karte verschoben (Hand/Joystick, `camera.follow` aus) →
 Fadenkreuz in der Kartenmitte; Tipp darauf, Remote A oder langer Druck auf die Karte öffnet "This point" (Name,
 "Save as POI", "Navigate here" = Ziel setzen + Route); Remote: A erneut/B schließt bzw. zurück zur Position. Tipp auf Track (auch den verfolgten) oder POI auf der Karte → Info mit

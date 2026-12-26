@@ -28,12 +28,29 @@ Speed panel (left) and fuel panel (right)
 
 - **Since fill-up, Today, Trip 1, Trip 2:** distances, each with a grey symbol in front. Tap a trip, then “Reset?” to set it to zero.
 - **Next fuel, Track end:** distance to the next fuel station on the track, plus the detour off the track to reach it (e.g. “0.7 km +4.9 km”); the color shows whether the range reaches it (green = yes, amber = less than 30 km left on arrival, red = no). Track end: remaining distance and estimated arrival at the end of the track, without breaks.
+- **Nearest fuel:** takes the place of “Next fuel” while you follow no track, see [below](#nearest-fuel-station).
 - **Reset:** tap it after filling up and confirm with “Reset – tank full”.
 - **Rev bar:** engine speed from the OBD2 adapter with the thousands as digits; the last fifth is red. A tap on the rev bar opens Settings › OBD2, where you choose the adapter.
 
 ```{note}
 Fuel and range are estimates based on your tank size, your consumption and the distance ridden. They are not measured in the tank.
 ```
+
+### Nearest fuel station
+
+Without a track Northstar shows the nearest fuel station from your offline maps, within 50 km (31 mi): on the dashboard in the fuel panel, on the full-screen map in a card at the top right.
+
+```{figure} ../images/nearest-fuel.webp
+:alt: Full-screen map without a followed track, the nearest fuel station at the top right
+
+Nearest fuel station on the full-screen map
+```
+
+- **Arrow and distance:** the direction and the straight-line distance to the station; the road there is usually longer.
+- **Color:** whether your range reaches it, with a reserve for the longer road (green = yes, amber = less than 30 km left on arrival, red = no).
+- **Tap:** opens the station with its address and **Navigate here**.
+
+While you follow a track or a route, the next station along it is shown instead. You can switch this off under **Settings › System › Functions › Nearest fuel station**.
 
 ### Engine lamp
 

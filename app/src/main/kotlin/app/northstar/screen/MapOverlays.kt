@@ -86,6 +86,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import app.northstar.core.nav.FuelStation
 import app.northstar.core.nav.NavState
 import app.northstar.core.nav.SurfaceClass
 import app.northstar.location.LocationHub
@@ -163,6 +164,8 @@ internal fun MapOverlays(
     onPoint: () -> Unit = {},
     /** The point menu is open: no crosshair meanwhile (its pin marks the point). */
     pointOpen: Boolean = false,
+    /** "Nearest fuel" tapped: its info with "Navigate here". */
+    onFuel: (FuelStation) -> Unit = {},
 ) {
     LaunchedEffect(dock.trigger) { if (dock.trigger == 0L) return@LaunchedEffect; dock.visible = true; delay(CONTROLS_VISIBLE_MS); dock.visible = false }
 
@@ -199,6 +202,8 @@ internal fun MapOverlays(
     val routeFilesLoading = routeFiles.isNotEmpty() && app.northstar.download.DownloadHub.jobs.collectAsState().value
         .any { it.active && (it.request as? app.northstar.download.DownloadRequest.Companion)?.names == routeFiles }
     LaunchedEffect(routeChoice, routeChoiceTouch, routeProfile, routeBusy, routeFilesLoading) { if (routeChoice && routeBusy == null && !routeFilesLoading) { delay(ROUTE_CHOICE_VISIBLE_MS); routeChoice = false } }
+    // Riding aid (screen/NearestFuelUi.kt): the nearest fuel station while no track is followed
+    val nearestFuel = rememberNearestFuel(map, nav, settings.nearestFuel && tracks.activeKey == null && gps.gpsOk)
     BoxWithConstraints(Modifier.fillMaxSize().background(NorthstarColors.Night)) {
     // Landscape dashboard: map, speed and fuel panels side by side, rev bar and button bar below. Made for 7" tablets:
     // a phone in landscape (~390dp high) has no room for the panels above the bars – it gets the map and the button bar
@@ -335,6 +340,12 @@ internal fun MapOverlays(
                 )
             }
         }
+        if (!panels) nearestFuel?.let { f ->
+            NearestFuelCard(
+                f, { -camera.rotation.floatValue },
+                Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(end = edge, top = edge).width(cardWidth),
+            ) { onFuel(f.station) }
+        }
 
         Dock(
             dock, camera, map, settings, buttonSize,
@@ -388,6 +399,7 @@ internal fun MapOverlays(
         nav, gps, tracks, settings.coolantWarnC, { -camera.rotation.floatValue }, onSettingsAt,
         Modifier.align(Alignment.TopEnd).width(maxWidth - mapWidth).height(upperHeight).padding(start = gap, top = topGap, end = gap, bottom = gap),
         onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
+        nearestFuel = nearestFuel, onFuel = onFuel,
     )
     if (searching) SearchDialog(map, camera, nav?.fix?.let { org.mapsforge.core.model.LatLong(it.lat, it.lon) }) { searching = false }
     if (choosingTheme) ThemeDialog(settings, onReload) { choosingTheme = false }
