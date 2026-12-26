@@ -11,6 +11,7 @@ import app.northstar.core.GeoPoint
 import app.northstar.core.angleDiff
 import app.northstar.core.destination
 import app.northstar.core.nav.DisplayPose
+import app.northstar.core.nav.LookAhead
 import app.northstar.core.search.MapPoiCategory
 import org.mapsforge.core.model.BoundingBox
 import org.mapsforge.core.model.LatLong
@@ -166,15 +167,28 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
             view.rotate(Rotation(rotationDeg.toFloat(), w / 2f, h / 2f))
         }
 
-        if (trackUp && heading != null && h > 0) {
-            // Map center is LOOK_AHEAD (fraction of the height) ahead of the own position
+        followedPose = pose; followedTrackUp = trackUp
+        val lookAhead = LookAhead.fraction(trackUp && heading != null, h, coveredBottomPx, (POSITION_ROOM_DP * view.resources.displayMetrics.density).toInt())
+        if (lookAhead != 0.0 && h > 0) {
+            // Map center is lookAhead (fraction of the height) above the own position on the screen
             val mapSize = MercatorProjection.getMapSize(position.zoomLevel, view.model.displayModel.tileSize)
             val metersPerPixel = MercatorProjection.calculateGroundResolution(pose.lat, mapSize)
-            val ahead = destination(GeoPoint(pose.lat, pose.lon), heading, h * LOOK_AHEAD * metersPerPixel)
+            val ahead = destination(GeoPoint(pose.lat, pose.lon), -rotationDeg, h * lookAhead * metersPerPixel)
             position.setCenter(LatLong(ahead.lat, ahead.lon))
         } else {
             position.setCenter(LatLong(pose.lat, pose.lon))
         }
+    }
+
+    private var coveredBottomPx = 0
+    private var followedPose: DisplayPose? = null
+    private var followedTrackUp = false
+
+    /** Panels cover the map's bottom edge up to this height: the followed position stays above them ([LookAhead]), standing too. */
+    fun coverBottom(px: Int, following: Boolean) {
+        if (px == coveredBottomPx) return
+        coveredBottomPx = px
+        if (following) followedPose?.let { update(it, true, followedTrackUp, null) }
     }
 
     /** Pin at the chosen destination (search result); null removes it. */
@@ -236,8 +250,8 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
     }
 
     companion object {
-        /** Own position in track-up: 25 % of the view height below the center (≈ lower third). */
-        private const val LOOK_AHEAD = 0.25
+        /** Room for the position arrow above the panels at the bottom edge. */
+        private const val POSITION_ROOM_DP = 24
         private const val MAP_SYMBOL_FACTOR = 22f / 16f
 
         private fun poiCacheName(hidden: Set<MapPoiCategory>) =

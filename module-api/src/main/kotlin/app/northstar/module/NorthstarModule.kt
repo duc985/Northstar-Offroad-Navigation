@@ -125,7 +125,8 @@ abstract class NorthstarModule {
 
     /**
      * Shown on the map above the button bar, below the core's banners (wrong direction, fuel …): short alerts or a
-     * row of large buttons while riding (group ride). Empty most of the time – it must not cover the map for long.
+     * row of large buttons while riding (group ride). Empty most of the time;
+     * one that stays open needs a ✕ (recording). The followed position moves up above it.
      */
     @Composable
     open fun MapPanel(host: ModuleHost) {}

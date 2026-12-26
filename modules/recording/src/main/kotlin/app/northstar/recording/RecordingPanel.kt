@@ -23,7 +23,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,18 +42,15 @@ import app.northstar.module.ModuleHost
 import app.northstar.ui.Button
 import app.northstar.ui.NorthstarColors
 import app.northstar.ui.NorthstarIcons
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-/** The panel closes after this long untouched – like the button bar below it, so it never stays in the bar's place. */
-private const val PANEL_OPEN_MS = 10_000L
 /** Room three buttons in a row need; on narrower maps (dashboard, portrait) the waypoint gets its own row. */
 private val THREE_IN_A_ROW = 520.dp
 private val DarkButton = Color(0xFF263238)
 
-/** The panel is open (record button in the bar while a recording runs). */
+/** The panel is open: the record button in the bar opens it while a recording runs, it stays until ✕ (or Save). */
 internal val panelOpen = MutableStateFlow(false)
 
 /** Over the map while recording: distance so far and pause / finish / add waypoint as large buttons for gloves. */
@@ -66,7 +62,6 @@ internal fun RecordingMapPanel(host: ModuleHost) {
     val paused by TrackRecorder.paused.collectAsState()
     val failed by remember { TrackRecorder.stats.map { it?.failed == true }.distinctUntilChanged() }.collectAsState(false)
     var finishing by remember { mutableStateOf(false) }
-    LaunchedEffect(paused, finishing) { delay(PANEL_OPEN_MS); panelOpen.value = false }
     RecordingControls(
         paused, finishing, failed && !paused,
         onPause = { TrackRecorder.setPaused(!paused); if (paused) host.startGps() },
@@ -80,7 +75,6 @@ internal fun RecordingMapPanel(host: ModuleHost) {
             }
             Toast.makeText(host.context, text, Toast.LENGTH_SHORT).show()
             host.redrawMap()
-            if (name != null) panelOpen.value = false
         },
         onConfirm = { finishRecording(host) },
         onCancel = { finishing = false },

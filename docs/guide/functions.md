@@ -42,7 +42,7 @@ Recording panel on the map
 - **Add waypoint:** saves your position as a waypoint in the recording.
 - **Finish:** asks first. **Save** stops the recording and stores it, **Cancel** carries on recording.
 
-Close the panel with **✕** to have the map to yourself again; it also closes by itself after 10 seconds without a touch. The recording goes on. To bring the panel back, tap the map to show the map bar and tap the red record button (amber while paused).
+The panel stays open, and your position on the map moves up so that it stays visible above it. Close the panel with **✕** to have the map to yourself again. The recording goes on. To bring the panel back, tap the map to show the map bar and tap the red record button (amber while paused).
 
 ```{figure} ../images/recording-finish.webp
 :alt: Question before the recording is saved
