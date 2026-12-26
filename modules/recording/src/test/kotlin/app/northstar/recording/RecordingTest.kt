@@ -59,12 +59,12 @@ private class Ctx(val root: File) : ContextWrapper(null) {
 class RecordingTest {
     @TempDir lateinit var tmp: File
 
-    /** The cleaned copy is written in the background – before the folder is removed. */
+    /** All background work ends before the folder is removed – also of a recording stopped earlier in the same test. */
     @AfterTest
     fun waitCleaned() {
         TrackRecorder.append = GpxRecording::append
         TrackRecorder.stop()
-        TrackRecorder.cleaning?.join()
+        Thread.getAllStackTraces().keys.filter { it.name.startsWith("recording-") }.forEach { it.join() }
     }
 
     private fun fix(i: Int, accuracy: Double = 5.0) = GpsFix(46.0 + i * 0.0002, 14.0, 10.0, 0.0, accuracy, 1_000_000L + i * 2000L, altitudeM = 300.0 + i)
