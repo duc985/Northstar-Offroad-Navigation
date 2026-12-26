@@ -14,6 +14,7 @@ import app.northstar.core.nav.NavState
 import app.northstar.core.search.NamedPlace
 import app.northstar.data.TrackDataLoader
 import app.northstar.map.NorthstarMap
+import app.northstar.routing.RouteGoal
 import app.northstar.routing.RouteNavigator
 import app.northstar.search.Destination
 import app.northstar.search.SpotReader
@@ -88,8 +89,9 @@ internal fun MapPoiDialog(
             onSave?.let { save -> PanelButton("Save as POI", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) { save(); onDismiss() } }
             ToolHint("Navigate here")
             ProfileButton()
-            RouterButtons(distanceTo(w, nav), onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
-                val target = NamedPlace(w.name?.replace('_', ' ') ?: coords(w.lat, w.lon), "POI", w.lat, w.lon)
+            val target = NamedPlace(w.name?.replace('_', ' ') ?: coords(w.lat, w.lon), "POI", w.lat, w.lon)
+            CloseWhenNavigating(RouteGoal(target), onDismiss)
+            RouterButtons(RouteGoal(target), distanceTo(w, nav), onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
                 Destination.set(target)
                 RouteNavigator.start(p, target)
                 onNavigate(); onDismiss()

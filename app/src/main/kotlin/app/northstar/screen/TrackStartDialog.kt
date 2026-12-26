@@ -17,6 +17,7 @@ import app.northstar.core.nav.TrackJoin
 import app.northstar.core.search.NamedPlace
 import app.northstar.core.search.distanceLabel
 import app.northstar.location.LocationHub
+import app.northstar.routing.RouteGoal
 import app.northstar.routing.RouteNavigator
 
 /**
@@ -60,8 +61,10 @@ internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key
         if (toTarget != null && toTarget >= 150) {
             ProfileButton()
             ToolHint(if (fromHere) "Navigate to the nearest point, then follow the track" else "Navigate to the start, then follow the track")
-            RouterButtons(toTarget, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
-                RouteNavigator.start(p, NamedPlace(name, if (fromHere) "Track" else "Track start", target.lat, target.lon), RouteNavigator.TrackRef(key, reversed))
+            val goal = RouteGoal(NamedPlace(name, if (fromHere) "Track" else "Track start", target.lat, target.lon), RouteNavigator.TrackRef(key, reversed))
+            CloseWhenNavigating(goal, onDismiss)
+            RouterButtons(goal, toTarget, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
+                RouteNavigator.start(p, goal.destination, goal.then)
                 onDismiss()
             }
         }

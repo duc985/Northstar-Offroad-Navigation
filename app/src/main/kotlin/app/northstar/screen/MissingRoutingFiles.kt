@@ -16,26 +16,28 @@ import app.northstar.download.DownloadHub
 import app.northstar.download.DownloadRequest
 import app.northstar.download.DownloadService
 import app.northstar.download.Phase
+import app.northstar.download.bringing
 import app.northstar.modules.Modules
+import app.northstar.routing.RouteGoal
 import app.northstar.routing.RouteNavigator
 import app.northstar.ui.mb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private const val FOR_ROUTE = "for this route"
-
 /**
- * Above the router buttons: the last route needs routing files that are not on the device (between two maps, or a map from
+ * Above the router buttons for [goal]: the last route there needs routing files that are not on the device (between two maps, or a map from
  * before they came with it) – one tap loads them, then the route is computed ([RouteNavigator]).
  */
 @Composable
-internal fun MissingRoutingFiles() {
-    val missing by RouteNavigator.missingFiles.collectAsState()
+internal fun MissingRoutingFiles(goal: RouteGoal) {
+    val last by RouteNavigator.missingFiles.collectAsState()
+    // Another destination may need none of them
+    val missing = last?.takeIf { it.goal.isSame(goal) }?.names.orEmpty()
     val c = Modules.mapCompanion
     if (missing.isEmpty() || c == null) return
     val context = LocalContext.current
     val jobs by DownloadHub.jobs.collectAsState()
-    val job = jobs.firstOrNull { (it.request as? DownloadRequest.Companion)?.names == missing }
+    val job = jobs.bringing(missing)
     val size by produceState<Long?>(null, missing) { value = withContext(Dispatchers.IO) { missing.sumOf(c::estimateBytes) } }
     when {
         job?.active == true -> Text(
@@ -48,7 +50,7 @@ internal fun MissingRoutingFiles() {
                 color = Color(0xFFFFB300), fontSize = 14.sp, modifier = Modifier.padding(horizontal = 6.dp),
             )
             PanelButton("Download routing files", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary) {
-                DownloadService.enqueue(context, DownloadRequest.Companion(c.title, FOR_ROUTE, missing))
+                DownloadService.enqueue(context, DownloadRequest.Companion(c.title, DownloadRequest.Companion.FOR_ROUTE, missing))
             }
         }
     }
