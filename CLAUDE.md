@@ -181,7 +181,8 @@ gelesen in `fuel/FuelStations.kt`, Logik in core `nav/NearestFuel.kt` (neu geles
 Fadenkreuz in der Kartenmitte; Tipp darauf, Remote A oder langer Druck auf die Karte öffnet "This point" (Name,
 "Save as POI", "Navigate here" = Ziel setzen + Route); Remote: A erneut/B schließt bzw. zurück zur Position. Tipp auf Track (auch den verfolgten) oder POI auf der Karte → Info mit
 "Start" bzw. "Navigate here" (`screen/MapInfo.kt`), auch ein POI genau unter dem Fadenkreuz. Reihenfolge der Treffer in `TracksLayer.onTap`: eigener POI,
-Karten-POI (gezeichnetes Symbol aus `map/SymbolLayer.kt`, was es ist: core `SpotLookup.placeAt`), Track (core `overlay/TrackTap.kt`), sonst Dock. Start-Dialog: Richtung (Forward/Reverse) und Einstieg (From the start/From here). Auto-Zoom
+Hindernis des gefolgten Tracks (F/G/B ab Zoom 13 → `screen/ObstacleDialog.kt`, Logik core `nav/ObstacleAhead.kt`),
+Karten-POI (gezeichnetes Symbol aus `map/SymbolLayer.kt`, was es ist: core `SpotLookup.placeAt`), Track (core `overlay/TrackTap.kt`), sonst Dock. Start-Dialog: Richtung (Forward/Reverse) und Einstieg (From the start/From here). Am Track (< 150 m) ist "From here" vorgewählt; das Routing wird dort nur blass, damit das Fenster nicht springt. Auto-Zoom
 behält eigene Zoomschritte als Offset (`MapCamera.zoomOffset`). Vor neuen Funktionen prüfen, ob es sie schon gibt.
 
 Dashboard ausgeschaltet, Querformat (`mapOnly` in `screen/MapOverlays.kt`): nur Karte, keine Knopfleiste. Der Dock (Tipp auf die Karte) ist der

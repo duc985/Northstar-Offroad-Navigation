@@ -270,6 +270,8 @@ internal fun MapOverlays(
 
         val edge = 8.dp
         val cardWidth = if (maxWidth < 400.dp) 156.dp else 180.dp
+        // The cards with names and figures (right) get wider with a large system font, or both are cut (the Nor7 runs at 1.3)
+        val textCardWidth = if (maxWidth < 600.dp) cardWidth else cardWidth * LocalDensity.current.fontScale.coerceIn(1f, 1.2f)
         // The dock only pushes the bottom cards up where it covers them (narrow screens)
         val dockWidth = minOf(DOCK_MAX_WIDTH, maxWidth - DOCK_MARGIN * 2)
         val density = LocalDensity.current
@@ -340,13 +342,13 @@ internal fun MapOverlays(
             val onTrack = nav?.takeIf { tracks.activeKey != null && it.match != null }
             onTrack?.let { s ->
                 NavPanel(
-                    s, { -camera.rotation.floatValue }, minWidth = cardWidth,
+                    s, { -camera.rotation.floatValue }, minWidth = textCardWidth,
                     onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
                     ahead = trackAhead(s, tracks), lines = aheadLines(settings, low),
                 )
             }
             nearestFuel?.let { f ->
-                NearestFuelCard(f, { -camera.rotation.floatValue }, Modifier.width(cardWidth), direct = onTrack != null) { onFuel(f.station) }
+                NearestFuelCard(f, { -camera.rotation.floatValue }, Modifier.width(textCardWidth), direct = onTrack != null) { onFuel(f.station) }
             }
         }
 

@@ -72,7 +72,7 @@ private fun SurfaceBar(progress: SurfaceProgress, alongM: Double, reversed: Bool
 internal fun SurfaceRow(label: String, value: String, color: Color, swatch: Color? = null, large: Boolean = false) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (swatch != null) Box(Modifier.padding(end = 5.dp).size(9.dp).background(swatch, RoundedCornerShape(2.dp)))
-        Text(label, color = if (color == Color.White) NorthstarColors.Muted else color, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
+        Text(label, color = if (color == Color.White) NorthstarColors.Muted else color, fontSize = 12.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f).padding(end = 6.dp))
         Text(value, color = color, fontSize = if (large) 18.sp else 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
     }
 }
