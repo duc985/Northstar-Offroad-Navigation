@@ -26,7 +26,7 @@ No account, no cloud, no ads, no tracking, no sounds.
 - **Tap the map** – a track opens its info (surface, climb, fuel stations, riding time, color) with "Start"; a point of interest its
   address with "Navigate here".
 - **Fuel** – tank level and range from your consumption, a warning when the next station on the track is out of range, and the
-  nearest station when you follow no track.
+  nearest station, beside a followed track only when it is clearly nearer.
 - **Built for riding** – track-up or north-up, auto-zoom by speed, night map, high contrast, dark "Northstar Night" look,
   portrait and landscape (bike mount), screen stays on, GPS keeps running in the background, 1–10 Hz receivers.
 - **Navigate to a destination** – offline search for towns, streets, fuel stations, cafés and hotels, then a route with turn

@@ -5,7 +5,7 @@
 - **Track following:** direction arrows, start and finish markers, forward or reverse, joining at the start or at the nearest point, a red off-track warning and “Back to track” routing. Unpaved and paved distance left, and the arrival estimated from your own pace.
 - **Navigation to a place:** finds towns, streets, fuel stations, cafés and hotels in the installed maps and routes there with offline routing (BRouter) or online routing (GraphHopper), with turn instructions and automatic re-routing.
 - **Track analysis:** surface (paved, unpaved, trail), climb, estimated riding time and fuel stations along the track. A tap on a track on the map opens it.
-- **Fuel:** tank level and range, the next fuel station on the track, or the nearest one while no track is followed.
+- **Fuel:** tank level and range, the next fuel station on the track, and the nearest one around you.
 - **Search and SOS:** offline search for places, and an emergency screen with your position as decimal degrees, degrees/minutes/seconds and Plus Code.
 - **Engine data (optional):** rpm, coolant temperature, battery voltage and fault codes from a Bluetooth OBD2 adapter (ELM327); stored fault codes can be cleared.
 - **Group ride (optional):** riders of your group on the map, quick messages and a meeting point over LoRa radio with a Meshtastic node – without mobile network.
