@@ -46,10 +46,16 @@ internal fun PoiInfoDialog(w: Waypoint, load: suspend (Waypoint) -> PoiFacts, bu
         Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.padding(20.dp).widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        w.name?.replace('_', ' ') ?: "POI", style = MaterialTheme.typography.titleLarge,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 8.dp),
-                    )
+                    // The distance right here: further down it is out of sight on a low screen
+                    Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(w.name?.replace('_', ' ') ?: "POI", style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        facts?.distanceM?.let {
+                            Text(
+                                if (it < 20) "You are here" else "${units.shortDistance(it)} away in a straight line",
+                                style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                     RoundButton(NorthstarIcons.Close, "Close", onDismiss)
                 }
                 Column(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -60,7 +66,7 @@ internal fun PoiInfoDialog(w: Waypoint, load: suspend (Waypoint) -> PoiFacts, bu
                         f.spot == null -> Hint("No address found: no installed map covers this place.")
                         else -> Address(f.spot)
                     }
-                    Fact(NorthstarIcons.MyLocation, "Coordinates", coords(w.lat, w.lon), f?.distanceM?.let { if (it < 20) "You are here" else "${units.shortDistance(it)} away in a straight line" })
+                    Fact(NorthstarIcons.MyLocation, "Coordinates", coords(w.lat, w.lon), null)
                 }
                 buttons?.invoke()
             }

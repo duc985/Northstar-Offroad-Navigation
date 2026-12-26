@@ -1,5 +1,6 @@
 package app.northstar.screen
 
+import app.northstar.core.nav.Obstacle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -23,7 +24,9 @@ internal class MapDialogs {
     var place by mutableStateOf<NamedPlace?>(null)
     /** Key of the tapped track. */
     var track by mutableStateOf<String?>(null)
-    val infoOpen get() = waypoint != null || place != null || track != null
+    /** A gate, barrier or ford on the followed track. */
+    var obstacle by mutableStateOf<Obstacle?>(null)
+    val infoOpen get() = waypoint != null || place != null || track != null || obstacle != null
     var location by mutableStateOf<LatLong?>(null)
         private set
 
@@ -60,6 +63,7 @@ internal fun MapDialogsHost(
     DisposableEffect(map) {
         var lookup: Job? = null
         map.tracks.onWaypointTap = { dialogs.waypoint = it }
+        map.tracks.onObstacleTap = { dialogs.obstacle = it }
         map.tracks.onSymbolTap = { at, pass ->
             lookup?.cancel()
             lookup = scope.launch {
@@ -71,7 +75,7 @@ internal fun MapDialogsHost(
         map.tracks.onTrackTap = { key -> dialogs.track = key; dock.show() }
         map.tracks.onLongPressAt = { ll -> dialogs.openPoint(map, ll) }
         map.tracks.onMapTap = { dock.show() }
-        onDispose { map.tracks.onWaypointTap = null; map.tracks.onSymbolTap = null; map.tracks.onTrackTap = null; map.tracks.onLongPressAt = null; map.tracks.onMapTap = null }
+        onDispose { map.tracks.onWaypointTap = null; map.tracks.onObstacleTap = null; map.tracks.onSymbolTap = null; map.tracks.onTrackTap = null; map.tracks.onLongPressAt = null; map.tracks.onMapTap = null }
     }
 
     dialogs.waypoint?.let { w ->
@@ -79,6 +83,9 @@ internal fun MapDialogsHost(
     }
     dialogs.place?.let { p ->
         MapPoiDialog(p.asWaypoint(), nav, map, onOpenModule, onNavigate = { camera.resumeFollow() }, onSave = { savePoi(p) }) { dialogs.place = null }
+    }
+    dialogs.obstacle?.let { o ->
+        ObstacleDialog(o, nav, tracks, onTrackInfo = { dialogs.obstacle = null; dialogs.track = tracks.activeKey }) { dialogs.obstacle = null }
     }
     dialogs.track?.let { key ->
         MapTrackDialog(key, tracks, map, camera, onStart, onFollow) { dialogs.track = null }

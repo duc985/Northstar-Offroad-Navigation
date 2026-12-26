@@ -1,5 +1,6 @@
 package app.northstar.screen
 
+import androidx.compose.ui.text.style.TextOverflow
 import app.northstar.ui.depth
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -164,7 +165,7 @@ private fun AvoidItem(text: String, on: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 /**
- * One symbol button per routing function (offline first): device = offline, cloud = online. A switched-on one
+ * One button per routing function (offline first), symbol and name: device = offline, cloud = online. A switched-on one
  * starts the route ([onStart]); a switched-off one is shown dimmed and opens its settings page ([onOpenModule]). Above them
  * what stands in the way of offline routing: too far ([distanceM], straight line; [failed] = it just gave up), files missing.
  */
@@ -180,11 +181,10 @@ internal fun RouterButtons(
         for (m in routers) {
             val p = m.routeProvider!!
             val on = m in enabled
-            IconPanelButton(
-                if (p.online) NorthstarIcons.Online else NorthstarIcons.Offline,
-                if (on) p.label else "${p.label} (off)",
+            RouterButton(
+                if (p.online) NorthstarIcons.Online else NorthstarIcons.Offline, p.label, if (on) null else "off · tap to set up",
                 if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                if (on) MaterialTheme.colorScheme.onPrimary else Color(0xFF78909C),
+                if (on) MaterialTheme.colorScheme.onPrimary else Color(0xFFB0BEC5),
                 Modifier.weight(1f),
             ) { if (on) onStart(p) else onOpenModule(m.id) }
         }
@@ -192,15 +192,20 @@ internal fun RouterButtons(
 }
 
 @Composable
-private fun IconPanelButton(icon: ImageVector, description: String, background: Color, content: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(
-        modifier.fillMaxWidth().heightIn(min = 48.dp).depth(RoundedCornerShape(12.dp), background, null).clip(RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick).padding(6.dp),
-        contentAlignment = Alignment.Center,
+private fun RouterButton(icon: ImageVector, label: String, note: String?, background: Color, content: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 56.dp).depth(RoundedCornerShape(12.dp), background, null).clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick).padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        Icon(icon, description, Modifier.size(28.dp), tint = content)
+        Icon(icon, null, Modifier.size(26.dp), tint = content)
+        Column {
+            Text(label, color = content, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 18.sp, maxLines = 1, softWrap = false)
+            if (note != null) Text(note, color = content, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
+
 @Composable
 internal fun PanelButton(text: String, background: Color, content: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
