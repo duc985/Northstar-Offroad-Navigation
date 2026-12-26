@@ -40,6 +40,12 @@ Fuel and range are estimates based on your tank size, your consumption and the d
 
 Without a track Northstar shows the nearest fuel station from your offline maps, within 50 km (31 mi): on the dashboard in the fuel panel, on the full-screen map in a card at the top right.
 
+```{figure} ../images/nearest-fuel.webp
+:alt: Full-screen map without a followed track, the nearest fuel station at the top right
+
+Nearest fuel station on the full-screen map
+```
+
 - **Arrow and distance:** the direction and the straight-line distance to the station; the road there is usually longer.
 - **Color:** whether your range reaches it, with a reserve for the longer road (green = yes, amber = less than 30 km left on arrival, red = no).
 - **Tap:** opens the station with its address and **Navigate here**.

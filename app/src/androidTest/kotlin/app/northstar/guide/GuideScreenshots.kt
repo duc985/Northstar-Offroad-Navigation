@@ -106,6 +106,7 @@ class GuideScreenshots {
         scene("nearest-fuel", follow = false, at = 700.0) {
             settled(); picture("nearest-fuel-dashboard")
             tap("Map"); pause(12_000); picture("nearest-fuel")
+            tap("⛽ Fairfield", start = true); waitFor("Navigate here")
         }
         scene("apps-dashboard", at = 700.0) {
             settled(); tap("Home")
