@@ -48,8 +48,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-/** The panel closes after this long untouched. */
-private const val PANEL_OPEN_MS = 15_000L
+/** The panel closes after this long untouched – like the button bar below it, so it never stays in the bar's place. */
+private const val PANEL_OPEN_MS = 10_000L
 /** Room three buttons in a row need; on narrower maps (dashboard, portrait) the waypoint gets its own row. */
 private val THREE_IN_A_ROW = 520.dp
 private val DarkButton = Color(0xFF263238)
@@ -103,30 +103,33 @@ internal fun RecordingControls(
     onPause: () -> Unit, onFinish: () -> Unit, onWaypoint: () -> Unit, onConfirm: () -> Unit, onCancel: () -> Unit, onClose: () -> Unit,
 ) {
     Column(
-        Modifier.widthIn(max = 640.dp).fillMaxWidth()
-            .background(NorthstarColors.Night.copy(alpha = 0.94f), RoundedCornerShape(20.dp)).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.widthIn(max = if (finishing) 360.dp else 560.dp).fillMaxWidth()
+            .background(NorthstarColors.Night.copy(alpha = 0.94f), RoundedCornerShape(18.dp)).padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                val color = if (paused || failed) NorthstarColors.Warn else RecordRed
-                Row(verticalAlignment = Alignment.CenterVertically) {
+        // The question has Cancel, so no ✕ there
+        Row(Modifier.fillMaxWidth().height(if (finishing) 40.dp else 48.dp).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (finishing) {
+                Title("Stop and save?", Color.White)
+                RecordedDistance()
+            } else {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    val color = if (paused || failed) NorthstarColors.Warn else RecordRed
                     Icon(if (paused) NorthstarIcons.Pause else NorthstarIcons.Record, null, Modifier.size(14.dp), tint = color)
                     Spacer(Modifier.width(6.dp))
-                    Text(if (paused) "Paused" else if (failed) STORAGE_FULL else "Recording", color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Title(if (paused) "Paused" else if (failed) STORAGE_FULL else "Recording", color)
+                    if (!failed) RecordedDistance() // the warning needs the whole line on a phone
                 }
-                RecordedDistance()
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Close", onClick = onClose),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(NorthstarIcons.Close, "Close", tint = Color.White) }
             }
-            Box(
-                Modifier.size(56.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Close", onClick = onClose),
-                contentAlignment = Alignment.Center,
-            ) { Icon(NorthstarIcons.Close, "Close", tint = Color.White) }
         }
         if (finishing) {
-            Text("Stop and save the recording?", color = Color.White, fontSize = 17.sp, modifier = Modifier.padding(horizontal = 6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PanelAction(null, "Cancel", onClick = onCancel)
-                PanelAction(NorthstarIcons.Flag, "Finish", RecordRed, NorthstarColors.Night, onClick = onConfirm)
+                PanelAction(NorthstarIcons.Disk, "Save", RecordRed, NorthstarColors.Night, onClick = onConfirm)
             }
         } else BoxWithConstraints(Modifier.fillMaxWidth()) {
             val wide = maxWidth >= THREE_IN_A_ROW
@@ -134,7 +137,7 @@ internal fun RecordingControls(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (paused) PanelAction(NorthstarIcons.Play, "Resume", NorthstarColors.Warn, NorthstarColors.Night, onClick = onPause)
                     else PanelAction(NorthstarIcons.Pause, "Pause", iconColor = NorthstarColors.Warn, onClick = onPause)
-                    PanelAction(NorthstarIcons.Flag, "Finish", iconColor = FinishGreen, onClick = onFinish)
+                    PanelAction(NorthstarIcons.Flag, "Finish", iconColor = RecordRed, onClick = onFinish)
                     if (wide) PanelAction(NorthstarIcons.Pin, "Add waypoint", iconColor = WaypointBlue, onClick = onWaypoint)
                 }
                 if (!wide) Row { PanelAction(NorthstarIcons.Pin, "Add waypoint", iconColor = WaypointBlue, onClick = onWaypoint) }
@@ -143,12 +146,15 @@ internal fun RecordingControls(
     }
 }
 
+@Composable
+private fun Title(text: String, color: Color) = Text(text, color = color, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+
 /** On its own: only this line changes with every recorded point. */
 @Composable
 private fun RecordedDistance() {
     val stats by TrackRecorder.stats.collectAsState()
     val text = stats?.let { if (it.resuming) "continuing …" else units.distance(it.distanceM, 1) }.orEmpty()
-    Text(text, color = Color.White, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    Text(text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(start = 10.dp))
 }
 
 @Composable
@@ -158,11 +164,10 @@ private fun RowScope.PanelAction(
     onClick = onClick, shape = RoundedCornerShape(14.dp),
     colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = content),
     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-    modifier = Modifier.weight(1f).height(68.dp),
+    modifier = Modifier.weight(1f).height(52.dp),
 ) {
-    if (icon != null) { Icon(icon, null, Modifier.size(26.dp), tint = iconColor); Spacer(Modifier.width(8.dp)) }
+    if (icon != null) { Icon(icon, null, Modifier.size(24.dp), tint = iconColor); Spacer(Modifier.width(8.dp)) }
     Text(text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
 }
 
-private val FinishGreen = Color(0xFF7CD992)
 internal val WaypointBlue = Color(0xFF6EC6FF)

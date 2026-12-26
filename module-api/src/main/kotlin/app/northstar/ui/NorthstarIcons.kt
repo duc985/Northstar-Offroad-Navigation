@@ -88,6 +88,8 @@ object NorthstarIcons {
     /** Map pin: a waypoint. */
     val Pin = icon("Pin", "M12,2C8.13,2 5,5.13 5,9c0,5.25 7,13 7,13s7,-7.75 7,-13c0,-3.87 -3.13,-7 -7,-7zM12,11.5c-1.38,0 -2.5,-1.12 -2.5,-2.5s1.12,-2.5 2.5,-2.5 2.5,1.12 2.5,2.5 -1.12,2.5 -2.5,2.5z")
     val Record = icon("Record", "M12,4a8,8 0 1,0 0.001,0z")
+    /** Floppy disk: keep what was recorded ([Save] is the arrow for "save a copy as …"). */
+    val Disk = icon("Disk", "M17,3H5c-1.11,0 -2,0.9 -2,2v14c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2V7l-4,-4zM12,19c-1.66,0 -3,-1.34 -3,-3s1.34,-3 3,-3 3,1.34 3,3 -1.34,3 -3,3zM15,9H5V5h10v4z")
     val Save = icon("Save", "M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z")
     val Share = icon(
         "Share",

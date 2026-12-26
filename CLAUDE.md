@@ -206,7 +206,7 @@ Datei mit Tracks und POIs: der Mülleimer löscht nur den Teil, an dem er sitzt 
 ganz, damit Umbenennen oder POI-Änderungen nie eine halbe Datei in den Sync-Ordner schreiben. Erneuter Import oder Änderung dort bringt den Teil zurück.
 Tankbalken: 50-km-Segmente aus core `Fuel.kt` (`FuelGauge.segments`). Ruhe beim Tanken: core `route/RerouteHold.kt`,
 Tankstellen/Parkplätze aus der Karte über `routing/StopFinder.kt`. Aufnahme-Knopf in der Dock-Leiste = `mapButton` der
-Modul-API: startet; läuft die Aufnahme, öffnet er das Feld `RecordingPanel.kt` (Distanz, Pause/Resume, Finish mit Rückfrage, Add waypoint).
+Modul-API: startet; läuft die Aufnahme, öffnet er das Feld `RecordingPanel.kt` (Distanz, Pause/Resume, Finish mit Rückfrage Cancel/Save, Add waypoint; ✕ oder 10 s ohne Tipp schließt es).
 Pause = neues GPX-Segment, übersteht einen Neustart; Wegpunkte liegen bis zum Stoppen neben der Aufnahme (`.gpx.wpt`) und kommen dann
 vor den Track in die Datei (core `gpx/RecordedWaypoints.kt`). Speicher voll: Chip "NOT RECORDING", jeder neue Punkt versucht es wieder (neues Segment); geschrieben wird nur über `GpxRecording.append` (ganz oder gar nicht), eine Datei ohne Ende wird beim nächsten Auflisten fertig geschrieben. Beim Stoppen entsteht neben dem Original eine "… clean.gpx" ohne GPS-Sprünge (core `gpx/TrackCleaner.kt`).
 ⓘ einer Aufnahme (GPX-Seite `ui/RecordingRow.kt` und Modulseite → `RecordingInfo.kt` im Modul): Zahlen aus core `gpx/RecordingStats.kt`, Umbenennen über
