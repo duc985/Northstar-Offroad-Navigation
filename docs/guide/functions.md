@@ -40,7 +40,9 @@ Recording panel on the map
 
 - **Pause / Resume:** interrupts the recording, for example during a break.
 - **Add waypoint:** saves your position as a waypoint in the recording.
-- **Finish:** asks before it stops and saves.
+- **Finish:** asks first. **Save** stops the recording and stores it, **Cancel** carries on recording.
+
+The panel stays open, and your position on the map moves up so that it stays visible above it. Close the panel with **✕** to have the map to yourself again. The recording goes on. To bring the panel back, tap the map to show the map bar and tap the red record button (amber while paused).
 
 ```{figure} ../images/recording-finish.webp
 :alt: Question before the recording is saved

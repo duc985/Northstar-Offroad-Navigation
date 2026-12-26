@@ -13,6 +13,7 @@ import java.time.format.DateTimeFormatter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -61,6 +62,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -278,6 +280,10 @@ internal fun MapOverlays(
         // Banners above the dock (wrong direction, next stage) span the width on narrow screens: the
         // bottom cards move up above them
         var bannerHeight by remember { mutableStateOf(0.dp) }
+        // A panel that stays open (recording) must not hide the rider: the followed position moves up above it
+        var bottomHeightPx by remember { mutableIntStateOf(0) }
+        val coveredPx by animateIntAsState(if (bannerHeight > 0.dp) bottomHeightPx else 0, label = "covered")
+        LaunchedEffect(coveredPx, map) { map.coverBottom(coveredPx, camera.follow) }
         val sideLift = if (dockCoversSides) barLift + (if (bannerHeight > 0.dp) bannerHeight + 16.dp else 0.dp) else 0.dp
 
         // Dashboard: what is left of the followed track by surface (the full map has it in its card on the right), where
@@ -340,7 +346,7 @@ internal fun MapOverlays(
         if (panels) MapGear(Modifier.align(Alignment.TopEnd).padding(end = edge, top = edge)) { onSettingsAt(app.northstar.ui.SettingsSection.MAP) }
 
         Column(
-            modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding()
+            modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { bottomHeightPx = it.height }.safeDrawingPadding()
                 .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + barLift)
                 .onSizeChanged { bannerHeight = with(density) { it.height.toDp() } },
             horizontalAlignment = Alignment.CenterHorizontally,
