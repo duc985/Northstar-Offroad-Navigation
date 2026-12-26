@@ -87,6 +87,8 @@ import kotlin.math.roundToInt
 private val PANEL_SHAPE = RoundedCornerShape(16.dp)
 private const val NO_VALUE = "–"
 private val FUEL_ROWS = ShrinkingGaps(8.dp)
+/** Height all rows of the fuel panel need with the next and the nearest fuel station. */
+private val ALL_FUEL_ROWS_HEIGHT = 365.dp
 
 private fun Modifier.panel(color: Color = NorthstarColors.Tile) =
     depth(PANEL_SHAPE, color)
@@ -100,7 +102,7 @@ internal fun DashPanels(
     nav: NavState?, gps: GpsStatus, tracks: TrackController, coolantWarnC: Int, screenUpDeg: () -> Float, onSettings: (SettingsSection?) -> Unit, modifier: Modifier,
     /** Off track: a tap on the red guidance box routes back to the track (riding aid); null = not offered. */
     onBackToTrack: (() -> Unit)? = null,
-    /** Without a followed track: the nearest fuel station (riding aid), a tap opens its info. */
+    /** The nearest fuel station (riding aid), a tap opens its info; with a followed track only if nearer than the next one on it. */
     nearestFuel: NearestFuel? = null, onFuel: (FuelStation) -> Unit = {},
 ) {
     val match = nav?.match?.takeIf { tracks.activeKey != null }
@@ -233,7 +235,7 @@ private fun Guidance(nav: NavState?, match: TrackMatch?, screenUpDeg: () -> Floa
 
 /**
  * Fuel estimate: tank gauge, fuel left and range from the kilometers since the last fill-up, today's
- * kilometers, Trip 1 / Trip 2, the next station on the track (or the nearest one without a track) and the arrival.
+ * kilometers, Trip 1 / Trip 2, the next station on the track, the nearest one (without a track, or nearer than that) and the arrival.
  * Tank size and consumption are set here (gear), "Reset" (after a fill-up) asks once before it resets.
  */
 @Composable
@@ -252,7 +254,10 @@ private fun FuelPanel(
 
     Column(modifier.panel().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // "Reset" below always has its full height; the rows share what is left
-        Column(Modifier.weight(1f), verticalArrangement = FUEL_ROWS) {
+        BoxWithConstraints(Modifier.weight(1f)) {
+        // Both fuel rows are one more than usual: without the room for it, the least needed row makes way, not the last one
+        val roomForAll = nearestFuel == null || match == null || maxHeight >= ALL_FUEL_ROWS_HEIGHT
+        Column(Modifier.fillMaxSize(), verticalArrangement = FUEL_ROWS) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("FUEL", color = NorthstarColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Spacer(Modifier.weight(1f))
@@ -270,18 +275,20 @@ private fun FuelPanel(
                 Text("${units.fromKm(g.rangeKm).roundToInt()}", color = level, fontSize = 40.sp, style = MapNumber)
                 Text(" ${units.distanceUnit} range", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
             }
-            InfoRow(NorthstarIcons.Fuel, "Since fill-up", units.distance(trip.sinceRefuelKm * 1000, 1))
+            if (roomForAll) InfoRow(NorthstarIcons.Fuel, "Since fill-up", units.distance(trip.sinceRefuelKm * 1000, 1))
             InfoRow(NorthstarIcons.Calendar, "Today", units.distance(trip.todayKm * 1000, 1))
             // Trip 1 / Trip 2: tap once, then tap "Reset?" to set it back to 0 (screen/TripRow.kt)
             val trips by TripMeters.state.collectAsState()
             TripRow(1, trips.trip1Km)
             TripRow(2, trips.trip2Km)
-            // Next fuel: distance (+ detour off the track); green/amber/red = what is left of the range there
+            // Nearest: straight distance with its direction ("direct" beside the distance along the track)
             if (nearestFuel != null) InfoRow(
-                NorthstarIcons.Fuel, "Nearest fuel" + (nearestFuel.station.name?.let { " · $it" } ?: ""), units.shortDistance(nearestFuel.distanceM),
+                NorthstarIcons.Fuel, (if (match != null) "Nearest, direct" else "Nearest fuel") + (nearestFuel.station.name?.let { " · $it" } ?: ""), units.shortDistance(nearestFuel.distanceM),
                 valueColor = fuelColor(nearestFuel.level(g.rangeKm)), modifier = Modifier.clickable(role = Role.Button) { onFuel(nearestFuel.station) },
                 arrow = { (nearestFuel.bearingDeg - screenUpDeg()).toFloat() },
-            ) else InfoRow(
+            )
+            // Next fuel: distance (+ detour off the track); green/amber/red = what is left of the range there
+            if (nearestFuel == null || match != null) InfoRow(
                 NorthstarIcons.Fuel, "Next fuel" + (fuel?.item?.name?.let { " · $it" } ?: if (ahead != null) " · none on track" else ""),
                 when {
                     // Distance on the track, plus the detour off it; whether the range reaches it shows in the color
@@ -295,6 +302,7 @@ private fun FuelPanel(
                 NorthstarIcons.Flag, "Track end" + (match?.let { " · ${units.distance(it.remainingM, 0)}" } ?: ""),
                 match?.let { trackAhead(nav, tracks)?.arrival } ?: NO_VALUE,
             )
+        }
         }
         if (confirm) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

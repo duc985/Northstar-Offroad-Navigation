@@ -4,14 +4,28 @@ import app.northstar.core.GeoPoint
 import app.northstar.core.bearingDegrees
 import app.northstar.core.distanceMeters
 
-/** The nearest fuel station without a followed track: straight distance and direction from the rider. */
+/** The nearest fuel station, on a followed track or not: straight distance and direction from the rider. */
 data class NearestFuel(val station: FuelStation, val distanceM: Double, val bearingDeg: Double) {
 
     /** Does the range reach it? The road there is longer than the straight line: reckoned with [DETOUR]. Null without a range. */
     fun level(rangeKm: Double): FuelLevel? = FuelCheck.check(rangeKm, distanceM * DETOUR / 1000, null, stationsKnown = true)?.level
 
+    /**
+     * Worth showing beside the next station on the followed track ([next], null = none known): off the track or behind the
+     * rider, and even by road ([DETOUR]) clearly nearer. [toTrackM]: way back to the track, when off it.
+     * [shown]: it is on the screen already and stays until it isn't nearer at all, so it doesn't come and go with every fix.
+     */
+    fun isNearerThan(next: Ahead<FuelStation>?, toTrackM: Double = 0.0, shown: Boolean = false): Boolean {
+        if (next == null) return true
+        // The same station as a point and as an area in the map: read by two searches, a few meters apart
+        if (distanceMeters(GeoPoint(station.lat, station.lon), GeoPoint(next.item.lat, next.item.lon)) < SAME_M) return false
+        return distanceM * DETOUR + (if (shown) 0.0 else CLEARLY_M) <= toTrackM + next.distanceM + next.offsetM
+    }
+
     companion object {
         const val DETOUR = 1.4
+        private const val SAME_M = 150.0
+        private const val CLEARLY_M = 1_000.0
     }
 }
 

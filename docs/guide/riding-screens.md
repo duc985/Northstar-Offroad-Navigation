@@ -28,7 +28,7 @@ Speed panel (left) and fuel panel (right)
 
 - **Since fill-up, Today, Trip 1, Trip 2:** distances, each with a grey symbol in front. Tap a trip, then “Reset?” to set it to zero.
 - **Next fuel, Track end:** distance to the next fuel station on the track, plus the detour off the track to reach it (e.g. “0.7 km +4.9 km”); the color shows whether the range reaches it (green = yes, amber = less than 30 km left on arrival, red = no). Track end: remaining distance and estimated arrival at the end of the track, without breaks.
-- **Nearest fuel:** takes the place of “Next fuel” while you follow no track, see [below](#nearest-fuel-station).
+- **Nearest fuel:** takes the place of “Next fuel” while you follow no track. On a track, “Nearest, direct” appears as well when another station is clearly nearer, see [below](#nearest-fuel-station).
 - **Reset:** tap it after filling up and confirm with “Reset – tank full”.
 - **Rev bar:** engine speed from the OBD2 adapter with the thousands as digits; the last fifth is red. A tap on the rev bar opens Settings › OBD2, where you choose the adapter.
 
@@ -50,7 +50,7 @@ Nearest fuel station on the full-screen map
 - **Color:** whether your range reaches it, with a reserve for the longer road (green = yes, amber = less than 30 km left on arrival, red = no).
 - **Tap:** opens the station with its address and **Navigate here**.
 
-While you follow a track or a route, the next station along it is shown instead. You can switch this off under **Settings › System › Functions › Nearest fuel station**.
+While you follow a track or a route, the next station along it comes first (“Next fuel”, distance along the track). Another station, off the track or behind you, is shown as well when it is clearly nearer, even with a detour on the road. It is marked **Nearest, direct**: straight-line distance, not along the track. On a low screen it takes the place of “Since fill-up”. You can switch this off under **Settings › System › Functions › Nearest fuel station**.
 
 ### Engine lamp
 
@@ -102,7 +102,7 @@ The buttons from left to right:
 - **Layers:** changes the map theme.
 - **Arrow:** switches between “track up” (the map turns with you) and “north up”.
 - **Position:** centers the map on your position again and follows you.
-- **Minus and plus:** zoom out and in.
+- **Minus and plus:** zoom out and in. While the map follows you, your position keeps its place on the screen.
 
 When **Ride recording** is switched on the bar also has a record button (white, red while recording), and with the **LoRa group ride** switched on a group button; both sit after Layers.
 

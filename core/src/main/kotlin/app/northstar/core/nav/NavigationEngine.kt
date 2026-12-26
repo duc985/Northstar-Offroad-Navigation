@@ -69,6 +69,8 @@ data class NavState(
     val reversed: Boolean,
     /** Next fuel station within reach of the track ahead (distance along the track + detour). */
     val nextFuel: Ahead<FuelStation>? = null,
+    /** The map was searched for stations along the followed track: without [nextFuel] there is none ahead (else: not known yet). */
+    val fuelKnown: Boolean = false,
     /** Next gate/barrier/ford on the track ahead. */
     val nextObstacle: Ahead<Obstacle>? = null,
     /** Surface at the current position (from the offline map), null if unknown/not computed. */
@@ -282,7 +284,7 @@ class NavigationEngine {
             fix = fix, speedMps = speed, display = display, predicted = predicted, snapped = snapped,
             autoZoom = zoom, match = match, nextCurve = nextCurve, nextWaypoint = nextWaypoint,
             wrongDirection = wrongDirection, reversed = reversed,
-            nextFuel = nextFuel, nextObstacle = nextObstacle, surface = surfaceNow, climb = climb, nearEnd = nearEnd,
+            nextFuel = nextFuel, fuelKnown = match != null && fuelIndex != null, nextObstacle = nextObstacle, surface = surfaceNow, climb = climb, nearEnd = nearEnd,
             fixIntervalS = interval, altitudeM = altitude,
         )
     }
