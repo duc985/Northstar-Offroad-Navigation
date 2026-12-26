@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
@@ -82,7 +83,7 @@ class MissingFilesStartTest {
     }
 
     private fun misses(vararg files: String) =
-        waitFor("not missing ${files.toList()}") { RouteNavigator.missingFiles.value == files.toList() && RouteNavigator.busy.value == null }
+        waitFor("not missing ${files.toList()}") { RouteNavigator.missingFiles.value?.names == files.toList() && RouteNavigator.busy.value == null }
 
     private fun download(phase: Phase, vararg files: String, forMap: String = "for this route") = main {
         if (phase == Phase.DONE) router.stored += files
@@ -116,7 +117,7 @@ class MissingFilesStartTest {
         val before = RouteNavigator.active.value!!
         main { RouteNavigator.recalculate(before, LocationHub.state.value!!) }
         waitFor("not computed again") { RouteNavigator.active.value !== before && RouteNavigator.busy.value == null }
-        assertEquals(listOf("E10_N50"), RouteNavigator.missingFiles.value, "the card still says what is loading")
+        assertEquals(listOf("E10_N50"), RouteNavigator.missingFiles.value?.names, "the card still says what is loading")
         download(Phase.DONE, "E10_N50")
         arrives(B)
     }
@@ -147,7 +148,7 @@ class MissingFilesStartTest {
         download(Phase.DOWNLOADING, "E10_N50")
         main { repo.activeKey = "other.gpx#0" }
         download(Phase.DONE, "E10_N50")
-        waitFor("the files still count as missing") { RouteNavigator.missingFiles.value.isEmpty() }
+        waitFor("the files still count as missing") { RouteNavigator.missingFiles.value == null }
         assertEquals(A, RouteNavigator.active.value?.destination)
         assertEquals(null, RouteNavigator.busy.value)
 
@@ -155,17 +156,35 @@ class MissingFilesStartTest {
         download(Phase.DOWNLOADING, "E15_N50")
         main { Destination.set(A) }
         download(Phase.DONE, "E15_N50")
-        waitFor("the files still count as missing") { RouteNavigator.missingFiles.value.isEmpty() }
+        waitFor("the files still count as missing") { RouteNavigator.missingFiles.value == null }
         assertEquals(A, RouteNavigator.active.value?.destination)
         assertEquals(null, RouteNavigator.busy.value)
     }
 
     @Test
     fun `the message says where the download is`() {
-        main { Destination.set(A) }
-        assertTrue("Download routing files" in RouteNavigator.missingFilesText())
-        main { Destination.set(null) } // to a track's start: its dialog has closed, no card is on the map
-        assertTrue("again" in RouteNavigator.missingFilesText())
+        assertTrue("Download routing files" in RouteNavigator.missingFilesText(null))
+        // To a track's start: its dialog has closed, the button is not on the map
+        assertTrue("again" in RouteNavigator.missingFilesText(RouteNavigator.TrackRef("t.gpx#0", false)))
+    }
+
+    @Test
+    fun `the hint belongs to the destination it was found for`() {
+        navigate(B); misses("E10_N45", "E10_N50")
+        main { Destination.set(null); RouteNavigator.stop() } // the X on the card
+        val goal = RouteNavigator.missingFiles.value!!.goal
+        assertFalse(goal.isSame(RouteGoal(A)), "another point would offer a download it doesn't need")
+        assertTrue(goal.isSame(RouteGoal(B.copy(name = "renamed"))), "the same point again still offers it")
+        assertFalse(goal.isSame(RouteGoal(B, RouteNavigator.TrackRef("t.gpx#0", false))))
+    }
+
+    @Test
+    fun `a track is joined at its start or from here`() {
+        val ref = RouteNavigator.TrackRef("t.gpx#0", false)
+        val here = RouteGoal(NamedPlace("T", "Track", 47.0, 14.0), ref)
+        assertTrue(here.isSame(RouteGoal(NamedPlace("T", "Track", 47.001, 14.0), ref)), "the nearest point moves with the rider")
+        assertFalse(here.isSame(RouteGoal(NamedPlace("T", "Track start", 50.0, 14.0), ref)))
+        assertFalse(here.isSame(here.copy(then = ref.copy(reversed = true))))
     }
 
     @Test

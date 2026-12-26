@@ -196,7 +196,8 @@ internal fun MapOverlays(
     // Stays open while a route is computed or its routing files are loaded, and opens when offline routing failed: there it says why and what to do
     val routeBusy by app.northstar.routing.RouteNavigator.busy.collectAsState()
     val routeTooFar by app.northstar.routing.RouteNavigator.tooFar.collectAsState()
-    val routeFiles by app.northstar.routing.RouteNavigator.missingFiles.collectAsState()
+    val routeMissing by app.northstar.routing.RouteNavigator.missingFiles.collectAsState()
+    val routeFiles = routeMissing?.takeIf { m -> destination?.let { m.goal.isSame(app.northstar.routing.RouteGoal(it)) } == true }?.names.orEmpty()
     LaunchedEffect(routeTooFar, routeFiles) {
         if (routeTooFar != null || routeFiles.isNotEmpty()) { routeChoice = true; routeChoiceTouch = System.currentTimeMillis() }
     }

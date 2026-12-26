@@ -28,6 +28,7 @@ import app.northstar.core.distanceMeters
 import app.northstar.core.nav.NavState
 import app.northstar.core.nav.TrackMatcher
 import app.northstar.core.search.NamedPlace
+import app.northstar.routing.RouteGoal
 import app.northstar.routing.RouteNavigator
 import app.northstar.search.Destination
 import app.northstar.ui.coords
@@ -106,7 +107,8 @@ internal fun MapPointDialog(
         }
         ToolHint("Navigate here")
         ProfileButton()
-        RouterButtons(straight, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
+        CloseWhenNavigating(RouteGoal(place()), onDismiss)
+        RouterButtons(RouteGoal(place()), straight, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
             val target = place()
             Destination.set(target)
             RouteNavigator.start(p, target)
