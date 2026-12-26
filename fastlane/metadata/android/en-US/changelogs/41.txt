@@ -9,3 +9,4 @@ Fixed:
 - Offline routing starts by itself once its files are loaded
 - Zooming keeps your position in place
 - A POI shown on the map stays in view while riding
+- Safer downloads and GPX import, elevation north of 60°
