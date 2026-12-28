@@ -10,6 +10,7 @@ import android.util.Log
 import app.northstar.core.angleDiff
 import app.northstar.core.nav.DisplayPose
 import app.northstar.core.nav.LookAhead
+import app.northstar.core.nav.StartZoom
 import app.northstar.core.nav.ZoomGlide
 import app.northstar.core.search.MapPoiCategory
 import org.mapsforge.core.model.BoundingBox
@@ -154,7 +155,7 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
 
         if (stores.isNotEmpty()) {
             view.setCenter(dataStore.boundingBox().centerPoint)
-            view.setZoomLevel(9)
+            view.setZoomLevel(StartZoom.OVERVIEW.toByte())
         }
     }
 

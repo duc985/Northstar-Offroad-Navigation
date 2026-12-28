@@ -49,6 +49,9 @@ fresh; allow; run RemoteFrameDeviceTest
 for t in zoomGlidesWithTheSpeed touchDuringTheGlide mapStaysStillWhileStandingInABend followingEndsBehindTheLastPoint; do
   fresh; allow; run RideDeviceTest#$t
 done
+for t in firstPositionBringsTheMapCloser levelChosenBeforeStays trackShownBeforeTheFirstPosition; do
+  fresh; allow; run FirstStartDeviceTest#$t
+done
 fresh; allow; run RestartDeviceTest#before
 adb shell am force-stop $APP
 run RestartDeviceTest#after
