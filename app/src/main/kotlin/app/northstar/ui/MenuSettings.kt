@@ -356,9 +356,10 @@ private fun ObdSettings(s: Settings) {
         }
         Divider()
         ToggleRow("WunderLINQ (BMW)", "Instead of the adapter: rpm, engine temperature, voltage and range from the WunderLINQ app on this device", s.wunderLinqData) { s.useWunderLinq(it) }
-        if (s.wunderLinqData) Hint(
+        if (s.wunderLinqData) Text(
             if (obd.link == app.northstar.obd.ObdLink.CONNECTED) "Receiving values from the WunderLINQ app."
             else "No values yet. Ignition on, WunderLINQ app opened once and connected?",
+            Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
         )
         Divider()
         // Numbers only on the buttons (six in a row), the unit in the title

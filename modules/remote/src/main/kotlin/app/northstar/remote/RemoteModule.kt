@@ -269,9 +269,8 @@ object RemoteModule : NorthstarModule() {
 
     @Composable
     private fun WheelHelp() {
-        Hint("On the map: turn = zoom. Push left: a yellow frame appears on the buttons. Push right: track-up ↔ north-up, or back to your position if the map was moved. Hold left: back to the app used before. Hold right: back to your position.")
-        Hint("With the frame, in menus and in dialogs: turn = button by button. Push right = press the button, push left = back. After 10 seconds without a movement the frame goes away and the wheel zooms again.")
-        Hint("WunderLINQ app: use the mode “Default”, the same keys as for the MyRoute-app. “Media” and “Direct” send other keys.")
+        Hint("Map: turn to zoom, push left for a yellow frame on the buttons. With the frame and in menus: turn = next button, push right = press, push left = back. 10 seconds without a movement: the wheel zooms again.")
+        Hint("WunderLINQ app: mode “Default” (the keys of the MyRoute-app), not “Media” or “Direct”.")
     }
 
     @Composable
