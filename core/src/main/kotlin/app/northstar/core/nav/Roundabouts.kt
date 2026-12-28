@@ -46,12 +46,24 @@ class RoundaboutPass(
     val roundabout: Roundabout, val startM: Double, val endM: Double, val exit: Int?, val enterDeg: Double, val leaveDeg: Double,
 )
 
-/** The next roundabout: [distanceM] to it, 0 while riding around. */
-class RoundaboutAhead(val pass: RoundaboutPass, val distanceM: Double) {
-    /** Comes before [curve], or is so near that it matters more. */
-    fun isFirst(curve: CurveAhead?): Boolean = distanceM <= NEAR_M || distanceM <= RANGE_M && (curve == null || curve.distanceM > distanceM)
+/** The next roundabout: [distanceM] to it, 0 while riding around. [announced]: near enough to be shown ([RoundaboutNotice]). */
+class RoundaboutAhead(val pass: RoundaboutPass, val distanceM: Double, val announced: Boolean = false) {
+    /** Comes before [curve]: a turn on the way to the roundabout is never hidden by it, however near both are. */
+    fun isFirst(curve: CurveAhead?): Boolean = announced && (curve == null || curve.curve.startM > pass.startM)
+}
 
-    private companion object { const val NEAR_M = 300.0; const val RANGE_M = 1500.0 }
+/** When a roundabout is shown: from 200 m before it on, from 300 m above 70 km/h. Once shown it stays, also when braking. */
+class RoundaboutNotice {
+    private var shown: RoundaboutPass? = null
+
+    fun update(next: RoundaboutAhead?, speedMps: Double): RoundaboutAhead? {
+        val near = next != null && next.distanceM <= if (speedMps > FAST_MPS) FAR_M else NEAR_M
+        // Beyond both limits again (the ride jumped back): from the start
+        shown = next?.pass?.takeIf { near || it === shown && next.distanceM <= FAR_M }
+        return next?.let { RoundaboutAhead(it.pass, it.distanceM, announced = shown != null) }
+    }
+
+    private companion object { const val NEAR_M = 200.0; const val FAR_M = 300.0; const val FAST_MPS = 70 / 3.6 }
 }
 
 /** Finds roundabouts in the ways of the offline map. */
@@ -256,8 +268,8 @@ class TrackRoundabouts(track: Track, roundabouts: List<Roundabout>, reversed: Bo
 
     fun nextAhead(doneM: Double): RoundaboutAhead? = passes.firstOrNull { it.endM > doneM }?.let { RoundaboutAhead(it, (it.startM - doneM).coerceAtLeast(0.0)) }
 
-    /** The bends into, around and out of a roundabout are no curves of their own. */
-    fun covers(c: Curve): Boolean = passes.any { c.startM < it.endM + AROUND_M && c.endM > it.startM - AROUND_M }
+    /** The bends into, around and out of the roundabouts: no curves of their own, but a turn shortly before or after is one. */
+    val bends: List<ClosedRange<Double>> get() = passes.map { it.startM - AROUND_M..it.endM + AROUND_M }
 
     /** [path]: along, x, y from the first to the last point near the ring; null if the track only passes by. */
     private fun pass(r: Roundabout, path: List<DoubleArray>, ended: Boolean): RoundaboutPass? {
@@ -295,7 +307,7 @@ class TrackRoundabouts(track: Track, roundabouts: List<Roundabout>, reversed: Bo
 
     private companion object {
         const val STEP = 2.0
-        const val AROUND_M = 10.0
+        const val AROUND_M = 30.0
         const val CELL = 0.002
         const val ON_RING_M = 10.0
         const val ROAD_M = 18.0

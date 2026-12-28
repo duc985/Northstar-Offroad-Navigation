@@ -32,7 +32,7 @@ data class Curve(val startM: Double, val endM: Double, val angleDeg: Double, val
  * gives the local turn rate, which filters GPX zig-zag noise. Consecutive samples turning in the same
  * direction form a curve; curves with less than [MIN_ANGLE_DEG] total turn are ignored.
  */
-class CurveDetector(track: Track, reversed: Boolean) {
+class CurveDetector(track: Track, reversed: Boolean, /** Where bends don't count: they belong to a roundabout ([TrackRoundabouts.bends]). */ without: List<ClosedRange<Double>> = emptyList()) {
 
     val curves: List<Curve>
 
@@ -53,6 +53,8 @@ class CurveDetector(track: Track, reversed: Boolean) {
         val turn = DoubleArray(samples.size) { i ->
             if (i == 0 || heading[i].isNaN() || heading[i - 1].isNaN()) 0.0 else angleDiff(heading[i - 1], heading[i])
         }
+
+        for (r in without) for (i in (r.start / STEP_M).toInt().coerceAtLeast(0)..(r.endInclusive / STEP_M).toInt().coerceAtMost(turn.size - 1)) if (i * STEP_M in r) turn[i] = 0.0
 
         val found = mutableListOf<Curve>()
         var i = 0
@@ -87,14 +89,13 @@ class CurveDetector(track: Track, reversed: Boolean) {
      * Curve to show at [doneM] (distance along the track in travel direction): the current curve until
      * its middle is passed (long hairpins stay visible), then the next one.
      */
-    fun nextCurve(doneM: Double, skip: (Curve) -> Boolean = { false }): Curve? {
+    fun nextCurve(doneM: Double): Curve? {
         // binary search for the first curve whose middle lies ahead
         var lo = 0; var hi = curves.size
         while (lo < hi) {
             val mid = (lo + hi) ushr 1
             if ((curves[mid].startM + curves[mid].endM) / 2 <= doneM) lo = mid + 1 else hi = mid
         }
-        while (lo < curves.size && skip(curves[lo])) lo++
         return curves.getOrNull(lo)
     }
 
