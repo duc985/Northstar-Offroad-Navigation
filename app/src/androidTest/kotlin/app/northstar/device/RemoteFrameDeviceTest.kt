@@ -494,8 +494,8 @@ class RemoteFrameDeviceTest {
     fun wheelOnTheDashboard() {
         wheelOn()
         val zoom = startZoom()
-        keys(DOWN, DOWN); waitUntil("zoomed out twice") { mapZoom() == zoom - 2 }
-        keys(UP, UP, UP); waitUntil("zoomed in three times") { mapZoom() == zoom + 1 }
+        keys(DOWN, DOWN); waitZoom(zoom - 2)
+        keys(UP, UP, UP); waitZoom(zoom + 1)
         assertEquals("turning shows no frame", null, framed())
         keys(LEFT); assertFramed("GPX")
         keys(DOWN, DOWN, DOWN); assertFramed("Settings") // one shell command: the keys come right after each other
@@ -516,7 +516,7 @@ class RemoteFrameDeviceTest {
         upright()
         wheelOn()
         val zoom = startZoom()
-        keys(DOWN); waitUntil("zoomed out") { mapZoom() == zoom - 1 }
+        keys(DOWN); waitZoom(zoom - 1)
         keys(LEFT); assertNotEquals("a frame on the page", null, waitFramed())
         turnTo("Exit"); keys(A)
         waitUntil("the question") { shown("Exit Northstar?") }
@@ -525,7 +525,7 @@ class RemoteFrameDeviceTest {
         turnTo("Whole map"); keys(RIGHT); waitUntil("the whole map") { !shown("No engine fault") }
         keys(LEFT); assertNotEquals("a frame on the map", null, waitFramed())
         pause(11_500); assertEquals("gone by itself", null, framed())
-        keys(UP); waitUntil("the wheel zooms again") { mapZoom() == zoom }
+        keys(UP); waitZoom(zoom)
     }
 
     /** The key monitor in the settings of an upright phone, a window of its own: every movement of the wheel arrives there and does nothing else. */
@@ -577,6 +577,13 @@ class RemoteFrameDeviceTest {
     }
 
     private fun mapZoom(): Int = onMap { it.model.mapViewPosition.zoomLevel.toInt() }
+
+    private fun waitZoom(level: Int) {
+        val end = SystemClock.elapsedRealtime() + 10_000
+        while (mapZoom() != level && SystemClock.elapsedRealtime() < end) pause(100)
+        val zoom = mapZoom()
+        assertTrue("zoom $zoom instead of $level, framed ${framed()}, menu ${shown("Back")}, keys ${onMain { RemoteModule.monitor.value.map { it.second } }}", zoom == level)
+    }
 
     /** Without a map and a position the map has no zoom level yet (0): the first step would go to the lowest one. */
     private fun startZoom(): Int = 12.also { z -> onMap { it.setZoomLevel(z.toByte()) }; pause(500) }
