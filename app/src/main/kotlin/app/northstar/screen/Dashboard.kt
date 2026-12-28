@@ -93,6 +93,8 @@ import app.northstar.core.obd.CoolantWarning
 import app.northstar.fuel.FuelTrip
 import app.northstar.fuel.TripMeters
 import app.northstar.location.NavService
+import app.northstar.ui.RoundaboutSymbol
+import app.northstar.ui.roundaboutLabel
 import app.northstar.ui.DirectionArrow
 import app.northstar.ui.NorthstarColors
 import app.northstar.ui.NorthstarIcons
@@ -251,7 +253,7 @@ private val THEN_FROM_WIDTH = 300.dp
 private val THEN_HEIGHT = 38.dp
 private val THEN_WIDTH = 64.dp
 
-/** Next curve with its shape – or, off the track, red with the arrow back to it. */
+/** Next curve or roundabout with its shape – or, off the track, red with the arrow back to it. */
 @Composable
 internal fun Guidance(
     nav: NavState?, match: TrackMatch?, screenUpDeg: () -> Float, modifier: Modifier, onBackToTrack: (() -> Unit)? = null,
@@ -267,8 +269,11 @@ internal fun Guidance(
     ) {
         val h = maxHeight
         val curve = nav?.nextCurve?.takeIf { match != null }
+        val round = nav?.nextRoundabout?.takeIf { match != null && it.isFirst(nav.nextCurve) }
+        val roundSymbol = if (narrow) minOf(h, maxWidth * 0.36f) else h * 0.98f
+        val roundRoom = maxWidth - roundSymbol - (if (narrow) 6.dp else 10.dp)
         // The curve right after it: below where there is height for it, else at the side; a phone has room for neither
-        val then = nav?.afterCurve?.takeIf { curve != null && !off && !narrow }
+        val then = nav?.afterCurve?.takeIf { curve != null && !off && !narrow && round == null }
         val below = then != null && h >= THEN_FROM_HEIGHT
         val beside = then != null && !below && maxWidth >= THEN_FROM_WIDTH
         val main = if (below) h - THEN_HEIGHT else h
@@ -287,6 +292,14 @@ internal fun Guidance(
                         val long = "to track · tap: back ›"
                         val longFits = !narrow && with(LocalDensity.current) { rememberTextMeasurer().measure(long, LocalTextStyle.current.merge(SMALL_LABEL), softWrap = false, maxLines = 1).size.width.toDp() } <= room
                         FitText(if (back == null) "to track" else if (longFits) long else "tap: back ›", Color.White, SMALL_LABEL, room)
+                    }
+                }
+                round != null -> {
+                    val exit = shownExit(nav, round.pass)
+                    RoundaboutSymbol(round.pass, exit, Modifier.size(roundSymbol))
+                    Column {
+                        FitText(curveDistance(round.distanceM), Color.White, MapNumber.copy(fontSize = figure), roundRoom)
+                        FitText(roundaboutLabel(exit), NorthstarColors.Attention, SMALL_LABEL.copy(fontSize = if (narrow) 17.sp else 20.sp), roundRoom)
                     }
                 }
                 curve != null -> {

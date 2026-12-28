@@ -105,6 +105,7 @@ import app.northstar.module.MapButton
 import app.northstar.module.NorthstarModule
 import app.northstar.settings.Settings
 import app.northstar.ui.CurveCard
+import app.northstar.ui.RoundaboutCard
 import app.northstar.ui.ElevationCard
 import app.northstar.ui.GpsQuality
 import app.northstar.ui.NorthstarColors
@@ -331,7 +332,7 @@ internal fun MapOverlays(
             // Top: speed (optional) – GPS problems are always shown; below it the next curve
             if ((!panels && settings.showSpeed) || ((!dataPanels || uprightPanels) && !gps.gpsOk)) SpeedCard(nav, gps)
             // Navigation to the destination: next turn, then destination with Navigate offline/online (screen/RouteUi.kt)
-            RouteTurnCard(nav, tracks, Modifier.fillMaxWidth())
+            RouteTurnCard(nav, tracks, panels, Modifier.fillMaxWidth())
             destination?.let { d ->
                 DestinationCard(d, nav?.fix?.let { org.mapsforge.core.model.LatLong(it.lat, it.lon) }, onShow = {
                     camera.showPlace(d.lat, d.lon)
@@ -339,7 +340,10 @@ internal fun MapOverlays(
                 }, modifier = Modifier.fillMaxWidth())
                 if (routeChoice) RoutePanel(d, onOpenModule, onLater = { filesLater = routeFiles.joinToString(); routeChoice = false; app.northstar.routing.RouteNavigator.forgetWaiting() }, Modifier.fillMaxWidth())
             }
-            if (gps.gpsOk && !dataPanels) nav?.nextCurve?.takeIf { it.distanceM <= 1500 }?.let { CurveCard(it, nav.afterCurve, Modifier.fillMaxWidth()) }
+            // On the way to a destination the turn card above has it
+            val ownRoute = routeActive != null && tracks.activeKey == app.northstar.routing.RouteNavigator.KEY
+            if (gps.gpsOk && !dataPanels && !ownRoute) nav?.nextRoundabout?.takeIf { it.isFirst(nav.nextCurve) }?.let { RoundaboutCard(it.pass, it.pass.exit, it.distanceM, Modifier.fillMaxWidth()) }
+            if (gps.gpsOk && !dataPanels) nav?.nextCurve?.takeIf { it.distanceM <= 1500 }?.let { CurveCard(it, nav.afterCurve?.takeIf { nav.nextRoundabout?.isFirst(nav.nextCurve) != true }, Modifier.fillMaxWidth()) }
 
             },
             bottom = {
