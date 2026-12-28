@@ -497,6 +497,11 @@ class RemoteFrameDeviceTest {
         keys(DOWN, DOWN); waitZoom(zoom - 2)
         keys(UP, UP, UP); waitZoom(zoom + 1)
         assertEquals("turning shows no frame", null, framed())
+        // After a touch the first click counts too, and only for the zoom: Android would lose it and frame a button
+        shell("input tap 3 3"); pause(800)
+        keys(DOWN); waitZoom(zoom)
+        assertEquals("still no frame", null, framed())
+        keys(UP); waitZoom(zoom + 1)
         keys(LEFT); assertFramed("GPX")
         keys(DOWN, DOWN, DOWN); assertFramed("Settings") // one shell command: the keys come right after each other
         keys(UP); assertFramed("Apps")

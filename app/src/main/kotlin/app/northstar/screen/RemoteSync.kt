@@ -53,7 +53,7 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
         if ((frame.dashboard.framed || worker.onMap) && !worker.menuMode) { delay(FRAME_VISIBLE_MS); worker.hide() }
     }
     LaunchedEffect(input) {
-        snapshotFlow { input.inputMode }.collect { if (it == InputMode.Touch && (frame.dashboard.framed || worker.onMap)) worker.hide() }
+        snapshotFlow { input.inputMode }.collect { if (it == InputMode.Touch) worker.touched() }
     }
     LaunchedEffect(map) {
         // The point menu: A right after opening it goes back to the position; once the joystick was used, A presses the framed button
@@ -61,6 +61,7 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
         Modules.host.remoteActions.collect { a ->
             val popup = frontWindow(activity) !== activity.window.decorView
             val point = dialogs.location
+            if (!popup && !frame.menuShown) worker.dropAndroidsFrame()
             when (a) {
                 RemoteAction.ZoomIn -> if ((popup && point == null) || frame.menuShown) worker.page(RemoteButton.UP, popup) else camera.manualZoom(+1)
                 RemoteAction.ZoomOut -> if ((popup && point == null) || frame.menuShown) worker.page(RemoteButton.DOWN, popup) else camera.manualZoom(-1)
@@ -81,6 +82,7 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                 }
                 is RemoteAction.Wheel -> {
                     val onButtons = popup || frame.menuShown || frame.area?.framed == true || worker.onMap
+                    if (!onButtons && !frame.parked) frame.hide() // on the map alone too, else a button there keeps Android's frame
                     when (WheelInput.action(a.key, onButtons)) {
                         WheelAction.ZOOM_IN -> camera.manualZoom(+1)
                         WheelAction.ZOOM_OUT -> camera.manualZoom(-1)
@@ -122,7 +124,7 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                     point != null -> dialogs.closePoint(map)
                     popup -> popupBack(activity)
                     frame.menuShown -> back(activity)
-                    frame.dashboard.framed -> frame.hide()
+                    frame.dashboard.framed -> worker.hide()
                     else -> camera.toggleTrackUp(settings.compassWhenStanding)
                 }
                 // B held: waypoint here (riding aid "Waypoint button", Settings › Functions)
@@ -130,7 +132,7 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                 is RemoteAction.MenuMode -> {
                     worker.menuMode = a.on
                     when {
-                        !a.on -> frame.hide()
+                        !a.on -> worker.hide()
                         popup || frame.area?.framed != true -> worker.step(RemoteButton.DOWN, popup)
                     }
                 }
@@ -163,11 +165,19 @@ private class FrameKeys(private val activity: Activity, private val frame: Remot
         step(RemoteButton.NEXT, popup = false)
     }
 
-    fun hide() { onMap = false; frame.hide() }
+    fun hide() { ours = false; onMap = false; frame.hide() }
+
+    /** The frame on the dashboard came from the remote. */
+    private var ours = false
+
+    fun touched() { if (frame.dashboard.framed || onMap) hide() else ours = false }
+
+    /** The first arrow key after a touch makes Android frame some button by itself. Nobody asked for it: the key means the map, or the first step. */
+    fun dropAndroidsFrame() { if (frame.dashboard.framed && !ours) hide() }
 
     /** One step; where no button is framed yet, the first step only shows the frame. */
     fun step(button: RemoteButton, popup: Boolean) {
-        lastKey = SystemClock.uptimeMillis()
+        lastKey = SystemClock.uptimeMillis(); ours = true
         val area = frame.area.takeIf { !popup }
         if (area != null && !area.framed) { leaveTouchMode(frontWindow(activity)); frame.show(); return }
         area?.pastEnd = false
