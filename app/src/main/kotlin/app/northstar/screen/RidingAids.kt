@@ -37,14 +37,14 @@ internal fun backToTrackAction(tracks: TrackController, settings: Settings, open
 @Composable
 internal fun BackToTrackDialog(tracks: TrackController, onOpenModule: (String) -> Unit, onDismiss: () -> Unit) {
     val nav by LocationHub.state.collectAsState()
-    val fix = nav?.fix
+    val fix = currentFix(nav)
     val key = tracks.activeKey
     val track = tracks.activeTrack
     val join = if (track != null && fix != null) TrackJoin.nearest(track, fix.lat, fix.lon) else null
     if (key == null || track == null || key == RouteNavigator.KEY) { LaunchedEffect(Unit) { onDismiss() }; return }
     val name = track.name.ifBlank { tracks.activeEntry?.title ?: "track" }
     ToolDialog("Back to track", onDismiss) {
-        ToolHint(join?.let { "Nearest point of “$name”: ${distanceLabel(it.distanceM)} away" } ?: "No GPS position yet – routing needs one.")
+        ToolHint(join?.let { "Nearest point of “$name”: ${distanceLabel(it.distanceM)} away" } ?: "No GPS right now – routing needs a position.")
         if (join != null) {
             ProfileButton()
             ToolHint("Navigate there, then follow the track again")

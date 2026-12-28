@@ -90,7 +90,11 @@ enum class Freshness { FRESH, STALE, OLD;
 data class MeetingPoint(val id: Int, val point: GeoPoint, val name: String, val fromNum: Int, val atMs: Long, val expireMs: Long?)
 
 /** Something to show briefly over the map, e.g. "Tom: Breakdown / help! · 1.4 km". */
-data class GroupAlert(val fromNum: Int, val text: String, val status: QuickStatus?, val point: GeoPoint?, val atMs: Long) {
+data class GroupAlert(
+    val fromNum: Int, val text: String, val status: QuickStatus?, val point: GeoPoint?, val atMs: Long,
+    /** The place in a call for help may be far off ([HelpMessage]). */
+    val uncertain: Boolean = false,
+) {
     /** Breakdowns stay until tapped away. */
     val sticky: Boolean get() = status?.urgent == true
 }
@@ -149,10 +153,11 @@ class GroupRide(private val clock: () -> Long = System::currentTimeMillis) {
                 if (!heard(e.head, now)) return null
                 val status = QuickStatus.of(e.text)
                 val r = riders.getValue(e.head.from)
-                if (status != null) riders[e.head.from] = r.copy(status = status, statusAtMs = now)
+                val place = if (status == QuickStatus.HELP) HelpMessage.place(e.text) else null
+                if (status != null) riders[e.head.from] = r.withPlace(place, now).copy(status = status, statusAtMs = now)
                 version++
                 val text = status?.text ?: e.text.substringBefore(" [ns:").take(80)
-                return GroupAlert(e.head.from, text, status, if (status == QuickStatus.MEET) null else r.position, now)
+                return GroupAlert(e.head.from, text, status, if (status == QuickStatus.MEET) null else riders.getValue(e.head.from).position, now, place?.uncertain == true)
             }
             is MeshEvent.PositionReport -> {
                 if (!heard(e.head, now)) return null
@@ -189,6 +194,13 @@ class GroupRide(private val clock: () -> Long = System::currentTimeMillis) {
 
     /** Forget a node (it reappears with its next packet). */
     fun forget(num: Int) { if (riders.remove(num) != null) version++ }
+
+    /** The place from a call for help, unless a newer one is known. Of unknown age: only if there is none at all, shown as old. */
+    private fun Rider.withPlace(place: HelpMessage.Place?, now: Long): Rider {
+        val at = place?.let { now - (it.ageMs ?: Freshness.OLD_MS) } ?: return this
+        val known = position != null
+        return if (known && (place.ageMs == null || at < (positionAtMs ?: 0))) this else copy(position = place.point, positionAtMs = at)
+    }
 
     /** Notes the sender as heard; false for packets of the own node or nonsense senders. */
     private fun heard(head: PacketHead, now: Long): Boolean {

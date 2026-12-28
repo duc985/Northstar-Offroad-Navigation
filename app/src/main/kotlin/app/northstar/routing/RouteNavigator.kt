@@ -8,6 +8,7 @@ import androidx.core.content.edit
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
 import app.northstar.core.nav.NavState
+import app.northstar.core.nav.isCurrent
 import app.northstar.core.route.RerouteGate
 import app.northstar.core.route.RerouteHold
 import app.northstar.core.route.Route
@@ -112,7 +113,7 @@ object RouteNavigator {
     /** Its routing files are there, but the app was closed meanwhile: the screen asks whether to start it ([startReady], [dropReady]). */
     internal val ready: StateFlow<WaitingRoute?> = _ready.asStateFlow()
 
-    /** [ready] was accepted before the first position: started with it. */
+    /** A route asked for without a current position: started with the next one. */
     private var readyWithFix: WaitingRoute? = null
 
     /** The screen (one object per activity) that is open; null once the rider has closed the app – downloads go on without it. */
@@ -165,12 +166,17 @@ object RouteNavigator {
         val p = provider(w.provider) ?: return
         // A navigation from before the restart would be continued with that same position
         resume = null
-        val fix = LocationHub.state.value?.fix
-        if (fix != null && SystemClock.elapsedRealtime() - fix.receivedAtMs < FRESH_MS) { start(p, w.goal.destination, w.goal.then); return }
+        if (currentFix() != null) start(p, w.goal.destination, w.goal.then) else startWithFix(w)
+    }
+
+    /** An older position may be from before the app was closed, or from where the GPS was lost. */
+    private fun currentFix() = LocationHub.state.value?.fix?.takeIf { it.isCurrent(SystemClock.elapsedRealtime()) }
+
+    private fun startWithFix(w: WaitingRoute) {
         cancelRouting()
         readyWithFix = w
         _busy.value = "Waiting for GPS …"
-        _messages.tryEmit("The route starts as soon as there is a GPS position")
+        _messages.tryEmit("No GPS right now – the route starts as soon as there is a position")
     }
 
     /** The rider doesn't want the [ready] route any more. */
@@ -247,8 +253,13 @@ object RouteNavigator {
      * To a fuel station, the track followed so far is kept in mind for the way back ([TrackDetour]).
      */
     fun start(provider: RouteProvider, destination: NamedPlace, then: TrackRef? = null) {
-        val fix = LocationHub.state.value?.fix
-        if (fix == null) { _messages.tryEmit("No GPS position yet – wait for GPS, then try again"); return }
+        val fix = currentFix()
+        if (fix == null) {
+            // Replaces what the rider asked for before, as a computed route does
+            _tooFar.value = null; _missingFiles.value = null; waiting = null; dropReady()
+            startWithFix(WaitingRoute(provider.label, RouteGoal(destination, then), emptyList(), repo?.activeKey))
+            return
+        }
         // Already there: a router finds no route over a few metres, and none is needed
         if (distanceMeters(GeoPoint(fix.lat, fix.lon), GeoPoint(destination.lat, destination.lon)) < NEAR_M) {
             if (then == null) { _messages.tryEmit("You are already at ${destination.name}"); return }
@@ -332,7 +343,8 @@ object RouteNavigator {
         TrackDetour.onNavigation(s)
         readyWithFix?.let { w ->
             readyWithFix = null; _busy.value = null
-            if (isWanted(w)) provider(w.provider)?.let { start(it, w.goal.destination, w.goal.then) }
+            // Following something else by now: the rider changed their mind
+            if (isWanted(w) && (w.restored || repo?.activeKey == w.followed)) provider(w.provider)?.let { start(it, w.goal.destination, w.goal.then) }
             return
         }
         resume?.let { r -> if (_busy.value == null) { resume = null; resume(r, s) }; return }
@@ -475,6 +487,4 @@ object RouteNavigator {
     /** Standing this close to a fuel station (its middle on the map) is being there. */
     private const val AT_FUEL_M = 60.0
     private const val STANDING_MPS = 1.0
-    /** An older position may be from before the app was closed. */
-    private const val FRESH_MS = 10_000L
 }

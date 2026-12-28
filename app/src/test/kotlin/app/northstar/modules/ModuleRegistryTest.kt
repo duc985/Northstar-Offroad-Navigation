@@ -51,6 +51,7 @@ private class FakeHost : ModuleHost {
     override val context: Context get() = error("unused")
     override val debugBuild = false
     override fun startGps() = Unit
+    override fun lastFix() = null
     override fun redrawMap() { redraws++ }
     override fun addTrack(file: File) = ""
     override fun replay(steps: List<ReplayStep>, speed: Double) = Unit

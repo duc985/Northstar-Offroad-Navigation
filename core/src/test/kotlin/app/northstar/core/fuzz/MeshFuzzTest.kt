@@ -29,6 +29,7 @@ class MeshFuzzTest {
             MeshFrames.nodeInfo(0xa3f9b2c1.toInt(), "Tom Rally", "TOM", p, 77, 1_800_000_000),
             MeshFrames.positionPacket(7, p, -20),
             MeshFrames.textPacket(9, QuickStatus.HELP.message()),
+            MeshFrames.textPacket(9, "Breakdown / help! 30.12345, -40.54321 (3 h 20 min old, may be far off) [ns:sos]"),
             MeshFrames.telemetryPacket(9, 55),
             MeshFrames.waypointPacket(9, 3, p, "Meeting point"),
         )
@@ -40,7 +41,7 @@ class MeshFuzzTest {
                 val e = MeshProtocol.decodeFromRadio(input) ?: return@runCatching
                 ride.onEvent(e)
                 for (v in RiderViews.of(ride.riders(), emptyList(), p, false, 1_800_000_000_000L)) {
-                    v.rider.position?.let { check(it.lat.isFinite() && it.lon.isFinite()) }
+                    v.rider.position?.let { check(it.lat in -90.0..90.0 && it.lon in -180.0..180.0) }
                     v.distanceM?.let { check(it.isFinite() && it >= 0) { "distance $it" } }
                     check(v.label.length <= MeshProtocol.MAX_TEXT) { "label too long" }
                     check(v.label.none { Character.isISOControl(it) }) { "control character in label" }

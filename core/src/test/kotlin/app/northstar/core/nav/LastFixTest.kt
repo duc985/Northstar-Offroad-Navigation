@@ -87,4 +87,11 @@ class LastFixTest {
             listOf(59_999L, min, 59 * min, 60 * min, 200 * min, 1439 * min, 1440 * min, 2879 * min, 2880 * min, 400 * 1440 * min).map(LastFix::ageText),
         )
     }
+
+    @Test
+    fun `what happens here needs a fix of the last ten seconds`() {
+        val fix = GpsFix(30.0, -40.0, 0.0, null, 5.0, 1_800_000_000_000L, altitudeM = null, receivedAtMs = 50_000)
+        assertTrue(fix.isCurrent(50_000)); assertTrue(fix.isCurrent(59_999))
+        assertFalse(fix.isCurrent(60_000)); assertFalse(fix.isCurrent(3_600_000))
+    }
 }

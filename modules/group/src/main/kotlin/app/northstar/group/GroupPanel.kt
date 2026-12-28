@@ -32,7 +32,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.northstar.core.mesh.Freshness
 import app.northstar.core.mesh.QuickStatus
+import app.northstar.core.mesh.RiderViews
 import app.northstar.core.units
 import app.northstar.ui.NorthstarColors
 import app.northstar.ui.NorthstarIcons
@@ -41,6 +43,8 @@ import kotlinx.coroutines.delay
 /** Quick messages stay open this long untouched. */
 private const val QUICK_OPEN_MS = 15_000L
 private const val REFUSED_MS = 5_000L
+/** Long enough to read which position went out. */
+private const val SENT_HELP_MS = 6_000L
 
 /**
  * Over the map, above the button bar: an alert from another rider ("Tom: Breakdown / help! · 1.4 km") and – after the
@@ -55,7 +59,13 @@ internal fun GroupMapPanel() {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         alert?.let { a ->
             val v = riders.firstOrNull { it.rider.num == a.fromNum }
-            val distance = v?.distanceM?.let { " · " + units.shortDistance(it) } ?: ""
+            // An old or doubtful place must not look like the current one
+            val doubt = listOfNotNull(
+                v?.ageMs?.takeIf { v.freshness != Freshness.FRESH }?.let { "from " + RiderViews.ageText(it) },
+                if (a.uncertain) "may be far off" else null,
+            )
+            val distance = v?.distanceM?.let { " · " + units.shortDistance(it) }.orEmpty() +
+                if (v?.rider?.position == null || doubt.isEmpty()) "" else doubt.joinToString(", ", " · position ")
             Row(
                 Modifier.widthIn(max = 560.dp)
                     .background(if (a.sticky) AlertRed else NorthstarColors.Night.copy(alpha = 0.94f), RoundedCornerShape(16.dp))
@@ -66,7 +76,7 @@ internal fun GroupMapPanel() {
                 Icon(NorthstarIcons.Group, null, tint = Color.White, modifier = Modifier.size(22.dp))
                 Text(
                     "${v?.takeIf { it.member != null || it.rider.nodeName.isNotBlank() || it.rider.shortName.isNotBlank() }?.label ?: "Unknown rider"}: ${a.text}$distance",
-                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 2,
+                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 3,
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 Box(
@@ -76,7 +86,7 @@ internal fun GroupMapPanel() {
             }
         }
         if (open) {
-            LaunchedEffect(sent) { delay(if (sent != null && System.currentTimeMillis() - sent!!.second < 3_000) 2_000 else QUICK_OPEN_MS); GroupHub.quickOpen.value = false }
+            LaunchedEffect(sent) { delay(if (sent != null && System.currentTimeMillis() - sent!!.second < 3_000) (if (sent!!.first.urgent) SENT_HELP_MS else 2_000) else QUICK_OPEN_MS); GroupHub.quickOpen.value = false }
             QuickMessages(onMap = true)
         }
     }
@@ -97,9 +107,11 @@ internal fun QuickMessages(onMap: Boolean) {
     ) {
         val s = sent
         val showSent by androidx.compose.runtime.produceState(false, s) {
-            value = s != null && System.currentTimeMillis() - s.second < 3_000
-            if (value) { delay(3_000); value = false }
+            val shownMs = if (s?.first?.urgent == true) SENT_HELP_MS else 3_000
+            value = s != null && System.currentTimeMillis() - s.second < shownMs
+            if (value) { delay(shownMs); value = false }
         }
+        val sentPlace by GroupHub.sentPlace.collectAsState()
         val refused by GroupHub.meetingWithoutGps.collectAsState()
         val showRefused by androidx.compose.runtime.produceState(false, refused) {
             value = System.currentTimeMillis() - refused < REFUSED_MS
@@ -108,7 +120,7 @@ internal fun QuickMessages(onMap: Boolean) {
         val info = when {
             !connected -> "Not connected to your node – messages can't go out"
             showRefused -> "No GPS right now – meeting point not sent"
-            showSent && s != null -> "Sent: ${s.first.text}"
+            showSent && s != null -> "Sent: ${s.first.text}" + sentPlace?.takeIf { s.first.urgent }?.let { " – $it" }.orEmpty()
             else -> null
         }
         if (info != null) Text(info, color = if (connected && !showRefused) GroupGreen else Color(0xFFFFB74D), fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp))

@@ -58,8 +58,23 @@ data class LastFix(
                 else -> "${min / (24 * 60)} days"
             }
         }
+
+        private val AGE = Regex("""(?:(\d{1,5}) days?|(\d{1,2}) h(?: (\d{1,2}) min)?|(?:less than )?(\d{1,2}) min)""")
+
+        /** Reads [ageText] back (rounded as it is there), null for anything else. */
+        fun parseAge(text: String): Long? {
+            val (days, hours, min, only) = AGE.matchEntire(text)?.destructured ?: return null
+            fun n(s: String) = s.toLongOrNull() ?: 0L
+            return ((n(days) * 24 + n(hours)) * 60 + n(min) + n(only)) * 60_000
+        }
     }
 }
+
+/**
+ * It arrived just now ([elapsedMs]: monotonic clock). A lost GPS leaves the last fix in the navigation state for hours:
+ * whatever happens "here" (a waypoint, the start of a route) needs a current one.
+ */
+fun GpsFix.isCurrent(elapsedMs: Long): Boolean = elapsedMs - receivedAtMs < LastFix.CURRENT_MS
 
 /**
  * Takes every fix and keeps the last measured one; [save] gets it at most every [SAVE_MS] (the app may die at any moment:

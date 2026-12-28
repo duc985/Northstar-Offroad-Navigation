@@ -37,7 +37,7 @@ import app.northstar.routing.RouteNavigator
 internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key: String?, reversed: Boolean) -> Unit, onOpenModule: (String) -> Unit, onDismiss: () -> Unit) {
     val (entry, track) = tracks.find(key)?.takeIf { it.second.points.isNotEmpty() } ?: run { LaunchedEffect(key) { onDismiss() }; return }
     val nav by LocationHub.state.collectAsState()
-    val fix = nav?.fix
+    val fix = currentFix(nav)
     val name = track.name.ifBlank { entry.title }
     var reversed by remember(key) { mutableStateOf(false) }
     var chosen by remember(key) { mutableStateOf<Boolean?>(null) }
@@ -62,7 +62,7 @@ internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key
         }
         ToolHint(
             when {
-                toTarget == null -> "No GPS position yet – navigation to the track needs one."
+                toTarget == null -> "No GPS right now – navigation to the track needs a position."
                 toTarget < AT_TRACK_M -> if (fromHere) "You are at the track." else "You are at the start of the track."
                 fromHere -> "Nearest point of the track: ${distanceLabel(toTarget)} away"
                 else -> "Start of the track${if (reversed) " (reversed)" else ""}: ${distanceLabel(toTarget)} away"
@@ -81,7 +81,14 @@ internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key
             }
         }
         follow()
-        ToolHint(if (!away) "No navigation needed from here" else if (fromHere) "Or navigate to the nearest point first" else "Or navigate to the start first")
+        ToolHint(
+            when {
+                toTarget == null -> "Navigate there once there is GPS"
+                !away -> "No navigation needed from here"
+                fromHere -> "Or navigate to the nearest point first"
+                else -> "Or navigate to the start first"
+            },
+        )
         Box {
             Column(
                 // Dimmed: out of reach for the remote and screen readers too, not only for fingers

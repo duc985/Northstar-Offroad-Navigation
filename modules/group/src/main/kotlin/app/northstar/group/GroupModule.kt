@@ -50,12 +50,14 @@ object GroupModule : NorthstarModule() {
     override fun onEnable(host: ModuleHost) {
         this.host = host
         GroupHub.redraw = { host.redrawMap() }
+        GroupHub.lastFix = host::lastFix
         GroupHub.start(host.context)
     }
 
     override fun onDisable() {
         GroupHub.stop()
         GroupHub.redraw = {}
+        GroupHub.lastFix = { null }
         host?.redrawMap()
     }
 
