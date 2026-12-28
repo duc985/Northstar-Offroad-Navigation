@@ -2,7 +2,8 @@ package app.northstar.core.obd
 
 /** Values of the bike from the WunderLINQ app; null = not sent, or not believable. */
 data class BikeData(val rpm: Int? = null, val coolantC: Int? = null, val volts: Double? = null, val rangeKm: Double? = null) {
-    val isEmpty: Boolean get() = rpm == null && coolantC == null && volts == null && rangeKm == null
+    /** Nothing from a bike: until one is connected the WunderLINQ app sends 0 rpm and nothing else. */
+    val isEmpty: Boolean get() = (rpm ?: 0) == 0 && coolantC == null && volts == null && rangeKm == null
 
     companion object {
         /** Keys of the extras in the WunderLINQ app's broadcast (its MotorcycleData.getExtraKey). */

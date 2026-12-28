@@ -20,6 +20,7 @@ class BikeDataTest {
         val extras = mapOf<String, Any?>("rpm" to -5, "engineTemperature" to Double.NaN, "voltage" to "14.1", "fuelRange" to 1e12)
         assertTrue(BikeData.of(extras::get).isEmpty)
         assertTrue(BikeData.of { null }.isEmpty)
+        assertTrue(BikeData.of { if (it == "rpm") 0 else null }.isEmpty) // the app without a bike
     }
 
     @Test
