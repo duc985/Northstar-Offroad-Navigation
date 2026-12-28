@@ -42,6 +42,8 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Rect
 import app.northstar.gpx.GpxRepository
+import app.northstar.core.units
+import kotlin.math.roundToInt
 import app.northstar.core.remote.WheelKey
 import app.northstar.ui.SettingsCategory
 import app.northstar.ui.lastSettingsCategory
@@ -520,7 +522,7 @@ class RemoteFrameDeviceTest {
         waitUntil("the question") { shown("Exit Northstar?") }
         pause(1_000)
         keys(B); waitUntil("the question is closed") { !shown("Exit Northstar?") }
-        turnTo("Map"); keys(RIGHT); pause(1_500)
+        turnTo("Whole map"); keys(RIGHT); waitUntil("the whole map") { !shown("No engine fault") }
         keys(LEFT); assertNotEquals("a frame on the map", null, waitFramed())
         pause(11_500); assertEquals("gone by itself", null, framed())
         keys(UP); waitUntil("the wheel zooms again") { mapZoom() == zoom }
@@ -554,7 +556,9 @@ class RemoteFrameDeviceTest {
                 .putExtra("rpm", 3456).putExtra("engineTemperature", 88.0).putExtra("voltage", 14.1).putExtra("fuelRange", 123.0),
         )
         try {
-            waitUntil("the values") { send(); shown("14.1 V") && shown("123") && !shown("~ ") }
+            waitUntil("the voltage") { send(); shown("14.1 V") }
+            val range = "${units.fromKm(123.0).roundToInt()}" // miles on an American emulator
+            waitUntil("the bike's range, $range") { send(); shown(range) && !shown("~ ") }
             waitUntil("the estimate again") { !shown("14.1 V") && shown("~ ") }
         } finally {
             onMain { Settings(context).useWunderLinq(false) }

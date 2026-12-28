@@ -143,6 +143,9 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
     }
 }
 
+/** More than a dashboard has. */
+private const val MAX_BUTTONS = 60
+
 /** Moves the frame and presses its button, with the keys the buttons know anyway. */
 @Stable
 private class FrameKeys(private val activity: Activity, private val frame: RemoteFrame) {
@@ -178,7 +181,21 @@ private class FrameKeys(private val activity: Activity, private val frame: Remot
             else -> sendKey(activity, KeyEvent.KEYCODE_DPAD_RIGHT)
         }
         // With one button only there is no way back from the last one: start over
-        if (area?.pastEnd == true) { frame.hide(); frame.show() }
+        if (area?.pastEnd == true) when {
+            area === frame.dashboard && button == RemoteButton.NEXT -> toEnd(area, KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON)
+            area === frame.dashboard && button == RemoteButton.PREVIOUS -> toEnd(area, 0)
+            else -> { frame.hide(); frame.show() }
+        }
+    }
+
+    /**
+     * Past the last button of the dashboard: on with the first one, and the other way round. Not with [FrameArea.start]: that one
+     * lies in the middle, a wheel turned on and on would never come to the buttons before it.
+     */
+    private fun toEnd(area: FrameArea, meta: Int) {
+        area.pastEnd = false
+        repeat(MAX_BUTTONS) { if (!area.pastEnd) sendKey(activity, KeyEvent.KEYCODE_TAB, meta) }
+        area.pastEnd = false
     }
 
     /** The rocker in a list: several rows at once. */

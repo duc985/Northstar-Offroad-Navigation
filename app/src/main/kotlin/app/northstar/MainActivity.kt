@@ -101,7 +101,7 @@ class MainActivity : ComponentActivity() {
     // A popup (dialog, menu sheet) took the focus: its keys go through RemoteKeyRouter too
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) window.decorView.post { RemoteKeyRouter.attachToPopups() }
+        if (hasFocus) RemoteKeyRouter.inFront() else window.decorView.post { RemoteKeyRouter.attachToPopups() }
     }
 
     // Volume keys zoom the map (usable with gloves and in rain; Northstar makes no sounds anyway)

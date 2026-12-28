@@ -1,5 +1,6 @@
 package app.northstar
 
+import android.os.SystemClock
 import android.util.Log
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -11,6 +12,7 @@ import android.view.inspector.WindowInspector
 import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.compose.ui.window.DialogWindowProvider
 import app.northstar.core.remote.StickKeys
+import app.northstar.core.remote.SwallowedPress
 import app.northstar.modules.Modules
 import app.northstar.screen.REMOTE_SCAN_CODE
 
@@ -23,14 +25,21 @@ import app.northstar.screen.REMOTE_SCAN_CODE
 internal object RemoteKeyRouter {
     // A remote whose joystick is a gamepad hat/stick (positions, not arrow keys): turned into arrow keys
     private val stick = StickKeys()
+    private val swallowed = SwallowedPress()
+
+    /** Northstar's window came to the front. */
+    fun inFront() = swallowed.inFront(SystemClock.uptimeMillis())
 
     /** True = a module used the key. Not the keys Northstar sends itself in the remote's menu mode. */
     fun key(event: KeyEvent): Boolean {
         if (event.scanCode == REMOTE_SCAN_CODE || event.action == KeyEvent.ACTION_MULTIPLE) return false
         val down = event.action == KeyEvent.ACTION_DOWN
-        if (down && event.repeatCount == 0) {
+        if (down) swallowed.onDown(event.keyCode)
+        val late = !down && swallowed.onUp(event.keyCode, event.downTime)
+        if (down && event.repeatCount == 0 || late) {
             Modules.onInputSeen("key ${event.keyCode} ${KeyEvent.keyCodeToString(event.keyCode)} · scan ${event.scanCode} · ${event.device?.name ?: "?"}")
         }
+        if (late) Modules.onKey(event.keyCode, true)
         return Modules.onKey(event.keyCode, down)
     }
 
