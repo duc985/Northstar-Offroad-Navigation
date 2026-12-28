@@ -1,7 +1,11 @@
 package app.northstar.screen
 
+import app.northstar.ui.frameAround
+import app.northstar.ui.FocusInk
+import app.northstar.ui.buttonFace
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import app.northstar.ui.buttonsInside
-import app.northstar.ui.depth
 import app.northstar.ui.NorthstarColors
 import app.northstar.core.units
 import androidx.compose.ui.focus.FocusRequester
@@ -174,15 +178,17 @@ internal fun SearchDialog(
 
 @Composable
 private fun SourceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
     Box(
         Modifier.heightIn(min = 48.dp)
-            .depth(CircleShape, if (selected) MaterialTheme.colorScheme.primary else NorthstarColors.Tile, null, pressed = selected).clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 18.dp),
+            .buttonFace(CircleShape, NorthstarColors.Tile, focused, selected, null).clip(CircleShape)
+            .clickable(touch, frameAround(CircleShape), role = Role.Button, onClick = onClick).padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            color = if (focused) FocusInk else MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -201,16 +207,18 @@ private fun CategoryChip(c: SearchCategory, selected: Boolean, onClick: () -> Un
             SearchCategory.WORKSHOP -> icons.androidBitmap(PoiKind.REPAIR, CHIP_BLUE, 72)
         }.asImageBitmap()
     }
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
     Row(
         Modifier.heightIn(min = 52.dp)
-            .depth(CircleShape, if (selected) MaterialTheme.colorScheme.primary else NorthstarColors.Tile, null, pressed = selected).clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick).padding(start = 8.dp, end = 18.dp),
+            .buttonFace(CircleShape, NorthstarColors.Tile, focused, selected, null).clip(CircleShape)
+            .clickable(touch, frameAround(CircleShape), role = Role.Button, onClick = onClick).padding(start = 8.dp, end = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         androidx.compose.foundation.Image(icon, null, Modifier.size(36.dp))
         Text(
             c.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp),
-            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            color = if (focused) FocusInk else MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -223,7 +231,7 @@ private fun CategoryChip(c: SearchCategory, selected: Boolean, onClick: () -> Un
 @Composable
 internal fun DestinationCard(place: NamedPlace, from: LatLong?, onShow: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xF01B1F24)).buttonsInside().clickable(onClick = onShow)
+        modifier.clip(RoundedCornerShape(16.dp)).background(NorthstarColors.MapCard).buttonsInside().clickable(onClick = onShow)
             .padding(start = 12.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -232,7 +240,7 @@ internal fun DestinationCard(place: NamedPlace, from: LatLong?, onShow: () -> Un
             Text(place.name, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
             val d = from?.let { distanceMeters(GeoPoint(it.latitude, it.longitude), GeoPoint(place.lat, place.lon)) }
             // Distance first: in the narrow dashboard map the end is cut off
-            Text(listOfNotNull(d?.let(::distanceLabel), place.kind).joinToString(" · "), color = Color(0xFFB0BEC5), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(listOfNotNull(d?.let(::distanceLabel), place.kind).joinToString(" · "), color = NorthstarColors.Muted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box(
             Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Remove destination") {

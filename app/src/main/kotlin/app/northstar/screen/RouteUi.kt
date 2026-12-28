@@ -1,5 +1,11 @@
 package app.northstar.screen
 
+import app.northstar.ui.NorthstarColors
+import app.northstar.ui.frameAround
+import app.northstar.ui.FocusInk
+import app.northstar.ui.buttonFace
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import app.northstar.ui.framedOnFocus
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextOverflow
@@ -120,7 +126,7 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
                 PanelButton("Cancel", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) { RouteNavigator.cancelRouting() }
             }
             a != null && a.destination == destination -> {
-                Text(listOf(a.provider.label, a.profile.label, a.avoid.label).filter { it.isNotEmpty() }.joinToString(" · "), color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                Text(listOf(a.provider.label, a.profile.label, a.avoid.label).filter { it.isNotEmpty() }.joinToString(" · "), color = NorthstarColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
                 PanelButton("Stop navigation", Color(0xFFD50000), Color.White) { RouteNavigator.stop() }
             }
             else -> {
@@ -129,7 +135,7 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
                 val noFiles = missing?.goal?.isSame(RouteGoal(destination)) == true
                 if (!noFiles) {
                     ProfileButton()
-                    Text("Navigate", color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                    Text("Navigate", color = NorthstarColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
                 }
                 RouterButtons(RouteGoal(destination), distance, onOpenModule, failed = tooFar == destination, onLater = onLater, offline = !noFiles) { RouteNavigator.start(it, destination) }
             }
@@ -150,7 +156,7 @@ internal fun ProfileButton() {
         Column {
             PanelButton("${profile.label} ▾", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) { choosing = true }
             if (avoid.any) {
-                Text(avoid.label.replaceFirstChar { it.uppercase() }, color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                Text(avoid.label.replaceFirstChar { it.uppercase() }, color = NorthstarColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
             }
         }
         DropdownMenu(choosing, onDismissRequest = { choosing = false }) {
@@ -228,12 +234,15 @@ private fun RouterButton(icon: ImageVector, label: String, note: String?, backgr
 }
 
 @Composable
-internal fun PanelButton(text: String, background: Color, content: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun PanelButton(text: String, background: Color, content: Color, modifier: Modifier = Modifier, /** The chosen one of several. */ selected: Boolean = false, onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(12.dp)
     Box(
-        modifier.fillMaxWidth().heightIn(min = 48.dp).depth(RoundedCornerShape(12.dp), background, null).clip(RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp),
+        modifier.fillMaxWidth().heightIn(min = 48.dp).buttonFace(shape, background, focused, selected, null).clip(shape)
+            .clickable(touch, frameAround(shape), role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = content, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2)
+        Text(text, color = if (focused) FocusInk else content, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2)
     }
 }

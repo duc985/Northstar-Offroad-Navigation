@@ -59,8 +59,8 @@ class Route(
     fun toTrack(name: String) = Track(name, points)
 }
 
-/** The next instruction ahead: [distanceM] from the position along the route; [after] the one following it. */
-data class StepAhead(val step: RouteStep, val distanceM: Double, val after: RouteStep?)
+/** The next instruction ahead: [distanceM] from the position along the route; [after] the one following it, [afterM] behind it. */
+data class StepAhead(val step: RouteStep, val distanceM: Double, val after: RouteStep?, val afterM: Double? = null)
 
 /** Which instruction comes next, from the distance along the route ([app.northstar.core.nav.TrackMatch.alongM]). */
 class RouteGuidance(route: Route) {
@@ -83,6 +83,6 @@ class RouteGuidance(route: Route) {
         var idx = lo
         while (idx < steps.size && alongs[idx] < 1.0 && steps[idx].maneuver == Maneuver.CONTINUE) idx++
         if (idx >= steps.size) return null
-        return StepAhead(steps[idx], (alongs[idx] - alongM).coerceAtLeast(0.0), steps.getOrNull(idx + 1))
+        return StepAhead(steps[idx], (alongs[idx] - alongM).coerceAtLeast(0.0), steps.getOrNull(idx + 1), alongs.getOrNull(idx + 1)?.let { it - alongs[idx] })
     }
 }

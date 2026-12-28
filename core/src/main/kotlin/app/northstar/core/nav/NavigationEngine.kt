@@ -67,6 +67,8 @@ data class NavState(
     val nextWaypoint: WaypointAhead?,
     val wrongDirection: Boolean,
     val reversed: Boolean,
+    /** The curve right after [nextCurve], its distance counted from there; null if it doesn't come soon. */
+    val afterCurve: CurveAhead? = null,
     /** Next fuel station within reach of the track ahead (distance along the track + detour). */
     val nextFuel: Ahead<FuelStation>? = null,
     /** The map was searched for stations along the followed track: without [nextFuel] there is none ahead (else: not known yet). */
@@ -272,6 +274,7 @@ class NavigationEngine {
 
         val onTrack = match != null && !match.offTrack && !wrongDirection
         val nextCurve = if (onTrack) curves?.nextCurve(match!!.doneM)?.let { CurveAhead(it, (it.startM - match.doneM).coerceAtLeast(0.0)) } else null
+        val afterCurve = nextCurve?.let { curves?.soonAfter(it.curve, match!!.doneM) }
         val nextWaypoint = if (match != null) waypointIndex?.nextAhead(match.alongM, reversed) else null
         val nextFuel = if (match != null) fuelIndex?.nextAhead(match.alongM, reversed, minAheadM = 0.0) else null
         val nextObstacle = if (onTrack) surface?.obstacles?.nextAhead(match!!.alongM, reversed, minAheadM = 0.0)?.takeIf { it.distanceM <= OBSTACLE_RANGE_M } else null
@@ -283,7 +286,7 @@ class NavigationEngine {
 
         return NavState(
             fix = fix, speedMps = speed, display = display, predicted = predicted, snapped = snapped,
-            autoZoom = zoom, match = match, nextCurve = nextCurve, nextWaypoint = nextWaypoint,
+            autoZoom = zoom, match = match, nextCurve = nextCurve, afterCurve = afterCurve, nextWaypoint = nextWaypoint,
             wrongDirection = wrongDirection, reversed = reversed,
             nextFuel = nextFuel, fuelKnown = match != null && fuelIndex != null, nextObstacle = nextObstacle, surface = surfaceNow, climb = climb, nearEnd = nearEnd,
             fixIntervalS = interval, altitudeM = altitude, finished = if (finished) FinishedTrack(t!!, reversed) else null,

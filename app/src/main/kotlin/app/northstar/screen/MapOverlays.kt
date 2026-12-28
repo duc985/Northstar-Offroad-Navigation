@@ -1,9 +1,14 @@
 package app.northstar.screen
 
+import app.northstar.core.nav.FuelNotice
+import app.northstar.ui.frameAround
+import app.northstar.ui.FocusInk
+import app.northstar.ui.buttonFace
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import app.northstar.core.HomePage
 import app.northstar.core.UprightLayout
 import app.northstar.core.units
-import app.northstar.ui.depth
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -209,6 +214,12 @@ internal fun MapOverlays(
     LaunchedEffect(routeChoice, routeChoiceTouch, routeProfile, routeBusy, routeFiles) { if (routeChoice && routeBusy == null && routeFiles.isEmpty()) { delay(ROUTE_CHOICE_VISIBLE_MS); routeChoice = false } }
     // Riding aid (screen/NearestFuelUi.kt): the nearest fuel station; with a followed track only if nearer than the next one on it
     val nearestFuel = besideTrack(rememberNearestFuel(map, nav, settings.nearestFuel && gps.gpsOk), nav, tracks.activeKey != null)
+    // Riding aid: the range against the next fuel on the track; the warning on the map is hidden by a tap until it changes
+    val fuelAhead = rememberFuelAhead(nav, tracks)
+    val notice = if (settings.fuelWarning) FuelNotice.of(fuelAhead, nav?.nextFuel) else null
+    var noticeHidden by remember { mutableStateOf(false) }
+    LaunchedEffect(notice?.level, notice?.distanceM == null) { noticeHidden = false }
+    val changeTime = { settings.timeLeft = !settings.timeLeft }
     // Handlebar remote: on the dashboards the joystick moves a frame over the buttons (screen/RemoteFrame.kt)
     val frame = LocalRemoteFrame.current
     BoxWithConstraints(Modifier.fillMaxSize().background(NorthstarColors.Night).frameArea(frame, frame.dashboard)) {
@@ -315,7 +326,7 @@ internal fun MapOverlays(
         LeftCards(
             Modifier.align(Alignment.TopStart).safeDrawingPadding().fillMaxHeight().width(cardWidth + edge)
                 .padding(start = edge, top = edge, bottom = edge + sideLift),
-            optional = if (ahead == null) emptyList() else listOf(false, true).map { low -> { TrackAheadCard(ahead, aheadLines(settings, low), Modifier.fillMaxWidth()) } },
+            optional = if (ahead == null) emptyList() else listOf(false, true).map { low -> { TrackAheadCard(ahead, aheadLines(settings, low), Modifier.fillMaxWidth(), changeTime) } },
             top = {
             // Top: speed (optional) – GPS problems are always shown; below it the next curve
             if ((!panels && settings.showSpeed) || ((!dataPanels || uprightPanels) && !gps.gpsOk)) SpeedCard(nav, gps)
@@ -328,7 +339,7 @@ internal fun MapOverlays(
                 }, modifier = Modifier.fillMaxWidth())
                 if (routeChoice) RoutePanel(d, onOpenModule, onLater = { filesLater = routeFiles.joinToString(); routeChoice = false; app.northstar.routing.RouteNavigator.forgetWaiting() }, Modifier.fillMaxWidth())
             }
-            if (gps.gpsOk && !dataPanels) nav?.nextCurve?.takeIf { it.distanceM <= 1500 }?.let { CurveCard(it, Modifier.fillMaxWidth()) }
+            if (gps.gpsOk && !dataPanels) nav?.nextCurve?.takeIf { it.distanceM <= 1500 }?.let { CurveCard(it, nav.afterCurve, Modifier.fillMaxWidth()) }
 
             },
             bottom = {
@@ -348,6 +359,10 @@ internal fun MapOverlays(
             },
         )
 
+        // The fuel warning: in the fuel panel of the dashboard, else on the map – below the card of the track, or at the
+        // bottom where that has no room (dashboard in portrait, apps, phone in landscape)
+        val mapNotice = notice?.takeIf { !noticeHidden && !(dashPanels && !apps) }
+        val noticeRight = !panels && !low
         // Top right: navigation data
         if (!panels) Column(
             Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(end = edge, top = edge),
@@ -358,9 +373,11 @@ internal fun MapOverlays(
                 NavPanel(
                     s, { -camera.rotation.floatValue }, minWidth = textCardWidth,
                     onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
-                    ahead = trackAhead(s, tracks), lines = aheadLines(settings, low),
+                    ahead = trackAhead(s, tracks), lines = aheadLines(settings, low), onTime = changeTime,
+                    fuelColor = if (mapNotice != null) null else fuelColor(fuelAhead?.level),
                 )
             }
+            if (noticeRight) mapNotice?.let { FuelNoticeCard(it, Modifier.width(textCardWidth)) { noticeHidden = true } }
             nearestFuel?.let { f ->
                 NearestFuelCard(f, { -camera.rotation.floatValue }, Modifier.width(textCardWidth), named = onTrack != null) { onFuel(f.station) }
             }
@@ -392,8 +409,7 @@ internal fun MapOverlays(
             if (nav?.wrongDirection == true && activeKey != null) {
                 Banner("Wrong direction", "Reverse track") { onFollow(activeKey, !tracks.activeReversed) }
             }
-            // Riding aid (screen/RidingAids.kt): fuel doesn't reach the next station
-            FuelWarningBanner(nav, tracks, settings)
+            if (!noticeRight) mapNotice?.let { FuelNoticeRow(it, Modifier.widthIn(max = 440.dp)) { noticeHidden = true } }
             // End of a stage: offer the next track of the same file (ACT days, TET sections)
             val next = tracks.nextStage
             if (nav?.nearEnd == true && next != null) {
@@ -416,7 +432,7 @@ internal fun MapOverlays(
         }
     }
     if (uprightPanels) UprightPanels(
-        UprightData(nav, gps.gpsOk, tracks, settings, nearestFuel, { -camera.rotation.floatValue }, onSettingsAt, onFuel, backToTrackAction(tracks, settings) { backToTrack = true }),
+        UprightData(nav, gps.gpsOk, tracks, settings, nearestFuel, { -camera.rotation.floatValue }, onSettingsAt, onFuel, backToTrackAction(tracks, settings) { backToTrack = true }, fuelAhead),
         page, upright, Modifier.align(Alignment.BottomCenter).padding(start = 8.dp, end = 8.dp, bottom = portraitBarHeight).fillMaxWidth(),
     )
     if (dashPanels && apps) AppsPanels(
@@ -426,7 +442,7 @@ internal fun MapOverlays(
         nav, gps, tracks, settings.coolantWarnC, { -camera.rotation.floatValue }, onSettingsAt,
         Modifier.align(Alignment.TopEnd).width(maxWidth - mapWidth).height(upperHeight).padding(start = gap, top = topGap, end = gap, bottom = gap),
         onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
-        nearestFuel = nearestFuel, onFuel = onFuel,
+        nearestFuel = nearestFuel, onFuel = onFuel, fuelAhead = fuelAhead, notice = notice, timeLeft = settings.timeLeft, onTime = changeTime,
     )
     if (searching) SearchDialog(map, camera, nav?.fix?.let { org.mapsforge.core.model.LatLong(it.lat, it.lon) }) { searching = false }
     if (choosingTheme) ThemeDialog(settings, onReload) { choosingTheme = false }
@@ -647,13 +663,16 @@ private fun DockButton(
     iconRotation: (() -> Float)? = null,
     onClick: () -> Unit,
 ) {
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
     Box(
-        Modifier.size(size).depth(CircleShape, if (highlighted) NorthstarColors.Attention else container, null).clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick),
+        // Transparent: the zoom buttons share one field
+        Modifier.size(size).then(if (container == Color.Transparent && !focused) Modifier else Modifier.buttonFace(CircleShape, if (highlighted) NorthstarColors.Attention else container, focused, line = null)).clip(CircleShape)
+            .clickable(touch, frameAround(CircleShape), role = Role.Button, onClickLabel = description, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            icon, description, tint = if (highlighted) NorthstarColors.Night else iconColor,
+            icon, description, tint = if (focused) FocusInk else if (highlighted) NorthstarColors.Night else iconColor,
             modifier = Modifier.size(size * 0.45f).graphicsLayer { rotationZ = iconRotation?.invoke() ?: 0f },
         )
     }
@@ -661,5 +680,5 @@ private fun DockButton(
 
 @Composable
 private fun MapGear(modifier: Modifier, onClick: () -> Unit) {
-    app.northstar.ui.GearButton("Map settings", modifier, Color(0xE61B1F24), onClick)
+    app.northstar.ui.GearButton("Map settings", modifier, NorthstarColors.MapCard, onClick)
 }

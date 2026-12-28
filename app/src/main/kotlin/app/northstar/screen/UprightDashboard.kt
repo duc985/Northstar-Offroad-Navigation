@@ -1,5 +1,6 @@
 package app.northstar.screen
 
+import app.northstar.core.nav.FuelAhead
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
@@ -56,14 +57,18 @@ import kotlin.math.roundToInt
 // the track, engine with its warnings) and below it one of the pages "Home" goes through. Sizes: core UprightLayout.
 
 private val BOX_SHAPE = RoundedCornerShape(12.dp)
-private fun Modifier.box() = clip(BOX_SHAPE).background(NorthstarColors.Raised)
+private fun Modifier.box() = clip(BOX_SHAPE).background(NorthstarColors.Inset)
 
 /** What the pages show; [match] is null while no track is followed. */
 internal class UprightData(
     val nav: NavState?, val gpsOk: Boolean, val tracks: TrackController, val settings: Settings, val nearestFuel: NearestFuel?,
     val screenUpDeg: () -> Float, val onSettings: (SettingsSection?) -> Unit, val onFuel: (FuelStation) -> Unit, val onBackToTrack: (() -> Unit)?,
+    /** The next fuel on the track against the range. */
+    val fuelAhead: FuelAhead?,
 ) {
     val match: TrackMatch? = nav?.match?.takeIf { tracks.activeKey != null }
+    /** Arrival ↔ time left. */
+    fun changeTime() { settings.timeLeft = !settings.timeLeft }
 }
 
 /** Strip and page below the map. */
@@ -146,7 +151,7 @@ private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
     val trips by TripMeters.state.collectAsState()
     val g = trip.gauge
     val tank = "${units.volume(g.tankL, if (units.gallons) 1 else 0)} · ${units.consumption(g.litersPer100Km)}"
-    val ahead = if (data.match != null) fuelAhead(data.nav, data.tracks, g.rangeKm) else null
+    val ahead = data.fuelAhead
     // [NextFuel] shows the nearest station then
     val onTrackToo = data.nearestFuel != null && data.match != null
     val gear: @Composable () -> Unit = { GearButton("Tank and consumption", Modifier.notFramed()) { data.onSettings(SettingsSection.FUEL) } }
@@ -193,7 +198,7 @@ private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
                 FuelReset(Modifier.weight(1f), short = true)
                 Column(Modifier.weight(1f)) {
                     if (onTrackToo) FuelOnTrackRow(data.nav, data.match, ahead)
-                    TrackEndRow(data.nav, data.match, data.tracks)
+                    TrackEndRow(data.nav, data.match, data.tracks, data.settings.timeLeft, Modifier.fillMaxWidth(), data::changeTime)
                 }
             }
         }
@@ -210,7 +215,7 @@ private fun onTrackFigure(data: UprightData, marginKm: Double?): String =
 private fun Tank(data: UprightData, narrow: Boolean, modifier: Modifier) {
     val trip by FuelTrip.state.collectAsState()
     val g = trip.gauge
-    val color = rangeColor(if (data.match != null) fuelAhead(data.nav, data.tracks, g.rangeKm) else null, g.zone)
+    val color = rangeColor(data.fuelAhead, g.zone)
     val share = if (g.tankL > 0) (g.leftL / g.tankL).toFloat().coerceIn(0f, 1f) else 0f
     val left = units.volumeNumber(g.leftL, 1)
     // "~": the range is an estimate from tank size and consumption, not measured
@@ -235,13 +240,14 @@ private fun Tank(data: UprightData, narrow: Boolean, modifier: Modifier) {
     }
 }
 
-/** What is left of the followed track by surface, and the arrival. */
+/** What is left of the followed track by surface, and the arrival or the time left (a tap changes it). */
 @Composable
 private fun Left(data: UprightData, modifier: Modifier) {
     val ahead = trackAhead(data.nav, data.tracks)
-    Column(modifier.box().padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.Center) {
+    val tap = if (ahead == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = END_LABEL, onClick = data::changeTime)
+    Column(modifier.box().then(tap).padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.Center) {
         if (ahead == null) Text("No track followed", color = NorthstarColors.Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        else SurfaceLeft(ahead)
+        else SurfaceLeft(ahead, data.settings.timeLeft)
     }
 }
 
@@ -253,7 +259,7 @@ private fun NextFuel(data: UprightData, modifier: Modifier) {
     val nearest = data.nearestFuel
     Row(modifier.box(), verticalAlignment = Alignment.CenterVertically) {
         if (nearest != null) FuelNearbyRow(nearest, trip.gauge.rangeKm, data.screenUpDeg, data.onFuel, Modifier.fillMaxSize().then(inside))
-        else FuelOnTrackRow(data.nav, data.match, if (data.match != null) fuelAhead(data.nav, data.tracks, trip.gauge.rangeKm) else null, inside)
+        else FuelOnTrackRow(data.nav, data.match, data.fuelAhead, inside)
     }
 }
 
@@ -262,7 +268,7 @@ private fun NextFuel(data: UprightData, modifier: Modifier) {
 internal fun WholeMapButton(modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Box(
-        modifier.size(56.dp).depth(shape, Color(0xE61B1F24)).clip(shape).clickable(role = Role.Button, onClickLabel = "Whole map", onClick = onClick),
+        modifier.size(56.dp).depth(shape, NorthstarColors.MapCard).clip(shape).clickable(role = Role.Button, onClickLabel = "Whole map", onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(NorthstarIcons.Expand, "Whole map", tint = Color.White, modifier = Modifier.size(28.dp)) }
 }

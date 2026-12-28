@@ -1,5 +1,8 @@
 package app.northstar.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -154,16 +157,18 @@ private fun railNameStyle(): TextStyle {
 @Composable
 private fun RailItem(c: SettingsCategory, selected: Boolean, compact: Boolean, name: TextStyle, onClick: () -> Unit) {
     val shape = CircleShape
-    val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh
-    val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
+    val fg = if (focused) FocusInk else MaterialTheme.colorScheme.onSurface
+    val symbol = if (focused) FocusInk else accentColors.ink
     Box(
-        Modifier.fillMaxWidth().height(RAIL_ITEM).depth(shape, bg, if (selected) null else MaterialTheme.colorScheme.outlineVariant, pressed = selected)
-            .clip(shape).clickable(null, frameAround(shape), role = Role.Tab, onClickLabel = c.title, onClick = onClick),
+        Modifier.fillMaxWidth().height(RAIL_ITEM).buttonFace(shape, MaterialTheme.colorScheme.surfaceContainerHigh, focused, selected, MaterialTheme.colorScheme.outlineVariant)
+            .clip(shape).clickable(touch, frameAround(shape), role = Role.Tab, onClickLabel = c.title, onClick = onClick),
         contentAlignment = if (compact) Alignment.Center else Alignment.CenterStart,
     ) {
-        if (compact) Icon(c.icon, c.title, Modifier.size(26.dp), tint = fg)
+        if (compact) Icon(c.icon, c.title, Modifier.size(26.dp), tint = symbol)
         else Row(Modifier.padding(horizontal = RAIL_SIDE), verticalAlignment = Alignment.CenterVertically) {
-            Icon(c.icon, null, Modifier.size(RAIL_ICON), tint = fg)
+            Icon(c.icon, null, Modifier.size(RAIL_ICON), tint = symbol)
             Text(c.title, color = fg, style = name, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = RAIL_NAME_GAP))
         }
     }

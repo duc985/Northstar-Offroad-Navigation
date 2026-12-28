@@ -19,7 +19,7 @@ class SettingsTest {
     @Test
     fun `all switches are off by default`() {
         val s = Settings(FakeContext(tmp))
-        for (on in listOf(s.highContrast, s.hidePois, s.colorBySurface, s.overviewMap, s.autoZoom, s.compassWhenStanding, s.showSpeed, s.showStatusLine, s.elevationCard)) assertFalse(on)
+        for (on in listOf(s.highContrast, s.hidePois, s.colorBySurface, s.overviewMap, s.autoZoom, s.compassWhenStanding, s.showSpeed, s.showStatusLine, s.elevationCard, s.timeLeft)) assertFalse(on)
         for (on in listOf(s.aheadCard, s.aheadBar, s.aheadSurface, s.aheadArrival)) assertEquals(true, on, "what is left of the track is shown")
         assertEquals(10, s.crosshairSeconds); assertEquals(105, s.coolantWarnC)
         assertEquals(MapPoiCategory.DEFAULT, s.mapPoiCategories)
@@ -36,11 +36,11 @@ class SettingsTest {
     fun `changes are kept for the next start`() {
         val ctx = FakeContext(tmp)
         Settings(ctx).apply {
-            autoZoom = true; trackUp = false; crosshairSeconds = 0; coolantWarnC = 115; mapPoiCategories = setOf(MapPoiCategory.PARKING); nightMode = NightMode.AUTO; accent = NorthstarAccent.entries.last(); mapScale = 1.4f
+            autoZoom = true; timeLeft = true; trackUp = false; crosshairSeconds = 0; coolantWarnC = 115; mapPoiCategories = setOf(MapPoiCategory.PARKING); nightMode = NightMode.AUTO; accent = NorthstarAccent.entries.last(); mapScale = 1.4f
             saveLastPosition(46.5, 14.2, 12)
         }
         val s = Settings(ctx)
-        assertEquals(true, s.autoZoom); assertFalse(s.trackUp); assertEquals(NightMode.AUTO, s.nightMode); assertEquals(NorthstarAccent.entries.last(), s.accent)
+        assertEquals(true, s.autoZoom); assertEquals(true, s.timeLeft); assertFalse(s.trackUp); assertEquals(NightMode.AUTO, s.nightMode); assertEquals(NorthstarAccent.entries.last(), s.accent)
         assertEquals(1.4f, s.mapScale)
         assertEquals(0, s.crosshairSeconds); assertEquals(115, s.coolantWarnC); assertEquals(setOf(MapPoiCategory.PARKING), s.mapPoiCategories)
         s.hidePois = true

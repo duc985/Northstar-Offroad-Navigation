@@ -8,6 +8,7 @@ import app.northstar.core.units
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,6 +51,10 @@ internal fun NavPanel(
     onBackToTrack: (() -> Unit)? = null,
     /** Unpaved and paved still to come, arrival (not off the track: there the way back counts), as far as chosen in [lines]. */
     ahead: TrackAhead? = null, lines: AheadLines = AheadLines(bar = true, surface = true, arrival = true),
+    /** A tap on the arrival shows the time left and back. */
+    onTime: (() -> Unit)? = null,
+    /** Color of the distance to the next fuel (what is left of the range there); null = it has a card of its own below this one. */
+    fuelColor: Color? = Color.White,
 ) {
     val match = nav.match ?: return
     val off = match.offTrack
@@ -72,12 +78,15 @@ internal fun NavPanel(
             Text("to track", color = fg, fontSize = 14.sp)
             if (onBackToTrack != null) Text("Back to track ›", color = fg, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
         } else {
-            Text(units.longDistance(match.remainingM), color = fg, fontSize = 34.sp, style = MapNumber)
-            Text(
-                if (match.distanceToTrackM >= 20) "left · ${distance(match.distanceToTrackM)} off" else "left",
-                color = muted, fontSize = 14.sp,
-            )
-            ahead?.let { SurfaceLeft(it, lines) }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val room = maxWidth - 40.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("left", color = muted, fontSize = 14.sp, maxLines = 1, softWrap = false)
+                    FitText(units.longDistance(match.remainingM), fg, MapNumber.copy(fontSize = 34.sp), room)
+                }
+            }
+            if (match.distanceToTrackM >= 20) Text("${distance(match.distanceToTrackM)} off", color = muted, fontSize = 14.sp)
+            ahead?.let { SurfaceLeft(it, lines, onTime) }
         }
         nav.nextObstacle?.let { o ->
             val (label, color) = when (o.item.kind) {
@@ -92,10 +101,10 @@ internal fun NavPanel(
         nav.nextWaypoint?.takeIf { atStation == null }?.let { w ->
             PairRow(TracksLayer.cleanName(w.waypoint.name).ifEmpty { "Waypoint" }, units.longDistance(w.distanceM), fg)
         }
-        nav.nextFuel?.let { f ->
+        nav.nextFuel?.takeIf { fuelColor != null }?.let { f ->
             val detour = if (f.offsetM >= 100) " +${units.longDistance(f.offsetM)}" else ""
             val name = f.item.name ?: atStation?.let { TracksLayer.cleanName(it.waypoint.name).takeIf(String::isNotEmpty) } ?: "Fuel station"
-            PairRow("⛽ $name", "${units.longDistance(f.distanceM)}$detour", fg)
+            PairRow("⛽ $name", "${units.longDistance(f.distanceM)}$detour", fg, secondColor = if (off) fg else fuelColor ?: fg)
         }
         nav.climb?.takeIf { it.upM >= 10 || it.downM >= 10 }?.let { c ->
             PairRow("↑ ${units.heightText(c.upM)}", "↓ ${units.heightText(c.downM)}", fg, bold = false)
@@ -108,13 +117,13 @@ internal fun NavPanel(
  * (a name) gets up to two lines of its own and [second] the next one: the distance is never cut, a name hardly ever.
  */
 @Composable
-private fun PairRow(first: String, second: String, color: Color, bold: Boolean = true, firstColor: Color = color) {
+private fun PairRow(first: String, second: String, color: Color, bold: Boolean = true, firstColor: Color = color, secondColor: Color = color) {
     Layout(
         {
             Text(first, color = firstColor, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = if (firstColor != color) FontWeight.Bold else null, maxLines = 2, overflow = TextOverflow.Ellipsis)
             // Wider than the whole card (detour with a large system font): smaller, never cut
             BasicText(
-                second, style = LocalTextStyle.current.merge(TextStyle(color = color, lineHeight = 18.sp, fontWeight = if (bold) FontWeight.Bold else null)),
+                second, style = LocalTextStyle.current.merge(TextStyle(color = secondColor, lineHeight = 18.sp, fontWeight = if (bold) FontWeight.Bold else null)),
                 maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
             )
         },

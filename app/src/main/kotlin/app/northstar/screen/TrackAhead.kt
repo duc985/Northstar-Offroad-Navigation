@@ -1,5 +1,7 @@
 package app.northstar.screen
 
+import app.northstar.core.nav.timeLeftText
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -25,6 +27,11 @@ import androidx.compose.ui.graphics.Color
 internal class TrackAhead(val progress: SurfaceProgress?, val alongM: Double, val reversed: Boolean, val left: SurfaceSplit, val seconds: Double) {
     /** Time of day at the end of the track, if the rider goes on now without breaks. */
     val arrival: String get() = "≈ " + units.clock(System.currentTimeMillis() + (seconds * 1000).toLong())
+    /** The same as riding time still to come: "≈ 2 h 05". */
+    val timeLeft: String get() = "≈ " + timeLeftText(seconds)
+
+    /** What the rider chose to see ([Settings.timeLeft]). */
+    fun end(asTimeLeft: Boolean): String = if (asTimeLeft) timeLeft else arrival
 }
 
 /** Null while no track is followed. [progress] belongs to the track of [nav]. */
@@ -38,13 +45,17 @@ internal fun trackAhead(nav: NavState?, progress: SurfaceProgress?): TrackAhead?
 internal fun trackAhead(nav: NavState?, tracks: TrackController): TrackAhead? =
     if (tracks.activeKey == null) null else trackAhead(nav, tracks.trackData?.takeIf { it.track === tracks.activeTrack }?.surface?.progress)
 
+/** What a tap on the arrival or the time left does. */
+internal const val END_LABEL = "Arrival or time left"
+
 /** [low]: no height for the bar (phone in landscape). */
-internal fun aheadLines(s: Settings, low: Boolean = false) = AheadLines(s.aheadBar && !low, s.aheadSurface, s.aheadArrival)
+internal fun aheadLines(s: Settings, low: Boolean = false) = AheadLines(s.aheadBar && !low, s.aheadSurface, s.aheadArrival, s.timeLeft, low)
 
 /** Dashboard: what is left of the track, on the map ("Fuel on track" and the arrival are also in the fuel panel). */
 @Composable
-internal fun TrackAheadCard(ahead: TrackAhead, lines: AheadLines, modifier: Modifier) {
-    Column(modifier.mapCard().padding(horizontal = 10.dp, vertical = 8.dp)) {
+internal fun TrackAheadCard(ahead: TrackAhead, lines: AheadLines, modifier: Modifier, onTime: () -> Unit) {
+    // The remote has the row "Track end" for it
+    Column(modifier.mapCard().then(if (lines.arrival) Modifier.notFramed().clickable(onClickLabel = END_LABEL, onClick = onTime) else Modifier).padding(horizontal = 10.dp, vertical = 8.dp)) {
         SurfaceRows(listOf(SurfaceRow("left", units.longDistance(ahead.left.totalM), Color.White)))
         SurfaceLeft(ahead, lines)
     }

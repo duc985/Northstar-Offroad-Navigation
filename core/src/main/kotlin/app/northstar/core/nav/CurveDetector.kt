@@ -97,11 +97,22 @@ class CurveDetector(track: Track, reversed: Boolean) {
         return curves.getOrNull(lo)
     }
 
+    /**
+     * The curve following [next] if it comes soon after it: with the way from [doneM], or from the start of [next] where that
+     * is still ahead, to its start. Null with more than [SOON_M] in between – then the rider sees it as the next one in time.
+     */
+    fun soonAfter(next: Curve, doneM: Double): CurveAhead? {
+        val c = curves.getOrNull(curves.indexOf(next) + 1) ?: return null
+        val m = c.startM - maxOf(doneM, next.startM)
+        return if (m <= SOON_M) CurveAhead(c, m.coerceAtLeast(0.0)) else null
+    }
+
     companion object {
         const val STEP_M = 10.0
         const val SPAN_M = 20.0
         const val MIN_TURN_PER_STEP = 3.0
         const val MAX_QUIET_STEPS = 2
         const val MIN_ANGLE_DEG = 35.0
+        const val SOON_M = 300.0
     }
 }
