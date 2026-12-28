@@ -195,7 +195,7 @@ class NavExtrasTest {
         val cross = MapWay(doubleArrayOf(crossA.lat, crossB.lat), doubleArrayOf(crossA.lon, crossB.lon), mapOf("highway" to "path"))
         val onCross = destination(GeoPoint(at.lat, at.lon), 90.0, 9.0)
         val onCycle = t.poseAt(500.0).let { destination(GeoPoint(it.lat, it.lon), 90.0, 11.0) }
-        val onRoad = t.poseAt(1500.0).let { destination(GeoPoint(it.lat, it.lon), 90.0, 4.0) }
+        val onRoad = t.poseAt(1500.0)
         val nodes = listOf(
             MapNode(onCross.lat, onCross.lon, mapOf("barrier" to "bollard")),
             MapNode(onCycle.lat, onCycle.lon, mapOf("barrier" to "cycle_barrier")),
@@ -203,6 +203,28 @@ class NavExtrasTest {
         )
         val s = TrackSurface(t, listOf(road, cyclePath, cross), nodes)
         assertEquals(listOf("Lift gate"), s.obstacles.onTrack.map { it.item.label })
+    }
+
+    @Test
+    fun `a barrier on the car park aisle along the road is not on the track`() {
+        val t = buildTrack(0.0 to 2000.0, step = 20.0)
+        // As paved as the road and parallel to it, 11 m beside
+        val road = way(t, 0.0, 2000.0, "highway" to "tertiary", "surface" to "asphalt")
+        val aisle = way(t, 900.0, 1100.0, "highway" to "service", "surface" to "smooth_paved", offsetM = 11.0)
+        val atAisle = t.poseAt(1000.0).let { destination(GeoPoint(it.lat, it.lon), 90.0, 11.0) }
+        val nodes = listOf(MapNode(atAisle.lat, atAisle.lon, mapOf("barrier" to "lift_gate")))
+        assertEquals(emptyList(), TrackSurface(t, listOf(road, aisle), nodes).obstacles.onTrack.map { it.item.label })
+    }
+
+    @Test
+    fun `a gate on the ridden way counts for a track drawn beside it and where the way ends`() {
+        val t = buildTrack(0.0 to 2000.0, step = 20.0)
+        // The road 6 m beside the track, split at its gate, going on as a forest track
+        val road = way(t, 0.0, 1000.0, "highway" to "tertiary", offsetM = 6.0)
+        val track = way(t, 1000.0, 2000.0, "highway" to "track", offsetM = 6.0)
+        val gate = t.poseAt(1000.0).let { destination(GeoPoint(it.lat, it.lon), 90.0, 6.0) }
+        val s = TrackSurface(t, listOf(road, track), listOf(MapNode(gate.lat, gate.lon, mapOf("barrier" to "gate"))))
+        assertEquals(listOf("Gate"), s.obstacles.onTrack.map { it.item.label })
     }
 
     @Test
