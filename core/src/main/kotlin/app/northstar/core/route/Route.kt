@@ -71,6 +71,9 @@ class RouteGuidance(route: Route) {
 
     val lengthM: Double get() = track.lengthMeters
 
+    /** The router's exit number of a roundabout between [fromM] and [toM]; null if it gives none there. */
+    fun exitWithin(fromM: Double, toM: Double): Int? = steps.indices.firstOrNull { alongs[it] in fromM..toM && steps[it].exit != null }?.let { steps[it].exit }
+
     /** The next step more than [passedM] ahead of [alongM] (a step just passed doesn't flicker back). */
     fun ahead(alongM: Double, passedM: Double = 15.0): StepAhead? {
         // First step whose position is still ahead

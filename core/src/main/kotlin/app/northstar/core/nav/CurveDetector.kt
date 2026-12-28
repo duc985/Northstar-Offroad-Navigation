@@ -87,13 +87,14 @@ class CurveDetector(track: Track, reversed: Boolean) {
      * Curve to show at [doneM] (distance along the track in travel direction): the current curve until
      * its middle is passed (long hairpins stay visible), then the next one.
      */
-    fun nextCurve(doneM: Double): Curve? {
+    fun nextCurve(doneM: Double, skip: (Curve) -> Boolean = { false }): Curve? {
         // binary search for the first curve whose middle lies ahead
         var lo = 0; var hi = curves.size
         while (lo < hi) {
             val mid = (lo + hi) ushr 1
             if ((curves[mid].startM + curves[mid].endM) / 2 <= doneM) lo = mid + 1 else hi = mid
         }
+        while (lo < curves.size && skip(curves[lo])) lo++
         return curves.getOrNull(lo)
     }
 

@@ -254,6 +254,10 @@ Rest des gefolgten Tracks nach Untergrund (paved, unpaved = gravel+unpaved+trail
 Ankunft in core `nav/ArrivalEstimator.kt` (eigenes Tempo je Untergrund, ohne Pausen; gelernt in `location/RidePace.kt`), Anzeige `ui/SurfaceLeft.kt`
 (NavPanel, Track-Info) und `screen/TrackAhead.kt` (Karte auf dem Dashboard); Schalter in Settings › Tracks (`ui/AheadSettings.kt`).
 
+Kreisverkehre auf Tracks und Routen: Die OpenAndroMaps-Karten kennen kein `junction=roundabout`; core `nav/Roundabouts.kt` erkennt den Ring an der Form (kleiner runder
+Kreis aus Einbahnstraßen) und zählt die Ausfahrten entlang des gefolgten Tracks. Unklar = keine Nummer, nie raten. Auf einer eigenen Route gilt die Nummer des Routers
+(`shownExit` in `screen/RouteUi.kt`). Die Karte teilt Wege an Kachelgrenzen: Reste davon (`dropCutEnds`) zählen sonst als Straßen. Anzeige `ui/RoundaboutCard.kt`.
+
 Einheiten: intern ist alles metrisch; jeder angezeigte Text für Distanz, Tempo, Höhe, Temperatur, Uhrzeit, Tank und Verbrauch geht
 über `units` (core `Units.kt`: `clock()` 18:05 / 6:05 PM, `volume()`/`consumption()` L und L/100 km / US-Gallonen und mpg), nie "km",
 "°C", "L" oder ein eigenes "HH:mm" direkt schreiben. Auswahl in Settings › Units (`ui/UnitChoice.kt`), Geräte-Automatik in

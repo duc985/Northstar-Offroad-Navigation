@@ -82,6 +82,8 @@ import app.northstar.fuel.FuelTrip
 import app.northstar.fuel.TripMeters
 import app.northstar.location.NavService
 import app.northstar.ui.CurveShape
+import app.northstar.ui.RoundaboutSymbol
+import app.northstar.ui.roundaboutLabel
 import app.northstar.ui.DirectionArrow
 import app.northstar.ui.NorthstarColors
 import app.northstar.ui.NorthstarIcons
@@ -239,7 +241,7 @@ private fun FitText(text: String, color: Color, style: TextStyle, room: Dp) {
     Text(text, color = color, style = sized(k), maxLines = 1, softWrap = false)
 }
 
-/** Next curve with its shape – or, off the track, red with the arrow back to it. */
+/** Next curve or roundabout with its shape – or, off the track, red with the arrow back to it. */
 @Composable
 internal fun Guidance(
     nav: NavState?, match: TrackMatch?, screenUpDeg: () -> Float, modifier: Modifier, onBackToTrack: (() -> Unit)? = null,
@@ -255,7 +257,10 @@ internal fun Guidance(
     ) {
         val h = maxHeight
         val curve = nav?.nextCurve?.takeIf { match != null }
+        val round = nav?.nextRoundabout?.takeIf { match != null && it.isFirst(nav.nextCurve) }
         // Better smaller than cut: a distance without its unit would mislead
+        val roundSymbol = if (narrow) minOf(h, maxWidth * 0.36f) else h * 0.98f
+        val roundRoom = maxWidth - roundSymbol - (if (narrow) 6.dp else 10.dp)
         val symbol = if (narrow) minOf(h * 0.75f, maxWidth * 0.3f) else h * if (off) 0.85f else 0.75f
         val gap = if (narrow) 6.dp else 10.dp
         val room = maxWidth - symbol - gap
@@ -269,6 +274,14 @@ internal fun Guidance(
                         val long = "to track · tap: back ›"
                         val longFits = !narrow && with(LocalDensity.current) { rememberTextMeasurer().measure(long, LocalTextStyle.current.merge(SMALL_LABEL), softWrap = false, maxLines = 1).size.width.toDp() } <= room
                         FitText(if (back == null) "to track" else if (longFits) long else "tap: back ›", Color.White, SMALL_LABEL, room)
+                    }
+                }
+                round != null -> {
+                    val exit = shownExit(nav, round.pass)
+                    RoundaboutSymbol(round.pass, exit, Modifier.size(roundSymbol))
+                    Column {
+                        FitText(curveDistance(round.distanceM), Color.White, MapNumber.copy(fontSize = figure), roundRoom)
+                        FitText(roundaboutLabel(exit), NorthstarColors.Attention, SMALL_LABEL.copy(fontSize = if (narrow) 17.sp else 20.sp), roundRoom)
                     }
                 }
                 curve != null -> {

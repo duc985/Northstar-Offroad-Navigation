@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
 import app.northstar.core.nav.NavState
+import app.northstar.core.nav.RoundaboutPass
 import app.northstar.core.route.RouteProfile
 import app.northstar.core.search.NamedPlace
 import app.northstar.location.LocationHub
@@ -56,8 +57,11 @@ import app.northstar.routing.RouteGoal
 import app.northstar.routing.RouteNavigator
 import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.Switch
+import app.northstar.ui.RoundaboutCard
+import app.northstar.ui.RoundaboutRow
 import app.northstar.ui.TurnCard
 import app.northstar.ui.mapCard
+import kotlin.math.abs
 
 /**
  * Keeps the track list in line with [RouteNavigator]: a new route is followed, a stopped one is no longer;
@@ -86,15 +90,34 @@ internal fun RouteSync(tracks: TrackController, follow: (key: String?, reversed:
     }
 }
 
-/** Next turn while the route is followed. */
+/** The router's hints for a roundabout begin up to this far before the ring. */
+private const val HINT_BEFORE_M = 45.0
+
+/** The exit to show everywhere: the router's number while its route is followed, else the one counted on the map. */
 @Composable
-internal fun RouteTurnCard(nav: NavState?, tracks: TrackController, modifier: Modifier = Modifier) {
+internal fun shownExit(nav: NavState, pass: RoundaboutPass): Int? {
+    val active by RouteNavigator.active.collectAsState()
+    val match = nav.match ?: return pass.exit
+    // Only of this very route: on another track the same distance is another place
+    val guidance = active?.guidance?.takeIf { !nav.reversed && abs(it.lengthM - match.doneM - match.remainingM) < 1 }
+    return guidance?.exitWithin(pass.startM - HINT_BEFORE_M, pass.endM + 5) ?: pass.exit
+}
+
+/** Next turn while the route is followed; [small]: on the dashboard's map. */
+@Composable
+internal fun RouteTurnCard(nav: NavState?, tracks: TrackController, small: Boolean, modifier: Modifier = Modifier) {
     val active by RouteNavigator.active.collectAsState()
     val a = active ?: return
     val match = nav?.match ?: return
     // Only once the engine follows this very route (a recalculated one is swapped in a moment later)
     if (tracks.activeKey != RouteNavigator.KEY || tracks.activeTrack?.points?.size != a.route.points.size) return
     val next = a.guidance.ahead(match.alongM) ?: return
+    // At a roundabout: its symbol. The router often splits it up ("slight right", then "exit 3" 12 m later) or doesn't name it
+    nav.nextRoundabout?.takeIf { it.pass.startM - HINT_BEFORE_M <= match.alongM + next.distanceM }?.let { r ->
+        val exit = shownExit(nav, r.pass)
+        if (small) RoundaboutRow(r.pass, exit, r.distanceM, modifier) else RoundaboutCard(r.pass, exit, r.distanceM, modifier)
+        return
+    }
     TurnCard(next, modifier)
 }
 

@@ -85,6 +85,8 @@ data class NavState(
     val altitudeM: Double? = null,
     /** The followed track was ridden to its end (see [TrackFinish]); stays set until another track is followed. */
     val finished: FinishedTrack? = null,
+    /** Next roundabout on the track ahead (from the offline map). */
+    val nextRoundabout: RoundaboutAhead? = null,
 )
 
 /**
@@ -271,7 +273,9 @@ class NavigationEngine {
         }
 
         val onTrack = match != null && !match.offTrack && !wrongDirection
-        val nextCurve = if (onTrack) curves?.nextCurve(match!!.doneM)?.let { CurveAhead(it, (it.startM - match.doneM).coerceAtLeast(0.0)) } else null
+        val rounds = surface?.roundabouts(reversed)
+        val nextRoundabout = if (onTrack) rounds?.nextAhead(match!!.doneM) else null
+        val nextCurve = if (onTrack) curves?.nextCurve(match!!.doneM) { rounds?.covers(it) == true }?.let { CurveAhead(it, (it.startM - match.doneM).coerceAtLeast(0.0)) } else null
         val nextWaypoint = if (match != null) waypointIndex?.nextAhead(match.alongM, reversed) else null
         val nextFuel = if (match != null) fuelIndex?.nextAhead(match.alongM, reversed, minAheadM = 0.0) else null
         val nextObstacle = if (onTrack) surface?.obstacles?.nextAhead(match!!.alongM, reversed, minAheadM = 0.0)?.takeIf { it.distanceM <= OBSTACLE_RANGE_M } else null
@@ -286,7 +290,7 @@ class NavigationEngine {
             autoZoom = zoom, match = match, nextCurve = nextCurve, nextWaypoint = nextWaypoint,
             wrongDirection = wrongDirection, reversed = reversed,
             nextFuel = nextFuel, fuelKnown = match != null && fuelIndex != null, nextObstacle = nextObstacle, surface = surfaceNow, climb = climb, nearEnd = nearEnd,
-            fixIntervalS = interval, altitudeM = altitude, finished = if (finished) FinishedTrack(t!!, reversed) else null,
+            fixIntervalS = interval, altitudeM = altitude, finished = if (finished) FinishedTrack(t!!, reversed) else null, nextRoundabout = nextRoundabout,
         )
     }
 
