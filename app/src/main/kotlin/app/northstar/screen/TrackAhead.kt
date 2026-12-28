@@ -14,6 +14,7 @@ import app.northstar.settings.Settings
 import app.northstar.ui.AheadLines
 import app.northstar.ui.SurfaceLeft
 import app.northstar.ui.SurfaceRow
+import app.northstar.ui.SurfaceRows
 import app.northstar.ui.mapCard
 import androidx.compose.ui.graphics.Color
 
@@ -44,7 +45,7 @@ internal fun aheadLines(s: Settings, low: Boolean = false) = AheadLines(s.aheadB
 @Composable
 internal fun TrackAheadCard(ahead: TrackAhead, lines: AheadLines, modifier: Modifier) {
     Column(modifier.mapCard().padding(horizontal = 10.dp, vertical = 8.dp)) {
-        SurfaceRow("left", units.longDistance(ahead.left.totalM), Color.White)
+        SurfaceRows(listOf(SurfaceRow("left", units.longDistance(ahead.left.totalM), Color.White)))
         SurfaceLeft(ahead, lines)
     }
 }

@@ -1,6 +1,9 @@
 package app.northstar.screen
 
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
@@ -33,6 +36,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -104,7 +108,11 @@ private fun PortraitButton(icon: ImageVector, label: String, modifier: Modifier,
     ) {
         val fg = if (active) MaterialTheme.colorScheme.onPrimary else Color.White
         Icon(icon, label, tint = fg, modifier = Modifier.size(if (dots?.narrow == true) 22.dp else if (dots != null) 26.dp else 28.dp))
-        Text(label, color = fg, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 2.dp))
+        BasicText(
+            label, Modifier.padding(start = 4.dp, end = 4.dp, top = 2.dp),
+            style = LocalTextStyle.current.merge(TextStyle(color = fg, lineHeight = 16.sp, fontWeight = FontWeight.Bold)),
+            maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
+        )
         // Which page is shown: the filled dot
         if (dots != null && dots.count > 1) Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (i in 0 until dots.count) Box(Modifier.size(6.dp).clip(CircleShape).background(if (active && i == dots.page) fg else fg.copy(alpha = 0.3f)))

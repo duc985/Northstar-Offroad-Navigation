@@ -56,6 +56,9 @@ data class MapLook(
  * night/high-contrast color filters.
  */
 class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRenderTheme, look: MapLook) {
+    /** Without a map the view stays at its smallest zoom: nothing to remember for the first start with one. */
+    val hasMaps = stores.isNotEmpty()
+
 
     init {
         // Read by Mapsforge when it draws the theme's symbols, so set before the theme is loaded. The themes draw POIs

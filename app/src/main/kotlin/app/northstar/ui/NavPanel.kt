@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -108,7 +112,11 @@ private fun PairRow(first: String, second: String, color: Color, bold: Boolean =
     Layout(
         {
             Text(first, color = firstColor, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = if (firstColor != color) FontWeight.Bold else null, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(second, color = color, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = if (bold) FontWeight.Bold else null, maxLines = 1, softWrap = false)
+            // Wider than the whole card (detour with a large system font): smaller, never cut
+            BasicText(
+                second, style = LocalTextStyle.current.merge(TextStyle(color = color, lineHeight = 18.sp, fontWeight = if (bold) FontWeight.Bold else null)),
+                maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
+            )
         },
         Modifier.fillMaxWidth().padding(top = 4.dp),
     ) { (name, value), size ->

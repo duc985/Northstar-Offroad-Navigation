@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.northstar.map.TracksLayer
 
 /** Colors offered for tracks, for all of them (Settings › Tracks) and for a single one (track info); 0 = automatic. */
@@ -39,7 +42,13 @@ internal fun ColorRow(title: String, colors: List<Int>, selected: Int, autoLabel
                         .clickable(role = Role.RadioButton, onClickLabel = if (c == 0) autoLabel else "Color") { onSelect(c) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (c == 0 && autoLabel != null) Text("Auto", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    if (c == 0 && autoLabel != null) BasicText(
+                        "Auto",
+                        // Shrinks with a large system font: the circle doesn't grow.
+                        autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = MaterialTheme.typography.labelSmall.fontSize, stepSize = 0.5.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold),
+                        maxLines = 1, softWrap = false,
+                    )
                 }
             }
         }

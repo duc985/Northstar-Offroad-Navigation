@@ -214,7 +214,7 @@ internal fun MapCameraEffects(camera: MapCamera, map: NorthstarMap, settings: Se
         }
     }
     LaunchedEffect(map) {
-        while (true) { delay(15_000); map.center.let { settings.saveLastPosition(it.latitude, it.longitude, map.targetZoom) } }
+        while (true) { delay(15_000); if (map.hasMaps) map.center.let { settings.saveLastPosition(it.latitude, it.longitude, map.targetZoom) } }
     }
 
     // Track-up before riding off (option): no course yet → device compass. Once there is one the map keeps it while standing:

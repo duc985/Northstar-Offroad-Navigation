@@ -571,9 +571,7 @@ internal fun <T> Segments(title: String, options: List<T>, selected: T, label: (
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
         // Raised buttons side by side, the chosen one pressed in (like the dashboard buttons)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (o in options) RaisedChip(label(o), o == selected, Modifier.weight(1f)) { if (o != selected) onSelect(o) }
-        }
+        ChoiceChips(options.map(label), { options[it] == selected }) { i -> options[i].let { if (it != selected) onSelect(it) } }
         note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp)) }
     }
 }

@@ -162,14 +162,8 @@ internal fun ThemeChoice(s: Settings, compact: Boolean, onReload: () -> Unit, on
     val chosen = if (ThemeId.isImported(id)) null else MapTheme.of(id)
     val buttons = QUICK_THEMES.map { t -> ThemeButton(t.short, t == chosen) { if (id != t.name) { s.mapTheme = t.name; onReload() } } } +
         ThemeButton("More …", chosen == null || chosen !in QUICK_THEMES, onMore)
-    val perRow = if (compact) 3 else 5
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (row in buttons.chunked(perRow)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (b in row) RaisedChip(b.label, b.selected, Modifier.weight(1f), height = 52.dp, onClick = b.onClick)
-                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
+        ChoiceChips(buttons.map { it.label }, { buttons[it].selected }, height = 52.dp, perRow = if (compact) 3 else 5) { buttons[it].onClick() }
         val note = if (chosen == null) "${ThemeId.title(id)} · imported theme" else "${chosen.title} · ${chosen.note}"
         Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

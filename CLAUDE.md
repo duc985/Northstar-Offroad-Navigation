@@ -183,6 +183,9 @@ module-api ui/        Depth.kt: Look Flat/Raised/Glass (Standard Raised) für Pa
                       RaisedButtons.kt: alle Knöpfe erhaben wie auf dem Dashboard – Button/FilledTonalButton/OutlinedButton/
                       TextButton/Switch gleichnamig zu Material, also `app.northstar.ui.Button` importieren, nie die aus
                       material3; Auswahl-Chips (Sortierung, Settings-Tabs, Segmente) = RaisedChip.
+                      Auswahl aus festen Werten: `ChoiceChips` (ChoiceChips.kt, in den Settings `Segments`), nie eine eigene Reihe – bricht bei wenig
+                      Breite oder großer Systemschrift in gleich breite Reihen um (core `ButtonRows.kt`). Schrift verkleinern immer messen, nicht
+                      rechnen: Android vergrößert kleine Schrift stärker als große (`shrinkToFit` in `ui/SurfaceLeft.kt`).
                       Keine Startseite mehr: ☰ öffnet GPX, "Settings" die Einstellungen.
 ```
 

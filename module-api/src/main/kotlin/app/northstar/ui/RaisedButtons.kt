@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -97,18 +99,18 @@ fun TextButton(
     colors?.contentColor ?: MaterialTheme.colorScheme.primary, contentPadding, content,
 )
 
-/** A choice of a row (sort, section, filter): raised, the [selected] one pressed in and in the accent color. */
+/** A choice of a row (sort, section, filter): raised, the [selected] one pressed in and in the accent color. A text too long for one line makes it higher. */
 @Composable
-fun RaisedChip(text: String, selected: Boolean, modifier: Modifier = Modifier, height: Dp = 44.dp, onClick: () -> Unit) {
+fun RaisedChip(text: String, selected: Boolean, modifier: Modifier = Modifier, height: Dp = 44.dp, side: Dp = 16.dp, onClick: () -> Unit) {
     val bg = if (selected) MaterialTheme.colorScheme.primary else SecondaryColor
     Box(
-        modifier.height(height).depth(CircleShape, bg, pressed = selected).clip(CircleShape)
-            .clickable(null, frameAround(CircleShape), role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
+        modifier.heightIn(min = height).depth(CircleShape, bg, pressed = selected).clip(CircleShape)
+            .clickable(null, frameAround(CircleShape), role = Role.Button, onClick = onClick).padding(horizontal = side, vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
-            color = if (selected) MaterialTheme.colorScheme.onPrimary else Color.White,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else Color.White, textAlign = TextAlign.Center,
         )
     }
 }

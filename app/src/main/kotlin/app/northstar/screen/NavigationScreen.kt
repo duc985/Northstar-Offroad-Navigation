@@ -102,7 +102,7 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
         app.northstar.routing.StopFinder.store = map.dataStore
         onDispose {
             if (app.northstar.routing.StopFinder.store === map.dataStore) app.northstar.routing.StopFinder.store = null
-            map.center.let { settings.saveLastPosition(it.latitude, it.longitude, map.targetZoom) }
+            if (map.hasMaps) map.center.let { settings.saveLastPosition(it.latitude, it.longitude, map.targetZoom) }
             map.destroy()
         }
     }
