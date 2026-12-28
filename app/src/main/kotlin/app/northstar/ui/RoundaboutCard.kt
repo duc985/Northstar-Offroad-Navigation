@@ -52,8 +52,8 @@ fun RoundaboutRow(pass: RoundaboutPass, exit: Int?, distanceM: Double, modifier:
 }
 
 /**
- * The roundabout as it is on the map, turned so that the rider comes from below: its roads grey, the way through it with an
- * arrow, the exit's number in the middle.
+ * The roundabout as it is on the map, turned so that the rider comes from below: its other exits grey, the way through it with
+ * an arrow, the exit's number in the middle.
  */
 @Composable
 fun RoundaboutSymbol(pass: RoundaboutPass, exit: Int?, modifier: Modifier) {
@@ -73,11 +73,11 @@ fun RoundaboutSymbol(pass: RoundaboutPass, exit: Int?, modifier: Modifier) {
         if (sweep < 40 && exit != null && exit > 1) sweep += 360
         sweep = sweep.coerceIn(40.0, 320.0)
         val out = 180 + sweep * sign
-        // Roads the rider doesn't take, both carriageways of one as one
+        // The other exits, both carriageways of a road as one. Not a road that only leads in: it would look like an exit left out of the count
         val others = ArrayList<Double>()
         for (a in pass.roundabout.arms) {
             val d = turned(a.bearingDeg)
-            if (!a.counts || abs(angleDiff(d, 180.0)) < 28 || abs(angleDiff(d, out)) < 28 || others.any { abs(angleDiff(it, d)) < 28 }) continue
+            if (!a.counts || !a.leave || abs(angleDiff(d, 180.0)) < 28 || abs(angleDiff(d, out)) < 28 || others.any { abs(angleDiff(it, d)) < 28 }) continue
             others += d
         }
         for (d in others) drawLine(roads, at(d, r), at(d, w * 0.44f), line, StrokeCap.Round)
