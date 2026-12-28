@@ -21,6 +21,8 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import app.northstar.core.remote.RemoteAction
 import app.northstar.core.remote.RemoteButton
+import app.northstar.core.remote.WheelAction
+import app.northstar.core.remote.WheelInput
 import app.northstar.map.NorthstarMap
 import app.northstar.modules.Modules
 import app.northstar.settings.Settings
@@ -47,11 +49,11 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
     val input = LocalInputModeManager.current
     val worker = remember(activity, frame) { FrameKeys(activity, frame) }
     // Dashboard: the frame goes away by itself, and at once when the rider touches the screen
-    LaunchedEffect(frame.dashboard.framed, worker.lastKey, worker.menuMode) {
-        if (frame.dashboard.framed && !worker.menuMode) { delay(FRAME_VISIBLE_MS); frame.hide() }
+    LaunchedEffect(frame.dashboard.framed, worker.lastKey, worker.menuMode, worker.onMap) {
+        if ((frame.dashboard.framed || worker.onMap) && !worker.menuMode) { delay(FRAME_VISIBLE_MS); worker.hide() }
     }
     LaunchedEffect(input) {
-        snapshotFlow { input.inputMode }.collect { if (it == InputMode.Touch && frame.dashboard.framed) frame.hide() }
+        snapshotFlow { input.inputMode }.collect { if (it == InputMode.Touch && (frame.dashboard.framed || worker.onMap)) worker.hide() }
     }
     LaunchedEffect(map) {
         // The point menu: A right after opening it goes back to the position; once the joystick was used, A presses the framed button
@@ -75,6 +77,28 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                             },
                             popup,
                         )
+                    }
+                }
+                is RemoteAction.Wheel -> {
+                    val onButtons = popup || frame.menuShown || frame.area?.framed == true || worker.onMap
+                    when (WheelInput.action(a.key, onButtons)) {
+                        WheelAction.ZOOM_IN -> camera.manualZoom(+1)
+                        WheelAction.ZOOM_OUT -> camera.manualZoom(-1)
+                        WheelAction.SHOW_FRAME -> worker.showFrame()
+                        WheelAction.NEXT -> { usedFor = point; worker.step(RemoteButton.NEXT, popup) }
+                        WheelAction.PREVIOUS -> { usedFor = point; worker.step(RemoteButton.PREVIOUS, popup) }
+                        WheelAction.PRESS -> if (point != null && usedFor !== point) { dialogs.closePoint(map); camera.resumeFollow() } else worker.press(popup)
+                        WheelAction.BACK -> when {
+                            point != null -> dialogs.closePoint(map)
+                            popup -> popupBack(activity)
+                            frame.menuShown -> back(activity)
+                            else -> worker.hide()
+                        }
+                        // A map moved by hand comes back to the position first
+                        WheelAction.COMPASS -> if (!camera.follow) camera.resumeFollow() else camera.toggleTrackUp(settings.compassWhenStanding)
+                        WheelAction.MY_POSITION -> camera.resumeFollow()
+                        // The app used before comes to the front, Northstar keeps running
+                        WheelAction.LEAVE_APP -> activity.moveTaskToBack(true)
                     }
                 }
                 // A: presses the framed button. Without one: map moved away (crosshair shown) → point menu for the crosshair;
@@ -126,6 +150,17 @@ private class FrameKeys(private val activity: Activity, private val frame: Remot
     var lastKey by mutableLongStateOf(0L)
         private set
     var menuMode by mutableStateOf(false)
+    /** The wheel's frame is on the buttons over the map alone, where there is no [RemoteFrame.area]. */
+    var onMap by mutableStateOf(false)
+        private set
+
+    /** The wheel pushed on the map: the frame appears on the buttons of the dashboard, or on those over the map. */
+    fun showFrame() {
+        if (frame.area == null) onMap = true
+        step(RemoteButton.NEXT, popup = false)
+    }
+
+    fun hide() { onMap = false; frame.hide() }
 
     /** One step; where no button is framed yet, the first step only shows the frame. */
     fun step(button: RemoteButton, popup: Boolean) {

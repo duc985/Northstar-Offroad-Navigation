@@ -35,6 +35,7 @@ import app.northstar.routing.RouteNavigator
 import app.northstar.search.Destination
 import app.northstar.core.remote.RemoteKeys
 import app.northstar.modules.Modules
+import app.northstar.remote.RemoteModule
 import app.northstar.settings.ScreenOrientation
 import app.northstar.settings.Settings
 import android.graphics.Bitmap
@@ -81,7 +82,7 @@ class RemoteFrameDeviceTest {
     }
 
     @After
-    fun close() = app.close()
+    fun close() { onMain { RemoteModule.setWheel(false) }; app.close() }
 
     @Test
     fun dashboardOneStepPerPush() {
@@ -481,6 +482,81 @@ class RemoteFrameDeviceTest {
             if (missing.isNotEmpty()) throw RoutingException("files missing", missingFiles = missing)
             return Route(line, emptyList())
         }
+    }
+
+    // ---- the BMW Wonder Wheel through a WunderLINQ: a Bluetooth keyboard, so its keys come over "input" ----
+
+    /** On the dashboard: turning zooms, after a push to the left it goes from button to button, also turned quickly. */
+    @Test
+    fun wheelOnTheDashboard() {
+        wheelOn()
+        val zoom = mapZoom()
+        keys(DOWN, DOWN); waitUntil("zoomed out twice, not ${mapZoom()} from $zoom") { mapZoom() == zoom - 2 }
+        keys(UP, UP, UP); waitUntil("zoomed in three times, not ${mapZoom()}") { mapZoom() == zoom + 1 }
+        assertEquals("turning shows no frame", null, framed())
+        keys(LEFT); assertFramed("GPX")
+        keys(DOWN, DOWN, DOWN); assertFramed("Settings") // one shell command: the keys come right after each other
+        keys(UP); assertFramed("Apps")
+        assertEquals("the map stays", zoom + 1, mapZoom())
+        keys(LEFT); waitUntil("the frame is gone") { framed() == null }
+        keys(LEFT); keys(DOWN, DOWN, DOWN); assertFramed("Settings")
+        keys(RIGHT); waitUntil("the settings") { shown("Dashboard & screen") }
+        pause(800)
+        keys(DOWN, DOWN); assertNotEquals(null, framed())
+        keys(LEFT); waitUntil("the dashboard again") { !shown("Dashboard & screen") }
+    }
+
+    /** Upright on a phone: the frame on the pages, a question, and on the map alone, where it goes away by itself. */
+    @Test
+    fun wheelUprightOnAPhone() {
+        shell("wm size 1080x2400"); shell("wm density 420")
+        upright()
+        wheelOn()
+        val zoom = mapZoom()
+        keys(DOWN); waitUntil("zoomed out") { mapZoom() == zoom - 1 }
+        keys(LEFT); assertNotEquals("a frame on the page", null, waitFramed())
+        turnTo("Exit"); keys(A)
+        waitUntil("the question") { shown("Exit Northstar?") }
+        pause(1_000)
+        keys(B); waitUntil("the question is closed") { !shown("Exit Northstar?") }
+        turnTo("Map"); keys(RIGHT); pause(1_500)
+        keys(LEFT); assertNotEquals("a frame on the map", null, waitFramed())
+        pause(11_500); assertEquals("gone by itself", null, framed())
+        keys(UP); waitUntil("the wheel zooms again") { mapZoom() == zoom }
+    }
+
+    /** Engine values and range as the WunderLINQ app sends them, and away again when it falls silent. */
+    @Test
+    fun wunderLinqValues() {
+        onMain { Settings(context).useWunderLinq(true) }
+        restart()
+        fun send() = context.sendBroadcast(
+            Intent("com.blackboxembedded.wunderlinq.ACTION_PERFORMANCE_DATA_AVAILABLE")
+                .putExtra("rpm", 3456).putExtra("engineTemperature", 88.0).putExtra("voltage", 14.1).putExtra("fuelRange", 123.0),
+        )
+        try {
+            waitUntil("the values") { send(); shown("14.1 V") && shown("123") && !shown("~ ") }
+            waitUntil("the estimate again") { !shown("14.1 V") && shown("~ ") }
+        } finally {
+            onMain { Settings(context).useWunderLinq(false) }
+        }
+    }
+
+    private fun wheelOn() = onMain { RemoteModule.setWheel(true) }
+
+    private fun keys(vararg codes: Int) { shell("input keyevent ${codes.joinToString(" ")}"); pause(500) }
+
+    private fun waitFramed(): String? { val end = SystemClock.elapsedRealtime() + 3_000; while (framed() == null && SystemClock.elapsedRealtime() < end) pause(100); return framed() }
+
+    private fun turnTo(label: String) {
+        val seen = mutableListOf(framed())
+        while (seen.last() != label) { assertTrue("$label not reached: $seen", seen.size < 40); keys(DOWN); seen += framed() }
+    }
+
+    private fun mapZoom(): Int = onMain {
+        fun find(v: View): org.mapsforge.map.android.view.MapView? =
+            v as? org.mapsforge.map.android.view.MapView ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
+        WindowInspector.getGlobalWindowViews().firstNotNullOf(::find).model.mapViewPosition.zoomLevel.toInt()
     }
 
     // ---- the remote ----

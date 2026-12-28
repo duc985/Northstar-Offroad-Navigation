@@ -38,6 +38,6 @@ internal fun KeyMonitor(lines: List<Pair<Long, String>>) {
         else FilledTonalButton(onClick = { RemoteModule.test(true) }) { Text("Test the buttons") }
         if (testing) Hint("The buttons only appear here now. Ends 15 s after the last one.")
         if (lines.isEmpty()) Text("Nothing received yet.", style = MaterialTheme.typography.bodyMedium)
-        for ((time, l) in lines.take(8)) Text("${units.clock(time, seconds = true)}  $l", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+        for ((time, l) in lines.take(16)) Text("${units.clock(time, seconds = true)}  $l", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
     }
 }

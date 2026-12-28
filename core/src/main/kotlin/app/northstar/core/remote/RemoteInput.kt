@@ -32,6 +32,8 @@ sealed interface RemoteAction {
     data object Back : RemoteAction
     /** Save the current position as a waypoint (B held, outside menu mode). */
     data object MarkWaypoint : RemoteAction
+    /** A movement of the BMW Wonder Wheel; what it does depends on what is on the screen ([WheelInput.action]). */
+    data class Wheel(val key: WheelKey) : RemoteAction
 }
 
 /**
