@@ -6,6 +6,8 @@ Older notes describe the app as it was then: buttons and pages may have moved si
 
 ## 0.7.6.1
 
+*Published 2026-12-28*
+
 **Coming from 0.7.3 or older?** Android installs this version as a second app next to the old one. Please follow the steps in [Installing and updating](../start/installation.md#coming-from-version-0-7-3-or-older) first. From 0.7.5 it is a normal update.
 
 **New: Dashboard in portrait, on tablets and phones**
@@ -48,8 +50,15 @@ Older notes describe the app as it was then: buttons and pages may have moved si
 **Fixes**
 
 - A fuel station without a name on the track no longer reads "none"
+- With a large system font on a phone, buttons in the settings move to a second row and the lines about the rest of the track get smaller, instead of being cut off
+- After a new installation the map no longer stays zoomed far out once the first map is loaded
+- On the landscape dashboard the battery voltage and the way back to the track are no longer cut off
 - The route now also starts when the download of its routing files ends while the route is still being computed
 - "Offline" and "Online" have room for their text in the narrow card on the dashboard. With a long destination name you may have to scroll the card to reach "Online"
+
+**Please try**
+
+- The still map, the new zoom steps and the end of following are tested on a tablet with simulated GPS, not yet on a real ride. If something is off, please tell us, best with a photo of the whole screen
 
 ## 0.7.6
 

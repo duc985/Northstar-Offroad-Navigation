@@ -78,8 +78,8 @@ class TrackControllerTest {
             val c = TrackController(GpxRepository(FakeContext(File(tmp, "$round").apply { mkdirs() })))
             repeat(3) { n -> c.add(File(tmp, "f$n.gpx").apply { writeText(big(n)) }) }
             val gone = c.entries.first()
-            // Another file is imported at the same time
-            val import = launch(kotlinx.coroutines.Dispatchers.Unconfined) { c.add(File(tmp, "new.gpx").apply { writeText(big(9)) }) }
+            // Another file is imported at the same time. On the same thread as the deletion, like the main thread in the app: only reading runs beside it
+            val import = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { c.add(File(tmp, "new.gpx").apply { writeText(big(9)) }) }
             kotlinx.coroutines.delay(1L + round % 5)
             c.delete(gone); import.join()
             assertEquals(setOf("f1.gpx", "f2.gpx", "new.gpx"), c.entries.map { it.file.name }.toSet())

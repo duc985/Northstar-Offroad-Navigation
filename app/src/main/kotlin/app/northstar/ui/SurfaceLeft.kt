@@ -85,7 +85,7 @@ private val LABEL_GAP = 6.dp
  * The largest font factor (1 … 0.5) that [fits]. Tried in steps, not calculated: Android enlarges small text more than
  * large text, so a font at 80 % is wider than 80 %.
  */
-private fun shrinkToFit(fits: (Float) -> Boolean): Float = (100 downTo 50 step 4).firstOrNull { fits(it / 100f) }?.let { it / 100f } ?: 0.5f
+internal fun shrinkToFit(fits: (Float) -> Boolean): Float = (100 downTo 50 step 4).firstOrNull { fits(it / 100f) }?.let { it / 100f } ?: 0.5f
 
 /** Lines that belong together: too wide for the card (large system font), all of them get smaller alike – never cut. */
 @Composable

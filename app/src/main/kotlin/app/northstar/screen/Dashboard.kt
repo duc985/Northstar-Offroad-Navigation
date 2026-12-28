@@ -10,6 +10,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import app.northstar.ui.shrinkToFit
 import app.northstar.ui.depth
 import app.northstar.ui.GearButton
 import android.app.Activity
@@ -190,9 +191,18 @@ internal fun EngineLine(coolantWarnC: Int, modifier: Modifier, /** One below the
         }
         app.northstar.obd.EngineFaultLight(Modifier.size(44.dp))
     } else Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            EngineValue(NorthstarIcons.Thermometer, "Coolant", coolantText, coolantColor.copy(alpha = alpha), Modifier.weight(1f))
-            EngineValue(NorthstarIcons.Battery, "Battery", voltText, voltColor, Modifier.weight(1f))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Half the panel each, both values the same size: smaller, never cut
+            val room = with(LocalDensity.current) { (maxWidth / 2 - ENGINE_ICON - ENGINE_GAP * 2).toPx() }
+            val measurer = rememberTextMeasurer()
+            val base = LocalTextStyle.current.merge(MapNumber)
+            val k = shrinkToFit { k ->
+                listOfNotNull(coolantText, voltText).all { measurer.measure(it, base.copy(fontSize = ENGINE_FONT * k), softWrap = false, maxLines = 1).size.width + 1 <= room }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                EngineValue(NorthstarIcons.Thermometer, "Coolant", coolantText, coolantColor.copy(alpha = alpha), Modifier.weight(1f), font = ENGINE_FONT * k)
+                EngineValue(NorthstarIcons.Battery, "Battery", voltText, voltColor, Modifier.weight(1f), font = ENGINE_FONT * k)
+            }
         }
         // Engine light centered below the two values
         app.northstar.obd.EngineFaultLight()
@@ -204,12 +214,15 @@ private const val COLD_C = 60.0
 /** Battery voltage outside [LOW_V, HIGH_V] is red. */
 private const val LOW_V = 12.5
 private const val HIGH_V = 14.7
+private val ENGINE_FONT = 26.sp
+private val ENGINE_ICON = 26.dp
+private val ENGINE_GAP = 6.dp
 
 @Composable
-private fun EngineValue(icon: ImageVector, description: String, value: String?, color: Color, modifier: Modifier, small: Boolean = false) {
+private fun EngineValue(icon: ImageVector, description: String, value: String?, color: Color, modifier: Modifier, small: Boolean = false, font: TextUnit = 19.sp) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-        Icon(icon, description, tint = color, modifier = Modifier.size(if (small) 18.dp else 26.dp))
-        Text(value ?: NO_VALUE, color = color, fontSize = if (small) 19.sp else 26.sp, style = MapNumber, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = if (small) 4.dp else 6.dp))
+        Icon(icon, description, tint = color, modifier = Modifier.size(if (small) 18.dp else ENGINE_ICON))
+        Text(value ?: NO_VALUE, color = color, fontSize = font, style = MapNumber, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = if (small) 4.dp else ENGINE_GAP))
     }
 }
 
@@ -218,18 +231,19 @@ private val SMALL_LABEL = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bo
 /** One line, smaller where it would be wider than [room]. */
 @Composable
 private fun FitText(text: String, color: Color, style: TextStyle, room: Dp) {
-    val scale = if (room == Dp.Infinity) 1f else {
-        val width = rememberTextMeasurer().measure(text, LocalTextStyle.current.merge(style), softWrap = false, maxLines = 1).size.width
-        (with(LocalDensity.current) { room.toPx() } / width.coerceAtLeast(1)).coerceIn(0.5f, 1f)
-    }
-    Text(text, color = color, style = LocalTextStyle.current.merge(style), fontSize = style.fontSize * scale, maxLines = 1, softWrap = false)
+    val measurer = rememberTextMeasurer()
+    val base = LocalTextStyle.current.merge(style)
+    val px = with(LocalDensity.current) { room.toPx() }
+    fun sized(k: Float) = base.copy(fontSize = style.fontSize * k)
+    val k = shrinkToFit { k -> measurer.measure(text, sized(k), softWrap = false, maxLines = 1).size.width + 1 <= px }
+    Text(text, color = color, style = sized(k), maxLines = 1, softWrap = false)
 }
 
 /** Next curve with its shape – or, off the track, red with the arrow back to it. */
 @Composable
 internal fun Guidance(
     nav: NavState?, match: TrackMatch?, screenUpDeg: () -> Float, modifier: Modifier, onBackToTrack: (() -> Unit)? = null,
-    figure: TextUnit = 28.sp, /** Portrait: the text shrinks to the width that is left. */ fit: Boolean = false, /** A phone: short words, small symbol. */ narrow: Boolean = false,
+    figure: TextUnit = 28.sp, /** A phone: short words, small symbol. */ narrow: Boolean = false,
 ) {
     val off = match?.offTrack == true
     // Off track: a tap routes back to the track (riding aid, screen/RidingAids.kt)
@@ -244,14 +258,17 @@ internal fun Guidance(
         // Better smaller than cut: a distance without its unit would mislead
         val symbol = if (narrow) minOf(h * 0.75f, maxWidth * 0.3f) else h * if (off) 0.85f else 0.75f
         val gap = if (narrow) 6.dp else 10.dp
-        val room = if (fit) maxWidth - symbol - gap else Dp.Infinity
+        val room = maxWidth - symbol - gap
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
             when {
                 off -> {
                     DirectionArrow({ (match!!.bearingToTrackDeg - screenUpDeg()).toFloat() }, Color.White, Modifier.size(symbol))
                     Column {
                         FitText(distance(match!!.distanceToTrackM), Color.White, MapNumber.copy(fontSize = figure), room)
-                        FitText(if (back == null) "to track" else if (narrow) "tap: back ›" else "to track · tap: back ›", Color.White, SMALL_LABEL, room)
+                        // Short where the long one would be cut
+                        val long = "to track · tap: back ›"
+                        val longFits = !narrow && with(LocalDensity.current) { rememberTextMeasurer().measure(long, LocalTextStyle.current.merge(SMALL_LABEL), softWrap = false, maxLines = 1).size.width.toDp() } <= room
+                        FitText(if (back == null) "to track" else if (longFits) long else "tap: back ›", Color.White, SMALL_LABEL, room)
                     }
                 }
                 curve != null -> {
