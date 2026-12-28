@@ -1,6 +1,7 @@
 package app.northstar.device
 
 import android.content.Context
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
@@ -46,6 +47,7 @@ class FirstStartDeviceTest {
 
     @Before
     fun open() {
+        location(false) // the emulator's own GPS would deliver the first position by itself
         EmptyMap.write(File(context.getExternalFilesDir(null), "maps/Atlantic.map"), LAT - 0.1, LON - 0.1, LAT + 0.1, LON + 0.1)
         Settings(context).orientation = ScreenOrientation.LANDSCAPE
         app = ActivityScenario.launch(MainActivity::class.java)
@@ -57,6 +59,7 @@ class FirstStartDeviceTest {
     fun close() {
         NavService.stopSimulation(context)
         app.close()
+        location(true)
     }
 
     @Test
@@ -97,6 +100,11 @@ class FirstStartDeviceTest {
         screen.waitUntil("the position", 15_000) { LocationHub.state.value != null }
         screen.press("Back to my position")
         restsAt(StartZoom.RIDING)
+    }
+
+    private fun location(on: Boolean) {
+        val out = instrumentation.uiAutomation.executeShellCommand("cmd location set-location-enabled $on")
+        ParcelFileDescriptor.AutoCloseInputStream(out).use { it.readBytes() } // until it is done
     }
 
     /** One position a second at the same place. */
