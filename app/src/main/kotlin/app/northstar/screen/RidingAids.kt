@@ -5,10 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import app.northstar.core.daylight
 import app.northstar.core.nav.FuelAhead
 import app.northstar.core.nav.FuelCheck
@@ -69,18 +67,12 @@ internal fun fuelAhead(nav: NavState?, tracks: TrackController, rangeKm: Double)
     return FuelCheck.check(rangeKm, station, match.remainingM / 1000, nav.fuelKnown)
 }
 
-/** The range doesn't reach the next fuel on the track (or the track's end when none is ahead). ✕ hides it until it changes. */
+/** [fuelAhead] for the whole screen, its level without flicker (core `FuelCheck.steady`). */
 @Composable
-internal fun FuelWarningBanner(nav: NavState?, tracks: TrackController, settings: Settings) {
+internal fun rememberFuelAhead(nav: NavState?, tracks: TrackController): FuelAhead? {
     val trip by FuelTrip.state.collectAsState()
-    val f = if (settings.fuelWarning) fuelAhead(nav, tracks, trip.gauge.rangeKm) else null
-    val short = f?.level == FuelLevel.SHORT
-    var hidden by remember { mutableStateOf(false) }
-    LaunchedEffect(short, f?.stationKm == null) { hidden = false }
-    if (!short || hidden) return
-    val range = "range ${units.fromKm(trip.gauge.rangeKm).toInt()} ${units.distanceUnit}"
-    val text = f!!.stationKm?.let { "Fuel on track in ${units.fromKm(it).toInt()} ${units.distanceUnit} · $range" } ?: "No fuel on track · $range"
-    Banner(text, "OK", color = Color(0xF0E65100), onClose = null) { hidden = true }
+    val before = remember(tracks.activeKey) { arrayOfNulls<FuelLevel>(1) } // no state: read for the next fix only
+    return fuelAhead(nav, tracks, trip.gauge.rangeKm)?.let { FuelCheck.steady(it, before[0]) }.also { before[0] = it?.level }
 }
 
 /** Status line: "☀ 16:31 · 1 h 12" (sunset, daylight left) or "☾ ↑ 08:42" (next sunrise) – calculated offline. */

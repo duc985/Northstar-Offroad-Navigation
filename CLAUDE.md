@@ -209,6 +209,15 @@ Dashboard ausgeschaltet, Querformat (`mapOnly` in `screen/MapOverlays.kt`): nur 
 einzige Weg zurück und hat dort zusätzlich "Back to dashboard" (schaltet die Einstellung wieder ein, nur wo das Dashboard Platz hat)
 und "Settings"; er erscheint von selbst, sobald das Menü geschlossen ist.
 
+Farben: Petrol dunkel (`NorthstarColors`: Night, Tile, Raised, `Inset` = in eine Kachel eingelassenes Feld), Symbole der Knöpfe immer in der
+Akzentfarbe (`accentColors.ink`), nie jede in einer eigenen. Ein Knopf hat drei Gesichter (module-api `ui/ButtonFace.kt`, `Modifier.buttonFace`):
+dunkel, gewählt (getönt, Rand im Akzent), unter dem Rahmen der Remote weiß mit dunkler Schrift (`FocusInk`); Schalter, Listen und Zeilen bekommen
+nur den Rahmen. Grün/Gelb/Rot (`Trail`/`Warn`/`Danger`) sind Signale, Text darauf `OnSignal`; Kontraste prüft `AccentTest`.
+Kurve: Zeichen auf Farbfeld (`CurveSign`), "then" = nächste danach, wenn sie höchstens 300 m später kommt (core `CurveDetector.soonAfter`).
+Tankwarnung = ganze Karte, gelb (Reichweite < 30 km über der Tankstelle) oder rot (reicht nicht): Text core `nav/FuelNotice.kt`, ohne Flackern über
+`FuelCheck.steady`, Anzeige `screen/FuelNoticeCard.kt` (im Tankpanel, sonst auf der Karte, dort per Tipp bis zur nächsten Stufe ausblendbar).
+Tipp auf die Ankunft wechselt zur Restzeit und zurück (`Settings.timeLeft`, core `nav/TimeLeft.kt`), mit der Remote über die Zeile "Track end".
+
 Tankstellen heißen überall "Fuel on track" (nächste am Track, Strecke am Track) und "Fuel nearby" (nächste rundherum, Luftlinie). Farbe bei "Fuel nearby":
 Luftlinie × 2,5 (core `NearestFuel.MOUNTAIN_DETOUR`, an Pyrenäen-Routen gerechnet), der Vergleich zweier Tankstellen bleibt bei × 1,4.
 Rückfragen `screen/ConfirmDialogs.kt` als eigenes Fenster (Remote: A/B): "Reverse" am gefolgten Track; "Stop following" auf der GPX-Seite; "Routing files are ready", wenn die App
@@ -253,6 +262,11 @@ SMS; ohne aktuelles GPS steht das in der Nachricht). Notrufnummern 112 und 911 i
 Rest des gefolgten Tracks nach Untergrund (paved, unpaved = gravel+unpaved+trail, unknown nie still zuschlagen): Logik in core `nav/SurfaceProgress.kt`,
 Ankunft in core `nav/ArrivalEstimator.kt` (eigenes Tempo je Untergrund, ohne Pausen; gelernt in `location/RidePace.kt`), Anzeige `ui/SurfaceLeft.kt`
 (NavPanel, Track-Info) und `screen/TrackAhead.kt` (Karte auf dem Dashboard); Schalter in Settings › Tracks (`ui/AheadSettings.kt`).
+
+Kreisverkehre auf Tracks und Routen: Die OpenAndroMaps-Karten kennen kein `junction=roundabout`; core `nav/Roundabouts.kt` erkennt den Ring an der Form (kleiner runder
+Kreis aus Einbahnstraßen) und zählt die Ausfahrten entlang des gefolgten Tracks. Unklar = keine Nummer, nie raten. Auf einer eigenen Route gilt die Nummer des Routers
+(`shownExit` in `screen/RouteUi.kt`). Die Karte teilt Wege an Kachelgrenzen: Reste davon (`dropCutEnds`) zählen sonst als Straßen. Anzeige `ui/RoundaboutCard.kt`,
+ab 200 m, über 70 km/h ab 300 m (`RoundaboutNotice`). Biegungen im Ring sind keine Kurven (`CurveDetector(without = …)`), ein Abzweig davor wird nie verdeckt (`isFirst`).
 
 Einheiten: intern ist alles metrisch; jeder angezeigte Text für Distanz, Tempo, Höhe, Temperatur, Uhrzeit, Tank und Verbrauch geht
 über `units` (core `Units.kt`: `clock()` 18:05 / 6:05 PM, `volume()`/`consumption()` L und L/100 km / US-Gallonen und mpg), nie "km",

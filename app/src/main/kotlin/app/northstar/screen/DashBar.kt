@@ -1,6 +1,12 @@
 package app.northstar.screen
 
-import app.northstar.ui.depth
+import app.northstar.ui.frameAround
+import app.northstar.ui.shownMark
+import app.northstar.ui.ButtonSymbol
+import app.northstar.ui.FocusInk
+import app.northstar.ui.buttonFace
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
@@ -18,8 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -93,15 +97,18 @@ internal fun DashBar(
 
 @Composable
 private fun BarButton(icon: ImageVector, label: String, active: Boolean, modifier: Modifier, dots: Int? = null, onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(14.dp)
     Row(
-        modifier.depth(RoundedCornerShape(14.dp), if (active) MaterialTheme.colorScheme.primary else NorthstarColors.Tile, pressed = active)
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        modifier.buttonFace(shape, NorthstarColors.Tile, focused, active).shownMark(active && !focused)
+            .clip(shape)
+            .clickable(touch, frameAround(shape), role = Role.Button, onClickLabel = label, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        val fg = if (active) MaterialTheme.colorScheme.onPrimary else Color.White
-        Icon(icon, label, tint = fg, modifier = Modifier.size(28.dp))
+        val fg = if (focused) FocusInk else Color.White
+        ButtonSymbol(icon, label, focused, active)
         Text(label, color = fg, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp), maxLines = 1)
         // Which of the two dashboards is shown: the filled dot
         if (dots != null) Column(Modifier.padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -32,7 +32,7 @@ data class Curve(val startM: Double, val endM: Double, val angleDeg: Double, val
  * gives the local turn rate, which filters GPX zig-zag noise. Consecutive samples turning in the same
  * direction form a curve; curves with less than [MIN_ANGLE_DEG] total turn are ignored.
  */
-class CurveDetector(track: Track, reversed: Boolean) {
+class CurveDetector(track: Track, reversed: Boolean, /** Where bends don't count: they belong to a roundabout ([TrackRoundabouts.bends]). */ without: List<ClosedRange<Double>> = emptyList()) {
 
     val curves: List<Curve>
 
@@ -53,6 +53,8 @@ class CurveDetector(track: Track, reversed: Boolean) {
         val turn = DoubleArray(samples.size) { i ->
             if (i == 0 || heading[i].isNaN() || heading[i - 1].isNaN()) 0.0 else angleDiff(heading[i - 1], heading[i])
         }
+
+        for (r in without) for (i in (r.start / STEP_M).toInt().coerceAtLeast(0)..(r.endInclusive / STEP_M).toInt().coerceAtMost(turn.size - 1)) if (i * STEP_M in r) turn[i] = 0.0
 
         val found = mutableListOf<Curve>()
         var i = 0
@@ -97,11 +99,22 @@ class CurveDetector(track: Track, reversed: Boolean) {
         return curves.getOrNull(lo)
     }
 
+    /**
+     * The curve following [next] if it comes soon after it: with the way from [doneM], or from the start of [next] where that
+     * is still ahead, to its start. Null with more than [SOON_M] in between – then the rider sees it as the next one in time.
+     */
+    fun soonAfter(next: Curve, doneM: Double): CurveAhead? {
+        val c = curves.getOrNull(curves.indexOf(next) + 1) ?: return null
+        val m = c.startM - maxOf(doneM, next.startM)
+        return if (m <= SOON_M) CurveAhead(c, m.coerceAtLeast(0.0)) else null
+    }
+
     companion object {
         const val STEP_M = 10.0
         const val SPAN_M = 20.0
         const val MIN_TURN_PER_STEP = 3.0
         const val MAX_QUIET_STEPS = 2
         const val MIN_ANGLE_DEG = 35.0
+        const val SOON_M = 300.0
     }
 }

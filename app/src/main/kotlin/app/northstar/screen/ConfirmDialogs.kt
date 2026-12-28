@@ -67,7 +67,7 @@ private fun Answers(
     onYes: () -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PanelButton(no, MaterialTheme.colorScheme.surfaceContainerHighest, Color.White, Modifier.weight(1f), onNo)
-        PanelButton(yes, color, textColor, Modifier.weight(1f), onYes)
+        PanelButton(no, MaterialTheme.colorScheme.surfaceContainerHighest, Color.White, Modifier.weight(1f), onClick = onNo)
+        PanelButton(yes, color, textColor, Modifier.weight(1f), onClick = onYes)
     }
 }

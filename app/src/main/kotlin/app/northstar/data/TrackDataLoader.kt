@@ -7,6 +7,7 @@ import app.northstar.core.nav.FuelStation
 import app.northstar.core.nav.MapNode
 import app.northstar.core.nav.MapWay
 import app.northstar.core.nav.NavigationEngine
+import app.northstar.core.nav.RoundaboutFinder
 import app.northstar.core.nav.TrackSurface
 import app.northstar.core.nav.simplifyIndices
 import org.mapsforge.core.model.Tile
@@ -37,8 +38,8 @@ object TrackDataLoader {
     private const val TILE_SIZE = 256
     private const val EARTH_CIRCUMFERENCE_M = 40_075_016.7
 
-    /** Tags the surface/obstacle analysis needs – everything else is dropped to keep memory low. */
-    private val WAY_TAGS = setOf("highway", "surface", "tracktype", "ford")
+    /** Tags the analysis of surface, obstacles and roundabouts needs – everything else is dropped to keep memory low. */
+    private val WAY_TAGS = setOf("highway", "surface", "tracktype", "ford", "oneway", "access")
 
     /**
      * Reads the corridor along [track]. [ensureActive] is called per tile so a cancelled load (the rider
@@ -70,7 +71,8 @@ object TrackDataLoader {
             for (w in result.ways) addFuelArea(w, ::addFuel)
         }
         ensureActive()
-        val surface = runCatching { TrackSurface(track, ways, nodes) }.onFailure { Log.w(TAG, "surface failed", it) }.getOrNull()
+        val rings = runCatching { RoundaboutFinder.find(ways) }.onFailure { Log.w(TAG, "roundabouts failed", it) }.getOrDefault(emptyList())
+        val surface = runCatching { TrackSurface(track, ways, nodes, rings) }.onFailure { Log.w(TAG, "surface failed", it) }.getOrNull()
         val fromGpx = ElevationProfile.fromGpx(track)
         val elevation = fromGpx ?: dem?.let { demProfile(track, it) }
         Log.i(TAG, "track data: ${fuel.size} fuel, ${ways.size} ways, ${nodes.size} nodes, elevation=${elevation != null} in ${System.currentTimeMillis() - t0} ms")

@@ -10,6 +10,16 @@ enum class FuelLevel { OK, TIGHT, SHORT }
 data class FuelAhead(val level: FuelLevel, val stationKm: Double?, val marginKm: Double, val toEndKm: Double?)
 
 object FuelCheck {
+    /** Riding toward a station the margin hardly changes: a level is only left again when it is this much better. */
+    const val STEADY_KM = 2.0
+
+    /** [now], but still at the more serious level [before] while the margin is hardly above its limit (the warning would flicker). */
+    fun steady(now: FuelAhead, before: FuelLevel?): FuelAhead = when {
+        before == FuelLevel.SHORT && now.level != FuelLevel.SHORT && now.marginKm < STEADY_KM -> now.copy(level = FuelLevel.SHORT)
+        before != null && before != FuelLevel.OK && now.level == FuelLevel.OK && now.marginKm < RESERVE_KM + STEADY_KM -> now.copy(level = FuelLevel.TIGHT)
+        else -> now
+    }
+
     /** Less than this much range left on arrival at the station: tight. */
     const val RESERVE_KM = 30.0
 

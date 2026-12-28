@@ -83,6 +83,24 @@ class NavExtrasTest {
         assertEquals(d.curves[1], d.nextCurve(first.endM + 1))
     }
 
+    @Test
+    fun `the curve after the next one shows only if it comes soon`() {
+        // Two hairpins in a row, then 1.5 km straight on to a third curve
+        val t = buildTrack(0.0 to 500.0, 270.0 to 60.0, 180.0 to 200.0, 90.0 to 60.0, 0.0 to 1500.0, 90.0 to 300.0, step = 10.0)
+        val d = CurveDetector(t, false)
+        val (a, b, c) = d.curves
+        val then = assertNotNull(d.soonAfter(a, 0.0))
+        assertEquals(b, then.curve)
+        assertEquals(b.startM - a.startM, then.distanceM, 1e-9) // counted from the start of the next one
+        assertEquals(b.startM - a.startM - 20, d.soonAfter(a, a.startM + 20)!!.distanceM, 1e-9) // in it: from the rider
+        assertNull(d.soonAfter(b, 0.0)) // the third one is far away
+        assertNull(d.soonAfter(c, 0.0)) // none left
+        val e = NavigationEngine().apply { setTrack(t, false, emptyList()) }
+        val p = t.poseAt(300.0)
+        val s = assertNotNull(e.update(GpsFix(p.lat, p.lon, 10.0, 0.0, 5.0, 0L)))
+        assertEquals(a, s.nextCurve?.curve); assertEquals(b, s.afterCurve?.curve)
+    }
+
     // ---------- along-track index ----------
 
     @Test

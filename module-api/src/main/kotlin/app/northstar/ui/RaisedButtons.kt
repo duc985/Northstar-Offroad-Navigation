@@ -3,6 +3,8 @@ package app.northstar.ui
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -96,21 +99,22 @@ fun TextButton(
 ) = RaisedButton(
     onClick, modifier, enabled, shape,
     colors?.containerColor?.takeIf { it.alpha > 0f } ?: SecondaryColor,
-    colors?.contentColor ?: MaterialTheme.colorScheme.primary, contentPadding, content,
+    colors?.contentColor ?: accentColors.ink, contentPadding, content,
 )
 
-/** A choice of a row (sort, section, filter): raised, the [selected] one pressed in and in the accent color. A text too long for one line makes it higher. */
+/** A choice of a row (sort, section, filter): raised, the [selected] one tinted with an edge in the accent color. A text too long for one line makes it higher. */
 @Composable
 fun RaisedChip(text: String, selected: Boolean, modifier: Modifier = Modifier, height: Dp = 44.dp, side: Dp = 16.dp, onClick: () -> Unit) {
-    val bg = if (selected) MaterialTheme.colorScheme.primary else SecondaryColor
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
     Box(
-        modifier.heightIn(min = height).depth(CircleShape, bg, pressed = selected).clip(CircleShape)
-            .clickable(null, frameAround(CircleShape), role = Role.Button, onClick = onClick).padding(horizontal = side, vertical = 4.dp),
+        modifier.heightIn(min = height).buttonFace(CircleShape, SecondaryColor, focused, selected).clip(CircleShape)
+            .clickable(touch, frameAround(CircleShape), role = Role.Button, onClick = onClick).padding(horizontal = side, vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
-            color = if (selected) MaterialTheme.colorScheme.onPrimary else Color.White, textAlign = TextAlign.Center,
+            color = if (focused) FocusInk else Color.White, textAlign = TextAlign.Center,
         )
     }
 }
@@ -150,14 +154,16 @@ private fun RaisedButton(
 ) {
     // A see-through container (e.g. Material text-button colors passed in) would leave only the text: use the dark fill
     val fill = if (container.alpha == 0f) SecondaryColor else container
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
     Row(
         modifier.defaultMinSize(minWidth = 58.dp, minHeight = 40.dp).alpha(if (enabled) 1f else 0.45f)
-            .depth(shape, fill).clip(shape)
-            .clickable(null, frameAround(shape), enabled = enabled, role = Role.Button, onClick = onClick).padding(padding),
+            .buttonFace(shape, fill, focused).clip(shape)
+            .clickable(touch, frameAround(shape), enabled = enabled, role = Role.Button, onClick = onClick).padding(padding),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CompositionLocalProvider(LocalContentColor provides content) {
+        CompositionLocalProvider(LocalContentColor provides if (focused) FocusInk else content) {
             ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), content = { inner() })
         }
     }

@@ -11,6 +11,6 @@ internal fun AheadSettings(s: Settings) {
         { m -> ToggleTile(NorthstarIcons.Cockpit, "Card on the dashboard", "On the map, top left", s.aheadCard, m, enabled = s.dashboard) { s.aheadCard = it } },
         { m -> ToggleTile(NorthstarIcons.Route, "Bar", "The whole track by surface, with your position", s.aheadBar, m) { s.aheadBar = it } },
         { m -> ToggleTile(NorthstarIcons.Layers, "Unpaved and paved", "Distance left on each", s.aheadSurface, m) { s.aheadSurface = it } },
-        { m -> ToggleTile(NorthstarIcons.Flag, "Arrival", "Estimated from your own pace, without breaks", s.aheadArrival, m) { s.aheadArrival = it } },
+        { m -> ToggleTile(NorthstarIcons.Flag, "Arrival", "At your own pace, without breaks. A tap on it shows the time left", s.aheadArrival, m) { s.aheadArrival = it } },
     )
 }
