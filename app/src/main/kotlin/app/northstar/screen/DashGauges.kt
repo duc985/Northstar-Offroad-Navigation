@@ -59,7 +59,7 @@ private fun EndLabels(start: String, end: String, middle: String?) {
 @Composable
 private fun TankBar(segments: List<FuelSegment>, fillShare: Float, modifier: Modifier) {
     Canvas(modifier.clip(RoundedCornerShape(50))) {
-        drawRect(NorthstarColors.Raised)
+        drawRect(NorthstarColors.Inset)
         val max = segments.lastOrNull()?.toKm ?: return@Canvas
         fun x(km: Double) = (km / max).toFloat() * size.width
         for (seg in segments) {

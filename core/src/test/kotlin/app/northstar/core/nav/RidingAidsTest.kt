@@ -1,5 +1,6 @@
 package app.northstar.core.nav
 
+import app.northstar.core.UnitFormat
 import app.northstar.core.daylight
 import app.northstar.core.gpx.Track
 import app.northstar.core.gpx.TrackPoint
@@ -29,6 +30,42 @@ class RidingAidsTest {
         // Stations not searched yet: nothing to say
         assertNull(FuelCheck.check(120.0, null, 180.0, false))
         assertNull(FuelCheck.check(120.0, null, null, true))
+    }
+
+    @Test
+    fun `a fuel level is left only when it is clearly better`() {
+        fun at(km: Double) = FuelCheck.check(100.0 + km, 100.0, 300.0, true)!!
+        assertEquals(FuelLevel.TIGHT, FuelCheck.steady(at(31.0), FuelLevel.TIGHT).level)
+        assertEquals(FuelLevel.OK, FuelCheck.steady(at(31.0), FuelLevel.OK).level)
+        assertEquals(FuelLevel.OK, FuelCheck.steady(at(32.1), FuelLevel.TIGHT).level)
+        assertEquals(FuelLevel.SHORT, FuelCheck.steady(at(0.5), FuelLevel.SHORT).level)
+        assertEquals(FuelLevel.TIGHT, FuelCheck.steady(at(2.5), FuelLevel.SHORT).level)
+        assertEquals(FuelLevel.SHORT, FuelCheck.steady(at(-0.1), FuelLevel.TIGHT).level) // worse: at once
+        assertEquals(FuelLevel.OK, FuelCheck.steady(at(200.0), FuelLevel.SHORT).level) // filled up
+    }
+
+    @Test
+    fun `fuel warning says what is spare or short`() {
+        val km = UnitFormat(); val mi = UnitFormat(miles = true)
+        val bp = Ahead(FuelStation(0.0, 0.0, "BP"), 45_000.0, 1_000.0)
+        val tight = FuelNotice.of(FuelCheck.check(62.9, 46.0, 200.0, true), bp)!!
+        assertEquals("Fuel on track", tight.title()); assertEquals("16 km spare", tight.margin(km)); assertEquals("10 mi spare", tight.margin(mi))
+        assertEquals("BP", tight.station); assertEquals(false, tight.short)
+        val short = FuelNotice.of(FuelCheck.check(39.8, 46.0, 200.0, true), bp)!!
+        assertEquals("7 km short", short.margin(km)); assertEquals(true, short.short)
+        val none = FuelNotice.of(FuelCheck.check(39.8, null, 46.0, true), null)!!
+        assertEquals("No fuel on track", none.title()); assertEquals("7 km short at end", none.margin(km))
+        // Enough, nothing known, or the last kilometers of a track without a station: no warning
+        assertNull(FuelNotice.of(FuelCheck.check(200.0, 46.0, 200.0, true), bp))
+        assertNull(FuelNotice.of(null, null))
+        assertNull(FuelNotice.of(FuelCheck.check(50.0, null, 46.0, true), null))
+    }
+
+    @Test
+    fun `time left`() {
+        assertEquals("< 1 min", timeLeftText(20.0)); assertEquals("35 min", timeLeftText(2_100.0))
+        assertEquals("1 h 00", timeLeftText(3_590.0)); assertEquals("2 h 05", timeLeftText(7_500.0))
+        assertEquals("14 h", timeLeftText(14 * 3_600.0 + 600)); assertEquals("–", timeLeftText(Double.NaN))
     }
 
     private val track = Track("t", listOf(TrackPoint(51.0, 5.0), TrackPoint(51.0, 5.01), TrackPoint(51.01, 5.01)))

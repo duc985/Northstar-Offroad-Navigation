@@ -104,13 +104,10 @@ internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key
 /** Closer than this counts as being at the track (or its start). */
 private const val AT_TRACK_M = 150.0
 
-/** One of two choices (direction, where to join): the chosen one in the accent color. */
+/** One of two choices (direction, where to join): the chosen one tinted with the accent color. */
 @Composable
 private fun Choice(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     PanelButton(
-        text,
-        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-        if (selected) MaterialTheme.colorScheme.onPrimary else Color.White,
-        modifier, onClick,
+        text, MaterialTheme.colorScheme.surfaceContainerHighest, Color.White, modifier, selected, onClick,
     )
 }

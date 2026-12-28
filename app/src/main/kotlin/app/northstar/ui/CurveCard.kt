@@ -1,5 +1,14 @@
 package app.northstar.ui
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import app.northstar.core.units
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
@@ -30,16 +39,39 @@ import kotlin.math.sin
 
 /** Next curve from the track geometry (like DMD2's "Next Curve Geometry"): shape, severity, distance. */
 @Composable
-fun CurveCard(next: CurveAhead, modifier: Modifier = Modifier) {
+fun CurveCard(next: CurveAhead, then: CurveAhead?, modifier: Modifier = Modifier) {
     val c = next.curve
     val color = severityColor(c.severity)
-    Column(
-        modifier = modifier.mapCard().padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        CurveShape(c, color, Modifier.size(84.dp))
-        Text(curveDistance(next.distanceM), color = Color.White, fontSize = 26.sp, style = MapNumber)
-        Text(curveLabel(c), fontSize = 13.sp, color = color, fontWeight = FontWeight.Bold)
+    Column(modifier.mapCard().padding(8.dp)) {
+        SignRow(curveDistance(next.distanceM)) { CurveSign(c, Modifier.size(it)) }
+        Text(curveLabel(c), fontSize = 14.sp, lineHeight = 18.sp, color = color, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+        if (then != null) ThenRow(units.shortDistance(then.distanceM), Modifier.padding(top = 6.dp)) { CurveSign(then.curve, Modifier.size(it)) }
+    }
+}
+
+/** The curve in dark on a field in the color of its severity: green, yellow or red, seen from the corner of the eye. */
+@Composable
+fun CurveSign(c: Curve, modifier: Modifier) =
+    CurveShape(c, NorthstarColors.OnSignal, modifier.background(severityColor(c.severity), RoundedCornerShape(percent = 20)))
+
+/** The sign of the next curve or turn with its distance, on the cards on the map. */
+@Composable
+internal fun SignRow(distance: String, sign: @Composable (Dp) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val size = if (maxWidth < 150.dp) 54.dp else 64.dp
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        sign(size)
+        FitText(distance, Color.White, MapNumber.copy(fontSize = 28.sp), this@BoxWithConstraints.maxWidth - size - 8.dp)
+    }
+}
+
+/** What follows right after the next curve or turn: "then", its small sign and how far behind the next one it comes. */
+@Composable
+internal fun ThenRow(distance: String, modifier: Modifier = Modifier, sign: @Composable (Dp) -> Unit) = Column(modifier) {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.16f)))
+    Row(Modifier.padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("then", color = NorthstarColors.Muted, fontSize = 14.sp, maxLines = 1)
+        sign(26.dp)
+        Text(distance, color = Color.White, fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
     }
 }
 
@@ -67,8 +99,8 @@ fun CurveShape(c: Curve, color: Color, modifier: Modifier) {
             }
             val minX = pts.minOf { it.x }; val maxX = pts.maxOf { it.x }
             val minY = pts.minOf { it.y }; val maxY = pts.maxOf { it.y }
-            // Small symbols (phone in portrait) get a thinner line, or the shape is lost
-            val thin = (size.minDimension / 60.dp.toPx()).coerceAtMost(1f)
+            // Everything grows and shrinks with the symbol, or a small one loses its shape
+            val thin = size.minDimension / 60.dp.toPx()
             val pad = 10.dp.toPx() * thin
             val scale = (size.minDimension - 2 * pad) / max(maxX - minX, maxY - minY).coerceAtLeast(1f)
             val ox = (size.width - (maxX - minX) * scale) / 2 - minX * scale

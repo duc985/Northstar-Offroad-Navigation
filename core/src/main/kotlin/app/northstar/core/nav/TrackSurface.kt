@@ -31,7 +31,7 @@ data class SurfaceRun(val startM: Double, val endM: Double, val surface: Surface
  * "road attributes" for a route): every [STEP_M] m the track is matched to the nearest roughly
  * parallel map way; gates/barriers and fords close to the track become obstacles.
  */
-class TrackSurface(track: Track, ways: List<MapWay>, nodes: List<MapNode>) {
+class TrackSurface(track: Track, ways: List<MapWay>, nodes: List<MapNode>, /** Of the map around the track ([RoundaboutFinder]). */ rings: List<Roundabout> = emptyList()) {
 
     val runs: List<SurfaceRun>
     /** Kilometers per surface class. */
@@ -39,6 +39,11 @@ class TrackSurface(track: Track, ways: List<MapWay>, nodes: List<MapNode>) {
     val obstacles: AlongTrackIndex<Obstacle>
     /** Ridden and left by surface at any point of the track. */
     val progress: SurfaceProgress by lazy { SurfaceProgress(runs) }
+
+    private val forward = TrackRoundabouts(track, rings)
+    private val backward = TrackRoundabouts(track, rings, reversed = true)
+    /** Roundabouts on the track with the exit to take: another one in the other direction. */
+    fun roundabouts(reversed: Boolean) = if (reversed) backward else forward
 
     private val length = track.lengthMeters
 

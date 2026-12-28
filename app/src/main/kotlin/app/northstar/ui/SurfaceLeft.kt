@@ -1,5 +1,10 @@
 package app.northstar.ui
 
+import app.northstar.screen.END_LABEL
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.platform.LocalDensity
@@ -49,7 +54,7 @@ import kotlin.math.roundToInt
 
 private val SurfaceGroup.color get() = when (this) {
     SurfaceGroup.UNPAVED -> NorthstarColors.Warn
-    SurfaceGroup.PAVED -> NorthstarColors.Muted
+    SurfaceGroup.PAVED -> Color(0xFF8FB0BC)
     SurfaceGroup.UNKNOWN -> Color(0xFF5B6B73)
 }
 private const val CELLS = 60
@@ -117,12 +122,16 @@ internal fun SurfaceRows(rows: List<SurfaceRow>) {
 }
 
 /** Which lines the cards on the map show (Settings › Tracks). */
-internal class AheadLines(val bar: Boolean, val surface: Boolean, val arrival: Boolean)
+internal class AheadLines(val bar: Boolean, val surface: Boolean, val arrival: Boolean, /** The time left instead of the arrival. */ val timeLeft: Boolean = false, val low: Boolean = false)
 
-/** Bar, unpaved and paved still to come, and the arrival at the end of the track, as far as chosen in [lines]. */
+/**
+ * Bar, unpaved and paved still to come, and the arrival at the end of the track (or the time left), as far as chosen in
+ * [lines]. [onTime]: a tap on the arrival changes between the two, it gets a field of its own then, large enough for gloves.
+ */
 @Composable
-internal fun SurfaceLeft(ahead: TrackAhead, lines: AheadLines) {
+internal fun SurfaceLeft(ahead: TrackAhead, lines: AheadLines, onTime: (() -> Unit)? = null) {
     val left = ahead.left
+    val end = SurfaceRow(if (lines.timeLeft) "time left" else "arrival", ahead.end(lines.timeLeft), Color.White)
     val rows = buildList {
         if (lines.surface && ahead.progress != null) {
             add(SurfaceRow("unpaved", units.longDistance(left.unpavedM), SurfaceGroup.UNPAVED.color, SurfaceGroup.UNPAVED.color, large = true))
@@ -130,16 +139,22 @@ internal fun SurfaceLeft(ahead: TrackAhead, lines: AheadLines) {
             // The map says nothing about a good part of it: without this line the figures wouldn't add up
             if (left.muchUnknown) add(SurfaceRow("unknown", units.longDistance(left.unknownM), Color.White, SurfaceGroup.UNKNOWN.color))
         }
-        if (lines.arrival) add(SurfaceRow("arrival", ahead.arrival, Color.White))
+        if (lines.arrival && onTime == null) add(end)
     }
     ahead.progress?.let { p -> if (lines.bar) SurfaceBar(p, ahead.alongM, ahead.reversed, Modifier.padding(vertical = 3.dp)) }
     SurfaceRows(rows)
+    if (lines.arrival && onTime != null) Box(
+        Modifier.padding(top = 4.dp).fillMaxWidth().heightIn(min = if (lines.low) 40.dp else 48.dp).clip(RoundedCornerShape(10.dp)).background(NorthstarColors.Inset)
+            .clickable(role = Role.Button, onClickLabel = END_LABEL, onClick = onTime).padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) { SurfaceRows(listOf(end)) }
 }
 
 /** The same for the dashboard in portrait, in little height: distance and arrival, the bar, then every surface still to come. */
 @Composable
-internal fun SurfaceLeft(ahead: TrackAhead) {
+internal fun SurfaceLeft(ahead: TrackAhead, timeLeft: Boolean) {
     val left = ahead.left
+    val end = ahead.end(timeLeft)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val total = units.longDistance(left.totalM)
         val large = LocalTextStyle.current.copy(fontSize = 21.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold)
@@ -148,16 +163,16 @@ internal fun SurfaceLeft(ahead: TrackAhead) {
         fun width(text: String, style: TextStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
         // Long figures ("≈ 10:25 PM", large system font): first the word goes, then both get smaller – never cut
         val room = constraints.maxWidth - with(LocalDensity.current) { 10.dp.roundToPx() }
-        val figures = width(total, large) + width(ahead.arrival, large)
-        val fitted = remember(total, ahead.arrival, room, large, LocalDensity.current) {
+        val figures = width(total, large) + width(end, large)
+        val fitted = remember(total, end, room, large, LocalDensity.current) {
             fun sized(k: Float) = large.copy(fontSize = large.fontSize * k)
-            sized(shrinkToFit { k -> width(total, sized(k)) + width(ahead.arrival, sized(k)) <= room })
+            sized(shrinkToFit { k -> width(total, sized(k)) + width(end, sized(k)) <= room })
         }
         Row {
             Text(total, color = Color.White, style = fitted, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
             if (figures + width(" left", small) <= room) Text(" left", color = NorthstarColors.Muted, style = small, maxLines = 1, modifier = Modifier.alignByBaseline())
             Spacer(Modifier.weight(1f))
-            Text(ahead.arrival, color = Color.White, style = fitted, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
+            Text(end, color = Color.White, style = fitted, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
         }
     }
     val p = ahead.progress ?: return

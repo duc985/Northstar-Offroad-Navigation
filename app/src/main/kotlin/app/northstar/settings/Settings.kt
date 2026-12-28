@@ -72,6 +72,8 @@ class Settings(context: Context) {
     var aheadCard by pref(prefs.getBoolean("aheadCard", true)) { putBoolean("aheadCard", it) }
     var aheadBar by pref(prefs.getBoolean("aheadBar", true)) { putBoolean("aheadBar", it) }
     var aheadSurface by pref(prefs.getBoolean("aheadSurface", true)) { putBoolean("aheadSurface", it) }
+    /** The time left on the track instead of the time of day at its end; a tap on either changes it. */
+    var timeLeft by pref(prefs.getBoolean("timeLeft", false)) { putBoolean("timeLeft", it) }
     var aheadArrival by pref(prefs.getBoolean("aheadArrival", true)) { putBoolean("aheadArrival", it) }
     var elevationCard by pref(prefs.getBoolean("elevationCard", false)) { putBoolean("elevationCard", it) }
     /** Folder with elevation data (*.hgt) for hillshading and elevation profiles. Needs a map reload. */

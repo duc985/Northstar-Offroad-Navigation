@@ -114,7 +114,7 @@ private fun EngineFaultDialog(obd: ObdState, onDismiss: () -> Unit) {
                 if (obd.faults.isNotEmpty() && connected && clearing != ClearFaults.RUNNING) {
                     PanelButton("Clear …", neutral, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f)) { ObdHub.clearingSeen(); confirm = true }
                 }
-                PanelButton("Close", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.weight(1f), onDismiss)
+                PanelButton("Close", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.weight(1f), onClick = onDismiss)
             }
         }
     }
