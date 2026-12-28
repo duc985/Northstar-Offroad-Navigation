@@ -85,7 +85,7 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     Zeile, die selbst ein Knopf ist und weitere Knöpfe enthält: `Modifier.buttonsInside()`, sonst kommt der Rahmen nicht hinein
                     BMW Wonder Wheel über WunderLINQ (Bluetooth-Tastatur, Modus "Default"): Schalter auf der Remote-Seite (Prefs "remote" `wheel`,
                     eigene angelernte Tasten `wheelKeys`), Logik core/remote/WheelInput.kt: Drehen zoomt auf der Karte, mit Rahmen/Menü/Dialog Knopf für
-                    Knopf (ohne StickGate, jede Raste zählt); das DMD-Kabel bleibt daneben die Remote 2
+                    Knopf (ohne StickGate, jede Raste zählt); alle anderen Remotes sind dann aus, auch das DMD-Kabel (`keys` bleibt gespeichert)
 :modules:brouter    Offline-Routing zum Ziel mit eingebautem BRouter-Kern (`brouter-core` von jitpack, eigene Profile in assets/brouter, `lookups.dat`
                     muss zur BRouter-Version passen): BRouterEngine (ohne Android, Test mit erfundenem Straßennetz), läuft im eigenen
                     Prozess `:routing` (RoutingService; NorthstarApp startet dort nichts). Immer an (`alwaysOn`), ohne Schalter und Seite:

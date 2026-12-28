@@ -62,4 +62,19 @@ class WheelInputTest {
         assertTrue(p.down(111, 5_000))
         assertNull(p.up(20, 5_100))
     }
+
+    @Test
+    fun `other remotes are off with the wheel - its own movements and taught functions stay`() {
+        assertEquals(setOf(RemoteButton.ZOOM_IN, RemoteButton.ZOOM_OUT), RemoteButton.entries.filterNot(WheelInput::uses).toSet())
+    }
+
+    @Test
+    fun `switched to the wheel while the remote holds a button - nothing goes on repeating`() {
+        val remote = RemoteInput()
+        remote.press(RemoteButton.ZOOM_IN, 0)
+        remote.press(RemoteButton.UP, 0)
+        assertEquals(emptyList<RemoteAction>(), remote.letGo())
+        assertEquals(false, remote.anyHeld)
+        assertEquals(emptyList<RemoteAction>(), remote.tick(5_000))
+    }
 }

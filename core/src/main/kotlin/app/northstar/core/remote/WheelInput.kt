@@ -23,6 +23,9 @@ object WheelInput {
         else -> null
     }
 
+    /** With the wheel every other remote is off: only its movements count, and functions the rider taught it. The zoom rocker belongs to another remote. */
+    fun uses(button: RemoteButton): Boolean = button != RemoteButton.ZOOM_IN && button != RemoteButton.ZOOM_OUT
+
     /**
      * The same keys and much the same meaning as in the MyRoute-app, so nothing has to be switched between the two.
      * [onButtons]: a frame, menu or dialog is open, the wheel works on its buttons; otherwise on the map.

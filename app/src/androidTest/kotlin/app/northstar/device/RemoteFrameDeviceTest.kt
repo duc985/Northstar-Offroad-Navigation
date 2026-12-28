@@ -514,6 +514,18 @@ class RemoteFrameDeviceTest {
         keys(LEFT); waitUntil("the dashboard again") { !shown("Dashboard & screen") }
     }
 
+    /** One remote at a time: with the wheel the DMD cable does nothing, without it the cable works as before. */
+    @Test
+    fun wheelSwitchesTheCableOff() {
+        wheelOn()
+        val zoom = startZoom()
+        push(ROCKER_UP); push(RIGHT); pause(500)
+        assertEquals(zoom, mapZoom()); assertEquals(null, framed())
+        onMain { RemoteModule.setWheel(false) }
+        push(ROCKER_UP); waitZoom(zoom + 1)
+        push(RIGHT); assertFramed("GPX")
+    }
+
     /** Upright on a phone: the frame on the pages, a question, and on the map alone, where it goes away by itself. */
     @Test
     fun wheelUprightOnAPhone() {

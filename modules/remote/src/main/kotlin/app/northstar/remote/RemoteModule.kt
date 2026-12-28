@@ -75,7 +75,7 @@ object RemoteModule : NorthstarModule() {
             val d = InputDevice.getDevice(id) ?: return@any false
             d.isExternal && !d.isVirtual && (d.sources and InputDevice.SOURCE_KEYBOARD) == InputDevice.SOURCE_KEYBOARD
         }
-        _device.value = DeviceLink("Remote", external || cableSeen)
+        _device.value = DeviceLink("Remote", external || (cableSeen && !_wheel.value))
     }
 
     private val _keys = MutableStateFlow(RemoteKeyMap())
@@ -90,12 +90,14 @@ object RemoteModule : NorthstarModule() {
 
     fun setWheel(on: Boolean) {
         if (on == _wheel.value) return
-        send(input.leaveMenuMode())
+        handler.removeCallbacks(ticker)
+        send(input.letGo())
         _learning.value = null; _refused.value = null; _moved.value = null
         _wheel.value = on
         val prefs = prefs(host?.context ?: return)
         prefs.edit { putBoolean(PREF_WHEEL, on) }
         _keys.value = RemoteKeyMap.parse(prefs.getString(keysPref(), null))
+        updateDevice()
     }
 
     private fun keysPref() = if (_wheel.value) PREF_WHEEL_KEYS else PREF_KEYS
@@ -154,7 +156,7 @@ object RemoteModule : NorthstarModule() {
 
     override fun onInputSeen(description: String) {
         val code = Regex("^key (\\d+)").find(description)?.groupValues?.get(1)?.toIntOrNull()
-        val button = code?.let { _keys.value.button(it) }
+        val button = code?.let { _keys.value.button(it) }?.takeIf { !_wheel.value || WheelInput.uses(it) }
         val use = button?.let { " → ${if (_wheel.value) WheelInput.keyOf(it) ?: it else it}" } ?: if (code != null) " → not used" else ""
         seen("$description$use")
     }
@@ -175,10 +177,11 @@ object RemoteModule : NorthstarModule() {
             val press = code("key_press")
             val release = code("key_release")
             val use = press?.let { _keys.value.button(it) }?.let { " → $it" } ?: if (press != null) " → not used" else ""
-            seen("cable: $extras$use")
+            seen("cable: $extras${if (_wheel.value) " → off, the Wonder Wheel is on" else use}")
             if (!cableSeen) { cableSeen = true; updateDevice() }
-            press?.let { key(it, true, cable = true) }
-            release?.let { key(it, false, cable = true) }
+            if (_wheel.value) return // one remote at a time
+            press?.let { key(it, true) }
+            release?.let { key(it, false) }
         }
     }
 
@@ -203,9 +206,9 @@ object RemoteModule : NorthstarModule() {
         host = null
     }
 
-    override fun onKey(keyCode: Int, down: Boolean): Boolean = key(keyCode, down, cable = false)
+    override fun onKey(keyCode: Int, down: Boolean): Boolean = key(keyCode, down)
 
-    private fun key(keyCode: Int, down: Boolean, cable: Boolean): Boolean {
+    private fun key(keyCode: Int, down: Boolean): Boolean {
         val learn = _learning.value
         if (learn != null) {
             if (!down) return _keys.value.button(keyCode) != null
@@ -218,8 +221,8 @@ object RemoteModule : NorthstarModule() {
         }
         val b: RemoteButton = _keys.value.button(keyCode) ?: return false
         val now = SystemClock.uptimeMillis()
-        // The cable is always DMD's remote, the wheel comes over Bluetooth
-        val turned = if (_wheel.value && !cable) WheelInput.keyOf(b) else null
+        if (_wheel.value && !WheelInput.uses(b)) return false
+        val turned = if (_wheel.value) WheelInput.keyOf(b) else null
         val fresh = turned != null && wheelKey(keyCode, down, now)
         if (_testing.value) { test(true); return true }
         if (turned != null) { if (fresh) send(listOf(RemoteAction.Wheel(turned))); return true }
@@ -258,7 +261,7 @@ object RemoteModule : NorthstarModule() {
         LaunchedEffect(Unit) { _monitor.value = emptyList() }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val wheel by RemoteModule.wheel.collectAsState()
-            ToggleRow("BMW Wonder Wheel (WunderLINQ)", "The Bluetooth keys come from the wheel, not from a remote with a joystick", wheel) { setWheel(it) }
+            ToggleRow("BMW Wonder Wheel (WunderLINQ)", "Other remotes are off meanwhile, the DMD cable too. Their taught buttons are kept.", wheel) { setWheel(it) }
             // The wheel: the monitor first, it is what the rider needs at the bike to see what arrives
             if (wheel) { WheelHelp(); SectionTitle("Key monitor"); KeyMonitor(lines); SectionTitle("Movements") }
             KeyList(wheel)
