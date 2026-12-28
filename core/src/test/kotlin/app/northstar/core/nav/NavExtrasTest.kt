@@ -184,8 +184,9 @@ class NavExtrasTest {
             // crossing road perpendicular at 500 m must not win
             MapWay(doubleArrayOf(t.poseAt(500.0).lat, t.poseAt(500.0).lat), doubleArrayOf(13.99, 14.01), mapOf("highway" to "path")),
         )
-        val gate = t.poseAt(1500.0).let { destination(GeoPoint(it.lat, it.lon), 90.0, 5.0) }
-        val ford = t.poseAt(2300.0)
+        // On their way as in the maps; the ways run 4 m beside the track
+        val gate = t.poseAt(1500.0).let { destination(GeoPoint(it.lat, it.lon), 90.0, 4.0) }
+        val ford = t.poseAt(2300.0).let { destination(GeoPoint(it.lat, it.lon), 90.0, 4.0) }
         val nodes = listOf(MapNode(gate.lat, gate.lon, mapOf("barrier" to "gate")), MapNode(ford.lat, ford.lon, mapOf("ford" to "fd_yes")))
         val s = TrackSurface(t, ways, nodes)
         assertEquals(SurfaceClass.PAVED, s.surfaceAt(500.0))
@@ -213,7 +214,7 @@ class NavExtrasTest {
         val cross = MapWay(doubleArrayOf(crossA.lat, crossB.lat), doubleArrayOf(crossA.lon, crossB.lon), mapOf("highway" to "path"))
         val onCross = destination(GeoPoint(at.lat, at.lon), 90.0, 9.0)
         val onCycle = t.poseAt(500.0).let { destination(GeoPoint(it.lat, it.lon), 90.0, 11.0) }
-        val onRoad = t.poseAt(1500.0)
+        val onRoad = t.poseAt(1500.0).let { destination(GeoPoint(it.lat, it.lon), 90.0, 4.0) }
         val nodes = listOf(
             MapNode(onCross.lat, onCross.lon, mapOf("barrier" to "bollard")),
             MapNode(onCycle.lat, onCycle.lon, mapOf("barrier" to "cycle_barrier")),
