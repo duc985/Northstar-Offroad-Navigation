@@ -55,6 +55,8 @@ class NorthstarApp : Application(), AppStarter {
         AndroidGraphicFactory.createInstance(this)
         // Kilometers or miles, °C or °F – before anything shows or announces a distance
         app.northstar.settings.Settings(this).applyUnits(this)
+        // Where the GPS last was, for the emergency card – before the first new fix
+        app.northstar.location.LastPosition.init(this)
         // Switch on the feature modules that were on (e.g. a recording continues)
         app.northstar.modules.Modules.init(this)
         // Kilometers since the last fill-up for the dashboard's fuel estimate

@@ -258,7 +258,9 @@ Neustart einmal ein Hinweis auf der Karte, sonst Settings › System (`crash/Cra
 oder Tracknamen enthalten. Release-Builds sind deshalb nicht verschleiert (`-dontobfuscate`); genaue Zeilen: `retrace`, siehe `app/proguard-rules.pro`.
 
 SOS-Bildschirm (`screen/SosCard.kt`): "Share position" teilt Text statt Bild (core `EmergencyMessage.kt`: reines ASCII, aktuelle Position passt in eine
-SMS; ohne aktuelles GPS steht das in der Nachricht). Notrufnummern 112 und 911 immer beide mit Region zeigen, nie aus Position oder Gerät raten.
+SMS; ohne aktuelles GPS steht das mit dem Alter in der Nachricht). Position nur aus `location/LastPosition.kt` (zuletzt wirklich vom GPS gemessen, Logik core `nav/LastFix.kt`,
+Prefs "lastFix", nicht im Backup), nie aus `Settings.lastPosition()` (nur die Kartenmitte für den nächsten Start) und nie aus einer simulierten Fahrt; gibt es keine, steht das groß da.
+Über LoRa gehen auf Tippen nur aktuelle, gemessene Positionen hinaus (`GpsFix.forRadio`). Notrufnummern 112 und 911 immer beide mit Region zeigen, nie aus Position oder Gerät raten.
 
 Rest des gefolgten Tracks nach Untergrund (paved, unpaved = gravel+unpaved+trail, unknown nie still zuschlagen): Logik in core `nav/SurfaceProgress.kt`,
 Ankunft in core `nav/ArrivalEstimator.kt` (eigenes Tempo je Untergrund, ohne Pausen; gelernt in `location/RidePace.kt`), Anzeige `ui/SurfaceLeft.kt`

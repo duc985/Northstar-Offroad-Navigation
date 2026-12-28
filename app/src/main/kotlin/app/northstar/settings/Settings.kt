@@ -110,7 +110,7 @@ class Settings(context: Context) {
     var obdMac by pref(prefs.getString("obdMac", null)) { putString("obdMac", it) }
     var obdName by pref(prefs.getString("obdName", null)) { putString("obdName", it) }
 
-    // Last map position (restored at start until the first GPS fix)
+    // Last middle of the map (restored at start until the first GPS fix) – not where the rider was: that is LastPosition
     fun saveLastPosition(lat: Double, lon: Double, zoom: Int) {
         prefs.edit { putFloat("lastLat", lat.toFloat()).putFloat("lastLon", lon.toFloat()).putInt("lastZoom", zoom) }
     }

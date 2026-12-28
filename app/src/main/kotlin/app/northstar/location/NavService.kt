@@ -102,6 +102,7 @@ class NavService : Service() {
     override fun onDestroy() {
         if (instance === this) { instance = null; foregroundStarted = false }
         gps.stop()
+        LastPosition.flush()
         replayJob?.cancel()
         LocationHub.setSimulating(false)
         scope.cancel()

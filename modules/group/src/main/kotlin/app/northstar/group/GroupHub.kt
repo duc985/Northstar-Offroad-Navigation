@@ -2,6 +2,7 @@ package app.northstar.group
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.edit
 import app.northstar.core.GeoPoint
@@ -23,6 +24,7 @@ import app.northstar.core.mesh.PositionSchedule
 import app.northstar.core.mesh.QuickStatus
 import app.northstar.core.mesh.RiderView
 import app.northstar.core.mesh.RiderViews
+import app.northstar.core.mesh.forRadio
 import app.northstar.core.nav.GpsFix
 import app.northstar.core.destination
 import kotlinx.coroutines.CoroutineScope
@@ -171,16 +173,28 @@ internal object GroupHub {
         }
     }
 
-    /** Sends a quick message (and for a meeting point the shared marker); false without a connection. */
+    /** When a meeting point was not sent because the own position is not known right now (wall clock, ms). */
+    val meetingWithoutGps = MutableStateFlow(0L)
+
+    /**
+     * Sends a quick message (and for a meeting point the shared marker); false without a connection. A meeting point "here"
+     * needs to know where that is: without a current position nothing goes out.
+     */
     fun sendQuick(s: QuickStatus): Boolean {
         val fix = me
         val now = System.currentTimeMillis()
+        if (s == QuickStatus.MEET && !_demo.value && fix?.forRadio(SystemClock.elapsedRealtime()) == null) {
+            meetingWithoutGps.value = now
+            Log.i("Group", "meeting point not sent: no current position")
+            return false
+        }
         var ok = MeshLink.send(MeshProtocol.text(s.message(), sendChannel))
         if (s == QuickStatus.MEET && fix != null) {
             val p = GeoPoint(fix.lat, fix.lon)
             val id = Random.nextInt(1, Int.MAX_VALUE)
             val expire = now + MEETING_MS
-            if (ok) ok = MeshLink.send(MeshProtocol.waypoint(id, p, "Meeting point", nodeName ?: "Northstar", expire / 1000, sendChannel))
+            // Demo riders: a simulated or old place stays on this screen
+            if (ok && fix.forRadio(SystemClock.elapsedRealtime()) != null) ok = MeshLink.send(MeshProtocol.waypoint(id, p, "Meeting point", nodeName ?: "Northstar", expire / 1000, sendChannel))
             if (ok || _demo.value) { synchronized(ride) { ride.addOwnMeeting(id, p, "Meeting point", expire) }; refresh() }
         }
         if (_demo.value) ok = true
@@ -208,7 +222,7 @@ internal object GroupHub {
             }
         } else {
             val fix = me
-            val p = fix?.let { GeoPoint(it.lat, it.lon) }
+            val p = fix?.forRadio(SystemClock.elapsedRealtime()) // else the question goes out without a position
             if (!MeshLink.send(MeshProtocol.requestPositions(p, fix?.altitudeM, now / 1000))) return false
             val (num, user) = synchronized(ride) { ride.myNum to ride.myUser }
             if (num != null && user != null) MeshLink.send(MeshProtocol.requestNodeInfo(num, user))

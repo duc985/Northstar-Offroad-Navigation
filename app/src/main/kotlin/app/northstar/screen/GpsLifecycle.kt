@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import app.northstar.core.nav.LastFix
 import app.northstar.location.LocationHub
 import app.northstar.location.NavService
 import app.northstar.map.NorthstarMap
@@ -33,7 +34,7 @@ import app.northstar.ui.batteryState
 import kotlinx.coroutines.delay
 
 /** Without a new fix for longer than this, GPS is considered lost. */
-internal const val GPS_TIMEOUT_MS = 10_000L
+internal const val GPS_TIMEOUT_MS = LastFix.CURRENT_MS
 
 /** Permission, location switch, GPS reception, battery and the clock – refreshed every second. */
 @Stable
@@ -59,7 +60,7 @@ internal class GpsStatus(context: Context) {
 /** False only if the device says so: without a GPS receiver Android has no GPS provider. */
 internal fun hasGps(manager: LocationManager?): Boolean = manager == null || LocationManager.GPS_PROVIDER in manager.allProviders
 
-private fun locationGranted(c: Context) =
+internal fun locationGranted(c: Context) =
     ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
 /**

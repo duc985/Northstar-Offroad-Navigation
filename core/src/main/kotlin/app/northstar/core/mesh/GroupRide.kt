@@ -2,6 +2,8 @@ package app.northstar.core.mesh
 
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
+import app.northstar.core.nav.GpsFix
+import app.northstar.core.nav.LastFix
 
 /**
  * The quick messages of a group ride. Sent as a normal Meshtastic text, so riders with the Meshtastic phone app read
@@ -248,6 +250,12 @@ object RiderViews {
         }
     }
 }
+
+/**
+ * The own position as it may go out by a tap (meeting point, search): measured by the GPS, not simulated, and from right
+ * now ([elapsedMs]: monotonic clock). An old one would reach the others as the current one. Null = send none.
+ */
+fun GpsFix.forRadio(elapsedMs: Long): GeoPoint? = GeoPoint(lat, lon).takeIf { !simulated && elapsedMs - receivedAtMs in 0 until LastFix.CURRENT_MS }
 
 /** When the tablet's position goes out again: every [intervalMs], sooner after a move of [moveM] (never under [minMs]). */
 class PositionSchedule(var intervalMs: Long = 60_000, private val minMs: Long = 30_000, private val moveM: Double = 500.0) {

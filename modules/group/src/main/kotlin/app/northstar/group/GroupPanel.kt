@@ -40,6 +40,7 @@ import kotlinx.coroutines.delay
 
 /** Quick messages stay open this long untouched. */
 private const val QUICK_OPEN_MS = 15_000L
+private const val REFUSED_MS = 5_000L
 
 /**
  * Over the map, above the button bar: an alert from another rider ("Tom: Breakdown / help! · 1.4 km") and – after the
@@ -99,12 +100,18 @@ internal fun QuickMessages(onMap: Boolean) {
             value = s != null && System.currentTimeMillis() - s.second < 3_000
             if (value) { delay(3_000); value = false }
         }
+        val refused by GroupHub.meetingWithoutGps.collectAsState()
+        val showRefused by androidx.compose.runtime.produceState(false, refused) {
+            value = System.currentTimeMillis() - refused < REFUSED_MS
+            if (value) { delay(REFUSED_MS); value = false }
+        }
         val info = when {
             !connected -> "Not connected to your node – messages can't go out"
+            showRefused -> "No GPS right now – meeting point not sent"
             showSent && s != null -> "Sent: ${s.first.text}"
             else -> null
         }
-        if (info != null) Text(info, color = if (connected) GroupGreen else Color(0xFFFFB74D), fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp))
+        if (info != null) Text(info, color = if (connected && !showRefused) GroupGreen else Color(0xFFFFB74D), fontSize = 15.sp, modifier = Modifier.padding(horizontal = 6.dp))
         // Four in a row need ~520 dp; on a phone that breaks words mid-letter, so two rows of two there.
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val perRow = if (maxWidth < 520.dp) 2 else QuickStatus.entries.size
