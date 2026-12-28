@@ -49,6 +49,8 @@ class BikeDataTest {
         val still = BikeData(0, 20, 12.6, 210.0)
         for (t in 1_000L..60_000L step 1_000) f.onData(still, t)
         assertEquals(still, f.current(60_000))
+        for (t in 61_000L..200_000L step 1_000) f.onData(still, t)
+        assertNull(f.current(200_000)) // ignition off: the app goes on repeating
     }
 
     @Test

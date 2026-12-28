@@ -27,7 +27,7 @@ data class BikeData(val rpm: Int? = null, val coolantC: Int? = null, val volts: 
 
 /**
  * Decides whether the values are still true. The WunderLINQ app repeats its last ones every second, also when the bike is
- * long gone: so they only count while something comes, and a running engine's values never stand still for long.
+ * long gone: so they only count while something comes, and a running engine's values never stand still for long, a stopped one's not for minutes.
  */
 class BikeFeed {
     private var data = BikeData()
@@ -46,12 +46,14 @@ class BikeFeed {
     /** The values to show now, null = none. */
     fun current(nowMs: Long): BikeData? {
         if (data.isEmpty || receivedAt == 0L || changedAt == 0L || nowMs - receivedAt > SILENT_MS) return null
-        if ((data.rpm ?: 0) > 0 && nowMs - changedAt > FROZEN_MS) return null
+        if (nowMs - changedAt > if ((data.rpm ?: 0) > 0) FROZEN_MS else STANDING_MS) return null
         return data
     }
 
     companion object {
         const val SILENT_MS = 5_000L
         const val FROZEN_MS = 15_000L
+        /** Engine off: the values may stand still for a while, but not forever – the ignition may be off without a word. */
+        const val STANDING_MS = 180_000L
     }
 }
