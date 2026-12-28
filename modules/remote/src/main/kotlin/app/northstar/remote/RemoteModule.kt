@@ -259,11 +259,10 @@ object RemoteModule : NorthstarModule() {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val wheel by RemoteModule.wheel.collectAsState()
             ToggleRow("BMW Wonder Wheel (WunderLINQ)", "The Bluetooth keys come from the wheel, not from a remote with a joystick", wheel) { setWheel(it) }
-            if (wheel) WheelHelp()
+            // The wheel: the monitor first, it is what the rider needs at the bike to see what arrives
+            if (wheel) { WheelHelp(); SectionTitle("Key monitor"); KeyMonitor(lines); SectionTitle("Movements") }
             KeyList(wheel)
-            if (!wheel) RemoteHelp()
-            SectionTitle("Key monitor")
-            KeyMonitor(lines)
+            if (!wheel) { RemoteHelp(); SectionTitle("Key monitor"); KeyMonitor(lines) }
         }
     }
 

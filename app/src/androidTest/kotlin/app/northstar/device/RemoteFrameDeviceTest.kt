@@ -42,6 +42,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Rect
 import app.northstar.gpx.GpxRepository
+import app.northstar.core.remote.WheelKey
 import app.northstar.ui.SettingsCategory
 import app.northstar.ui.lastSettingsCategory
 import java.io.File
@@ -490,9 +491,9 @@ class RemoteFrameDeviceTest {
     @Test
     fun wheelOnTheDashboard() {
         wheelOn()
-        val zoom = mapZoom()
-        keys(DOWN, DOWN); waitUntil("zoomed out twice, not ${mapZoom()} from $zoom") { mapZoom() == zoom - 2 }
-        keys(UP, UP, UP); waitUntil("zoomed in three times, not ${mapZoom()}") { mapZoom() == zoom + 1 }
+        val zoom = startZoom()
+        keys(DOWN, DOWN); waitUntil("zoomed out twice") { mapZoom() == zoom - 2 }
+        keys(UP, UP, UP); waitUntil("zoomed in three times") { mapZoom() == zoom + 1 }
         assertEquals("turning shows no frame", null, framed())
         keys(LEFT); assertFramed("GPX")
         keys(DOWN, DOWN, DOWN); assertFramed("Settings") // one shell command: the keys come right after each other
@@ -512,7 +513,7 @@ class RemoteFrameDeviceTest {
         shell("wm size 1080x2400"); shell("wm density 420")
         upright()
         wheelOn()
-        val zoom = mapZoom()
+        val zoom = startZoom()
         keys(DOWN); waitUntil("zoomed out") { mapZoom() == zoom - 1 }
         keys(LEFT); assertNotEquals("a frame on the page", null, waitFramed())
         turnTo("Exit"); keys(A)
@@ -523,6 +524,24 @@ class RemoteFrameDeviceTest {
         keys(LEFT); assertNotEquals("a frame on the map", null, waitFramed())
         pause(11_500); assertEquals("gone by itself", null, framed())
         keys(UP); waitUntil("the wheel zooms again") { mapZoom() == zoom }
+    }
+
+    /** The key monitor in the settings of an upright phone, a window of its own: every movement of the wheel arrives there and does nothing else. */
+    @Test
+    fun wheelKeyMonitorOnAPhone() {
+        shell("wm size 1080x2400"); shell("wm density 420")
+        lastSettingsCategory = SettingsCategory.REMOTE
+        upright()
+        wheelOn()
+        onMain { click("Settings") }
+        waitUntil("the key monitor") { shown("Test the buttons") }
+        pause(1_000)
+        onMain { click("Test the buttons") }
+        waitUntil("the test") { shown("Stop the test") }
+        keys(UP); keys(DOWN); keys(LEFT); keys(RIGHT); keys(66); keys(111)
+        val lines = onMain { RemoteModule.monitor.value.map { it.second } }
+        for (k in WheelKey.entries) assertTrue("$k missing: $lines", lines.any { it.endsWith("→ $k") })
+        assertTrue("the page is gone", shown("Stop the test"))
     }
 
     /** Engine values and range as the WunderLINQ app sends them, and away again when it falls silent. */
@@ -553,10 +572,15 @@ class RemoteFrameDeviceTest {
         while (seen.last() != label) { assertTrue("$label not reached: $seen", seen.size < 40); keys(DOWN); seen += framed() }
     }
 
-    private fun mapZoom(): Int = onMain {
+    private fun mapZoom(): Int = onMap { it.model.mapViewPosition.zoomLevel.toInt() }
+
+    /** Without a map and a position the map has no zoom level yet (0): the first step would go to the lowest one. */
+    private fun startZoom(): Int = 12.also { z -> onMap { it.setZoomLevel(z.toByte()) }; pause(500) }
+
+    private fun <T> onMap(use: (org.mapsforge.map.android.view.MapView) -> T): T = onMain {
         fun find(v: View): org.mapsforge.map.android.view.MapView? =
             v as? org.mapsforge.map.android.view.MapView ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
-        WindowInspector.getGlobalWindowViews().firstNotNullOf(::find).model.mapViewPosition.zoomLevel.toInt()
+        use(WindowInspector.getGlobalWindowViews().firstNotNullOf(::find))
     }
 
     // ---- the remote ----
