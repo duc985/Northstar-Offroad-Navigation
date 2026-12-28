@@ -202,7 +202,8 @@ behält eigene Zoomschritte als Offset (`MapCamera.zoomOffset`). Vor neuen Funkt
 
 Ruhige Karte: Im Stand bleiben Position und Richtung stehen (core `nav/Standstill.kt`), der Kompass dreht die Karte nur, solange es noch keine
 Fahrtrichtung gibt. Auto-Zoom-Stufen in core `nav/AutoZoom.kt` (unter 30 km/h wie im Stand, dann 55 und 75), der Übergang läuft in
-`map/NorthstarMap.update` stufenlos (core `nav/ZoomGlide.kt`; nur dabei ist Mapsforges `FRACTIONAL_ZOOM` an). Track zu Ende gefahren: Folgen endet
+`map/NorthstarMap.update` stufenlos (core `nav/ZoomGlide.kt`; nur dabei ist Mapsforges `FRACTIONAL_ZOOM` an). Erster Start mit Karte
+(keine gemerkte Zoomstufe): Übersicht der ganzen Karte, mit der ersten Position einmalig auf Stufe 14 (core `nav/StartZoom.kt`); die unberührte Übersicht wird nicht gemerkt. Track zu Ende gefahren: Folgen endet
 von selbst (core `nav/TrackFinish.kt`, `screen/TrackFinishSync.kt`), die nächste Etappe derselben Datei bleibt 5 Minuten als Angebot stehen.
 
 Dashboard ausgeschaltet, Querformat (`mapOnly` in `screen/MapOverlays.kt`): nur Karte, keine Knopfleiste. Der Dock (Tipp auf die Karte) ist der

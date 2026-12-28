@@ -20,6 +20,7 @@ import app.northstar.core.angleDiff
 import app.northstar.core.nav.DisplayPose
 import app.northstar.core.nav.NavState
 import app.northstar.core.nav.PoseAnimation
+import app.northstar.core.nav.StartZoom
 import app.northstar.core.nav.differs
 import app.northstar.location.CompassHeading
 import app.northstar.core.gpx.BoundingBox
@@ -58,7 +59,8 @@ internal val zoomKeys = MutableSharedFlow<Int>(extraBufferCapacity = 8)
  * Panning pauses follow mode; it resumes by itself when the map is left alone ([resumeAfterMs]).
  */
 @Stable
-internal class MapCamera(context: Context, private val map: NorthstarMap, settings: Settings) {
+internal class MapCamera(context: Context, private val map: NorthstarMap, private val settings: Settings) {
+    private val startZoom = StartZoom(remembered = !map.hasMaps || settings.lastPosition() != null)
     private var following by mutableStateOf(true)
     var follow: Boolean
         get() = following
@@ -101,6 +103,7 @@ internal class MapCamera(context: Context, private val map: NorthstarMap, settin
     var knownZoom = 0
 
     fun manualZoom(d: Int) {
+        if (!viewing) startZoom.chosen() // else the level is only for looking at the area
         val step = d.coerceIn(-1, 1)
         zoomedByRider(step)
         map.zoomBy(step, follow)
@@ -117,6 +120,17 @@ internal class MapCamera(context: Context, private val map: NorthstarMap, settin
     /** Called before a frame while following: a double tap zoomed the map past the camera – it counts like the zoom buttons. */
     fun noticeDoubleTap() {
         if (map.zoomLevel != knownZoom) { zoomedByRider(map.zoomLevel - knownZoom); knownZoom = map.zoomLevel }
+    }
+
+    /** Called before a frame while following: the first one ever leaves the overview ([StartZoom]). */
+    fun leaveOverview() {
+        startZoom.following(map.targetZoom, settings.autoZoom)?.let(map::setZoom)
+    }
+
+    /** Keeps the place and the zoom level for the next start. While [viewing] the level is the one to go back to. */
+    fun rememberPosition() {
+        val zoom = if (viewing) zoomBefore else map.targetZoom
+        if (map.hasMaps && startZoom.remember(zoom)) map.center.let { settings.saveLastPosition(it.latitude, it.longitude, zoom) }
     }
 
     /** Back to following the position, auto-zoom on again. Already following: the position goes back to its place. */
@@ -214,7 +228,7 @@ internal fun MapCameraEffects(camera: MapCamera, map: NorthstarMap, settings: Se
         }
     }
     LaunchedEffect(map) {
-        while (true) { delay(15_000); if (map.hasMaps) map.center.let { settings.saveLastPosition(it.latitude, it.longitude, map.targetZoom) } }
+        while (true) { delay(15_000); camera.rememberPosition() }
     }
 
     // Track-up before riding off (option): no course yet → device compass. Once there is one the map keeps it while standing:
@@ -274,6 +288,7 @@ internal fun MapCameraEffects(camera: MapCamera, map: NorthstarMap, settings: Se
             var pose = animation.at(t)
             if (useCompass) compass.heading.value?.let { pose = pose.copy(headingDeg = it) }
             if (follow && applied[0]?.follow == true) camera.noticeDoubleTap()
+            if (follow) camera.leaveOverview()
             val zoom = if (settings.autoZoom && camera.zoomPausedUntil == 0L) (s.autoZoom + camera.zoomOffset).coerceIn(MIN_ZOOM, MAX_ZOOM) else null
             // Redraw only on a real change – standing still, the engine keeps the pose identical
             val next = AppliedCamera(pose, follow, trackUp, zoom, map.zoomLevel, map.height)

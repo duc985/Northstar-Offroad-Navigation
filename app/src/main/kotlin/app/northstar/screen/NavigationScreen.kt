@@ -98,17 +98,17 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     app.northstar.settings.ApplyScreenOrientation(activity as androidx.activity.ComponentActivity, settings)
     val look = remember { MapLook(settings.mapScale, settings.labelScale, Terrain.folder(context, settings.demFolder), settings.hiddenMapPois, settings.mapTheme, storage.overviewFile(), settings.poiSize) }
     val map = remember(maps) { NorthstarMap(context, maps.stores, ThemeLoader.load(context, look.theme), look) }
+    val camera = remember(map) { MapCamera(context, map, settings) }
     DisposableEffect(map) {
         app.northstar.routing.StopFinder.store = map.dataStore
         onDispose {
             if (app.northstar.routing.StopFinder.store === map.dataStore) app.northstar.routing.StopFinder.store = null
-            if (map.hasMaps) map.center.let { settings.saveLastPosition(it.latitude, it.longitude, map.targetZoom) }
+            camera.rememberPosition()
             map.destroy()
         }
     }
     val reload = { activity.recreate() }
 
-    val camera = remember(map) { MapCamera(context, map, settings) }
     val tracks = remember { TrackController(GpxRepository(context)) }
     val dock = remember { DockState(showAtStart = !settings.dashboard) }
     val dialogs = remember { MapDialogs() }
