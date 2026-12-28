@@ -1,10 +1,15 @@
 package app.northstar.screen
 
+import app.northstar.ui.frameAround
+import app.northstar.ui.ButtonSymbol
+import app.northstar.ui.FocusInk
+import app.northstar.ui.buttonFace
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.focusGroup
@@ -21,7 +26,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,7 +49,6 @@ import app.northstar.ui.MenuPage
 import app.northstar.ui.NorthstarColors
 import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.SettingsSection
-import app.northstar.ui.depth
 
 // The dashboard's button bar for portrait and phones: the dashboard itself (speed, fuel, rev bar) only makes sense in
 // landscape on a tablet, but its buttons stay the main screen's way into GPX, SOS, Apps, Settings and Exit.
@@ -99,15 +102,19 @@ internal fun PortraitBar(onMenuAt: (MenuPage) -> Unit, onSettings: (SettingsSect
 
 @Composable
 private fun PortraitButton(icon: ImageVector, label: String, modifier: Modifier, active: Boolean = false, dots: BarPages? = null, onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(14.dp)
     Column(
-        modifier.depth(RoundedCornerShape(14.dp), if (active) MaterialTheme.colorScheme.primary else NorthstarColors.Tile, pressed = active)
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        // No bar at the edge as in landscape: the dots are there
+        modifier.buttonFace(shape, NorthstarColors.Tile, focused, active)
+            .clip(shape)
+            .clickable(touch, frameAround(shape), role = Role.Button, onClickLabel = label, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        val fg = if (active) MaterialTheme.colorScheme.onPrimary else Color.White
-        Icon(icon, label, tint = fg, modifier = Modifier.size(if (dots?.narrow == true) 22.dp else if (dots != null) 26.dp else 28.dp))
+        val fg = if (focused) FocusInk else Color.White
+        ButtonSymbol(icon, label, focused, active, if (dots?.narrow == true) 28.dp else if (dots != null) 30.dp else 34.dp)
         BasicText(
             label, Modifier.padding(start = 4.dp, end = 4.dp, top = 2.dp),
             style = LocalTextStyle.current.merge(TextStyle(color = fg, lineHeight = 16.sp, fontWeight = FontWeight.Bold)),

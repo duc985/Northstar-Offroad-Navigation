@@ -1,5 +1,11 @@
 package app.northstar.screen
 
+import app.northstar.ui.NorthstarColors
+import app.northstar.ui.frameAround
+import app.northstar.ui.FocusInk
+import app.northstar.ui.buttonFace
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import app.northstar.ui.framedOnFocus
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
 import app.northstar.core.nav.NavState
+import app.northstar.core.nav.RoundaboutPass
 import app.northstar.core.route.RouteProfile
 import app.northstar.core.search.NamedPlace
 import app.northstar.location.LocationHub
@@ -56,8 +63,11 @@ import app.northstar.routing.RouteGoal
 import app.northstar.routing.RouteNavigator
 import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.Switch
+import app.northstar.ui.RoundaboutCard
+import app.northstar.ui.RoundaboutRow
 import app.northstar.ui.TurnCard
 import app.northstar.ui.mapCard
+import kotlin.math.abs
 
 /**
  * Keeps the track list in line with [RouteNavigator]: a new route is followed, a stopped one is no longer;
@@ -86,15 +96,34 @@ internal fun RouteSync(tracks: TrackController, follow: (key: String?, reversed:
     }
 }
 
-/** Next turn while the route is followed. */
+/** The router's hints for a roundabout begin up to this far before the ring. */
+private const val HINT_BEFORE_M = 45.0
+
+/** The exit to show everywhere: the router's number while its route is followed, else the one counted on the map. */
 @Composable
-internal fun RouteTurnCard(nav: NavState?, tracks: TrackController, modifier: Modifier = Modifier) {
+internal fun shownExit(nav: NavState, pass: RoundaboutPass): Int? {
+    val active by RouteNavigator.active.collectAsState()
+    val match = nav.match ?: return pass.exit
+    // Only of this very route: on another track the same distance is another place
+    val guidance = active?.guidance?.takeIf { !nav.reversed && abs(it.lengthM - match.doneM - match.remainingM) < 1 }
+    return guidance?.exitWithin(pass.startM - HINT_BEFORE_M, pass.endM + 5) ?: pass.exit
+}
+
+/** Next turn while the route is followed; [small]: on the dashboard's map. */
+@Composable
+internal fun RouteTurnCard(nav: NavState?, tracks: TrackController, small: Boolean, modifier: Modifier = Modifier) {
     val active by RouteNavigator.active.collectAsState()
     val a = active ?: return
     val match = nav?.match ?: return
     // Only once the engine follows this very route (a recalculated one is swapped in a moment later)
     if (tracks.activeKey != RouteNavigator.KEY || tracks.activeTrack?.points?.size != a.route.points.size) return
     val next = a.guidance.ahead(match.alongM) ?: return
+    // At a roundabout: its symbol. The router often splits it up ("slight right", then "exit 3" 12 m later) or doesn't name it
+    nav.nextRoundabout?.takeIf { it.pass.startM - HINT_BEFORE_M <= match.alongM + next.distanceM }?.let { r ->
+        val exit = shownExit(nav, r.pass)
+        if (small) RoundaboutRow(r.pass, exit, r.distanceM, modifier) else RoundaboutCard(r.pass, exit, r.distanceM, modifier)
+        return
+    }
     TurnCard(next, modifier)
 }
 
@@ -120,7 +149,7 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
                 PanelButton("Cancel", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) { RouteNavigator.cancelRouting() }
             }
             a != null && a.destination == destination -> {
-                Text(listOf(a.provider.label, a.profile.label, a.avoid.label).filter { it.isNotEmpty() }.joinToString(" · "), color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                Text(listOf(a.provider.label, a.profile.label, a.avoid.label).filter { it.isNotEmpty() }.joinToString(" · "), color = NorthstarColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
                 PanelButton("Stop navigation", Color(0xFFD50000), Color.White) { RouteNavigator.stop() }
             }
             else -> {
@@ -129,7 +158,7 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
                 val noFiles = missing?.goal?.isSame(RouteGoal(destination)) == true
                 if (!noFiles) {
                     ProfileButton()
-                    Text("Navigate", color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                    Text("Navigate", color = NorthstarColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
                 }
                 RouterButtons(RouteGoal(destination), distance, onOpenModule, failed = tooFar == destination, onLater = onLater, offline = !noFiles) { RouteNavigator.start(it, destination) }
             }
@@ -150,7 +179,7 @@ internal fun ProfileButton() {
         Column {
             PanelButton("${profile.label} ▾", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) { choosing = true }
             if (avoid.any) {
-                Text(avoid.label.replaceFirstChar { it.uppercase() }, color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                Text(avoid.label.replaceFirstChar { it.uppercase() }, color = NorthstarColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
             }
         }
         DropdownMenu(choosing, onDismissRequest = { choosing = false }) {
@@ -228,12 +257,15 @@ private fun RouterButton(icon: ImageVector, label: String, note: String?, backgr
 }
 
 @Composable
-internal fun PanelButton(text: String, background: Color, content: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun PanelButton(text: String, background: Color, content: Color, modifier: Modifier = Modifier, /** The chosen one of several. */ selected: Boolean = false, onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(12.dp)
     Box(
-        modifier.fillMaxWidth().heightIn(min = 48.dp).depth(RoundedCornerShape(12.dp), background, null).clip(RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp),
+        modifier.fillMaxWidth().heightIn(min = 48.dp).buttonFace(shape, background, focused, selected, null).clip(shape)
+            .clickable(touch, frameAround(shape), role = Role.Button, onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = content, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2)
+        Text(text, color = if (focused) FocusInk else content, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2)
     }
 }

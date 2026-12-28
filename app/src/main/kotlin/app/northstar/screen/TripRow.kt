@@ -38,14 +38,14 @@ import kotlinx.coroutines.delay
 internal fun TripRow(trip: Int, km: Double, modifier: Modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp), /** The figure below its name (tiles in portrait). */ stacked: Boolean = false) {
     var armed by remember { mutableStateOf(false) }
     LaunchedEffect(armed) { if (armed) { delay(4_000); armed = false } }
-    val button = modifier.clip(RoundedCornerShape(8.dp))
+    val button = (if (stacked) modifier else Modifier.rowButton().then(modifier)).clip(RoundedCornerShape(8.dp))
         .clickable(role = Role.Button, onClickLabel = if (armed) "Reset trip $trip" else "Arm reset of trip $trip") {
             if (armed) { TripMeters.reset(trip); armed = false } else armed = true
         }
     if (stacked) Figure(
-        "Trip $trip", if (armed) "Reset?" else units.distance(km * 1000, 1), button.background(NorthstarColors.Raised).padding(horizontal = 10.dp),
+        "Trip $trip", if (armed) "Reset?" else units.distance(km * 1000, 1), button.background(NorthstarColors.Inset).padding(horizontal = 10.dp),
         if (armed) NorthstarColors.Attention else Color.White,
-    ) else Row(button, verticalAlignment = Alignment.CenterVertically) {
+    ) else Row(button.padding(ROW_BUTTON_SIDE), verticalAlignment = Alignment.CenterVertically) {
         RowIcon(NorthstarIcons.Route)
         Text("Trip $trip", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.weight(1f))
         if (armed) {

@@ -65,7 +65,7 @@ internal fun TrackInfoDialog(
                     ColorRow("Color on the map", TRACK_COLORS, color, autoLabel = auto, onColor)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (showOnMap) PanelButton("Show on map", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White, Modifier.weight(1f), onShow)
+                    if (showOnMap) PanelButton("Show on map", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White, Modifier.weight(1f), onClick = onShow)
                     buttons()
                 }
             }

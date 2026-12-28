@@ -111,6 +111,7 @@ class RouteTest {
         assertEquals(Maneuver.LEFT, a.step.maneuver)
         assertEquals(140.0, a.distanceM, 2.0)
         assertEquals(Maneuver.ROUNDABOUT, a.after?.maneuver)
+        assertEquals(assertNotNull(g.ahead(160.0)).distanceM + 160.0 - 140.0, assertNotNull(a.afterM), 4.0)
         // Just past the turn (within 15 m) it stays, then the roundabout comes
         assertEquals(Maneuver.LEFT, g.ahead(145.0)?.step?.maneuver)
         assertEquals(Maneuver.ROUNDABOUT, g.ahead(160.0)?.step?.maneuver)
