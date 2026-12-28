@@ -33,7 +33,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.northstar.core.nav.FuelStation
 import app.northstar.core.nav.NavState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import app.northstar.core.nav.ObstacleKind
 import app.northstar.map.TracksLayer
 import app.northstar.screen.TrackAhead
@@ -55,6 +61,8 @@ internal fun NavPanel(
     onTime: (() -> Unit)? = null,
     /** Color of the distance to the next fuel (what is left of the range there); null = it has a card of its own below this one. */
     fuelColor: Color? = Color.White,
+    /** A tap on the next fuel station opens it (not off the track: there the whole card leads back). */
+    onFuel: ((FuelStation) -> Unit)? = null,
 ) {
     val match = nav.match ?: return
     val off = match.offTrack
@@ -104,7 +112,7 @@ internal fun NavPanel(
         nav.nextFuel?.takeIf { fuelColor != null }?.let { f ->
             val detour = if (f.offsetM >= 100) " +${units.longDistance(f.offsetM)}" else ""
             val name = f.item.name ?: atStation?.let { TracksLayer.cleanName(it.waypoint.name).takeIf(String::isNotEmpty) } ?: "Fuel station"
-            PairRow("⛽ $name", "${units.longDistance(f.distanceM)}$detour", fg, secondColor = if (off) fg else fuelColor ?: fg)
+            PairRow("⛽ $name", "${units.longDistance(f.distanceM)}$detour", fg, secondColor = if (off) fg else fuelColor ?: fg, onClick = onFuel?.takeIf { !off }?.let { open -> { open(f.item) } })
         }
         nav.climb?.takeIf { it.upM >= 10 || it.downM >= 10 }?.let { c ->
             PairRow("↑ ${units.heightText(c.upM)}", "↓ ${units.heightText(c.downM)}", fg, bold = false)
@@ -117,7 +125,7 @@ internal fun NavPanel(
  * (a name) gets up to two lines of its own and [second] the next one: the distance is never cut, a name hardly ever.
  */
 @Composable
-private fun PairRow(first: String, second: String, color: Color, bold: Boolean = true, firstColor: Color = color, secondColor: Color = color) {
+private fun PairRow(first: String, second: String, color: Color, bold: Boolean = true, firstColor: Color = color, secondColor: Color = color, onClick: (() -> Unit)? = null) {
     Layout(
         {
             Text(first, color = firstColor, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = if (firstColor != color) FontWeight.Bold else null, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -127,7 +135,9 @@ private fun PairRow(first: String, second: String, color: Color, bold: Boolean =
                 maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
             )
         },
-        Modifier.fillMaxWidth().padding(top = 4.dp),
+        // To tap it with gloves it is higher than its text
+        if (onClick != null) Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).wrapContentHeight()
+        else Modifier.fillMaxWidth().padding(top = 4.dp),
     ) { (name, value), size ->
         val gap = 8.dp.roundToPx()
         val loose = size.copy(minWidth = 0, minHeight = 0)

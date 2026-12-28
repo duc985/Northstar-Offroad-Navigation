@@ -61,6 +61,7 @@ import app.northstar.module.RouteProvider
 import app.northstar.modules.Modules
 import app.northstar.routing.RouteGoal
 import app.northstar.routing.RouteNavigator
+import app.northstar.routing.TrackDetour
 import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.Switch
 import app.northstar.ui.RoundaboutCard
@@ -82,7 +83,7 @@ internal fun RouteSync(tracks: TrackController, follow: (key: String?, reversed:
         val r = request ?: return@LaunchedEffect
         tracks.reload()
         if (!RouteNavigator.takeRequest(r)) return@LaunchedEffect
-        if (r.key != null) follow(r.key, r.reversed)
+        if (r.key != null) { follow(r.key, r.reversed); tracks.resumeAtM = r.alongM }
         else if (tracks.activeKey == RouteNavigator.KEY) follow(null, false)
     }
     // The rider follows another track (or stops following): the navigation to the destination ends
@@ -133,7 +134,7 @@ internal fun RouteTurnCard(nav: NavState?, tracks: TrackController, small: Boole
  * [onLater]: "Not now" for the download of missing routing files.
  */
 @Composable
-internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit, onLater: () -> Unit, modifier: Modifier = Modifier) {
+internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit, onLater: () -> Unit, modifier: Modifier = Modifier, /** The ways back to the track left for a fuel station. */ onWaysBack: () -> Unit = {}) {
     val active by RouteNavigator.active.collectAsState()
     val busy by RouteNavigator.busy.collectAsState()
     val tooFar by RouteNavigator.tooFar.collectAsState()
@@ -150,6 +151,8 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
             }
             a != null && a.destination == destination -> {
                 Text(listOf(a.provider.label, a.profile.label, a.avoid.label).filter { it.isNotEmpty() }.joinToString(" · "), color = NorthstarColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                val left by TrackDetour.state.collectAsState()
+                if (left != null) PanelButton("Back to track", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, onClick = onWaysBack)
                 PanelButton("Stop navigation", Color(0xFFD50000), Color.White) { RouteNavigator.stop() }
             }
             else -> {

@@ -1,0 +1,284 @@
+package app.northstar.routing
+
+import app.northstar.core.GeoPoint
+import app.northstar.core.destination
+import app.northstar.core.gpx.TrackPoint
+import app.northstar.core.nav.GpsFix
+import app.northstar.core.nav.poseAt
+import app.northstar.core.route.Route
+import app.northstar.core.route.RouteAvoid
+import app.northstar.core.route.RouteProfile
+import app.northstar.core.route.RoutingException
+import app.northstar.core.search.NamedPlace
+import app.northstar.gpx.GpxRepository
+import app.northstar.location.Navigation
+import app.northstar.module.RouteProvider
+import app.northstar.search.Destination
+import app.northstar.testing.FakeContext
+import app.northstar.testing.straightTrack
+import java.io.File
+import java.util.concurrent.Executors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+
+/** To a fuel station and back to the track: the whole way through [RouteNavigator], with what the screen does played here. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class TrackDetourTest {
+    /** Straight lines. */
+    private class Router(override val label: String = "Offline") : RouteProvider {
+        @Volatile var fails = false
+        override val online = false
+        override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route {
+            if (fails) throw RoutingException("No route")
+            return Route(List(21) { TrackPoint(from.lat + (to.lat - from.lat) * it / 20, from.lon + (to.lon - from.lon) * it / 20, null) }, emptyList())
+        }
+    }
+
+    private val router = Router()
+    /** 20 km north; the station is 2 km west of kilometer 5. */
+    private val track = straightTrack(n = 201, name = "Tour")
+    private val fork = at(5_000.0)
+    private val stationAt = destination(fork, 270.0, 2_000.0)
+    private val station = NamedPlace("Petrol", "fuel", stationAt.lat, stationAt.lon)
+    private var clock = 0L
+
+    private fun at(m: Double) = track.poseAt(m).let { GeoPoint(it.lat, it.lon) }
+    private fun main(block: () -> Unit) = runBlocking { withContext(Dispatchers.Main) { block() } }
+    private fun fix(p: GeoPoint, speed: Double = 0.0) = main {
+        clock += 1000
+        Navigation.onFix(GpsFix(p.lat, p.lon, speed, null, 4.0, 1_800_000_000_000L + clock, altitudeM = null, receivedAtMs = clock))
+    }.also { main { } } // what collects the state has run
+
+    /** One fix every 25 m. */
+    private fun ride(from: GeoPoint, bearing: Double, meters: Double) { var m = 0.0; while (m <= meters) { fix(destination(from, bearing, m), 25.0); m += 25.0 } }
+
+    private fun waitFor(what: String, condition: () -> Boolean) = runBlocking {
+        val ok = withTimeoutOrNull(3_000) { while (!withContext(Dispatchers.Main) { condition() }) delay(5) }
+        assertTrue(ok != null, what)
+    }
+
+    /** What the screen does with a request (RouteSync, TrackSync, NavigationScreen.follow). */
+    private fun screen() = main {
+        val r = RouteNavigator.followRequest.value ?: return@main
+        if (!RouteNavigator.takeRequest(r)) return@main
+        repo.activeKey = r.key; repo.activeReversed = r.reversed
+        if (r.key != null && r.key != RouteNavigator.KEY) TrackDetour.forget()
+        val route = RouteNavigator.active.value?.route?.let { app.northstar.core.gpx.Track("Route", it.points) }
+        Navigation.setTrack(if (r.key == RouteNavigator.KEY) route else if (r.key == null) null else track, r.reversed, emptyList(), r.alongM)
+    }
+
+    private fun follow(reversed: Boolean = false) = main { repo.activeKey = KEY; repo.activeReversed = reversed; Navigation.setTrack(track, reversed, emptyList()) }
+
+    private fun toStation(to: NamedPlace = station) {
+        main { Destination.set(to); RouteNavigator.start(router, to) }
+        waitFor("no route to ${to.name}") { RouteNavigator.active.value?.destination == to && RouteNavigator.busy.value == null }
+        screen()
+    }
+
+    @BeforeEach
+    fun reset() {
+        main {
+            Destination.set(null); RouteNavigator.stop(); TrackDetour.forget(); repo.activeKey = null
+            Navigation.setTrack(null, false, emptyList())
+            router.fails = false
+            RouteNavigator.providers = { listOf(router) }
+        }
+        screen()
+    }
+
+    private fun refuel(reversed: Boolean = false) {
+        follow(reversed)
+        fix(at(4_000.0)); fix(at(4_000.0))
+        toStation()
+        ride(at(4_000.0), 0.0, 1_000.0)
+        ride(fork, 270.0, 1_970.0)
+        fix(stationAt); fix(stationAt)
+        waitFor("not arrived") { RouteNavigator.active.value == null }
+        screen()
+    }
+
+    @Test
+    fun `there, refuelled, and one tap back in the same direction`() {
+        for (reversed in listOf(false, true)) {
+            reset(); refuel(reversed)
+            assertNull(repo.activeKey); assertNull(Destination.place.value, "its card makes way")
+            val back = TrackDetour.back.value!!
+            assertEquals(5_000.0, back.turnOff.alongM, 60.0, "where the rider turned off, not where they tapped")
+            assertNull(back.ahead)
+            main { RouteNavigator.backToTrack(ahead = false) }
+            waitFor("no route back") { RouteNavigator.active.value != null && RouteNavigator.busy.value == null }
+            screen()
+            assertEquals(KEY, RouteNavigator.active.value!!.then!!.key)
+            assertNotNull(TrackDetour.state.value, "still there if the rider stops on the way back")
+            ride(stationAt, 90.0, 2_000.0)
+            waitFor("track not reached") { RouteNavigator.active.value == null }
+            screen()
+            assertEquals(KEY, repo.activeKey); assertEquals(reversed, repo.activeReversed)
+            assertNull(TrackDetour.state.value)
+        }
+    }
+
+    @Test
+    fun `kept over a restart at the station`() {
+        refuel()
+        val before = TrackDetour.state.value!!
+        main { TrackDetour.init(context) }
+        assertEquals(before, TrackDetour.state.value)
+        assertNull(TrackDetour.back.value, "not before the track is read")
+        main { TrackDetour.bind(track) }
+        assertEquals(5_000.0, TrackDetour.back.value!!.turnOff.alongM, 160.0)
+    }
+
+    @Test
+    fun `stopped on the way, the way back is offered at once`() {
+        follow(); fix(at(4_000.0)); fix(at(4_000.0))
+        toStation()
+        main { RouteNavigator.stop() }; screen()
+        assertNotNull(TrackDetour.back.value)
+        // Still at the track: followed right away
+        main { RouteNavigator.backToTrack(ahead = false) }; screen()
+        assertEquals(KEY, repo.activeKey); assertNull(TrackDetour.state.value)
+    }
+
+    @Test
+    fun `no route to the station leaves everything as it was`() {
+        follow(); fix(at(4_000.0)); fix(at(4_000.0))
+        router.fails = true
+        main { RouteNavigator.start(router, station) }
+        waitFor("still busy") { RouteNavigator.busy.value == null }
+        assertNull(TrackDetour.state.value); assertEquals(KEY, repo.activeKey)
+    }
+
+    @Test
+    fun `only for fuel, and only from a track`() {
+        follow(); fix(at(4_000.0)); fix(at(4_000.0))
+        toStation(station.copy(name = "Hotel", kind = "hotel"))
+        assertNull(TrackDetour.state.value)
+        main { RouteNavigator.stop() }; screen()
+        toStation()
+        assertNull(TrackDetour.state.value)
+    }
+
+    @Test
+    fun `another station on the way keeps the track`() {
+        refuel()
+        val other = destination(stationAt, 270.0, 1_000.0).let { NamedPlace("Closed? Next one", "fuel", it.lat, it.lon) }
+        toStation(other)
+        assertEquals(KEY, TrackDetour.state.value!!.track.key)
+        assertEquals(5_000.0, TrackDetour.back.value!!.turnOff.alongM, 60.0)
+    }
+
+    @Test
+    fun `on the way to a track's start that one is left`() {
+        fix(destination(at(0.0), 180.0, 3_000.0)); fix(destination(at(0.0), 180.0, 3_000.0))
+        val start = at(0.0).let { NamedPlace("Tour", "Track start", it.lat, it.lon) }
+        main { RouteNavigator.start(router, start, RouteNavigator.TrackRef(KEY, false, 0.0)) }
+        waitFor("no route") { RouteNavigator.active.value?.destination == start }
+        screen()
+        toStation()
+        assertEquals(RouteNavigator.TrackRef(KEY, false, 0.0), TrackDetour.state.value!!.track)
+        main { TrackDetour.bind(track) }
+        assertEquals(0.0, TrackDetour.back.value!!.turnOff.alongM, 1.0)
+    }
+
+    @Test
+    fun `the router is switched off meanwhile, then the track is followed and its warning leads back`() {
+        refuel()
+        main { RouteNavigator.providers = { emptyList() }; RouteNavigator.backToTrack(ahead = false) }
+        screen()
+        assertEquals(KEY, repo.activeKey); assertNull(RouteNavigator.active.value)
+    }
+
+    @Test
+    fun `a failed way back keeps the offer`() {
+        refuel(); router.fails = true
+        main { RouteNavigator.backToTrack(ahead = false) }
+        waitFor("still busy") { RouteNavigator.busy.value == null }
+        assertNotNull(TrackDetour.back.value)
+    }
+
+    @Test
+    fun `a failed way back before the station still leads to the station`() {
+        follow(); fix(at(4_000.0)); fix(at(4_000.0))
+        toStation()
+        ride(at(4_000.0), 0.0, 1_000.0); ride(fork, 270.0, 1_000.0)
+        router.fails = true
+        main { RouteNavigator.backToTrack(ahead = false) }
+        waitFor("still busy") { RouteNavigator.busy.value == null }
+        assertEquals(station, RouteNavigator.active.value!!.destination)
+        assertEquals(station, Destination.place.value, "its card with “Back to track” and “Stop” stays")
+        router.fails = false
+        main { RouteNavigator.backToTrack(ahead = false) }
+        waitFor("no route back") { RouteNavigator.active.value?.then != null }
+        assertNull(Destination.place.value)
+    }
+
+    @Test
+    fun `forgotten when the app comes back days later`() {
+        refuel()
+        val prefs = context.getSharedPreferences("trackDetour", 0)
+        prefs.edit().putLong("at", System.currentTimeMillis() - 12 * 3_600_000L).commit()
+        main { TrackDetour.init(context) }
+        assertNotNull(TrackDetour.state.value, "the next morning")
+        prefs.edit().putLong("at", System.currentTimeMillis() - 48 * 3_600_000L).commit()
+        main { TrackDetour.init(context) }
+        assertNull(TrackDetour.state.value)
+    }
+
+    @Test
+    fun `a renamed file is found again`() {
+        refuel()
+        main { TrackDetour.renamed(context) { it.replace("tour.gpx", "alps.gpx") } }
+        assertEquals("alps.gpx#0", TrackDetour.state.value!!.track.key)
+        main { TrackDetour.init(context) }
+        assertEquals("alps.gpx#0", TrackDetour.state.value!!.track.key)
+    }
+
+    @Test
+    fun `arrived by stopping there, not by riding up to it`() {
+        follow(); fix(at(4_000.0)); fix(at(4_000.0))
+        toStation()
+        val pump = destination(stationAt, 90.0, 50.0) // 50 m before the end of the route
+        fix(pump, 10.0); fix(pump, 10.0)
+        assertFalse(RouteNavigator.active.value == null)
+        fix(pump); fix(pump)
+        assertNull(RouteNavigator.active.value)
+    }
+
+    companion object {
+        private const val KEY = "tour.gpx#0"
+
+        @TempDir @JvmStatic lateinit var dir: File
+        private lateinit var repo: GpxRepository
+        private lateinit var context: FakeContext
+        private val mainThread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+
+        @BeforeAll @JvmStatic
+        fun init() {
+            Dispatchers.setMain(mainThread)
+            context = FakeContext(dir)
+            repo = GpxRepository(context)
+            runBlocking { withContext(Dispatchers.Main) { RouteNavigator.init(context) } }
+        }
+
+        @AfterAll @JvmStatic
+        fun end() { Navigation.reset(); Dispatchers.resetMain(); mainThread.close() }
+    }
+}

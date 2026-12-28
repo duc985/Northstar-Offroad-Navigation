@@ -89,7 +89,7 @@ internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 ProfileButton()
-                val goal = RouteGoal(NamedPlace(name, if (fromHere) "Track" else "Track start", target.lat, target.lon), RouteNavigator.TrackRef(key, reversed))
+                val goal = RouteGoal(NamedPlace(name, if (fromHere) "Track" else "Track start", target.lat, target.lon), RouteNavigator.TrackRef(key, reversed, target.alongM))
                 CloseWhenNavigating(goal, onDismiss)
                 RouterButtons(goal, toTarget, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
                     RouteNavigator.start(p, goal.destination, goal.then)

@@ -40,6 +40,8 @@ import app.northstar.map.ThemeLoader
 import app.northstar.module.StatusChip
 import app.northstar.module.storageReady
 import app.northstar.modules.Modules
+import app.northstar.routing.RouteNavigator
+import app.northstar.routing.TrackDetour
 import app.northstar.settings.NightMode
 import app.northstar.settings.Settings
 import kotlinx.coroutines.Dispatchers
@@ -121,6 +123,8 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     /** Follow a track (null = stop); following one also brings the map back to the position. */
     fun follow(key: String?, reversed: Boolean) {
         tracks.follow(key, reversed)
+        // Back on the track, or on another one: the way back is not needed any more
+        if (key != null && key != RouteNavigator.KEY) TrackDetour.forget()
         if (key != null) camera.resumeFollow()
     }
 
@@ -129,9 +133,10 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     val savePoi = rememberPoiSaver(tracks)
     val markWaypoint = rememberWaypointMarker(savePoi)
     val frame = remember { RemoteFrame() }
-    RemoteSync(camera, map, settings, dialogs, frame, markWaypoint)
+    RemoteSync(camera, map, settings, dialogs, tracks, frame, markWaypoint)
     TrackSync(tracks, map, look, settings, nav)
     RouteSync(tracks, ::follow)
+    TrackDetourSync(tracks)
     val moduleChips = moduleSync(map, tracks, ::follow)
     val gps = rememberGpsStatus(map, camera, followingTrack = tracks.activeKey != null)
     app.northstar.obd.ObdSync(settings)
@@ -158,6 +163,7 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
                 onPoint = { dialogs.openCenter(map) },
                 pointOpen = dialogs.location != null,
                 onFuel = { dialogs.place = it.asPlace() },
+                onWaysBack = { dialogs.waysBack = true },
             )
             MapDialogsHost(
                 dialogs, map, dock, nav, tracks, camera, onOpenModule = { menu.showModule(it) }, savePoi = savePoi,

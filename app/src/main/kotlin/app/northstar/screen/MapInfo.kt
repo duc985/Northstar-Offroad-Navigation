@@ -17,6 +17,7 @@ import app.northstar.core.gpx.Track
 import app.northstar.core.gpx.Waypoint
 import app.northstar.core.nav.NavState
 import app.northstar.core.search.NamedPlace
+import app.northstar.core.search.SearchCategory
 import app.northstar.data.TrackDataLoader
 import app.northstar.map.NorthstarMap
 import app.northstar.routing.RouteGoal
@@ -94,15 +95,16 @@ internal fun MapTrackDialog(
 @Composable
 internal fun MapPoiDialog(
     w: Waypoint, nav: NavState?, map: NorthstarMap, onOpenModule: (String) -> Unit, onNavigate: () -> Unit,
+    /** A place of the map: what it is ("fuel", "cafe"). */ kind: String = "POI", /** A track is followed: a fuel station is a detour from it. */ onTrack: Boolean = false,
     onSave: (() -> Unit)? = null, onDismiss: () -> Unit,
 ) {
     PoiInfoDialog(
         w, { poiFacts(it, nav, map) },
         buttons = {
             onSave?.let { save -> PanelButton("Save as POI", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) { save(); onDismiss() } }
-            ToolHint("Navigate here")
+            ToolHint(if (onTrack && kind == SearchCategory.FUEL.kind) "Navigate here – then “Back to track” leads you back" else "Navigate here")
             ProfileButton()
-            val target = NamedPlace(w.name?.replace('_', ' ') ?: coords(w.lat, w.lon), "POI", w.lat, w.lon)
+            val target = NamedPlace(w.name?.replace('_', ' ') ?: coords(w.lat, w.lon), kind, w.lat, w.lon)
             CloseWhenNavigating(RouteGoal(target), onDismiss)
             RouterButtons(RouteGoal(target), distanceTo(w, nav), onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
                 Destination.set(target)

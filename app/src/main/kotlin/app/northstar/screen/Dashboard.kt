@@ -378,8 +378,9 @@ private fun FuelPanel(
             TripRow(2, trips.trip2Km)
             // Fuel nearby: straight distance with its direction (its info says so)
             if (nearestFuel != null) FuelNearbyRow(nearestFuel, g.rangeKm, screenUpDeg, onFuel, Modifier.padding(ROW_BUTTON_SIDE), Modifier.rowButton().clip(RoundedCornerShape(8.dp))) { nearbyLong = it }
-            if (notice != null) FuelNoticeRow(notice, Modifier.fillMaxWidth())
-            else if (nearestFuel == null || match != null) FuelOnTrackRow(nav, match, ahead) { onTrackLong = it }
+            val open = nav?.nextFuel?.takeIf { match != null }?.let { f -> { onFuel(f.item) } }
+            if (notice != null) FuelNoticeRow(notice, Modifier.fillMaxWidth(), open)
+            else if (nearestFuel == null || match != null) FuelOnTrackRow(nav, match, ahead, Modifier.padding(ROW_BUTTON_SIDE), onFuel, Modifier.rowButton().clip(RoundedCornerShape(8.dp))) { onTrackLong = it }
             TrackEndRow(nav, match, tracks, timeLeft, Modifier.fillMaxWidth().heightIn(min = 40.dp), onTime)
         }
         }
@@ -401,9 +402,9 @@ internal fun FuelNearbyRow(
     arrow = { (nearest.bearingDeg - screenUpDeg()).toFloat() },
 )
 
-/** Next station on the track: distance (+ detour off the track); green/amber/red = what is left of the range there. */
+/** Next station on the track: distance (+ detour off the track); green/amber/red = what is left of the range there. A tap opens its info. */
 @Composable
-internal fun FuelOnTrackRow(nav: NavState?, match: TrackMatch?, ahead: FuelAhead?, modifier: Modifier = Modifier, onLong: ((Boolean) -> Unit)? = null) {
+internal fun FuelOnTrackRow(nav: NavState?, match: TrackMatch?, ahead: FuelAhead?, modifier: Modifier = Modifier, onFuel: (FuelStation) -> Unit, /** Around the area to tap. */ outside: Modifier = Modifier, onLong: ((Boolean) -> Unit)? = null) {
     val fuel = nav?.nextFuel?.takeIf { match != null }
     InfoRow(
         NorthstarIcons.Fuel, "Fuel on track" + (fuel?.item?.name?.let { " · $it" } ?: if (fuel == null && ahead != null) " · none" else ""),
@@ -414,7 +415,7 @@ internal fun FuelOnTrackRow(nav: NavState?, match: TrackMatch?, ahead: FuelAhead
             else -> NO_VALUE
         },
         valueColor = fuelColor(ahead?.level),
-        modifier = modifier,
+        modifier = outside.then(if (fuel != null) Modifier.clickable(role = Role.Button) { onFuel(fuel.item) } else Modifier).then(modifier),
         onLong = onLong,
         extra = fuel?.offsetM?.takeIf { it >= 100 }?.let { "+${units.distance(it, 1)}" },
     )

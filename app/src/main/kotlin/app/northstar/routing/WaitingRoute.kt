@@ -24,6 +24,7 @@ internal data class WaitingRoute(
         putString("name", goal.destination.name); putString("kind", goal.destination.kind)
         putString("lat", goal.destination.lat.toString()); putString("lon", goal.destination.lon.toString())
         putString("then_key", goal.then?.key); putBoolean("then_reversed", goal.then?.reversed == true)
+        putString("then_along", goal.then?.alongM?.toString())
     }
 
     companion object {
@@ -36,7 +37,7 @@ internal data class WaitingRoute(
             val lat = p.getString("lat", null)?.toDoubleOrNull() ?: return null
             val lon = p.getString("lon", null)?.toDoubleOrNull() ?: return null
             val files = p.getString("files", null).orEmpty().split(',').filter { it.isNotEmpty() }.ifEmpty { return null }
-            val then = p.getString("then_key", null)?.let { RouteNavigator.TrackRef(it, p.getBoolean("then_reversed", false)) }
+            val then = p.getString("then_key", null)?.let { RouteNavigator.TrackRef(it, p.getBoolean("then_reversed", false), p.getString("then_along", null)?.toDoubleOrNull()) }
             return WaitingRoute(provider, RouteGoal(NamedPlace(name, p.getString("kind", null).orEmpty(), lat, lon), then), files, restored = true)
         }
 

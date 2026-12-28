@@ -17,6 +17,7 @@ import app.northstar.core.route.RouteGuidance
 import app.northstar.core.route.RouteProfile
 import app.northstar.core.route.RoutingException
 import app.northstar.core.search.NamedPlace
+import app.northstar.core.search.SearchCategory
 import app.northstar.download.DownloadHub
 import app.northstar.download.Phase
 import app.northstar.gpx.GpxRepository
@@ -67,11 +68,13 @@ object RouteNavigator {
         val goal = RouteGoal(destination, then)
     }
 
-    /** A track in the list, with its direction. */
-    data class TrackRef(val key: String, val reversed: Boolean)
+    /** A track in the list, with its direction; [alongM]: where along it the rider joins it (null = not known). */
+    data class TrackRef(val key: String, val reversed: Boolean, val alongM: Double? = null) {
+        fun isSame(other: TrackRef?) = other != null && key == other.key && reversed == other.reversed
+    }
 
-    /** The screen follows [key] (null = stop following the route); [n] makes every request new. */
-    data class FollowRequest(val key: String?, val n: Int, val reversed: Boolean = false)
+    /** The screen follows [key] (null = stop following the route) from [alongM] on; [n] makes every request new. */
+    data class FollowRequest(val key: String?, val n: Int, val reversed: Boolean = false, val alongM: Double? = null)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var app: Context? = null
@@ -215,6 +218,7 @@ object RouteNavigator {
         val prefs = context.getSharedPreferences("routing", Context.MODE_PRIVATE)
         _profile.value = RouteProfile.entries.firstOrNull { it.name == prefs.getString("profile", null) } ?: RouteProfile.ROAD
         _avoid.value = RouteAvoid(prefs.getBoolean(AVOID_MOTORWAYS, false), prefs.getBoolean(AVOID_TOLLS, false))
+        TrackDetour.init(context)
         resume = if (routeFile().exists()) Saved.read(prefs) else null
         if (resume == null) routeFile().delete()
         scope.launch { LocationHub.state.collect { s -> if (s != null) onNavigation(s) } }
@@ -240,6 +244,7 @@ object RouteNavigator {
     /**
      * Route from the current position to [destination] with [provider] – the rider tapped its button.
      * With [then] the route leads to a track's start, and that track is followed on arrival.
+     * To a fuel station, the track followed so far is kept in mind for the way back ([TrackDetour]).
      */
     fun start(provider: RouteProvider, destination: NamedPlace, then: TrackRef? = null) {
         val fix = LocationHub.state.value?.fix
@@ -247,12 +252,14 @@ object RouteNavigator {
         // Already there: a router finds no route over a few metres, and none is needed
         if (distanceMeters(GeoPoint(fix.lat, fix.lon), GeoPoint(destination.lat, destination.lon)) < NEAR_M) {
             if (then == null) { _messages.tryEmit("You are already at ${destination.name}"); return }
+            leaveStation(then)
             stop()
             _messages.tryEmit("At the track – following ${destination.name}")
-            _follow.value = FollowRequest(then.key, ++requests, then.reversed)
+            _follow.value = FollowRequest(then.key, ++requests, then.reversed, then.alongM)
             return
         }
-        compute(provider, destination, _profile.value, GeoPoint(fix.lat, fix.lon), fix.bearingDeg, reroute = false, then)
+        val leaving = if (then == null && destination.kind == SearchCategory.FUEL.kind) TrackDetour.leaving(repo?.activeKey, _active.value) else null
+        compute(provider, destination, _profile.value, GeoPoint(fix.lat, fix.lon), fix.bearingDeg, reroute = false, then, leaving)
     }
 
     /** The rider doesn't want to wait: ends the computation, not a navigation that is under way. */
@@ -276,7 +283,7 @@ object RouteNavigator {
 
     private fun compute(
         provider: RouteProvider, destination: NamedPlace, profile: RouteProfile, from: GeoPoint, heading: Double?,
-        reroute: Boolean, then: TrackRef?,
+        reroute: Boolean, then: TrackRef?, /** The track the rider leaves for this route. */ leaving: TrackDetour.Left? = null,
     ) {
         job?.cancel()
         readyWithFix = null
@@ -295,6 +302,8 @@ object RouteNavigator {
                 gate = RerouteGate(minIntervalMs = if (provider.online) 60_000 else 20_000)
                 gate.routed(SystemClock.elapsedRealtime())
                 hold = RerouteHold()
+                leaving?.let { TrackDetour.begin(it, provider.label) }
+                then?.let(::leaveStation)
                 _active.value = Active(destination, provider, profile, route, avoid, then)
                 Saved(destination, provider.label, profile, then).write(prefs())
                 _follow.value = FollowRequest(KEY, ++requests)
@@ -320,6 +329,7 @@ object RouteNavigator {
 
     /** Every navigation result: arrived? off the route long enough to compute it again? */
     private fun onNavigation(s: NavState) {
+        TrackDetour.onNavigation(s)
         readyWithFix?.let { w ->
             readyWithFix = null; _busy.value = null
             if (isWanted(w)) provider(w.provider)?.let { start(it, w.goal.destination, w.goal.then) }
@@ -329,11 +339,10 @@ object RouteNavigator {
         val a = _active.value ?: return
         if (_busy.value != null || !following(a)) return
         val m = s.match ?: return
-        if (m.remainingM < ARRIVED_M) {
+        if (m.remainingM < ARRIVED_M || a.then == null && isAtFuel(a.destination, s)) {
             val then = a.then
             if (then == null) {
-                _messages.tryEmit("Arrived: ${a.destination.name}")
-                stop()
+                arrived(a.destination)
             } else {
                 // At the track's start: the route leaves the list and the track is followed
                 _messages.tryEmit("Track reached – following ${a.destination.name}")
@@ -341,7 +350,7 @@ object RouteNavigator {
                 _active.value = null
                 routeFile().delete()
                 Saved.clear(prefs())
-                _follow.value = FollowRequest(then.key, ++requests, then.reversed)
+                _follow.value = FollowRequest(then.key, ++requests, then.reversed, then.alongM)
             }
             return
         }
@@ -363,6 +372,46 @@ object RouteNavigator {
         if (then == null) "Routing files missing – tap “Download routing files”"
         else "Routing files missing – open “Start” or “Back to track” again to download them"
 
+    private fun arrived(destination: NamedPlace) {
+        _messages.tryEmit("Arrived: ${destination.name}")
+        stop()
+        // Its card makes way for the one that leads back to the track
+        if (TrackDetour.state.value != null && Destination.place.value?.let { RouteGoal(it).isSame(RouteGoal(destination)) } == true) Destination.set(null)
+    }
+
+    /**
+     * Standing at the fuel station the rider left the track for. The end of the route is on the road, often not where they
+     * ride in: without this the route would still lead to the station when they leave it.
+     */
+    private fun isAtFuel(destination: NamedPlace, s: NavState): Boolean {
+        if (destination.kind != SearchCategory.FUEL.kind || TrackDetour.state.value == null || s.speedMps >= STANDING_MPS) return false
+        val here = GeoPoint(s.fix.lat, s.fix.lon)
+        val d = distanceMeters(here, GeoPoint(destination.lat, destination.lon))
+        return d < AT_FUEL_M || d < NEAR_M && StopFinder.isAtStop(here)
+    }
+
+    /**
+     * Back to the track that was left for a fuel station, with the router that led there: to the turn-off, or [ahead] to the
+     * nearest point further along it. Then the track is followed again in the same direction.
+     */
+    fun backToTrack(ahead: Boolean) {
+        val fix = LocationHub.state.value?.fix
+        if (fix == null) { _messages.tryEmit("No GPS position yet – wait for GPS, then try again"); return }
+        val left = TrackDetour.state.value ?: return
+        val back = TrackDetour.back.value ?: return
+        val to = back.ahead?.takeIf { ahead } ?: back.turnOff
+        val then = left.track.copy(alongM = to.alongM)
+        val p = provider(left.provider)
+        // Switched off meanwhile: with the track followed again its red warning leads back, with a router to choose
+        if (p == null) { leaveStation(then); stop(); _follow.value = FollowRequest(then.key, ++requests, then.reversed, then.alongM) }
+        else start(p, NamedPlace(left.name, "Back to track", to.lat, to.lon), then)
+    }
+
+    /** On the way back to the track left ([then]) the station is not the destination any more; while there is no such way yet, it stays. */
+    private fun leaveStation(then: TrackRef) {
+        if (then.isSame(TrackDetour.state.value?.track) && Destination.place.value?.kind == SearchCategory.FUEL.kind) Destination.set(null)
+    }
+
     /** Off the route: the same navigation from here. */
     internal fun recalculate(a: Active, s: NavState) =
         compute(a.provider, a.destination, a.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, a.then)
@@ -376,6 +425,8 @@ object RouteNavigator {
 
     /** The app was restarted during a navigation: computed again from here with the same router, if it is still on. */
     private fun resume(r: Saved, s: NavState) {
+        // Refuelled with the device off: there is no way to compute over a few metres
+        if (r.then == null && isAtFuel(r.destination, s)) { arrived(r.destination); return }
         val provider = provider(r.provider)
         if (provider == null) { stop(); return }
         compute(provider, r.destination, r.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, r.then)
@@ -388,10 +439,11 @@ object RouteNavigator {
             putString("dest_lat", destination.lat.toString()); putString("dest_lon", destination.lon.toString())
             putString("provider", provider); putString("route_profile", profile.name)
             putString("then_key", then?.key); putBoolean("then_reversed", then?.reversed == true)
+            putString("then_along", then?.alongM?.toString())
         }
 
         companion object {
-            private val KEYS = listOf("dest_name", "dest_kind", "dest_lat", "dest_lon", "provider", "route_profile", "then_key", "then_reversed")
+            private val KEYS = listOf("dest_name", "dest_kind", "dest_lat", "dest_lon", "provider", "route_profile", "then_key", "then_reversed", "then_along")
 
             fun read(p: SharedPreferences): Saved? {
                 val name = p.getString("dest_name", null) ?: return null
@@ -399,7 +451,7 @@ object RouteNavigator {
                 val lon = p.getString("dest_lon", null)?.toDoubleOrNull() ?: return null
                 val provider = p.getString("provider", null) ?: return null
                 val profile = RouteProfile.entries.firstOrNull { it.name == p.getString("route_profile", null) } ?: return null
-                val then = p.getString("then_key", null)?.let { TrackRef(it, p.getBoolean("then_reversed", false)) }
+                val then = p.getString("then_key", null)?.let { TrackRef(it, p.getBoolean("then_reversed", false), p.getString("then_along", null)?.toDoubleOrNull()) }
                 return Saved(NamedPlace(name, p.getString("dest_kind", null).orEmpty(), lat, lon), provider, profile, then)
             }
 
@@ -419,7 +471,10 @@ object RouteNavigator {
     /** Closer to the end of the route than this: arrived. */
     private const val ARRIVED_M = 30.0
     /** Closer to the destination than this when routing starts: no route needed. */
-    private const val NEAR_M = 150.0
+    internal const val NEAR_M = 150.0
+    /** Standing this close to a fuel station (its middle on the map) is being there. */
+    private const val AT_FUEL_M = 60.0
+    private const val STANDING_MPS = 1.0
     /** An older position may be from before the app was closed. */
     private const val FRESH_MS = 10_000L
 }

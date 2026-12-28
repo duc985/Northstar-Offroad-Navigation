@@ -29,9 +29,10 @@ object Navigation {
     @Volatile var followed: Pair<Track?, Boolean> = null to false
         private set
 
-    fun setTrack(track: Track?, reversed: Boolean, waypoints: List<Waypoint>) {
+    /** [resumeAtM]: followed again from there on (along the track) after a break. */
+    fun setTrack(track: Track?, reversed: Boolean, waypoints: List<Waypoint>, resumeAtM: Double? = null) {
         val gen = generation.incrementAndGet()
-        val setup = NavigationEngine.prepareTrack(track, reversed, waypoints)
+        val setup = NavigationEngine.prepareTrack(track, reversed, waypoints, resumeAtM)
         synchronized(this) {
             if (gen != generation.get()) return
             engine.setTrack(setup)

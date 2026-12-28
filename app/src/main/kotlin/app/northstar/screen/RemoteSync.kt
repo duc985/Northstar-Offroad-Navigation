@@ -42,7 +42,7 @@ private const val PAGE_STEPS = 5
  * same on the map. The keys go to Northstar's window in front, so the buttons' own key handling does the rest.
  */
 @Composable
-internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings, dialogs: MapDialogs, frame: RemoteFrame, onWaypoint: () -> Unit) {
+internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings, dialogs: MapDialogs, tracks: TrackController, frame: RemoteFrame, onWaypoint: () -> Unit) {
     val activity = LocalActivity.current ?: return
     val input = LocalInputModeManager.current
     val worker = remember(activity, frame) { FrameKeys(activity, frame) }
@@ -78,11 +78,13 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                     }
                 }
                 // A: presses the framed button. Without one: map moved away (crosshair shown) → point menu for the crosshair;
-                // A again (menu open or not moved) → back to the position
+                // A again (menu open or not moved) → back to the position; "Back to track" offered on the map alone → its choice
                 RemoteAction.Recenter -> when {
                     point != null && usedFor !== point -> { dialogs.closePoint(map); camera.resumeFollow() }
                     popup || frame.menuShown || frame.area?.framed == true -> worker.press(popup)
                     !camera.follow -> dialogs.openCenter(map)
+                    // The map alone: the frame doesn't get to the card "Back to track"
+                    frame.area == null && backOffered(tracks) -> dialogs.waysBack = true
                     else -> camera.resumeFollow()
                 }
                 // Taught keys of other remotes: they mean the map, a frame or a dialog doesn't change that
