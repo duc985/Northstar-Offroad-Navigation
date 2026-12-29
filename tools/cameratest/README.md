@@ -14,7 +14,9 @@ it report what it is doing? For testers who own a camera; if it works, the same 
 |------|-----|--------|--------|--------|
 | 2026-12-29 | 0.1 | Ace Pro 2, firmware 2.0.51 | Nor7 (Android 16) | All 7 steps of the guided test passed, the tester found the video on the camera. Connection lost 2 min after the last recording, see below |
 
-Not tested yet: X5, two cameras at once, together with remote/OBD2/LoRa, reconnecting, waking a sleeping camera.
+| 2026-12-29 | 0.2 | Ace Pro 2 | Nor7 (Android 16) | Waking works: after falling asleep by itself and after being switched off with its button, it records. Not reachable while the Insta360 app on an iPhone holds it, nor after that app was closed, until the camera was restarted. By the tester's word, report to follow |
+
+Not tested yet: X5, two cameras at once, together with remote/OBD2/LoRa, the Insta360 app on the same device.
 
 ### What the Ace Pro 2 report shows, for a later module
 
@@ -34,7 +36,7 @@ unknown (not "stopped") while disconnected since the camera may go on recording,
 drop status and battery values with the connection. Whether a camera that switched itself off can be woken decides how useful the
 handlebar button is; to be tested first.
 
-### Waking and releasing (since 0.2, not yet tried on a real camera)
+### Waking and releasing (since 0.2)
 
 "Record and release" does what a module would do on a press of the remote: look for the camera, wake it if it doesn't show itself,
 connect, record 10 s, stop, disconnect. Every step is in the report with its time since the tap.
@@ -42,13 +44,19 @@ connect, record 10 s, stop, disconnect. Every step is in the report with its tim
 - Wake signal: a Bluetooth advertisement shaped like an iBeacon with "ORBIT" and the last six characters of the camera's name
   (`CameraProtocol.wakeData`). Seen to work by others with X3, X5 and GO 3S
   ([insta360_ble_esp32](https://github.com/pchwalek/insta360_ble_esp32), [esp32-insta360-ble-remote](https://github.com/adriannnpv/esp32-insta360-ble-remote),
-  [instago3s-fpv-bridge](https://github.com/GinLemon-glitch/instago3s-fpv-bridge), all MIT). No source for the Ace Pro 2. The maker lists it for
+  [instago3s-fpv-bridge](https://github.com/GinLemon-glitch/instago3s-fpv-bridge), all MIT). On the Ace Pro 2 it works too, from Android
+  (our own test, 2026-12-29). The maker lists it for
   "Bluetooth Wakeup", but for the Ace series says iOS only (or the maker's remote). The setting must be on in the camera.
-- Some devices cannot advertise at all; the report says whether this one can. The emulator cannot, so the signal itself is untested.
+- Some devices cannot advertise at all; the report says whether this one can. The emulator cannot.
 - Release: a camera that is not connected is free for the Insta360 app. From the first report: 1.8 s from connecting to the first
   answer, then 1.7 s until it records, so about 3.5 s from the tap with the camera awake, against 1.7 s when the connection is held.
 - A camera connected to another app on the same device doesn't show up in a search, but Android lists it: the test then joins that
   connection. One connected to another phone looks the same as one that is asleep.
+
+- After the Insta360 app on an iPhone the camera stayed out of reach, also with the app closed, until it was restarted. Cause unknown.
+  Guesses: iOS keeps the Bluetooth connection of the closed app, or the camera stays in the Wi-Fi mode the app put it in. In both
+  cases it doesn't answer other devices, so Northstar can only say so. The maker's manual: one phone at a time,
+  the old one has to disconnect first; for a failed connection it advises restarting the camera. To be tried: Bluetooth off on the iPhone, letting the camera fall asleep.
 
 Build: `gradlew.bat :cameratest:assembleFieldtest`. Count `versionCode`/`versionName` up for every APK handed out.
 
