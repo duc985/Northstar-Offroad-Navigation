@@ -9,7 +9,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -152,8 +154,22 @@ class NavService : Service() {
         @Volatile private var instance: NavService? = null
         @Volatile private var foregroundStarted = false
 
+        private val main = Handler(Looper.getMainLooper())
+        private var request: Runnable? = null
+
+        /**
+         * Android is only asked once the main thread is done with what it is doing: from then on the service has ten seconds
+         * for startForeground(), or Android kills the app. The screen starts GPS while it is being built for the first time,
+         * and on a slow device the rest of that takes nearly as long. Main thread.
+         */
         fun start(context: Context) {
             wanted = true
+            val app = context.applicationContext
+            request?.let(main::removeCallbacks)
+            request = Runnable { request = null; if (wanted) ask(app) }.also(main::post)
+        }
+
+        private fun ask(context: Context) {
             // Android refuses the start if Northstar has just gone to the background (e.g. opened behind the lock
             // screen at boot): no crash – GPS starts when Northstar comes to the front
             try {
