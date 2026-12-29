@@ -243,6 +243,18 @@ class TrackDetourTest {
     }
 
     @Test
+    fun `GPS lost at the station, the way back starts with the next position`() {
+        refuel()
+        main { Navigation.onFix(GpsFix(stationAt.lat, stationAt.lon, 0.0, null, 4.0, 1_800_000_000_000L + ++clock * 1000, altitudeM = null, receivedAtMs = -60_000)) }
+        main { RouteNavigator.backToTrack(ahead = false) }
+        assertNull(RouteNavigator.active.value); assertEquals("Waiting for GPS …", RouteNavigator.busy.value)
+        assertNotNull(TrackDetour.state.value)
+        fix(stationAt)
+        waitFor("no route back") { RouteNavigator.active.value?.then != null }
+        assertEquals(KEY, RouteNavigator.active.value!!.then!!.key)
+    }
+
+    @Test
     fun `a renamed file is found again`() {
         refuel()
         main { TrackDetour.renamed(context) { it.replace("tour.gpx", "alps.gpx") } }
