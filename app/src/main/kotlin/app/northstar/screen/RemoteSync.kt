@@ -67,7 +67,7 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
     val window = LocalWindowInfo.current
     LaunchedEffect(window, frame) {
         snapshotFlow { window.isWindowFocused }.collectLatest { front ->
-            if (front && frame.area == null && !worker.menuMode) withTimeoutOrNull(FOCUS_BACK_MS) {
+            if (front && frame.area == null && !worker.menuMode && !worker.onMap) withTimeoutOrNull(FOCUS_BACK_MS) {
                 snapshotFlow { frame.dashboard.framed }.first { it }
                 frame.hide()
             }
