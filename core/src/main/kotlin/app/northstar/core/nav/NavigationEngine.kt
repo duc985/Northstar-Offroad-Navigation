@@ -240,7 +240,7 @@ class NavigationEngine {
         var display: DisplayPose
         var predicted: DisplayPose
         if (snapped) {
-            display = trackPose(t!!, match!!.alongM, dir, fallbackHeading = gpsHeading)
+            display = trackPose(t, match.alongM, dir, fallbackHeading = gpsHeading)
             predicted = trackPose(t, match.alongM + dir * speed * horizon, dir, fallbackHeading = gpsHeading)
         } else {
             display = DisplayPose(fix.lat, fix.lon, gpsHeading)
@@ -283,14 +283,14 @@ class NavigationEngine {
 
         val onTrack = match != null && !match.offTrack && !wrongDirection
         val rounds = surface?.roundabouts(reversed)
-        val nextRoundabout = roundaboutNotice.update(if (onTrack) rounds?.nextAhead(match!!.doneM) else null, speed)
+        val nextRoundabout = roundaboutNotice.update(if (onTrack) rounds?.nextAhead(match.doneM) else null, speed)
         val curves = roundCurves?.let { if (reversed) it.second else it.first } ?: curves
-        val nextCurve = if (onTrack) curves?.nextCurve(match!!.doneM)?.let { CurveAhead(it, (it.startM - match.doneM).coerceAtLeast(0.0)) } else null
+        val nextCurve = if (onTrack) curves?.nextCurve(match.doneM)?.let { CurveAhead(it, (it.startM - match.doneM).coerceAtLeast(0.0)) } else null
         // A roundabout in between comes first: no "then" across it
         val afterCurve = nextCurve?.let { curves?.soonAfter(it.curve, match!!.doneM) }?.takeIf { a -> nextRoundabout == null || nextRoundabout.pass.startM > a.curve.startM }
         val nextWaypoint = if (match != null) waypointIndex?.nextAhead(match.alongM, reversed) else null
         val nextFuel = if (match != null) fuelIndex?.nextAhead(match.alongM, reversed, minAheadM = 0.0) else null
-        val nextObstacle = if (onTrack) surface?.obstacles?.nextAhead(match!!.alongM, reversed, minAheadM = 0.0)?.takeIf { it.distanceM <= OBSTACLE_RANGE_M } else null
+        val nextObstacle = if (onTrack) surface?.obstacles?.nextAhead(match.alongM, reversed, minAheadM = 0.0)?.takeIf { it.distanceM <= OBSTACLE_RANGE_M } else null
         val surfaceNow = if (match != null && !match.offTrack) surface?.surfaceAt(match.alongM) else null
         val climb = if (match != null) elevation?.climbAhead(match.alongM, reversed) else null
         val nearEnd = match != null && !match.offTrack && !wrongDirection && match.remainingM < END_M
@@ -302,7 +302,7 @@ class NavigationEngine {
             autoZoom = zoom, match = match, nextCurve = nextCurve, afterCurve = afterCurve, nextWaypoint = nextWaypoint,
             wrongDirection = wrongDirection, reversed = reversed,
             nextFuel = nextFuel, fuelKnown = match != null && fuelIndex != null, nextObstacle = nextObstacle, surface = surfaceNow, climb = climb, nearEnd = nearEnd,
-            fixIntervalS = interval, altitudeM = altitude, finished = if (finished) FinishedTrack(t!!, reversed) else null, nextRoundabout = nextRoundabout,
+            fixIntervalS = interval, altitudeM = altitude, finished = if (finished) FinishedTrack(t, reversed) else null, nextRoundabout = nextRoundabout,
         )
     }
 

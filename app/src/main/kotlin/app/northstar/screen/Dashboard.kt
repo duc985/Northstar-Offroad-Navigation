@@ -285,9 +285,9 @@ internal fun Guidance(
         Row(Modifier.fillMaxWidth().height(main), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
             when {
                 off -> {
-                    DirectionArrow({ (match!!.bearingToTrackDeg - screenUpDeg()).toFloat() }, Color.White, Modifier.size(symbol))
+                    DirectionArrow({ (match.bearingToTrackDeg - screenUpDeg()).toFloat() }, Color.White, Modifier.size(symbol))
                     Column {
-                        FitText(distance(match!!.distanceToTrackM), Color.White, MapNumber.copy(fontSize = figure), room)
+                        FitText(distance(match.distanceToTrackM), Color.White, MapNumber.copy(fontSize = figure), room)
                         // Short where the long one would be cut
                         val long = "to track · tap: back ›"
                         val longFits = !narrow && with(LocalDensity.current) { rememberTextMeasurer().measure(long, LocalTextStyle.current.merge(SMALL_LABEL), softWrap = false, maxLines = 1).size.width.toDp() } <= room
@@ -366,7 +366,7 @@ private fun FuelPanel(
                 Text(" ${units.volumeUnit}", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
                 Spacer(Modifier.weight(1f))
                 // "~": the range is an estimate from tank size and consumption, not measured
-                Text("~ ", color = level, fontSize = 28.sp, style = MapNumber, modifier = Modifier.padding(bottom = 4.dp))
+                if (g.bikeRangeKm == null) Text("~ ", color = level, fontSize = 28.sp, style = MapNumber, modifier = Modifier.padding(bottom = 4.dp))
                 Text("${units.fromKm(g.rangeKm).roundToInt()}", color = level, fontSize = 40.sp, style = MapNumber)
                 Text(" ${units.distanceUnit} range", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
             }

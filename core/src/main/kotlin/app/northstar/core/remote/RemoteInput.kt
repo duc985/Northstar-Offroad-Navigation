@@ -32,6 +32,8 @@ sealed interface RemoteAction {
     data object Back : RemoteAction
     /** Save the current position as a waypoint (B held, outside menu mode). */
     data object MarkWaypoint : RemoteAction
+    /** A movement of the BMW Wonder Wheel; what it does depends on what is on the screen ([WheelInput.action]). */
+    data class Wheel(val key: WheelKey) : RemoteAction
 }
 
 /**
@@ -135,7 +137,7 @@ class RemoteInput {
     }
 
     private val held = mutableMapOf<RemoteButton, Held>()
-    private val gate = StickGate()
+    private var gate = StickGate()
 
     val anyHeld: Boolean get() = held.isNotEmpty()
 
@@ -199,6 +201,12 @@ class RemoteInput {
         if (!menuMode) return emptyList()
         menuMode = false
         return listOf(RemoteAction.MenuMode(false))
+    }
+
+    /** This remote is out of use from now on: what is held never gets its release. */
+    fun letGo(): List<RemoteAction> {
+        held.clear(); gate = StickGate()
+        return leaveMenuMode()
     }
 
     private fun stepAction(b: RemoteButton, step: Boolean): RemoteAction? = when (b) {

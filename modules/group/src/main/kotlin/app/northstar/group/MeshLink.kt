@@ -211,6 +211,7 @@ object MeshLink {
             val name = runCatching { device.name }.getOrNull() ?: mac
             publish(LinkState(LinkStatus.CONNECTING, name))
             results.clear()
+            @Suppress("DEPRECATION") // its replacement needs Android 17
             val g = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE) ?: return
             gatt = g
             val c = await<GattResult.Connection>(CONNECT_MS) ?: return

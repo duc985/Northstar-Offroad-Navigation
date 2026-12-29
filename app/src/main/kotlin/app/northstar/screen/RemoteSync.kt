@@ -22,6 +22,8 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import app.northstar.core.remote.RemoteAction
 import app.northstar.core.remote.RemoteButton
+import app.northstar.core.remote.WheelAction
+import app.northstar.core.remote.WheelInput
 import app.northstar.map.NorthstarMap
 import app.northstar.modules.Modules
 import app.northstar.settings.Settings
@@ -54,18 +56,18 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
     val input = LocalInputModeManager.current
     val worker = remember(activity, frame) { FrameKeys(activity, frame) }
     // Dashboard: the frame goes away by itself, and at once when the rider touches the screen
-    LaunchedEffect(frame.dashboard.framed, worker.lastKey, worker.menuMode) {
-        if (frame.dashboard.framed && !worker.menuMode) { delay(FRAME_VISIBLE_MS); frame.hide() }
+    LaunchedEffect(frame.dashboard.framed, worker.lastKey, worker.menuMode, worker.onMap) {
+        if ((frame.dashboard.framed || worker.onMap) && !worker.menuMode) { delay(FRAME_VISIBLE_MS); worker.hide() }
     }
     LaunchedEffect(input) {
-        snapshotFlow { input.inputMode }.collect { if (it == InputMode.Touch && frame.dashboard.framed) frame.hide() }
+        snapshotFlow { input.inputMode }.collect { if (it == InputMode.Touch) worker.touched() }
     }
     // The map alone has no frame. But when a dialog closes that was used with the joystick, Android gives the focus to the
     // first button on the map (often a fuel card), and it would look chosen
     val window = LocalWindowInfo.current
     LaunchedEffect(window, frame) {
         snapshotFlow { window.isWindowFocused }.collectLatest { front ->
-            if (front && frame.area == null && !worker.menuMode) withTimeoutOrNull(FOCUS_BACK_MS) {
+            if (front && frame.area == null && !worker.menuMode && !worker.onMap) withTimeoutOrNull(FOCUS_BACK_MS) {
                 snapshotFlow { frame.dashboard.framed }.first { it }
                 frame.hide()
             }
@@ -77,6 +79,7 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
         Modules.host.remoteActions.collect { a ->
             val popup = frontWindow(activity) !== activity.window.decorView
             val point = dialogs.location
+            if (!popup && !frame.menuShown) worker.dropAndroidsFrame()
             when (a) {
                 RemoteAction.ZoomIn -> if ((popup && point == null) || frame.menuShown) worker.page(RemoteButton.UP, popup) else camera.manualZoom(+1)
                 RemoteAction.ZoomOut -> if ((popup && point == null) || frame.menuShown) worker.page(RemoteButton.DOWN, popup) else camera.manualZoom(-1)
@@ -93,6 +96,29 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                             },
                             popup,
                         )
+                    }
+                }
+                is RemoteAction.Wheel -> {
+                    val onButtons = popup || frame.menuShown || frame.area?.framed == true || worker.onMap
+                    if (!onButtons && !frame.parked) frame.hide() // on the map alone too, else a button there keeps Android's frame
+                    when (WheelInput.action(a.key, onButtons)) {
+                        WheelAction.ZOOM_IN -> camera.manualZoom(+1)
+                        WheelAction.ZOOM_OUT -> camera.manualZoom(-1)
+                        WheelAction.SHOW_FRAME -> worker.showFrame()
+                        WheelAction.NEXT -> { usedFor = point; worker.step(RemoteButton.NEXT, popup) }
+                        WheelAction.PREVIOUS -> { usedFor = point; worker.step(RemoteButton.PREVIOUS, popup) }
+                        WheelAction.PRESS -> if (point != null && usedFor !== point) { dialogs.closePoint(map); camera.resumeFollow() } else worker.press(popup)
+                        WheelAction.BACK -> when {
+                            point != null -> dialogs.closePoint(map)
+                            popup -> popupBack(activity)
+                            frame.menuShown -> back(activity)
+                            else -> worker.hide()
+                        }
+                        // A map moved by hand comes back to the position first
+                        WheelAction.COMPASS -> if (!camera.follow) camera.resumeFollow() else camera.toggleTrackUp(settings.compassWhenStanding)
+                        WheelAction.MY_POSITION -> camera.resumeFollow()
+                        // The app used before comes to the front, Northstar keeps running
+                        WheelAction.LEAVE_APP -> activity.moveTaskToBack(true)
                     }
                 }
                 // A: presses the framed button. Without one: map moved away (crosshair shown) → point menu for the crosshair;
@@ -118,7 +144,7 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                     point != null -> dialogs.closePoint(map)
                     popup -> popupBack(activity)
                     frame.menuShown -> back(activity)
-                    frame.dashboard.framed -> frame.hide()
+                    frame.dashboard.framed -> worker.hide()
                     else -> camera.toggleTrackUp(settings.compassWhenStanding)
                 }
                 // B held: waypoint here (riding aid "Waypoint button", Settings › Functions)
@@ -126,7 +152,7 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                 is RemoteAction.MenuMode -> {
                     worker.menuMode = a.on
                     when {
-                        !a.on -> frame.hide()
+                        !a.on -> worker.hide()
                         popup || frame.area?.framed != true -> worker.step(RemoteButton.DOWN, popup)
                     }
                 }
@@ -139,6 +165,9 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
     }
 }
 
+/** More than a dashboard has. */
+private const val MAX_BUTTONS = 60
+
 /** Moves the frame and presses its button, with the keys the buttons know anyway. */
 @Stable
 private class FrameKeys(private val activity: Activity, private val frame: RemoteFrame) {
@@ -146,10 +175,29 @@ private class FrameKeys(private val activity: Activity, private val frame: Remot
     var lastKey by mutableLongStateOf(0L)
         private set
     var menuMode by mutableStateOf(false)
+    /** The wheel's frame is on the buttons over the map alone, where there is no [RemoteFrame.area]. */
+    var onMap by mutableStateOf(false)
+        private set
+
+    /** The wheel pushed on the map: the frame appears on the buttons of the dashboard, or on those over the map. */
+    fun showFrame() {
+        if (frame.area == null) onMap = true
+        step(RemoteButton.NEXT, popup = false)
+    }
+
+    fun hide() { ours = false; onMap = false; frame.hide() }
+
+    /** The frame on the dashboard came from the remote. */
+    private var ours = false
+
+    fun touched() { if (frame.dashboard.framed || onMap) hide() else ours = false }
+
+    /** The first arrow key after a touch makes Android frame some button by itself. Nobody asked for it: the key means the map, or the first step. */
+    fun dropAndroidsFrame() { if (frame.dashboard.framed && !ours) hide() }
 
     /** One step; where no button is framed yet, the first step only shows the frame. */
     fun step(button: RemoteButton, popup: Boolean) {
-        lastKey = SystemClock.uptimeMillis()
+        lastKey = SystemClock.uptimeMillis(); ours = true
         val area = frame.area.takeIf { !popup }
         if (area != null && !area.framed) { leaveTouchMode(frontWindow(activity)); frame.show(); return }
         area?.pastEnd = false
@@ -163,7 +211,21 @@ private class FrameKeys(private val activity: Activity, private val frame: Remot
             else -> sendKey(activity, KeyEvent.KEYCODE_DPAD_RIGHT)
         }
         // With one button only there is no way back from the last one: start over
-        if (area?.pastEnd == true) { frame.hide(); frame.show() }
+        if (area?.pastEnd == true) when {
+            area === frame.dashboard && button == RemoteButton.NEXT -> toEnd(area, KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON)
+            area === frame.dashboard && button == RemoteButton.PREVIOUS -> toEnd(area, 0)
+            else -> { frame.hide(); frame.show() }
+        }
+    }
+
+    /**
+     * Past the last button of the dashboard: on with the first one, and the other way round. Not with [FrameArea.start]: that one
+     * lies in the middle, a wheel turned on and on would never come to the buttons before it.
+     */
+    private fun toEnd(area: FrameArea, meta: Int) {
+        area.pastEnd = false
+        repeat(MAX_BUTTONS) { if (!area.pastEnd) sendKey(activity, KeyEvent.KEYCODE_TAB, meta) }
+        area.pastEnd = false
     }
 
     /** The rocker in a list: several rows at once. */

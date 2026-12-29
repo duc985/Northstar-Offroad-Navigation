@@ -47,7 +47,7 @@ class OverviewMap(context: Context, stores: List<MapDataStore>, theme: XmlRender
         if (trackBox != null) {
             if (trackBox != fitted) {
                 val zoom = LatLongUtils.zoomForBounds(dim, trackBox, view.model.displayModel.tileSize).coerceIn(4, 13)
-                view.setCenter(trackBox.centerPoint); view.setZoomLevel(zoom.toByte())
+                view.setCenter(trackBox.centerPoint); view.setZoomLevel(zoom)
                 fitted = trackBox
             }
         } else {

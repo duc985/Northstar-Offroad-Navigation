@@ -92,7 +92,7 @@ private fun EngineFaultDialog(obd: ObdState, onDismiss: () -> Unit) {
                     Text(texts?.let { it[code] ?: Dtc.generic(code) }.orEmpty(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 }
             }
-            if (obd.faults.isEmpty()) Text("No stored faults.", style = MaterialTheme.typography.bodyLarge)
+            if (obd.faults.isEmpty()) Text(if (obd.readsFaults) "No stored faults." else "Fault codes not read.", style = MaterialTheme.typography.bodyLarge)
         }
         val connected = obd.link == ObdLink.CONNECTED
         ToolHint(
@@ -101,6 +101,7 @@ private fun EngineFaultDialog(obd: ObdState, onDismiss: () -> Unit) {
                 clearing == ClearFaults.DONE -> "Cleared. A fault that is still there shows up again after a few minutes of riding."
                 clearing == ClearFaults.FAILED -> "Not cleared. Stop the engine, leave the ignition on and try again."
                 confirm -> "Clear the fault memory? The codes are gone then – note them down for the workshop first. A fault that is still there comes back."
+                !obd.readsFaults -> "The WunderLINQ sends no fault codes. They need an OBD2 adapter (Settings › OBD2)."
                 obd.link == ObdLink.OFF -> "OBD2 is switched off (Settings › OBD2): no fault memory is read."
                 !connected -> "The adapter is not connected: the codes are the last ones read."
                 else -> "Read from the engine control. If the bike runs badly or the warning lamp blinks, stop and have it checked."

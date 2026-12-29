@@ -77,7 +77,7 @@ internal fun DashBar(
         var sos by remember { mutableStateOf(false) }
         if (sos) SosCard { sos = false }
         if (showRev) RevBar(
-            rpm = obd.rpm, maxRpm = settings.maxRpm, link = obd.link.takeIf { settings.obdEnabled } ?: ObdLink.OFF,
+            rpm = obd.rpm, maxRpm = settings.maxRpm, link = obd.link.takeIf { settings.engineData } ?: ObdLink.OFF,
             modifier = Modifier.fillMaxWidth().height(58.dp).notFramed().clickable(onClickLabel = "OBD2 settings") { onSettings(SettingsSection.OBD) },
         )
         Row(Modifier.fillMaxWidth().weight(1f).focusGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
