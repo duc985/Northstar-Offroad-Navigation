@@ -1,13 +1,16 @@
 package app.northstar.ui
 
+import app.northstar.core.units
+import app.northstar.core.nav.CurveDetector
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -28,19 +31,23 @@ import kotlin.math.sin
 @Composable
 fun TurnCard(next: StepAhead, modifier: Modifier = Modifier) {
     val s = next.step
-    Row(modifier.mapCard().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        ManeuverIcon(s.maneuver, NorthstarColors.Attention, Modifier.size(56.dp))
-        Column(Modifier.padding(start = 8.dp)) {
-            Text(curveDistance(next.distanceM), color = Color.White, fontSize = 24.sp, style = MapNumber, maxLines = 1, softWrap = false)
-            val text = when (s.maneuver) {
-                Maneuver.ARRIVE -> "destination"
-                Maneuver.ROUNDABOUT -> listOfNotNull(s.exit?.let { "exit $it" } ?: "roundabout", s.street).joinToString(" · ")
-                else -> s.street ?: maneuverLabel(s.maneuver)
-            }
-            Text(text, color = Color(0xFFB0BEC5), fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
+    val text = when (s.maneuver) {
+        Maneuver.ARRIVE -> "destination"
+        Maneuver.ROUNDABOUT -> listOfNotNull(s.exit?.let { "exit $it" } ?: "roundabout", s.street).joinToString(" · ")
+        else -> s.street ?: maneuverLabel(s.maneuver)
+    }
+    Column(modifier.mapCard().padding(8.dp)) {
+        SignRow(curveDistance(next.distanceM)) { TurnSign(s.maneuver, it) }
+        Text(text, color = NorthstarColors.Muted, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+        val after = next.after; val m = next.afterM
+        if (after != null && m != null && m <= CurveDetector.SOON_M) ThenRow(units.shortDistance(m), Modifier.padding(top = 6.dp)) { TurnSign(after.maneuver, it) }
     }
 }
+
+/** Dark arrow on a yellow field: always yellow, a turn has no severity as a curve has. */
+@Composable
+private fun TurnSign(m: Maneuver, size: Dp) =
+    ManeuverIcon(m, NorthstarColors.OnSignal, Modifier.size(size).background(NorthstarColors.Attention, RoundedCornerShape(percent = 20)).padding(size * 0.05f))
 
 fun maneuverLabel(m: Maneuver) = when (m) {
     Maneuver.CONTINUE -> "straight on"

@@ -30,10 +30,10 @@ import app.northstar.core.overlay.OverlayKind
 import app.northstar.core.overlay.OverlayPack
 import app.northstar.ui.Button
 import app.northstar.ui.Card
+import app.northstar.ui.ChoiceChips
 import app.northstar.ui.Hint
 import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.OutlinedButton
-import app.northstar.ui.RaisedChip
 import app.northstar.ui.TextButton
 import app.northstar.ui.ToggleGrid
 import app.northstar.ui.ToggleTile
@@ -81,9 +81,7 @@ internal fun OverlaysPage() {
         Card {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Overlay opacity", style = MaterialTheme.typography.titleMedium)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (o in OverlaysModule.OPACITIES) RaisedChip("$o %", o == opacity, Modifier.weight(1f), height = 52.dp) { m.setOpacity(o) }
-                }
+                OverlaysModule.OPACITIES.let { all -> ChoiceChips(all.map { "$it %" }, { all[it] == opacity }, height = 52.dp) { m.setOpacity(all[it]) } }
             }
         }
         Hint("Lines and dots are no permission to ride: signs on site take precedence. No line or dot does not mean closed – ordinary roads are not in this data. Sources and gaps: About.")

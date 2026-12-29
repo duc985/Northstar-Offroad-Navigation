@@ -1,12 +1,17 @@
-# Northstar – the navigator
+# Northstar - Offroad Navigation and Dashboard
 
 Off-road motorcycle navigation for Android: offline maps, GPX tracks to follow, large controls for gloves.
 No account, no cloud, no ads, no tracking, no sounds.
 
 <p>
-  <img src="docs/screenshots/map.jpg" width="270" alt="Map with the followed track, status line, curve and navigation cards">
-  <img src="docs/screenshots/menu.jpg" width="270" alt="Menu with the followed track, its figures and quick switches">
+  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/1.png" width="820" alt="Dashboard: map with the followed track and what is left of it, speed, next curve, fuel range, trip figures and rev scale">
 </p>
+<p>
+  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/2.png" width="407" alt="Full-screen map with the followed track, next curve, unpaved and paved distance left and arrival">
+  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/4.png" width="407" alt="Track info opened with a tap on the map: surface, climb, fuel stations, riding time and color">
+</p>
+
+**[User guide](https://northstar-offroad-navigation-and-dashboard.readthedocs.io/en/latest/)** – every screen and setting explained, with pictures.
 
 ## What it does
 
@@ -16,20 +21,51 @@ No account, no cloud, no ads, no tracking, no sounds.
 - **Follow a GPX track** (TET, ACT, your own): direction arrows, start and finish symbols, distance left, arrow back to the track when off it, wrong-direction
   warning, next curve, gates, barriers and fords, the next fuel station, climb ahead, reverse direction, next stage of
   a multi-day file. GPX and ZIP import, also via "share with Northstar".
+- **What is still ahead** – unpaved and paved distance left, and the arrival estimated from your own pace on each surface.
+  Colored blocks show where a track leaves the asphalt, if you like.
+- **Tap the map** – a track opens its info (surface, climb, fuel stations, riding time, color) with "Start"; a point of interest its
+  address with "Navigate here".
+- **Fuel** – tank level and range from your consumption, a warning when the next station on the track is out of range, and the
+  nearest station, beside a followed track only when it is clearly nearer.
 - **Built for riding** – track-up or north-up, auto-zoom by speed, night map, high contrast, dark "Northstar Night" look,
   portrait and landscape (bike mount), screen stays on, GPS keeps running in the background, 1–10 Hz receivers.
-- **Optional modules**, all off by default: ride recording (GPX export), start with the device (hardwired navigation
-  tablets), ride log (debug). See [MODULES.md](MODULES.md).
+- **Navigate to a destination** – offline search for towns, streets, fuel stations, cafés, restaurants, hotels and motorcycle dealers, then a route with turn
+  instructions and re-routing: offline with the built-in [BRouter](https://github.com/abrensch/brouter) engine,
+  or online with [GraphHopper](https://www.graphhopper.com) and your own API key. Avoids motorways and toll roads if you like.
+- **SOS screen** – your position in large type, offline, to read out or share as text.
+- **Dashboard** – map, speed, fuel and rev scale side by side in landscape on screens of about 7 inches or larger. In
+  portrait the map stays on top and "Home" goes through riding data, fuel and apps below it. Phones in landscape and
+  small screens show the full-screen map instead.
+- **Engine data** – rpm, coolant temperature, battery voltage and fault codes from a Bluetooth OBD2 adapter (ELM327).
+- **Handlebar remotes** – DMD Remote 2, and other remotes by teaching their keys.
+- **Group ride over LoRa** – riders on the map, quick messages and a meeting point through your own Meshtastic node, without a
+  mobile network. Not yet tested on a real ride.
+- **Overlays** – UK byways (BOATs) and US public lands (USFS Motor Vehicle Use Map, BLM), downloaded once, then offline.
+- **More options** – ride recording (GPX export, figures of each ride), start with the device (hardwired navigation tablets), ride log (debug).
+
+Online routing, engine data, remotes, group ride, overlays and recording are optional and off until you switch them on.
+How the modules are built: [MODULES.md](MODULES.md).
 
 ## Install
 
-Download the APK from [Releases](../../releases) and install it (Android 10 or newer; allow installing from this
+Download the APK from the [releases repository](https://github.com/duc985/northstar-releases/releases) and install it (Android 10 or newer; allow installing from this
 source). Northstar needs the location permission; notifications are used for the background GPS and downloads.
 
-Northstar goes online only for downloads you start: the map list and maps from the OpenAndroMaps mirror (GWDG) and
-elevation tiles from AWS Open Data (optionally USGS 3DEP for the USA, also on AWS). Nothing else is sent anywhere – no analytics, no crash reports.
+Northstar goes online only for things you start yourself:
 
-Northstar is young (0.1.x). It is tested with unit and fuzz tests, on phones, a tablet and real rides; the long field test on
+- **Maps and elevation data:** the map list and maps from the OpenAndroMaps mirror (GWDG), elevation tiles from AWS Open Data
+  (optionally USGS 3DEP for the USA, also on AWS).
+- **Offline routing:** routing files from `brouter.de`, together with a map you download (can be left out) or when you tap a download. The routes themselves need no internet.
+- **Overlays, if switched on:** UK byways from GitHub (`raw.githubusercontent.com`), US public lands from `apps.fs.usda.gov` and
+  `gis.blm.gov` – for US public lands the request names the map area you download.
+- **Online routing, if switched on:** start and destination of the route, or the address you search for and the place on the map,
+  go to graphhopper.com with your API key; off the route the new route is requested from your position.
+
+No analytics, and nothing is sent by itself. After a crash Northstar writes a report that stays on your device; only you can share it
+([what is in it](https://northstar-offroad-navigation-and-dashboard.readthedocs.io/en/latest/more/crash-reports.html)).
+The LoRa group ride uses no internet: your node sends your position by radio to the group.
+
+Northstar is young. It is tested with unit and fuzz tests, on phones, a tablet and real rides; the long field test on
 a dedicated navigation tablet is still ahead. Reports of anything odd are welcome (see below).
 
 ## Build
@@ -45,7 +81,12 @@ Requirements: JDK 17+, Android SDK (compileSdk 37).
 The unit tests include fuzz tests for untrusted files (GPX, ZIP, map catalog, map files) with a few hundred
 mutated inputs each; a deeper run: `./gradlew test -Pfuzz.iterations=20000`.
 
-The release build is signed only if `keystore/keystore.properties` exists (not in the repository):
+GitHub Actions runs unit tests, lint and a debug build on every push (`.github/workflows/ci.yml`). Tests on an Android
+emulator (permissions, settings backup, restart) run on demand: Actions › Device tests, the label `device-tests` on a
+pull request, or `tools/device-tests.sh` with a running emulator.
+
+The release and field-test builds are signed with the release key if `keystore/keystore.properties` exists (not in the
+repository; without it the release build stays unsigned and the field-test build uses the debug key):
 
 ```properties
 storeFile=../keystore/your-release.jks
@@ -55,18 +96,22 @@ keyPassword=…
 ```
 
 Dependencies are checked against the checksums in `gradle/verification-metadata.xml`. After changing a dependency,
-update them with `./gradlew --write-verification-metadata sha256 assembleDebug assembleRelease test lint`.
+update them with `./gradlew --write-verification-metadata sha256 assembleDebug assembleRelease assembleDebugAndroidTest test lint`.
 
 Project layout: `:core` (pure Kotlin: GPX, track matching, navigation), `:module-api`, `:app`, `:modules:*` –
 details in [MODULES.md](MODULES.md).
 
+The application id is `io.github.duc985.northstar`; the package of the code stays `app.northstar`. The release build is
+reproducible: the same source gives the same APK in any folder, so that F-Droid can compare its own build with the
+published APK. Texts and pictures for the app store entry are in `fastlane/metadata/android/en-US/`.
+
 ## Feedback and test data
 
 Northstar is tested on real rides, but every rider, bike and region is different – feedback of any kind is welcome:
-bug reports and ideas as [issues](../../issues), improvements as pull requests (for larger changes please open an
-issue first: Northstar stays a lean offline track navigator).
+bugs with the [bug report form](https://github.com/duc985/northstar-releases/issues/new?template=bug_report.yml), ideas as
+[issues](../../issues), improvements as pull requests (for larger changes please open an issue first: Northstar stays a lean offline track navigator).
 
-Especially helpful are **GPX tracks** you ride and **ride logs** (Menu → Modules → Ride log, see
+Especially helpful are **GPX tracks** you ride and **debug logs** (Settings → System → Functions → Debug log, see
 [MODULES.md](MODULES.md)): they let me replay your ride and check track matching, warnings and performance on other
 devices and in other terrain. These files contain your positions, so please don't attach them to a public issue –
 open an issue saying what you have, and we agree on a private way to send it. Your data is treated confidentially:

@@ -3,6 +3,7 @@ package app.northstar.core.gpx
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
 import java.io.File
+import java.io.IOException
 import java.io.RandomAccessFile
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -10,18 +11,19 @@ import java.time.temporal.ChronoUnit
 /**
  * GPX for a ride recording, written point by point: [header] once, then one [point] line per fix
  * (flushed right away, so a crash or empty battery loses nothing), [SEGMENT_BREAK] when a recording
- * continues after an interruption, [FOOTER] when it is stopped. Every line except the header is a
+ * continues after an interruption or a pause, [FOOTER] when it is stopped. Every line except the header is a
  * single line, so an unfinished file can be read back with [readPoints].
  */
 object GpxRecording {
     const val SEGMENT_BREAK = "</trkseg><trkseg>\n"
     const val FOOTER = "</trkseg></trk></gpx>\n"
 
-    fun header(name: String): String =
+    /** Start of the file; [waypoints]: finished lines of [RecordedWaypoints], they belong before the track. */
+    fun header(name: String, waypoints: List<String> = emptyList()): String =
         """<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="Northstar – the navigator" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata><name>${escape(name)}</name></metadata>
-<trk><name>${escape(name)}</name><trkseg>
+${waypoints.joinToString("") { it + "\n" }}<trk><name>${escape(name)}</name><trkseg>
 """
 
     fun point(lat: Double, lon: Double, eleM: Double?, timeMs: Long): String = buildString {
@@ -49,6 +51,12 @@ object GpxRecording {
         return segments.filter { it.isNotEmpty() }
     }
 
+    private val NAME = Regex("""<metadata><name>(.*?)</name>""")
+
+    /** The name a recording was given in its [header] or by [GpxRename]; null if it has none. Reads only the first lines. */
+    fun readName(lines: Sequence<String>): String? = lines.take(8).firstNotNullOfOrNull { NAME.find(it) }?.groupValues?.get(1)
+        ?.replace("&lt;", "<")?.replace("&gt;", ">")?.replace("&quot;", "\"")?.replace("&amp;", "&")?.trim()?.takeIf { it.isNotEmpty() }
+
     /** All positions of a recording (segments joined). */
     fun readPoints(lines: Sequence<String>): List<GeoPoint> = readSegments(lines).flatten()
 
@@ -68,9 +76,44 @@ object GpxRecording {
         }
     }
 
+    /**
+     * Appends [text] completely or not at all: on a full storage it throws and the file ends where it ended before
+     * (half a line would make the GPX invalid).
+     */
+    fun append(file: File, text: String) {
+        RandomAccessFile(file, "rw").use { f ->
+            val end = f.length()
+            try {
+                f.seek(end); f.write(text.toByteArray(Charsets.UTF_8))
+            } catch (e: IOException) {
+                runCatching { f.setLength(end) }
+                throw e
+            }
+        }
+    }
+
+    /** Removes the last line if it is a point (the file must end with a complete line, see [repairTail]). */
+    fun dropLastPoint(file: File) {
+        RandomAccessFile(file, "rw").use { f ->
+            val len = f.length()
+            val tail = ByteArray(minOf(len, 1024L).toInt())
+            f.seek(len - tail.size); f.readFully(tail)
+            val text = String(tail, Charsets.ISO_8859_1) // one char per byte
+            val start = text.lastIndexOf('\n', text.length - 2) + 1
+            if (text.startsWith("<trkpt", start)) f.setLength(len - tail.size + start)
+        }
+    }
+
+    /** The file is a finished recording (reads only its end). */
+    fun isFinished(file: File): Boolean = RandomAccessFile(file, "r").use { f ->
+        val tail = ByteArray(minOf(f.length(), 64L).toInt())
+        f.seek(f.length() - tail.size); f.readFully(tail)
+        isFinished(String(tail, Charsets.UTF_8))
+    }
+
     fun escape(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
-    private fun fmt(v: Double, decimals: Int) = String.format(java.util.Locale.US, "%.${decimals}f", v)
+    internal fun fmt(v: Double, decimals: Int) = String.format(java.util.Locale.US, "%.${decimals}f", v)
 }
 
 /**
@@ -96,9 +139,20 @@ class RecordingFilter(
      * segments only, and the next point starts a new segment – no line or distance across the gap.
      */
     fun resume(segments: List<List<GeoPoint>>) {
+        pause()
+        distanceM = segments.sumOf { s -> s.zipWithNext { a, b -> distanceMeters(a, b) }.sum() }
+    }
+
+    /** Recording paused: the next point starts a new segment, the way in between doesn't count. */
+    fun pause() {
         last = null
         lastTimeMs = null
-        distanceM = segments.sumOf { s -> s.zipWithNext { a, b -> distanceMeters(a, b) }.sum() }
+    }
+
+    /** The last accepted point could not be written: back to [distanceM], and the next point starts a new segment. */
+    fun interrupt(distanceM: Double) {
+        pause()
+        this.distanceM = distanceM
     }
 
     fun accept(lat: Double, lon: Double, accuracyM: Double?, timeMs: Long? = null): Boolean {

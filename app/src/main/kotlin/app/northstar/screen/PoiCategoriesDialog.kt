@@ -1,5 +1,6 @@
 package app.northstar.screen
 
+import app.northstar.ui.framedOnFocus
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -84,7 +85,7 @@ internal fun PoiCategoriesDialog(settings: Settings, onReload: () -> Unit, onDis
                 for (c in pair) {
                     val on = c in chosen
                     Surface(
-                        checked = on, onCheckedChange = { chosen = if (it) chosen + c else chosen - c }, modifier = Modifier.weight(1f).heightIn(min = 60.dp),
+                        checked = on, onCheckedChange = { chosen = if (it) chosen + c else chosen - c }, modifier = Modifier.weight(1f).heightIn(min = 60.dp).framedOnFocus(RoundedCornerShape(16.dp)),
                         shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest,
                     ) {
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -29,6 +29,16 @@ class PlaceSearchTest {
     }
 
     @Test
+    fun `motorcycle dealers before car dealers, even further away`() {
+        val c = SearchCategory.WORKSHOP
+        val items = listOf(
+            NamedPlace("Cars", "car dealer", 51.66, 5.30), NamedPlace("Moto far", "motorcycle dealer", 51.80, 5.30),
+            NamedPlace("Moto", "motorcycle dealer", 51.70, 5.30), NamedPlace("Bakery", "shop", 51.65, 5.30),
+        )
+        assertEquals(listOf("Moto", "Moto far", "Cars"), PlaceSearch.nearest(items, c.kinds, 51.65, 5.30, first = c.first).map { it.place.name })
+    }
+
+    @Test
     fun `towns before streets, near before far, duplicates once`() {
         val items = listOf(
             NamedPlace("Vughterweg", "street", 51.70, 5.30, weight = 4),

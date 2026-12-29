@@ -31,6 +31,9 @@ class PositionLayer : Layer() {
     private val accStroke = gf.createPaint().apply { setColor(0x801565C0.toInt()); setStyle(Style.STROKE) }
     private val path = gf.createPath() // reused every frame
 
+    /** Zoom shown while the map glides between two levels: the arrow keeps its size. Null at rest. */
+    @Volatile var gliding: Double? = null
+
     fun update(lat: Double, lon: Double, headingDeg: Double?) {
         position = LatLong(lat, lon)
         heading = headingDeg
@@ -46,7 +49,7 @@ class PositionLayer : Layer() {
 
     override fun draw(boundingBox: BoundingBox, zoomLevel: Byte, canvas: Canvas, topLeftPoint: Point, rotation: Rotation) {
         val pos = position ?: return
-        val scale = displayModel.scaleFactor
+        val scale = displayModel.scaleFactor * glideScale(zoomLevel, gliding)
         val mapSize = MercatorProjection.getMapSize(zoomLevel, displayModel.tileSize)
         val cx = MercatorProjection.longitudeToPixelX(pos.longitude, mapSize) - topLeftPoint.x
         val cy = MercatorProjection.latitudeToPixelY(pos.latitude, mapSize) - topLeftPoint.y

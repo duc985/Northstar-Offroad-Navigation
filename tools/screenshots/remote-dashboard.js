@@ -1,0 +1,15 @@
+// Makes docs/images/fixed/remote-dashboard.webp from remote-dashboard.html: node tools/screenshots/remote-dashboard.js (needs Playwright, and Pillow for WebP)
+const { chromium } = require("playwright")
+const { execFileSync } = require("child_process")
+const { join } = require("path")
+const { tmpdir } = require("os");
+(async () => {
+  const png = join(tmpdir(), "remote-dashboard.png"), out = join(__dirname, "../../docs/images/fixed/remote-dashboard.webp")
+  const browser = await chromium.launch()
+  const page = await browser.newPage({ viewport: { width: 1360, height: 800 }, deviceScaleFactor: 2 })
+  await page.goto("file://" + join(__dirname, "remote-dashboard.html"))
+  await page.evaluate(() => document.fonts.ready)
+  await page.screenshot({ path: png, fullPage: true })
+  await browser.close()
+  execFileSync("python3", ["-c", "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], quality=86, method=6)", png, out])
+})()

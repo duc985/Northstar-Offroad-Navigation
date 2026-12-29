@@ -21,6 +21,7 @@ object MeshProtocol {
     const val PORT_TEXT = 1
     const val PORT_POSITION = 3
     const val PORT_NODEINFO = 4
+    const val PORT_ADMIN = 6
     const val PORT_WAYPOINT = 8
     const val PORT_TELEMETRY = 67
 
@@ -93,6 +94,20 @@ object MeshProtocol {
         return packet(BROADCAST, channel, PORT_NODEINFO, u.toByteArray(), wantResponse = true)
     }
 
+    /**
+     * Writes a channel to the own node ([myNum]; AdminMessage set_channel). The firmware takes admin messages from the
+     * connected phone without a session key and keeps the other channels; the node does not restart. [group] null clears
+     * the slot (role DISABLED). Slot 0 (primary) is never written.
+     */
+    fun setChannel(myNum: Int, index: Int, group: GroupChannel?): ByteArray {
+        require(index in 1 until MeshChannels.SLOTS) { "slot $index" }
+        val ch = ProtoWriter().varint(1, index.toLong())
+        if (group != null) ch.message(2, ChannelLink.settings(group.name, group.psk)).varint(3, ChannelRole.SECONDARY.ordinal.toLong())
+        else ch.message(2, ProtoWriter()).varint(3, ChannelRole.DISABLED.ordinal.toLong())
+        val admin = ProtoWriter().message(33, ch)
+        return packet(myNum, 0, PORT_ADMIN, admin.toByteArray())
+    }
+
     private fun packet(to: Int, channel: Int, port: Int, payload: ByteArray, wantResponse: Boolean = false): ByteArray {
         val data = ProtoWriter().varint(1, port.toLong()).bytes(2, payload)
         if (wantResponse) data.varint(3, 1)
@@ -114,11 +129,51 @@ object MeshProtocol {
                 field == 2 && wire == ProtoReader.WIRE_LEN -> event = readPacket(r.message())
                 field == 3 && wire == ProtoReader.WIRE_LEN -> event = readMyInfo(r.message())
                 field == 4 && wire == ProtoReader.WIRE_LEN -> event = readNodeInfo(r.message())
+                field == 5 && wire == ProtoReader.WIRE_LEN -> event = readConfig(r.message())
+                field == 10 && wire == ProtoReader.WIRE_LEN -> event = readChannel(r.message())
                 field == 7 && wire == ProtoReader.WIRE_VARINT -> event = MeshEvent.ConfigComplete(r.varint().toInt())
                 else -> r.skip(wire)
             }
         }
         return event
+    }
+
+    /** Only the LoRa part of the config (radio settings); the rest is skipped. */
+    private fun readConfig(r: ProtoReader): MeshEvent? {
+        var lora: LoraSettings? = null
+        while (!r.atEnd) {
+            val (field, wire) = r.tag()
+            if (field == 6 && wire == ProtoReader.WIRE_LEN) lora = LoraSettings.parse(r.bytes()) else r.skip(wire)
+        }
+        return lora?.let { MeshEvent.Lora(it) }
+    }
+
+    private fun readChannel(r: ProtoReader): MeshEvent? {
+        var index = -1
+        var role = 0
+        var name = ""
+        var psk = ByteArray(0)
+        while (!r.atEnd) {
+            val (field, wire) = r.tag()
+            when {
+                field == 1 && wire == ProtoReader.WIRE_VARINT -> index = r.varint().toInt()
+                field == 3 && wire == ProtoReader.WIRE_VARINT -> role = r.varint().toInt()
+                field == 2 && wire == ProtoReader.WIRE_LEN -> {
+                    val s = r.message()
+                    while (!s.atEnd) {
+                        val (f, w) = s.tag()
+                        when {
+                            f == 2 && w == ProtoReader.WIRE_LEN -> psk = s.bytes().takeIf { it.size <= 32 } ?: ByteArray(0)
+                            f == 3 && w == ProtoReader.WIRE_LEN -> name = clean(s.string()).take(MeshChannels.MAX_NAME_BYTES * 2)
+                            else -> s.skip(w)
+                        }
+                    }
+                }
+                else -> r.skip(wire)
+            }
+        }
+        if (index !in 0 until MeshChannels.SLOTS) return null
+        return MeshEvent.Channel(MeshChannel(index, ChannelRole.entries.getOrElse(role) { ChannelRole.DISABLED }, name, psk))
     }
 
     private fun readMyInfo(r: ProtoReader): MeshEvent? {
@@ -311,6 +366,12 @@ sealed interface MeshEvent {
 
     /** A node from the own node's list (sent once after connecting). */
     data class Node(val num: Int, val user: MeshUser?, val position: MeshPosition?, val battery: Int?, val lastHeardS: Long?) : MeshEvent
+
+    /** One of the own node's channel slots (all of them come after connecting, and after every [MeshProtocol.wantConfig]). */
+    data class Channel(val channel: MeshChannel) : MeshEvent
+
+    /** The own node's radio settings. */
+    data class Lora(val settings: LoraSettings) : MeshEvent
 
     /** The node list is complete. */
     data class ConfigComplete(val nonce: Int) : MeshEvent

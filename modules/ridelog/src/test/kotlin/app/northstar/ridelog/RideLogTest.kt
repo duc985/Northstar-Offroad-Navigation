@@ -99,4 +99,26 @@ class RideLogTest {
         assertTrue(names.none { it.startsWith("ride-log_2020") || it == "ride-log_2026-10-01.jsonl" || it == "ride-log_2026-10-02.jsonl" }, "$names")
         assertFalse(stale.exists()); assertTrue(used.exists())
     }
+
+    @Test
+    fun `says when the log can't be written and goes on by itself`() {
+        val ctx = Ctx(tmp)
+        val now = System.currentTimeMillis()
+        val states = mutableListOf<Boolean>()
+        RideLog.onFailedChange = { states += RideLog.failed }
+        // A folder in the place of today's file: nothing can be written
+        val file = File(RideLog.dir(ctx), "ride-log_${day.format(Date(now))}.jsonl").apply { mkdirs() }
+        RideLog.start(ctx)
+        RideLog.onNavigation(nav(now))
+        RideLog.awaitWritten()
+        assertTrue(RideLog.failed)
+        assertTrue(file.delete())
+        RideLog.onNavigation(nav(now))
+        RideLog.awaitWritten()
+        assertFalse(RideLog.failed)
+        assertEquals(listOf(true, false), states)
+        assertEquals("nav", types(file).last())
+        assertEquals("session", types(file).first(), "replayable on its own")
+        RideLog.onFailedChange = {}
+    }
 }

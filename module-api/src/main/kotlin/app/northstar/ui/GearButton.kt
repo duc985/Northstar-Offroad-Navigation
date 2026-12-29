@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -34,7 +33,7 @@ fun GearButton(description: String, modifier: Modifier = Modifier, color: Color 
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(GEAR_SIZE).depth(shape, color, null).clip(shape).indication(interaction, ripple()),
+            Modifier.size(GEAR_SIZE).depth(shape, color, null).clip(shape).indication(interaction, frameAround(shape)),
             contentAlignment = Alignment.Center,
         ) { Icon(NorthstarIcons.Settings, description, tint = Color.White, modifier = Modifier.size(22.dp)) }
     }

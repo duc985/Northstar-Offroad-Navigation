@@ -20,7 +20,13 @@ class PoiIcons {
     private val glyphs = HashMap<PoiKind, Path>()
 
     /** Android bitmap of a symbol, [sizePx] wide (also for the settings preview). */
-    fun androidBitmap(kind: PoiKind, color: Int, sizePx: Int): Bitmap {
+    fun androidBitmap(kind: PoiKind, color: Int, sizePx: Int): Bitmap =
+        draw(glyphs.getOrPut(kind) { PathParser.createPathFromPathData(GLYPHS.getValue(kind)) }, color, sizePx)
+
+    /** A cup, only for the search: as a POI a café is food like a restaurant. */
+    fun cafe(color: Int, sizePx: Int): Bitmap = draw(PathParser.createPathFromPathData(CUP), color, sizePx)
+
+    private fun draw(glyph: Path, color: Int, sizePx: Int): Bitmap {
         val s = sizePx.coerceAtLeast(8)
         val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -30,7 +36,6 @@ class PoiIcons {
         c.drawCircle(r, r, r - 1f, paint)
         paint.style = Paint.Style.STROKE; paint.color = 0xFFFFFFFF.toInt(); paint.strokeWidth = (s / 14f).coerceAtLeast(1.5f)
         c.drawCircle(r, r, r - paint.strokeWidth / 2 - 0.5f, paint)
-        val glyph = glyphs.getOrPut(kind) { PathParser.createPathFromPathData(GLYPHS.getValue(kind)) }
         val scale = s * 0.58f / 24f
         val m = Matrix().apply { setScale(scale, scale); postTranslate(r - 12f * scale, r - 12f * scale) }
         val p = Path(glyph).apply { transform(m) }
@@ -51,6 +56,7 @@ class PoiIcons {
     fun clear() = cache.clear()
 
     companion object {
+        private const val CUP = "M20,3H4v10c0,2.21 1.79,4 4,4h6c2.21,0 4,-1.79 4,-4v-3h2c1.11,0 2,-0.9 2,-2V5c0,-1.11 -0.9,-2 -2,-2zM20,8h-2V5h2v3zM4,19h16v2H4z"
         private val GLYPHS: Map<PoiKind, String> = mapOf(
             PoiKind.FUEL to "M19.77,7.23l0.01,-0.01 -3.72,-3.72L15,4.56l2.11,2.11c-0.94,0.36 -1.61,1.26 -1.61,2.33 0,1.38 1.12,2.5 2.5,2.5 0.36,0 0.69,-0.08 1,-0.21v7.21c0,0.55 -0.45,1 -1,1s-1,-0.45 -1,-1V14c0,-1.1 -0.9,-2 -2,-2h-1V5c0,-1.1 -0.9,-2 -2,-2H6c-1.1,0 -2,0.9 -2,2v16h10v-7.5h1.5v5c0,1.38 1.12,2.5 2.5,2.5s2.5,-1.12 2.5,-2.5V9c0,-0.69 -0.28,-1.32 -0.73,-1.77zM12,10H6V5h6v5zM18,10c-0.55,0 -1,-0.45 -1,-1s0.45,-1 1,-1 1,0.45 1,1 -0.45,1 -1,1z",
             PoiKind.CAMPING to "M12,3L1.5,21h8l2.5,-5 2.5,5h8z",

@@ -49,6 +49,8 @@ object NorthstarIcons {
         "M20.5,3l-0.16,0.03L15,5.1 9,3 3.36,4.9c-0.21,0.07 -0.36,0.25 -0.36,0.48V20.5c0,0.28 0.22,0.5 0.5,0.5l0.16,-0.03L9,18.9l6,2.1" +
             " 5.64,-1.9c0.21,-0.07 0.36,-0.25 0.36,-0.48V3.5c0,-0.28 -0.22,-0.5 -0.5,-0.5zM15,19l-6,-2.11V5l6,2.11V19z",
     )
+    /** Two arrows to the corners: the map over the whole screen. */
+    val Expand = icon("Expand", "M21,11V3h-8l3.29,3.29 -10,10L3,13v8h8l-3.29,-3.29 10,-10z")
     val Style = icon(
         "Style",
         "M3,17v2h6v-2H3zM3,5v2h10V5H3zM13,21v-2h8v-2h-8v-2h-2v6h2zM7,9v2H3v2h4v2h2V9H7zM21,13v-2H11v2h10zM15,9h2V7h4V5h-4V3h-2v6z",
@@ -84,7 +86,12 @@ object NorthstarIcons {
     /** Waypoint (one-tap position mark). */
     val Flag = icon("Flag", "M14.4,6L14,4H5v17h2v-7h5.6l0.4,2h7V6z")
     val Play = icon("Play", "M8,5v14l11,-7z")
+    val Pause = icon("Pause", "M6,19h4V5H6v14zM14,5v14h4V5h-4z")
+    /** Map pin: a waypoint. */
+    val Pin = icon("Pin", "M12,2C8.13,2 5,5.13 5,9c0,5.25 7,13 7,13s7,-7.75 7,-13c0,-3.87 -3.13,-7 -7,-7zM12,11.5c-1.38,0 -2.5,-1.12 -2.5,-2.5s1.12,-2.5 2.5,-2.5 2.5,1.12 2.5,2.5 -1.12,2.5 -2.5,2.5z")
     val Record = icon("Record", "M12,4a8,8 0 1,0 0.001,0z")
+    /** Floppy disk: keep what was recorded ([Save] is the arrow for "save a copy as …"). */
+    val Disk = icon("Disk", "M17,3H5c-1.11,0 -2,0.9 -2,2v14c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2V7l-4,-4zM12,19c-1.66,0 -3,-1.34 -3,-3s1.34,-3 3,-3 3,1.34 3,3 -1.34,3 -3,3zM15,9H5V5h10v4z")
     val Save = icon("Save", "M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z")
     val Share = icon(
         "Share",

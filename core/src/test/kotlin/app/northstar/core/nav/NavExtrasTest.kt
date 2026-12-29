@@ -83,6 +83,24 @@ class NavExtrasTest {
         assertEquals(d.curves[1], d.nextCurve(first.endM + 1))
     }
 
+    @Test
+    fun `the curve after the next one shows only if it comes soon`() {
+        // Two hairpins in a row, then 1.5 km straight on to a third curve
+        val t = buildTrack(0.0 to 500.0, 270.0 to 60.0, 180.0 to 200.0, 90.0 to 60.0, 0.0 to 1500.0, 90.0 to 300.0, step = 10.0)
+        val d = CurveDetector(t, false)
+        val (a, b, c) = d.curves
+        val then = assertNotNull(d.soonAfter(a, 0.0))
+        assertEquals(b, then.curve)
+        assertEquals(b.startM - a.startM, then.distanceM, 1e-9) // counted from the start of the next one
+        assertEquals(b.startM - a.startM - 20, d.soonAfter(a, a.startM + 20)!!.distanceM, 1e-9) // in it: from the rider
+        assertNull(d.soonAfter(b, 0.0)) // the third one is far away
+        assertNull(d.soonAfter(c, 0.0)) // none left
+        val e = NavigationEngine().apply { setTrack(t, false, emptyList()) }
+        val p = t.poseAt(300.0)
+        val s = assertNotNull(e.update(GpsFix(p.lat, p.lon, 10.0, 0.0, 5.0, 0L)))
+        assertEquals(a, s.nextCurve?.curve); assertEquals(b, s.afterCurve?.curve)
+    }
+
     // ---------- along-track index ----------
 
     @Test
@@ -105,6 +123,29 @@ class NavExtrasTest {
         val r = assertNotNull(e.update(GpsFix(q.lat, q.lon, 10.0, 180.0, 5.0, 0)).nextFuel)
         assertEquals("OMV", r.item.name)
         assertEquals(2000.0, r.distanceM, 10.0)
+    }
+
+    @Test
+    fun `no station ahead is only said once the track was searched`() {
+        val t = buildTrack(0.0 to 10_000.0)
+        val e = NavigationEngine().apply { setTrack(t, false, emptyList()) }
+        fun state(sec: Int) = t.poseAt(1000.0).let { e.update(GpsFix(it.lat, it.lon, 0.0, null, 5.0, sec * 1000L)) }
+        fun fuel(s: NavState) = FuelCheck.check(100.0, s.nextFuel?.let { it.distanceM / 1000 }, s.match!!.remainingM / 1000, s.fuelKnown)
+        assertFalse(state(0).fuelKnown)
+        assertNull(fuel(state(1)), "not searched yet: nothing to say, no \"none on track\"")
+        val at = t.poseAt(3000.0)
+        // This state was published before the data came: it must go on saying nothing
+        val before = state(2)
+        e.setTrackData(t, listOf(FuelStation(at.lat, at.lon, "OMV")), null, null)
+        assertNull(fuel(before))
+        assertEquals(2.0, fuel(state(3))!!.stationKm!!, 0.05)
+        // Another track: unknown again, then searched without a result
+        val o = buildTrack(0.0 to 5_000.0)
+        e.setTrack(o, false, emptyList())
+        assertFalse(state(4).fuelKnown)
+        e.setTrackData(o, emptyList(), null, null)
+        assertTrue(state(5).fuelKnown)
+        assertNull(fuel(state(6))!!.stationKm)
     }
 
     // ---------- surface + obstacles ----------
@@ -143,8 +184,9 @@ class NavExtrasTest {
             // crossing road perpendicular at 500 m must not win
             MapWay(doubleArrayOf(t.poseAt(500.0).lat, t.poseAt(500.0).lat), doubleArrayOf(13.99, 14.01), mapOf("highway" to "path")),
         )
-        val gate = t.poseAt(1500.0).let { destination(GeoPoint(it.lat, it.lon), 90.0, 5.0) }
-        val ford = t.poseAt(2300.0)
+        // On their way as in the maps; the ways run 4 m beside the track
+        val gate = t.poseAt(1500.0).let { destination(GeoPoint(it.lat, it.lon), 90.0, 4.0) }
+        val ford = t.poseAt(2300.0).let { destination(GeoPoint(it.lat, it.lon), 90.0, 4.0) }
         val nodes = listOf(MapNode(gate.lat, gate.lon, mapOf("barrier" to "gate")), MapNode(ford.lat, ford.lon, mapOf("ford" to "fd_yes")))
         val s = TrackSurface(t, ways, nodes)
         assertEquals(SurfaceClass.PAVED, s.surfaceAt(500.0))
@@ -180,6 +222,28 @@ class NavExtrasTest {
         )
         val s = TrackSurface(t, listOf(road, cyclePath, cross), nodes)
         assertEquals(listOf("Lift gate"), s.obstacles.onTrack.map { it.item.label })
+    }
+
+    @Test
+    fun `a barrier on the car park aisle along the road is not on the track`() {
+        val t = buildTrack(0.0 to 2000.0, step = 20.0)
+        // As paved as the road and parallel to it, 11 m beside
+        val road = way(t, 0.0, 2000.0, "highway" to "tertiary", "surface" to "asphalt")
+        val aisle = way(t, 900.0, 1100.0, "highway" to "service", "surface" to "smooth_paved", offsetM = 11.0)
+        val atAisle = t.poseAt(1000.0).let { destination(GeoPoint(it.lat, it.lon), 90.0, 11.0) }
+        val nodes = listOf(MapNode(atAisle.lat, atAisle.lon, mapOf("barrier" to "lift_gate")))
+        assertEquals(emptyList(), TrackSurface(t, listOf(road, aisle), nodes).obstacles.onTrack.map { it.item.label })
+    }
+
+    @Test
+    fun `a gate on the ridden way counts for a track drawn beside it and where the way ends`() {
+        val t = buildTrack(0.0 to 2000.0, step = 20.0)
+        // The road 6 m beside the track, split at its gate, going on as a forest track
+        val road = way(t, 0.0, 1000.0, "highway" to "tertiary", offsetM = 6.0)
+        val track = way(t, 1000.0, 2000.0, "highway" to "track", offsetM = 6.0)
+        val gate = t.poseAt(1000.0).let { destination(GeoPoint(it.lat, it.lon), 90.0, 6.0) }
+        val s = TrackSurface(t, listOf(road, track), listOf(MapNode(gate.lat, gate.lon, mapOf("barrier" to "gate"))))
+        assertEquals(listOf("Gate"), s.obstacles.onTrack.map { it.item.label })
     }
 
     @Test

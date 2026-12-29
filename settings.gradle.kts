@@ -11,9 +11,9 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // Mapsforge is no longer published to Maven Central since 0.26
+        // Mapsforge is no longer published to Maven Central since 0.26, BRouter never was
         maven("https://jitpack.io") {
-            content { includeGroup("com.github.mapsforge.mapsforge") }
+            content { includeGroup("com.github.mapsforge.mapsforge"); includeGroup("com.github.abrensch.brouter") }
         }
     }
 }

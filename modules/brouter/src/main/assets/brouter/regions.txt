@@ -1,0 +1,1433 @@
+tile E0_N10 12
+tile E0_N15 2
+tile E0_N20 1
+tile E0_N25 1
+tile E0_N30 2
+tile E0_N35 17
+tile E0_N40 121
+tile E0_N45 129
+tile E0_N5 26
+tile E0_N50 80
+tile E0_N55 1
+tile E0_N60 1
+tile E0_S75 1
+tile E0_S80 1
+tile E100_N0 36
+tile E100_N10 36
+tile E100_N15 38
+tile E100_N20 31
+tile E100_N25 28
+tile E100_N30 15
+tile E100_N35 9
+tile E100_N40 1
+tile E100_N45 2
+tile E100_N5 15
+tile E100_N50 5
+tile E100_N55 3
+tile E100_N60 1
+tile E100_N65 1
+tile E100_N70 1
+tile E100_N75 1
+tile E100_S10 1
+tile E100_S5 19
+tile E100_S80 1
+tile E105_N0 2
+tile E105_N10 36
+tile E105_N15 20
+tile E105_N20 44
+tile E105_N25 24
+tile E105_N30 26
+tile E105_N35 10
+tile E105_N40 2
+tile E105_N45 4
+tile E105_N5 4
+tile E105_N50 3
+tile E105_N55 2
+tile E105_N60 1
+tile E105_N65 1
+tile E105_N70 1
+tile E105_N75 1
+tile E105_S10 42
+tile E105_S15 1
+tile E105_S5 4
+tile E105_S80 1
+tile E10_N0 7
+tile E10_N10 14
+tile E10_N15 1
+tile E10_N20 1
+tile E10_N25 1
+tile E10_N30 10
+tile E10_N35 20
+tile E10_N40 81
+tile E10_N45 200
+tile E10_N5 14
+tile E10_N50 126
+tile E10_N55 65
+tile E10_N60 29
+tile E10_N65 5
+tile E10_N75 1
+tile E10_S10 6
+tile E10_S15 3
+tile E10_S20 2
+tile E10_S25 1
+tile E10_S30 1
+tile E10_S5 5
+tile E10_S75 1
+tile E110_N0 11
+tile E110_N10 1
+tile E110_N15 1
+tile E110_N20 34
+tile E110_N25 21
+tile E110_N30 22
+tile E110_N35 18
+tile E110_N40 4
+tile E110_N45 1
+tile E110_N5 1
+tile E110_N50 2
+tile E110_N55 1
+tile E110_N60 1
+tile E110_N65 1
+tile E110_N70 1
+tile E110_N75 1
+tile E110_S10 38
+tile E110_S25 1
+tile E110_S30 1
+tile E110_S35 1
+tile E110_S5 8
+tile E110_S70 1
+tile E115_N0 7
+tile E115_N10 1
+tile E115_N15 1
+tile E115_N20 11
+tile E115_N25 26
+tile E115_N30 25
+tile E115_N35 28
+tile E115_N40 12
+tile E115_N45 1
+tile E115_N5 7
+tile E115_N50 2
+tile E115_N55 1
+tile E115_N60 1
+tile E115_N65 1
+tile E115_N70 1
+tile E115_S10 10
+tile E115_S15 1
+tile E115_S20 1
+tile E115_S25 2
+tile E115_S30 1
+tile E115_S35 12
+tile E115_S40 1
+tile E115_S5 12
+tile E120_N0 3
+tile E120_N10 26
+tile E120_N15 14
+tile E120_N20 22
+tile E120_N25 13
+tile E120_N30 17
+tile E120_N35 10
+tile E120_N40 7
+tile E120_N45 3
+tile E120_N5 13
+tile E120_N50 2
+tile E120_N55 1
+tile E120_N60 1
+tile E120_N65 1
+tile E120_N70 1
+tile E120_S10 7
+tile E120_S15 1
+tile E120_S20 1
+tile E120_S25 1
+tile E120_S30 1
+tile E120_S35 1
+tile E120_S5 6
+tile E120_S75 1
+tile E120_S80 1
+tile E125_N0 2
+tile E125_N10 1
+tile E125_N20 1
+tile E125_N25 4
+tile E125_N30 13
+tile E125_N35 68
+tile E125_N40 11
+tile E125_N45 4
+tile E125_N5 11
+tile E125_N50 2
+tile E125_N55 1
+tile E125_N60 2
+tile E125_N65 1
+tile E125_N70 1
+tile E125_S10 2
+tile E125_S15 1
+tile E125_S20 1
+tile E125_S25 1
+tile E125_S30 1
+tile E125_S35 1
+tile E125_S5 2
+tile E125_S75 1
+tile E130_N0 1
+tile E130_N20 1
+tile E130_N25 1
+tile E130_N30 80
+tile E130_N35 10
+tile E130_N40 6
+tile E130_N45 4
+tile E130_N5 1
+tile E130_N50 1
+tile E130_N55 1
+tile E130_N60 1
+tile E130_N65 1
+tile E130_N70 1
+tile E130_S10 1
+tile E130_S15 2
+tile E130_S20 1
+tile E130_S25 1
+tile E130_S30 1
+tile E130_S35 1
+tile E130_S5 2
+tile E130_S70 1
+tile E130_S75 1
+tile E135_N10 1
+tile E135_N30 35
+tile E135_N35 101
+tile E135_N40 1
+tile E135_N45 3
+tile E135_N5 1
+tile E135_N50 3
+tile E135_N55 1
+tile E135_N60 1
+tile E135_N65 1
+tile E135_N70 1
+tile E135_N75 1
+tile E135_S10 1
+tile E135_S15 1
+tile E135_S20 1
+tile E135_S25 1
+tile E135_S30 1
+tile E135_S35 7
+tile E135_S40 2
+tile E135_S5 3
+tile E135_S70 1
+tile E140_N10 1
+tile E140_N20 1
+tile E140_N25 1
+tile E140_N30 1
+tile E140_N35 39
+tile E140_N40 28
+tile E140_N45 3
+tile E140_N5 1
+tile E140_N50 2
+tile E140_N55 1
+tile E140_N60 1
+tile E140_N65 1
+tile E140_N70 1
+tile E140_N75 1
+tile E140_S10 4
+tile E140_S15 1
+tile E140_S20 1
+tile E140_S25 2
+tile E140_S30 1
+tile E140_S35 3
+tile E140_S40 16
+tile E140_S45 1
+tile E140_S5 4
+tile E140_S70 1
+tile E145_N10 1
+tile E145_N15 1
+tile E145_N40 1
+tile E145_N45 1
+tile E145_N5 1
+tile E145_N55 1
+tile E145_N60 1
+tile E145_N65 1
+tile E145_N70 1
+tile E145_N75 1
+tile E145_S10 5
+tile E145_S15 1
+tile E145_S20 3
+tile E145_S25 2
+tile E145_S30 2
+tile E145_S35 6
+tile E145_S40 23
+tile E145_S45 6
+tile E145_S5 1
+tile E150_N0 1
+tile E150_N20 1
+tile E150_N45 1
+tile E150_N5 1
+tile E150_N55 1
+tile E150_N60 1
+tile E150_N65 1
+tile E150_N70 1
+tile E150_N75 1
+tile E150_S10 1
+tile E150_S15 1
+tile E150_S25 2
+tile E150_S30 18
+tile E150_S35 20
+tile E150_S40 1
+tile E150_S5 1
+tile E155_N5 1
+tile E155_N50 2
+tile E155_N55 1
+tile E155_N60 1
+tile E155_N65 1
+tile E155_N70 1
+tile E155_N75 1
+tile E155_S10 1
+tile E155_S15 1
+tile E155_S35 1
+tile E155_S5 1
+tile E155_S55 1
+tile E15_N0 3
+tile E15_N10 3
+tile E15_N15 1
+tile E15_N20 3
+tile E15_N25 1
+tile E15_N30 1
+tile E15_N35 14
+tile E15_N40 55
+tile E15_N45 131
+tile E15_N5 7
+tile E15_N50 91
+tile E15_N55 28
+tile E15_N60 18
+tile E15_N65 9
+tile E15_N70 1
+tile E15_N75 1
+tile E15_N80 1
+tile E15_S10 6
+tile E15_S15 5
+tile E15_S20 2
+tile E15_S25 5
+tile E15_S30 2
+tile E15_S35 11
+tile E15_S5 5
+tile E160_N10 1
+tile E160_N5 1
+tile E160_N50 1
+tile E160_N55 1
+tile E160_N60 1
+tile E160_N65 1
+tile E160_N70 1
+tile E160_S10 1
+tile E160_S15 1
+tile E160_S20 1
+tile E160_S25 1
+tile E160_S75 1
+tile E165_N0 1
+tile E165_N10 1
+tile E165_N15 1
+tile E165_N5 1
+tile E165_N50 1
+tile E165_N55 1
+tile E165_N60 1
+tile E165_N65 1
+tile E165_N70 1
+tile E165_S15 1
+tile E165_S20 1
+tile E165_S25 2
+tile E165_S30 1
+tile E165_S45 1
+tile E165_S5 1
+tile E165_S50 3
+tile E165_S55 1
+tile E165_S80 1
+tile E170_N0 1
+tile E170_N10 1
+tile E170_N5 1
+tile E170_N50 1
+tile E170_N55 1
+tile E170_N60 1
+tile E170_N65 1
+tile E170_N70 1
+tile E170_S20 1
+tile E170_S35 1
+tile E170_S40 9
+tile E170_S45 10
+tile E170_S5 1
+tile E170_S50 1
+tile E170_S80 1
+tile E170_S85 1
+tile E175_N50 1
+tile E175_N60 1
+tile E175_N65 1
+tile E175_N70 1
+tile E175_S10 1
+tile E175_S15 1
+tile E175_S20 2
+tile E175_S40 9
+tile E175_S45 3
+tile E175_S5 1
+tile E175_S85 1
+tile E20_N0 3
+tile E20_N10 7
+tile E20_N15 1
+tile E20_N20 1
+tile E20_N25 1
+tile E20_N30 3
+tile E20_N35 46
+tile E20_N40 67
+tile E20_N45 68
+tile E20_N5 3
+tile E20_N50 69
+tile E20_N55 22
+tile E20_N60 38
+tile E20_N65 11
+tile E20_N70 1
+tile E20_N75 1
+tile E20_S10 4
+tile E20_S15 3
+tile E20_S20 4
+tile E20_S25 2
+tile E20_S30 4
+tile E20_S35 7
+tile E20_S5 2
+tile E25_N0 6
+tile E25_N10 4
+tile E25_N15 1
+tile E25_N20 1
+tile E25_N25 1
+tile E25_N30 3
+tile E25_N35 27
+tile E25_N40 38
+tile E25_N45 41
+tile E25_N5 5
+tile E25_N50 29
+tile E25_N55 24
+tile E25_N60 39
+tile E25_N65 10
+tile E25_N70 2
+tile E25_N75 1
+tile E25_S10 4
+tile E25_S15 12
+tile E25_S20 13
+tile E25_S25 13
+tile E25_S30 31
+tile E25_S35 16
+tile E25_S5 28
+tile E30_N0 41
+tile E30_N10 7
+tile E30_N15 5
+tile E30_N20 1
+tile E30_N25 14
+tile E30_N30 31
+tile E30_N35 25
+tile E30_N40 16
+tile E30_N45 22
+tile E30_N5 5
+tile E30_N50 23
+tile E30_N55 18
+tile E30_N60 12
+tile E30_N65 4
+tile E30_N70 1
+tile E30_S10 22
+tile E30_S15 23
+tile E30_S20 25
+tile E30_S25 12
+tile E30_S30 24
+tile E30_S35 2
+tile E30_S5 66
+tile E35_N0 9
+tile E35_N10 11
+tile E35_N15 4
+tile E35_N20 4
+tile E35_N25 3
+tile E35_N30 28
+tile E35_N35 33
+tile E35_N40 19
+tile E35_N45 24
+tile E35_N5 14
+tile E35_N50 26
+tile E35_N55 37
+tile E35_N60 3
+tile E35_N65 1
+tile E35_S10 27
+tile E35_S15 7
+tile E35_S20 14
+tile E35_S25 1
+tile E35_S5 35
+tile E35_S50 1
+tile E35_S70 1
+tile E40_N0 15
+tile E40_N10 7
+tile E40_N15 7
+tile E40_N20 4
+tile E40_N25 7
+tile E40_N30 7
+tile E40_N35 21
+tile E40_N40 31
+tile E40_N45 15
+tile E40_N5 5
+tile E40_N50 14
+tile E40_N55 15
+tile E40_N60 5
+tile E40_N65 1
+tile E40_S15 2
+tile E40_S20 1
+tile E40_S25 3
+tile E40_S30 1
+tile E40_S5 3
+tile E45_N0 9
+tile E45_N10 3
+tile E45_N15 1
+tile E45_N20 5
+tile E45_N25 6
+tile E45_N30 13
+tile E45_N35 18
+tile E45_N40 18
+tile E45_N45 6
+tile E45_N5 7
+tile E45_N50 13
+tile E45_N55 16
+tile E45_N60 4
+tile E45_N65 1
+tile E45_N80 1
+tile E45_S10 1
+tile E45_S15 7
+tile E45_S20 30
+tile E45_S25 42
+tile E45_S30 1
+tile E50_N10 1
+tile E50_N15 2
+tile E50_N20 4
+tile E50_N25 12
+tile E50_N30 11
+tile E50_N35 13
+tile E50_N40 2
+tile E50_N45 1
+tile E50_N5 1
+tile E50_N50 9
+tile E50_N55 14
+tile E50_N60 4
+tile E50_N65 1
+tile E50_N70 1
+tile E50_S10 1
+tile E50_S15 1
+tile E50_S20 1
+tile E50_S50 1
+tile E55_N15 1
+tile E55_N20 8
+tile E55_N25 12
+tile E55_N30 4
+tile E55_N35 7
+tile E55_N40 2
+tile E55_N45 1
+tile E55_N50 11
+tile E55_N55 14
+tile E55_N60 3
+tile E55_N65 1
+tile E55_N70 1
+tile E55_N75 1
+tile E55_N80 1
+tile E55_S10 1
+tile E55_S15 1
+tile E55_S20 1
+tile E55_S25 4
+tile E55_S5 1
+tile E5_N0 5
+tile E5_N10 21
+tile E5_N15 2
+tile E5_N20 2
+tile E5_N25 3
+tile E5_N30 5
+tile E5_N35 21
+tile E5_N40 70
+tile E5_N45 255
+tile E5_N5 26
+tile E5_N50 183
+tile E5_N55 34
+tile E5_N60 26
+tile E5_S5 1
+tile E5_S75 1
+tile E60_N25 4
+tile E60_N30 5
+tile E60_N35 4
+tile E60_N40 3
+tile E60_N45 1
+tile E60_N50 3
+tile E60_N55 12
+tile E60_N60 3
+tile E60_N65 1
+tile E60_N70 1
+tile E60_N75 1
+tile E60_N80 1
+tile E60_S20 1
+tile E60_S70 1
+tile E65_N20 5
+tile E65_N25 9
+tile E65_N30 13
+tile E65_N35 16
+tile E65_N40 10
+tile E65_N45 1
+tile E65_N50 2
+tile E65_N55 6
+tile E65_N60 4
+tile E65_N65 1
+tile E65_N70 1
+tile E65_N75 1
+tile E65_S50 1
+tile E70_N0 1
+tile E70_N10 2
+tile E70_N15 20
+tile E70_N20 26
+tile E70_N25 14
+tile E70_N30 39
+tile E70_N35 8
+tile E70_N40 10
+tile E70_N45 2
+tile E70_N5 1
+tile E70_N50 5
+tile E70_N55 5
+tile E70_N60 5
+tile E70_N65 1
+tile E70_N70 1
+tile E70_S10 1
+tile E70_S5 1
+tile E70_S50 1
+tile E70_S55 1
+tile E75_N10 58
+tile E75_N15 30
+tile E75_N20 26
+tile E75_N25 51
+tile E75_N30 27
+tile E75_N35 3
+tile E75_N40 8
+tile E75_N45 1
+tile E75_N5 15
+tile E75_N50 2
+tile E75_N55 2
+tile E75_N60 3
+tile E75_N65 2
+tile E75_N70 1
+tile E75_N75 1
+tile E75_S40 1
+tile E75_S70 1
+tile E75_S75 1
+tile E75_S80 1
+tile E75_S85 1
+tile E80_N10 3
+tile E80_N15 18
+tile E80_N20 21
+tile E80_N25 60
+tile E80_N30 2
+tile E80_N35 1
+tile E80_N40 3
+tile E80_N45 3
+tile E80_N5 13
+tile E80_N50 13
+tile E80_N55 4
+tile E80_N60 1
+tile E80_N65 2
+tile E80_N70 1
+tile E80_N75 1
+tile E85_N15 1
+tile E85_N20 37
+tile E85_N25 52
+tile E85_N30 1
+tile E85_N35 1
+tile E85_N40 3
+tile E85_N45 4
+tile E85_N50 12
+tile E85_N55 4
+tile E85_N60 1
+tile E85_N65 1
+tile E85_N70 1
+tile E85_N75 1
+tile E90_N10 1
+tile E90_N15 4
+tile E90_N20 28
+tile E90_N25 19
+tile E90_N30 3
+tile E90_N35 1
+tile E90_N40 2
+tile E90_N45 1
+tile E90_N5 1
+tile E90_N50 4
+tile E90_N55 5
+tile E90_N60 1
+tile E90_N65 1
+tile E90_N70 1
+tile E90_N75 1
+tile E90_N80 1
+tile E90_S70 1
+tile E95_N0 14
+tile E95_N10 9
+tile E95_N15 33
+tile E95_N20 27
+tile E95_N25 11
+tile E95_N30 5
+tile E95_N35 2
+tile E95_N40 1
+tile E95_N45 1
+tile E95_N5 9
+tile E95_N50 2
+tile E95_N55 2
+tile E95_N60 1
+tile E95_N65 1
+tile E95_N70 1
+tile E95_N75 1
+tile E95_N80 1
+tile E95_S15 1
+tile E95_S5 1
+tile E95_S70 1
+tile E95_S75 1
+tile E95_S80 1
+tile W100_N15 41
+tile W100_N20 14
+tile W100_N25 35
+tile W100_N30 65
+tile W100_N35 33
+tile W100_N40 22
+tile W100_N45 15
+tile W100_N50 2
+tile W100_N55 1
+tile W100_N60 1
+tile W100_N65 1
+tile W100_N70 1
+tile W100_N75 1
+tile W105_N15 15
+tile W105_N20 27
+tile W105_N25 12
+tile W105_N30 20
+tile W105_N35 22
+tile W105_N40 14
+tile W105_N45 12
+tile W105_N50 4
+tile W105_N55 1
+tile W105_N60 1
+tile W105_N65 1
+tile W105_N75 1
+tile W10_N0 1
+tile W10_N10 16
+tile W10_N15 2
+tile W10_N20 1
+tile W10_N25 4
+tile W10_N30 34
+tile W10_N35 46
+tile W10_N40 77
+tile W10_N45 1
+tile W10_N5 14
+tile W10_N50 44
+tile W10_N55 6
+tile W10_N60 1
+tile W10_N70 1
+tile W10_S20 1
+tile W10_S45 1
+tile W10_S75 1
+tile W10_S80 1
+tile W110_N15 1
+tile W110_N20 5
+tile W110_N25 14
+tile W110_N30 16
+tile W110_N35 37
+tile W110_N40 21
+tile W110_N45 7
+tile W110_N50 5
+tile W110_N55 1
+tile W110_N60 1
+tile W110_N65 1
+tile W110_N70 1
+tile W110_N75 1
+tile W110_S30 1
+tile W115_N15 1
+tile W115_N20 1
+tile W115_N25 3
+tile W115_N30 34
+tile W115_N35 17
+tile W115_N40 32
+tile W115_N45 17
+tile W115_N50 16
+tile W115_N55 1
+tile W115_N60 1
+tile W115_N65 1
+tile W115_N70 1
+tile W120_N25 1
+tile W120_N30 54
+tile W120_N35 31
+tile W120_N40 22
+tile W120_N45 29
+tile W120_N50 9
+tile W120_N55 2
+tile W120_N60 1
+tile W120_N65 1
+tile W120_N70 1
+tile W120_N75 1
+tile W125_N30 1
+tile W125_N35 56
+tile W125_N40 38
+tile W125_N45 68
+tile W125_N50 6
+tile W125_N55 2
+tile W125_N60 1
+tile W125_N65 1
+tile W125_N70 1
+tile W130_N45 2
+tile W130_N50 3
+tile W130_N55 1
+tile W130_N60 1
+tile W130_N65 1
+tile W130_N70 1
+tile W135_N50 1
+tile W135_N55 1
+tile W135_N60 1
+tile W135_N65 1
+tile W135_S25 1
+tile W135_S30 1
+tile W140_N55 1
+tile W140_N60 1
+tile W140_N65 1
+tile W140_S10 1
+tile W140_S15 1
+tile W140_S20 1
+tile W140_S25 1
+tile W140_S30 1
+tile W145_N55 1
+tile W145_N60 1
+tile W145_N65 1
+tile W145_N70 1
+tile W145_S10 1
+tile W145_S15 1
+tile W145_S20 1
+tile W145_S25 1
+tile W145_S30 1
+tile W150_N55 1
+tile W150_N60 3
+tile W150_N65 1
+tile W150_N70 1
+tile W150_S15 1
+tile W150_S20 1
+tile W150_S25 1
+tile W150_S30 1
+tile W155_N15 1
+tile W155_N55 1
+tile W155_N60 1
+tile W155_N65 1
+tile W155_N70 1
+tile W155_S20 1
+tile W155_S25 1
+tile W155_S5 1
+tile W15_N10 19
+tile W15_N15 3
+tile W15_N20 1
+tile W15_N25 3
+tile W15_N5 12
+tile W15_N50 1
+tile W15_N60 1
+tile W15_N65 1
+tile W15_N80 1
+tile W15_S10 1
+tile W15_S40 1
+tile W15_S45 1
+tile W160_N0 1
+tile W160_N15 1
+tile W160_N20 3
+tile W160_N55 1
+tile W160_N60 1
+tile W160_N65 1
+tile W160_N70 1
+tile W160_S10 1
+tile W160_S20 1
+tile W160_S25 1
+tile W160_S5 1
+tile W160_S85 1
+tile W160_S90 1
+tile W165_N0 1
+tile W165_N20 1
+tile W165_N5 1
+tile W165_N50 1
+tile W165_N55 1
+tile W165_N60 2
+tile W165_N65 1
+tile W165_N70 1
+tile W165_S15 1
+tile W165_S20 1
+tile W165_S5 1
+tile W165_S85 1
+tile W170_N15 1
+tile W170_N20 1
+tile W170_N50 1
+tile W170_N55 1
+tile W170_N60 1
+tile W170_N65 1
+tile W170_S15 1
+tile W170_S20 1
+tile W170_S85 1
+tile W175_N50 1
+tile W175_N55 1
+tile W175_N60 1
+tile W175_N65 2
+tile W175_S10 1
+tile W175_S15 1
+tile W175_S20 1
+tile W175_S25 1
+tile W175_S5 1
+tile W175_S85 1
+tile W180_N25 1
+tile W180_N50 1
+tile W180_N60 1
+tile W180_N65 1
+tile W180_N70 1
+tile W180_S15 1
+tile W180_S20 1
+tile W180_S25 1
+tile W180_S30 1
+tile W180_S40 1
+tile W180_S45 1
+tile W180_S85 1
+tile W20_N10 11
+tile W20_N15 3
+tile W20_N20 1
+tile W20_N25 7
+tile W20_N30 2
+tile W20_N60 1
+tile W20_N65 2
+tile W20_N70 1
+tile W20_N75 1
+tile W20_N80 1
+tile W25_N10 1
+tile W25_N15 1
+tile W25_N60 3
+tile W25_N65 1
+tile W25_N70 1
+tile W25_N75 1
+tile W25_N80 1
+tile W25_S75 1
+tile W25_S80 1
+tile W30_N0 1
+tile W30_N15 1
+tile W30_N35 2
+tile W30_N65 1
+tile W30_N70 1
+tile W30_N75 1
+tile W30_N80 1
+tile W30_S25 1
+tile W35_N35 1
+tile W35_N80 1
+tile W35_S10 2
+tile W35_S5 1
+tile W35_S80 1
+tile W40_N65 1
+tile W40_N70 1
+tile W40_N80 1
+tile W40_S10 35
+tile W40_S15 15
+tile W40_S20 4
+tile W40_S5 6
+tile W40_S55 1
+tile W45_N55 1
+tile W45_N60 1
+tile W45_N70 1
+tile W45_N80 1
+tile W45_S10 13
+tile W45_S15 14
+tile W45_S20 29
+tile W45_S25 33
+tile W45_S5 9
+tile W45_S65 1
+tile W50_N0 1
+tile W50_N55 1
+tile W50_N60 1
+tile W50_N65 1
+tile W50_N80 1
+tile W50_S10 8
+tile W50_S15 7
+tile W50_S20 22
+tile W50_S25 52
+tile W50_S30 17
+tile W50_S5 7
+tile W50_S65 1
+tile W55_N0 2
+tile W55_N45 2
+tile W55_N5 1
+tile W55_N60 1
+tile W55_N65 1
+tile W55_N70 1
+tile W55_N80 1
+tile W55_S10 3
+tile W55_S15 4
+tile W55_S20 8
+tile W55_S25 21
+tile W55_S30 38
+tile W55_S35 7
+tile W55_S40 1
+tile W55_S5 3
+tile W5_N0 1
+tile W5_N10 19
+tile W5_N15 2
+tile W5_N20 1
+tile W5_N25 1
+tile W5_N30 11
+tile W5_N35 63
+tile W5_N40 92
+tile W5_N45 65
+tile W5_N5 16
+tile W5_N50 140
+tile W5_N55 27
+tile W5_N60 1
+tile W5_S75 1
+tile W5_S80 1
+tile W60_N0 1
+tile W60_N10 1
+tile W60_N40 1
+tile W60_N45 2
+tile W60_N5 2
+tile W60_N50 1
+tile W60_N55 1
+tile W60_N70 1
+tile W60_N80 1
+tile W60_S10 2
+tile W60_S15 4
+tile W60_S20 4
+tile W60_S25 6
+tile W60_S30 12
+tile W60_S35 15
+tile W60_S40 3
+tile W60_S5 2
+tile W60_S55 1
+tile W60_S65 1
+tile W65_N0 4
+tile W65_N10 5
+tile W65_N15 3
+tile W65_N30 1
+tile W65_N40 3
+tile W65_N45 7
+tile W65_N5 6
+tile W65_N50 1
+tile W65_N55 1
+tile W65_N60 1
+tile W65_N65 1
+tile W65_N75 1
+tile W65_N80 1
+tile W65_S10 2
+tile W65_S15 4
+tile W65_S20 12
+tile W65_S25 5
+tile W65_S30 4
+tile W65_S35 11
+tile W65_S40 4
+tile W65_S45 1
+tile W65_S5 2
+tile W65_S55 1
+tile W65_S65 1
+tile W65_S70 1
+tile W70_N0 1
+tile W70_N10 7
+tile W70_N15 8
+tile W70_N40 5
+tile W70_N45 12
+tile W70_N5 8
+tile W70_N50 1
+tile W70_N55 1
+tile W70_N60 1
+tile W70_N65 1
+tile W70_N70 1
+tile W70_N75 1
+tile W70_N80 1
+tile W70_S10 2
+tile W70_S15 4
+tile W70_S20 26
+tile W70_S25 10
+tile W70_S30 6
+tile W70_S35 6
+tile W70_S40 3
+tile W70_S45 3
+tile W70_S5 2
+tile W70_S50 4
+tile W70_S55 2
+tile W70_S60 1
+tile W70_S70 1
+tile W75_N0 11
+tile W75_N10 5
+tile W75_N15 11
+tile W75_N20 1
+tile W75_N35 4
+tile W75_N40 121
+tile W75_N45 30
+tile W75_N5 22
+tile W75_N50 1
+tile W75_N55 1
+tile W75_N60 1
+tile W75_N65 1
+tile W75_N70 1
+tile W75_N75 1
+tile W75_N80 1
+tile W75_S10 3
+tile W75_S15 18
+tile W75_S20 7
+tile W75_S25 1
+tile W75_S30 2
+tile W75_S35 16
+tile W75_S40 22
+tile W75_S45 10
+tile W75_S5 2
+tile W75_S50 4
+tile W75_S55 2
+tile W75_S60 1
+tile W80_N0 19
+tile W80_N10 1
+tile W80_N15 3
+tile W80_N20 5
+tile W80_N25 1
+tile W80_N30 9
+tile W80_N35 116
+tile W80_N40 78
+tile W80_N45 15
+tile W80_N5 15
+tile W80_N50 1
+tile W80_N55 1
+tile W80_N60 1
+tile W80_N65 1
+tile W80_N70 1
+tile W80_N80 1
+tile W80_S10 20
+tile W80_S15 13
+tile W80_S20 1
+tile W80_S35 1
+tile W80_S5 21
+tile W80_S50 1
+tile W80_S55 1
+tile W85_N0 1
+tile W85_N10 5
+tile W85_N15 1
+tile W85_N20 4
+tile W85_N25 53
+tile W85_N30 70
+tile W85_N35 102
+tile W85_N40 76
+tile W85_N45 9
+tile W85_N5 8
+tile W85_N50 1
+tile W85_N55 1
+tile W85_N60 1
+tile W85_N65 1
+tile W85_N70 1
+tile W85_N75 1
+tile W85_S10 1
+tile W85_S30 1
+tile W85_S35 1
+tile W85_S5 5
+tile W85_S80 1
+tile W90_N0 1
+tile W90_N10 21
+tile W90_N15 8
+tile W90_N20 3
+tile W90_N25 1
+tile W90_N30 42
+tile W90_N35 62
+tile W90_N40 80
+tile W90_N45 11
+tile W90_N5 1
+tile W90_N50 1
+tile W90_N55 1
+tile W90_N65 1
+tile W90_N70 1
+tile W90_N75 1
+tile W90_N80 1
+tile W90_S5 1
+tile W90_S80 1
+tile W95_N10 7
+tile W95_N15 16
+tile W95_N20 1
+tile W95_N25 3
+tile W95_N30 34
+tile W95_N35 57
+tile W95_N40 40
+tile W95_N45 21
+tile W95_N50 1
+tile W95_N55 1
+tile W95_N60 1
+tile W95_N65 1
+tile W95_N70 1
+tile W95_N75 1
+tile W95_S5 1
+region Afghanistan|E60_N25 E60_N30 E60_N35 E65_N25 E65_N30 E65_N35 E70_N30 E70_N35
+region Albania|E15_N40 E20_N35 E20_N40
+region Algeria|E0_N15 E0_N20 E0_N25 E0_N30 E0_N35 E10_N20 E5_N20 E5_N25 E5_N30 E5_N35 W10_N25 W5_N20 W5_N25 W5_N30 W5_N35
+region American Samoa|W175_S15
+region Andorra|E0_N40
+region Angola|E10_S10 E10_S15 E10_S20 E15_S10 E15_S15 E15_S20 E20_S10 E20_S15 E20_S20
+region Anguilla|W65_N15
+region Antigua and Barbuda|W65_N15
+region Argentina|W55_S30 W60_S30 W60_S35 W60_S40 W65_S25 W65_S30 W65_S35 W65_S40 W65_S45 W70_S25 W70_S30 W70_S35 W70_S40 W70_S45 W70_S50 W70_S55 W75_S40 W75_S45 W75_S50 W75_S55
+region Armenia|E40_N35 E40_N40 E45_N35 E45_N40
+region Aruba|W70_N10 W75_N10
+region Ashmore and Cartier Is.|E120_S15
+region Australia|E110_S25 E110_S30 E115_S25 E115_S30 E115_S35 E120_S20 E120_S25 E120_S30 E120_S35 E125_S15 E125_S20 E125_S25 E125_S30 E125_S35 E130_S15 E130_S20 E130_S25 E130_S30 E130_S35 E135_S15 E135_S20 E135_S25 E135_S30 E135_S35 E140_S15 E140_S20 E140_S25 E140_S30 E140_S35 E140_S40 E145_S20 E145_S25 E145_S30 E145_S35 E145_S40 E145_S45 E150_S25 E150_S30 E150_S35
+region Austria|E10_N45 E15_N45 E5_N45
+region Azerbaijan|E40_N35 E45_N35 E45_N40 E50_N40
+region Bahamas|W75_N20 W80_N20 W80_N25
+region Bahrain|E50_N25
+region Bangladesh|E85_N20 E85_N25 E90_N20 E90_N25
+region Barbados|W60_N10
+region Belarus|E20_N50 E25_N50 E25_N55 E30_N50 E30_N55
+region Belgium|E0_N45 E0_N50 E5_N45 E5_N50
+region Belize|W90_N15
+region Benin|E0_N10 E0_N5
+region Bermuda|W65_N30
+region Bhutan|E85_N25 E90_N25
+region Bolivia|W60_S20 W65_S15 W65_S20 W65_S25 W70_S15 W70_S20 W70_S25
+region Bosnia and Herzegovina|E15_N40 E15_N45
+region Botswana|E20_S20 E20_S25 E20_S30 E25_S20 E25_S25 E25_S30
+region Br. Indian Ocean Ter.|E70_S10
+region Brazil|W40_S10 W40_S15 W40_S20 W40_S5 W45_S10 W45_S15 W45_S20 W45_S25 W45_S5 W50_S10 W50_S15 W50_S20 W50_S25 W50_S30 W50_S5 W55_N0 W55_S10 W55_S15 W55_S20 W55_S25 W55_S30 W55_S35 W55_S5 W60_N0 W60_S10 W60_S15 W60_S20 W60_S25 W60_S30 W60_S5 W65_N0 W65_S10 W65_S15 W65_S5 W70_N0 W70_S10 W70_S15 W70_S5 W75_S10
+region British Virgin Is.|W65_N15
+region Brunei|E110_N0 E115_N0
+region Bulgaria|E20_N40 E25_N40
+region Burkina Faso|E0_N10 W10_N10 W5_N10 W5_N5
+region Burundi|E25_S5 E30_S5
+region Cabo Verde|W25_N10 W25_N15 W30_N15
+region Cambodia|E100_N10 E105_N10
+region Cameroon|E10_N0 E10_N10 E10_N5 E15_N0 E15_N10 E15_N5 E5_N0 E5_N5
+region Cayman Islands|W80_N15 W85_N15
+region Central African Republic|E10_N5 E15_N0 E15_N5 E20_N0 E20_N10 E20_N5 E25_N5
+region Chad|E10_N10 E10_N15 E10_N5 E15_N10 E15_N15 E15_N20 E15_N5 E20_N10 E20_N15 E20_N20 E20_N5
+region Chile|W70_S20 W70_S25 W70_S30 W70_S55 W70_S60 W75_S20 W75_S25 W75_S30 W75_S35 W75_S40 W75_S45 W75_S50 W75_S55 W80_S50
+region China|E100_N20 E100_N25 E100_N30 E100_N35 E100_N40 E105_N20 E105_N25 E105_N30 E105_N35 E105_N40 E110_N20 E110_N25 E110_N30 E110_N35 E110_N40 E115_N20 E115_N25 E115_N30 E115_N35 E115_N40 E115_N45 E120_N25 E120_N30 E120_N35 E120_N40 E120_N45 E120_N50 E125_N40 E125_N45 E125_N50 E130_N45 E75_N30 E75_N35 E75_N40 E80_N30 E80_N35 E80_N40 E80_N45 E85_N25 E85_N30 E85_N35 E85_N40 E85_N45 E90_N25 E90_N30 E90_N35 E90_N40 E95_N20 E95_N25 E95_N30 E95_N35 E95_N40
+region Colombia|W70_N0 W70_N5 W70_S5 W75_N0 W75_N10 W75_N5 W75_S5 W80_N0 W80_N10 W80_N5
+region Comoros|E40_S15
+region Congo|E10_N0 E10_S5 E15_N0 E15_S5
+region Cook Islands|W160_S25
+region Costa Rica|W85_N10 W85_N5 W90_N10 W90_N5
+region Croatia|E10_N40 E10_N45 E15_N40 E15_N45
+region Cuba|W75_N20 W80_N15 W80_N20 W85_N20
+region Curaçao|W70_N10
+region Cyprus|E30_N30 E30_N35
+region Czechia|E10_N45 E10_N50 E15_N45 E15_N50
+region Côte d'Ivoire|W10_N0 W10_N10 W10_N5 W5_N5
+region DR Congo|E10_S10 E10_S5 E15_N0 E15_S10 E15_S5 E20_N0 E20_S10 E20_S15 E20_S5 E25_N0 E25_S10 E25_S15 E25_S5 E30_N0
+region Denmark|E10_N50 E10_N55 E5_N50 E5_N55
+region Djibouti|E40_N10
+region Dominica|W65_N15
+region Dominican Republic|W70_N15 W75_N15
+region Ecuador|W80_N0 W80_S5 W85_S5 W95_S5
+region Egypt|E25_N20 E25_N25 E25_N30 E30_N20 E30_N25 E30_N30 E35_N20
+region El Salvador|W90_N10 W95_N10
+region Equatorial Guinea|E10_N0 E5_N0
+region Eritrea|E35_N10 E35_N15 E40_N10 E40_N15
+region Estonia|E20_N55 E25_N55
+region Ethiopia|E30_N10 E30_N5 E35_N0 E35_N10 E35_N5 E40_N0 E40_N10 E40_N5 E45_N5
+region Falkland Islands|W60_S55 W65_S55
+region Faroe Islands|W10_N60
+region Finland|E20_N60 E20_N65 E25_N60 E25_N65 E30_N60
+region Fr. S. Antarctic Lands|E65_S50 E70_S50
+region France|E0_N40 E0_N45 E0_N50 E5_N40 E5_N45 W5_N40 W5_N45
+region French Polynesia|W140_S25 W145_S20 W150_S20 W155_S20
+region Gabon|E10_N0 E10_S5 E5_N0 E5_S5
+region Gambia|W15_N10 W20_N10
+region Georgia|E40_N40 E45_N40
+region Germany|E10_N45 E10_N50 E5_N45 E5_N50
+region Ghana|E0_N10 E0_N5 W5_N0 W5_N10 W5_N5
+region Greece|E15_N35 E20_N35 E20_N40 E25_N35 E25_N40
+region Greenland|W20_N75 W20_N80 W25_N70 W25_N75 W25_N80 W30_N65 W30_N70 W30_N75 W30_N80 W35_N80 W40_N65 W40_N70 W40_N80 W45_N60 W45_N70 W45_N80 W50_N60 W50_N65 W50_N80 W55_N60 W55_N65 W55_N70 W55_N80 W60_N70 W60_N80 W65_N75 W65_N80 W70_N75
+region Grenada|W65_N10
+region Guam|E140_N10
+region Guatemala|W90_N10 W90_N15 W95_N10 W95_N15
+region Guernsey|W5_N45
+region Guinea|W10_N10 W10_N5 W15_N10 W15_N5
+region Guinea-Bissau|W15_N10 W20_N10
+region Guyana|W60_N0 W60_N5 W65_N5
+region Haiti|W75_N15 W75_N20
+region Heard I. and McDonald Is.|E70_S55
+region Honduras|W85_N10 W85_N15 W90_N10 W90_N15
+region Hong Kong|E110_N20
+region Hungary|E15_N45 E20_N45
+region Iceland|W15_N60 W15_N65 W20_N60 W20_N65 W25_N60 W25_N65
+region India|E65_N20 E70_N15 E70_N20 E70_N25 E70_N30 E75_N10 E75_N15 E75_N20 E75_N25 E75_N30 E75_N5 E80_N15 E80_N20 E80_N25 E85_N20 E85_N25 E90_N20 E90_N25 E95_N25
+region Indian Ocean Ter.|E105_S15 E95_S15
+region Indonesia|E100_N0 E100_S10 E100_S5 E105_N0 E105_S10 E105_S5 E110_N0 E110_S10 E110_S5 E115_N0 E115_S10 E115_S5 E120_N0 E120_S10 E120_S15 E120_S5 E125_N0 E125_S5 E130_S5 E95_N0 E95_N5 E95_S5
+region Iran|E40_N35 E45_N30 E45_N35 E50_N25 E50_N30 E50_N35 E55_N25 E55_N30 E55_N35 E60_N25 E60_N30 E60_N35
+region Iraq|E35_N30 E40_N25 E40_N30 E40_N35 E45_N25 E45_N30 E45_N35
+region Ireland|W10_N50 W10_N55 W15_N50
+region Isle of Man|W5_N50
+region Israel|E30_N25 E30_N30 E35_N25 E35_N30
+region Italy|E10_N35 E10_N40 E10_N45 E15_N35 E15_N40 E5_N35 E5_N40 E5_N45
+region Jamaica|W80_N15
+region Japan|E125_N25 E125_N30 E130_N30 E130_N35 E135_N30 E135_N35 E140_N35 E140_N40 E140_N45 E145_N40
+region Jersey|W5_N45
+region Jordan|E35_N25 E35_N30
+region Kazakhstan|E45_N45 E45_N50 E50_N40 E50_N45 E50_N50 E55_N40 E55_N45 E55_N50 E60_N40 E60_N45 E60_N50 E65_N40 E65_N45 E65_N50 E70_N40 E70_N45 E70_N50 E75_N40 E75_N45 E75_N50 E80_N45 E80_N50 E85_N45
+region Kenya|E30_N0 E30_S5 E35_N0 E35_N5 E35_S5 E40_N0 E40_S5
+region Kiribati|W155_S5 W160_N0 W160_S10 W160_S5
+region Kosovo|E20_N40
+region Kuwait|E45_N25 E45_N30
+region Kyrgyzstan|E65_N35 E70_N35 E70_N40 E75_N40
+region Laos|E100_N15 E100_N20 E105_N10 E105_N15
+region Latvia|E20_N55 E25_N55
+region Lebanon|E35_N30
+region Lesotho|E25_S30 E25_S35
+region Liberia|W10_N0 W10_N5 W15_N5
+region Libya|E10_N20 E10_N25 E10_N30 E15_N20 E15_N25 E15_N30 E20_N20 E20_N25 E20_N30 E5_N25
+region Liechtenstein|E5_N45
+region Lithuania|E20_N50 E20_N55 E25_N50 E25_N55
+region Luxembourg|E5_N45 E5_N50
+region Macao|E110_N20
+region Macedonia|E20_N40
+region Madagascar|E40_S20 E40_S25 E40_S30 E45_S15 E45_S20 E45_S25 E45_S30 E50_S15 E50_S20
+region Malawi|E30_S10 E30_S15 E30_S20 E35_S15 E35_S20
+region Malaysia|E100_N0 E100_N5 E105_N0 E110_N0 E115_N0 E115_N5
+region Maldives|E70_N0
+region Mali|E0_N15 E0_N20 W10_N10 W10_N15 W10_N20 W15_N10 W15_N15 W5_N10 W5_N15 W5_N20
+region Malta|E10_N35
+region Marshall Is.|E165_N10 E165_N5 E170_N5
+region Mauritania|W10_N15 W10_N20 W10_N25 W15_N15 W15_N20 W15_N25 W20_N15 W20_N20
+region Mauritius|E55_S25
+region Mexico|W100_N15 W100_N20 W100_N25 W105_N15 W105_N20 W105_N25 W110_N20 W110_N25 W110_N30 W115_N20 W115_N25 W115_N30 W120_N30 W90_N15 W90_N20 W95_N15
+region Micronesia|E150_N5 E155_N5 E160_N5
+region Moldova|E25_N45
+region Monaco|E5_N40
+region Mongolia|E100_N40 E100_N45 E100_N50 E105_N40 E105_N45 E110_N40 E110_N45 E115_N45 E85_N45 E90_N45 E90_N50 E95_N40 E95_N45 E95_N50
+region Montenegro|E15_N40 E20_N40
+region Montserrat|W65_N15
+region Morocco|W10_N25 W10_N30 W10_N35 W15_N20 W15_N25 W20_N20 W5_N30 W5_N35
+region Mozambique|E30_S15 E30_S20 E30_S25 E30_S30 E35_S15 E35_S20 E35_S25 E40_S15 E40_S20
+region Myanmar|E100_N20 E90_N15 E90_N20 E95_N10 E95_N15 E95_N20 E95_N25
+region N. Mariana Is.|E145_N10 E145_N15
+region Namibia|E10_S20 E10_S25 E15_S20 E15_S25 E15_S30 E20_S20 E20_S25
+region Nauru|E165_S5
+region Nepal|E80_N25 E80_N30 E85_N25
+region Netherlands|E0_N50 E5_N50
+region New Caledonia|E160_S25 E165_S25
+region New Zealand|E165_S45 E165_S50 E170_S40 E170_S45 E170_S50 E175_S40 E175_S45
+region Nicaragua|W85_N10 W90_N10
+region Niger|E0_N10 E0_N15 E10_N10 E10_N15 E10_N20 E15_N15 E15_N20 E5_N10 E5_N15 E5_N20
+region Nigeria|E0_N10 E0_N5 E10_N10 E10_N5 E5_N0 E5_N10 E5_N5
+region Niue|W170_S20
+region Norfolk Island|E165_S30
+region North Korea|E120_N35 E120_N40 E125_N35 E125_N40 E130_N40
+region Northern Cyprus|E30_N35
+region Norway|E10_N55 E10_N60 E10_N65 E10_N75 E15_N65 E15_N75 E15_N80 E20_N65 E20_N70 E20_N75 E25_N65 E25_N70 E25_N75 E5_N55 E5_N60
+region Oman|E50_N15 E55_N15 E55_N20 E55_N25
+region Pakistan|E60_N25 E65_N20 E65_N25 E65_N30 E70_N20 E70_N25 E70_N30 E70_N35 E75_N30 E75_N35
+region Palau|E130_N0 E130_N5
+region Palestine|E30_N30 E35_N30
+region Panama|W80_N5 W85_N5
+region Papua New Guinea|E140_S10 E140_S5 E145_S10 E145_S15 E145_S5 E150_S10 E150_S15 E150_S5 E155_S10
+region Paraguay|W55_S25 W55_S30 W60_S20 W60_S25 W60_S30 W65_S20 W65_S25
+region Peru|W70_S15 W70_S20 W75_S10 W75_S15 W75_S20 W75_S5 W80_S10 W80_S15 W80_S5 W85_S10 W85_S5
+region Philippines|E115_N10 E115_N15 E115_N5 E120_N10 E120_N15 E120_N5 E125_N10 E125_N5
+region Poland|E10_N50 E15_N45 E15_N50 E20_N45 E20_N50
+region Portugal|W10_N35 W10_N40 W20_N30
+region Puerto Rico|W70_N15
+region Qatar|E50_N20 E50_N25
+region Romania|E20_N40 E20_N45 E25_N40 E25_N45
+region Rwanda|E25_S5 E30_S5
+region S. Geo. and the Is.|W40_S55
+region Saint Helena|W10_S20 W15_S10
+region Saint Lucia|W65_N10
+region Samoa|W175_S15
+region San Marino|E10_N40
+region Saudi Arabia|E35_N20 E35_N25 E35_N30 E40_N15 E40_N20 E40_N25 E40_N30 E45_N15 E45_N20 E45_N25 E50_N15 E50_N20 E55_N20
+region Senegal|W15_N10 W15_N15 W20_N10 W20_N15
+region Serbia|E15_N40 E15_N45 E20_N40 E20_N45
+region Seychelles|E55_S5
+region Siachen Glacier|E75_N35
+region Sierra Leone|W15_N5
+region Singapore|E100_N0
+region Sint Maarten|W65_N15
+region Slovakia|E15_N45 E20_N45
+region Slovenia|E10_N45 E15_N45
+region Solomon Islands|E155_S10 E160_S10 E160_S15 E165_S15
+region Somalia|E40_N0 E40_S5 E45_N0 E45_N10 E45_N5 E50_N10 E50_N5
+region Somaliland|E40_N10 E40_N5 E45_N10 E45_N5
+region South Africa|E15_S30 E15_S35 E20_S30 E20_S35 E25_S25 E25_S30 E25_S35 E30_S25 E30_S30 E30_S35
+region South Korea|E125_N30 E125_N35
+region South Sudan|E20_N5 E25_N0 E25_N10 E25_N5 E30_N0 E30_N10 E30_N5
+region Spain|E0_N35 E0_N40 W10_N35 W10_N40 W15_N25 W5_N35 W5_N40
+region Sri Lanka|E75_N5 E80_N5
+region St-Barthélemy|W65_N15
+region St-Martin|W65_N15
+region St. Kitts and Nevis|W65_N15
+region St. Pierre and Miquelon|W60_N45
+region St. Vincent and the Grenadines|W65_N10
+region Sudan|E20_N10 E20_N15 E20_N5 E25_N10 E25_N15 E25_N20 E25_N5 E30_N10 E30_N15 E30_N20 E35_N10 E35_N15 E35_N20
+region Suriname|W55_N0 W55_N5 W60_N0 W60_N5
+region Sweden|E10_N55 E10_N60 E10_N65 E15_N55 E15_N60 E15_N65 E20_N60 E20_N65
+region Switzerland|E10_N45 E5_N45
+region Syria|E35_N30 E35_N35 E40_N30 E40_N35
+region São Tomé and Principe|E5_N0
+region Taiwan|E120_N20 E120_N25
+region Tajikistan|E65_N35 E65_N40 E70_N35 E70_N40
+region Tanzania|E25_S10 E25_S5 E30_S10 E30_S15 E30_S5 E35_S10 E35_S15 E35_S5
+region Thailand|E100_N10 E100_N15 E100_N5 E105_N10 E105_N15 E95_N10 E95_N15 E95_N20 E95_N5
+region Timor-Leste|E120_S10 E125_S10
+region Togo|E0_N10 E0_N5 W5_N10
+region Tonga|W175_S20 W175_S25 W180_S25
+region Trinidad and Tobago|W65_N10
+region Tunisia|E10_N30 E10_N35 E5_N30 E5_N35
+region Turkey|E25_N35 E25_N40 E30_N35 E30_N40 E35_N35 E35_N40 E40_N35 E40_N40
+region Turkmenistan|E50_N35 E50_N40 E55_N35 E55_N40 E60_N35 E60_N40 E65_N35
+region Turks and Caicos Is.|W75_N20
+region U.S. Virgin Is.|W65_N15 W70_N15
+region USA: Alabama|W90_N30
+region USA: Alaska|W135_N55 W140_N55 W145_N60 W145_N65 W150_N60 W150_N65 W150_N70 W155_N55 W155_N60 W155_N65 W155_N70 W160_N55 W160_N60 W160_N65 W160_N70 W165_N55 W165_N60 W165_N65 W170_N60 W170_N65
+region USA: American Samoa|W170_S15 W175_S15
+region USA: Arizona|W110_N30 W110_N35 W115_N30 W115_N35
+region USA: Arkansas|W90_N35 W95_N30 W95_N35
+region USA: California|W115_N30 W120_N30 W120_N35 W125_N30 W125_N35 W125_N40
+region USA: Colorado|W105_N35 W105_N40 W110_N35 W110_N40
+region USA: Commonwealth of the Northern Mariana Islands|E145_N10 E145_N15
+region USA: Connecticut|W75_N40
+region USA: Delaware|W80_N35
+region USA: District of Columbia|W80_N35
+region USA: Florida|W85_N20 W85_N25 W85_N30 W90_N25 W90_N30
+region USA: Georgia|W85_N30 W90_N30
+region USA: Guam|E140_N10
+region USA: Hawaii|W155_N15 W160_N15 W160_N20 W165_N20
+region USA: Idaho|W115_N40 W115_N45 W120_N40 W120_N45
+region USA: Illinois|W90_N35 W90_N40 W95_N35 W95_N40
+region USA: Indiana|W85_N35 W85_N40 W90_N35 W90_N40
+region USA: Iowa|W100_N40 W95_N40
+region USA: Kansas|W100_N35 W105_N35 W95_N35
+region USA: Kentucky|W85_N35 W90_N35
+region USA: Louisiana|W90_N25 W90_N30 W95_N25 W95_N30
+region USA: Maine|W70_N40 W70_N45 W75_N40 W75_N45
+region USA: Maryland|W80_N35
+region USA: Massachusetts|W70_N40 W75_N40
+region USA: Michigan|W85_N40 W85_N45 W90_N40 W90_N45 W95_N45
+region USA: Minnesota|W100_N40 W100_N45 W95_N40 W95_N45
+region USA: Mississippi|W90_N30 W95_N30
+region USA: Missouri|W100_N40 W90_N35 W95_N35 W95_N40
+region USA: Montana|W105_N45 W110_N45 W115_N40 W115_N45 W120_N45
+region USA: Nebraska|W100_N40 W105_N40
+region USA: Nevada|W115_N35 W115_N40 W120_N35 W120_N40
+region USA: New Hampshire|W75_N40 W75_N45
+region USA: New Jersey|W75_N35 W75_N40 W80_N35 W80_N40
+region USA: New Mexico|W105_N30 W105_N35 W110_N30 W110_N35
+region USA: New York|W75_N40 W80_N40
+region USA: North Carolina|W80_N30 W80_N35 W85_N30 W85_N35
+region USA: North Dakota|W100_N45 W105_N45
+region USA: Ohio|W85_N35 W85_N40
+region USA: Oklahoma|W100_N30 W100_N35 W105_N35 W95_N30 W95_N35
+region USA: Oregon|W120_N40 W120_N45 W125_N40 W125_N45
+region USA: Pennsylvania|W75_N40 W80_N35 W80_N40 W85_N35 W85_N40
+region USA: Puerto Rico|W70_N15
+region USA: Rhode Island|W75_N40
+region USA: South Carolina|W80_N30 W85_N30 W85_N35
+region USA: South Dakota|W100_N40 W100_N45 W105_N40 W105_N45
+region USA: Tennessee|W85_N35 W90_N35 W95_N35
+region USA: Texas|W100_N25 W100_N30 W105_N25 W105_N30 W105_N35 W110_N30 W95_N25 W95_N30
+region USA: United States Virgin Islands|W65_N15 W70_N15
+region USA: Utah|W110_N35 W110_N40 W115_N35 W115_N40
+region USA: Vermont|W75_N40 W75_N45
+region USA: Virginia|W80_N35 W85_N35
+region USA: Washington|W120_N45 W125_N45
+region USA: West Virginia|W80_N35 W85_N35 W85_N40
+region USA: Wisconsin|W90_N40 W90_N45 W95_N40 W95_N45
+region USA: Wyoming|W105_N40 W110_N40 W115_N40
+region Uganda|E25_N0 E25_S5 E30_N0 E30_S5
+region Ukraine|E20_N45 E20_N50 E25_N45 E25_N50 E30_N45 E30_N50 E35_N45 E35_N50
+region United Arab Emirates|E50_N20 E55_N20 E55_N25
+region United Kingdom|E0_N50 W10_N50 W10_N55 W5_N50 W5_N55 W5_N60
+region Uruguay|W55_S35 W60_S35
+region Uzbekistan|E55_N40 E55_N45 E60_N35 E60_N40 E65_N35 E65_N40 E70_N40
+region Vanuatu|E165_S15 E165_S20 E165_S25
+region Vatican|E10_N40
+region Venezuela|W65_N0 W65_N10 W65_N5 W70_N0 W70_N10 W70_N5 W75_N10 W75_N5
+region Vietnam|E100_N10 E100_N15 E100_N20 E100_N5 E105_N10 E105_N15 E105_N20 E105_N5
+region Wallis and Futuna Is.|W180_S15
+region Western Sahara|W10_N25 W15_N20 W15_N25 W20_N20
+region Yemen|E40_N10 E40_N15 E45_N10 E45_N15 E50_N10 E50_N15
+region Zambia|E20_S15 E20_S20 E25_S10 E25_S15 E25_S20 E30_S10 E30_S15
+region Zimbabwe|E25_S20 E25_S25 E30_S20 E30_S25
+region eSwatini|E30_S30
+region Åland|E15_N60 E20_N60

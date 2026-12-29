@@ -1,0 +1,82 @@
+package app.northstar.device
+
+import android.content.Context
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.northstar.settings.SettingsBackup
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/** Settings to a file and back with Android's own JSON, preferences and file access (all three are fakes on the JVM). */
+@RunWith(AndroidJUnit4::class)
+class SettingsBackupDeviceTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val file = File(context.cacheDir, "settings-test.json")
+    private val uri = Uri.fromFile(file)
+    private fun prefs(name: String) = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+    private val used = listOf("ui", "fuel", "routing", "tracks", "destination")
+
+    @Before @After
+    fun clean() { for (n in used) prefs(n).edit().clear().commit(); file.delete() }
+
+    @Test
+    fun everyKindOfValueComesBack() {
+        prefs("ui").edit().putBoolean("night", true).putInt("maxRpm", 9000).putFloat("mapScale", 1.4f)
+            .putString("accentName", "RALLY “ä€”").putStringSet("mapPoiCategories", setOf("FUEL", "PARKING")).putLong("someTime", 1L shl 40).commit()
+        prefs("fuel").edit().putFloat("tankL", 17.5f).commit()
+        val before = used.associateWith { HashMap(prefs(it).all) }
+        SettingsBackup.save(context, uri)
+
+        // Changed and added after saving: back to the saved state, additions gone
+        prefs("ui").edit().clear().putInt("maxRpm", 5000).putBoolean("autoZoom", true).commit()
+        prefs("fuel").edit().putFloat("tankL", 3f).commit()
+        assertEquals(7, SettingsBackup.load(context, uri))
+        for (n in used) assertEquals(n, before[n], prefs(n).all)
+    }
+
+    @Test
+    fun tracksAndPositionsStayOut() {
+        prefs("tracks").edit().putString("active", "secret.gpx#0").putBoolean("sort_by_date", true).commit()
+        prefs("destination").edit().putString("name", "Home").commit()
+        SettingsBackup.save(context, uri)
+        val text = file.readText()
+        assertTrue("sort_by_date" in text)
+        assertFalse("secret.gpx" in text || "Home" in text)
+        prefs("tracks").edit().putString("active", "now.gpx#1").commit()
+        SettingsBackup.load(context, uri)
+        assertEquals("now.gpx#1", prefs("tracks").getString("active", null))
+    }
+
+    @Test
+    fun aFileOfAnOlderVersionIsRead() {
+        prefs("fuel").edit().putFloat("tankL", 12f).commit()
+        file.writeText("""{"format":"northstar-settings","version":1,"ui":{"nightMode":{"t":"i","v":2},"mapScale":{"t":"f","v":1.25},
+            "future":{"t":"x","v":1}},"unknownPart":{"a":{"t":"b","v":true}}}""")
+        assertEquals(2, SettingsBackup.load(context, uri))
+        assertEquals(mapOf("nightMode" to 2, "mapScale" to 1.25f), prefs("ui").all)
+        assertEquals("a part the file doesn't have stays", 12f, prefs("fuel").getFloat("tankL", 0f))
+        assertTrue(prefs("unknownPart").all.isEmpty())
+    }
+
+    @Test
+    fun aBrokenFileChangesNothing() {
+        prefs("ui").edit().putInt("maxRpm", 9000).commit()
+        val bad = listOf(
+            "", "no json", """{"format":"other"}""", """{"format":"northstar-settings","ui":{"maxRpm":{"t":"i","v":1}},"fuel":{"tankL":{"t":"f","v":"full"}}}""",
+            """{"format":"northstar-settings","x":"${"y".repeat(256 * 1024)}"}""",
+        )
+        for (text in bad) {
+            file.writeText(text)
+            assertThrows(text.take(60), Exception::class.java) { SettingsBackup.load(context, uri) }
+            assertEquals(mapOf("maxRpm" to 9000), prefs("ui").all)
+        }
+    }
+}

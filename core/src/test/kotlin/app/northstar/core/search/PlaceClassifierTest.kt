@@ -3,6 +3,7 @@ package app.northstar.core.search
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class PlaceClassifierTest {
 
@@ -21,6 +22,17 @@ class PlaceClassifierTest {
         assertEquals("fuel", PlaceClassifier.fromTags(mapOf("amenity" to "fuel"), 0.0, 0.0)?.kind)
         assertNull(PlaceClassifier.fromTags(mapOf("highway" to "track"), 0.0, 0.0))
         assertNull(PlaceClassifier.fromTags(mapOf("name" to "x".repeat(200)), 0.0, 0.0))
+    }
+
+    @Test
+    fun `restaurants and workshops say what they are`() {
+        fun kind(k: String, v: String) = PlaceClassifier.fromTags(mapOf(k to v, "name" to "X"), 0.0, 0.0)?.kind
+        assertEquals("restaurant", kind("amenity", "restaurant")); assertEquals("fast food", kind("amenity", "fast_food"))
+        assertEquals("motorcycle dealer", kind("shop", "motorcycle")); assertEquals("car dealer", kind("shop", "car"))
+        assertEquals("car workshop", kind("shop", "car_repair")); assertEquals("workshop", kind("craft", "mechanic"))
+        assertEquals("shop", kind("shop", "bakery"))
+        assertEquals("Workshop", PlaceClassifier.fromTags(mapOf("shop" to "motorcycle"), 0.0, 0.0)?.name)
+        for (c in SearchCategory.entries) assertTrue(c.kind in c.kinds && c.kinds.containsAll(c.first), "$c")
     }
 
     @Test

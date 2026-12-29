@@ -1,11 +1,17 @@
 package app.northstar.screen
 
-import app.northstar.ui.depth
-import android.app.Activity
+import app.northstar.ui.frameAround
+import app.northstar.ui.shownMark
+import app.northstar.ui.ButtonSymbol
+import app.northstar.ui.FocusInk
+import app.northstar.ui.buttonFace
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,13 +24,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -36,7 +41,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.northstar.location.NavService
 import app.northstar.obd.ObdHub
 import app.northstar.obd.ObdLink
 import app.northstar.settings.Settings
@@ -66,43 +70,45 @@ internal fun DashBar(
     fullMap: Boolean, settings: Settings, homePage: Int?, showRev: Boolean, onHome: () -> Unit, onMap: () -> Unit, onMenuAt: (MenuPage) -> Unit, onSettings: (SettingsSection?) -> Unit, modifier: Modifier,
 ) {
     val context = LocalContext.current
+    val exit = rememberExit()
+    val frame = LocalRemoteFrame.current
     Column(modifier.padding(horizontal = 8.dp).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val obd by ObdHub.state.collectAsState()
         var sos by remember { mutableStateOf(false) }
         if (sos) SosCard { sos = false }
         if (showRev) RevBar(
             rpm = obd.rpm, maxRpm = settings.maxRpm, link = obd.link.takeIf { settings.obdEnabled } ?: ObdLink.OFF,
-            modifier = Modifier.fillMaxWidth().height(58.dp).clickable(onClickLabel = "OBD2 settings") { onSettings(SettingsSection.OBD) },
+            modifier = Modifier.fillMaxWidth().height(58.dp).notFramed().clickable(onClickLabel = "OBD2 settings") { onSettings(SettingsSection.OBD) },
         )
-        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().weight(1f).focusGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val m = Modifier.weight(1f).fillMaxHeight()
             BarButton(NorthstarIcons.Home, "Home", !fullMap, m, dots = homePage, onClick = onHome)
             BarButton(NorthstarIcons.Map, "Map", fullMap, m, onClick = onMap)
-            BarButton(NorthstarIcons.Route, "GPX", false, m) { onMenuAt(MenuPage.TRACKS) }
+            BarButton(NorthstarIcons.Route, "GPX", false, m.focusRequester(frame.dashboard.start)) { onMenuAt(MenuPage.TRACKS) }
             BarButton(NorthstarIcons.Sos, "SOS", false, m) { sos = true }
             BarButton(NorthstarIcons.Apps, "Apps", false, m) {
                 context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             BarButton(NorthstarIcons.Settings, "Settings", false, m) { onSettings(null) }
-            BarButton(NorthstarIcons.Power, "Exit", false, m) {
-                NavService.stop(context)
-                (context as? Activity)?.finishAndRemoveTask()
-            }
+            BarButton(NorthstarIcons.Power, "Exit", false, m, onClick = exit)
         }
     }
 }
 
 @Composable
 private fun BarButton(icon: ImageVector, label: String, active: Boolean, modifier: Modifier, dots: Int? = null, onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(14.dp)
     Row(
-        modifier.depth(RoundedCornerShape(14.dp), if (active) MaterialTheme.colorScheme.primary else NorthstarColors.Tile, pressed = active)
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        modifier.buttonFace(shape, NorthstarColors.Tile, focused, active).shownMark(active && !focused)
+            .clip(shape)
+            .clickable(touch, frameAround(shape), role = Role.Button, onClickLabel = label, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        val fg = if (active) MaterialTheme.colorScheme.onPrimary else Color.White
-        Icon(icon, label, tint = fg, modifier = Modifier.size(28.dp))
+        val fg = if (focused) FocusInk else Color.White
+        ButtonSymbol(icon, label, focused, active)
         Text(label, color = fg, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp), maxLines = 1)
         // Which of the two dashboards is shown: the filled dot
         if (dots != null) Column(Modifier.padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

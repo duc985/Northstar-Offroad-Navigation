@@ -26,8 +26,10 @@ import androidx.compose.ui.unit.dp
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
 import app.northstar.core.nav.NavState
+import app.northstar.core.nav.TrackMatch
 import app.northstar.core.nav.TrackMatcher
 import app.northstar.core.search.NamedPlace
+import app.northstar.routing.RouteGoal
 import app.northstar.routing.RouteNavigator
 import app.northstar.search.Destination
 import app.northstar.ui.coords
@@ -74,21 +76,20 @@ internal fun MapPointDialog(
 ) {
     val fix = nav?.fix
     val straight = fix?.let { distanceMeters(GeoPoint(it.lat, it.lon), GeoPoint(ll.latitude, ll.longitude)) }
-    // Distance along the active track: from the current position to the point projected onto the track.
+    // Distance along the active track: from the current position (which moves on, or comes only later) to the point
+    // projected onto the track.
     // Projecting onto a long track takes a moment – in the background, the dialog fills in
     val curAlong = nav?.match?.alongM
     val activeTrack = tracks.activeTrack
     val reversed = tracks.activeReversed
-    val projection by produceState<Pair<Double?, Double?>>(null to null, ll, activeTrack, reversed) {
-        val t = activeTrack
-        if (t == null || curAlong == null) return@produceState
-        value = withContext(Dispatchers.Default) {
-            TrackMatcher(t).update(ll.latitude, ll.longitude, null, null).let { m ->
-                (if (reversed) curAlong - m.alongM else m.alongM - curAlong) to m.distanceToTrackM
-            }
-        }
+    val projection by produceState<TrackMatch?>(null, ll, activeTrack) {
+        value = null
+        val t = activeTrack ?: return@produceState
+        value = withContext(Dispatchers.Default) { TrackMatcher(t).update(ll.latitude, ll.longitude, null, null) }
     }
-    val (along, off) = projection
+    val point = projection
+    val off = point?.distanceToTrackM
+    val along = if (point == null || curAlong == null) null else if (reversed) curAlong - point.alongM else point.alongM - curAlong
     var name by remember(ll) { mutableStateOf(poiName()) }
     val place = { NamedPlace(name.trim().ifEmpty { poiName() }, "Map point", ll.latitude, ll.longitude) }
 
@@ -100,13 +101,14 @@ internal fun MapPointDialog(
             coords(ll.latitude, ll.longitude),
         )
         ToolHint(facts.joinToString(" · "))
-        OutlinedTextField(name, { name = it.take(60) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(name, { name = it.take(60) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth().typedByTouch())
         PanelButton("Save as POI", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) {
             savePoi(place().copy(kind = poiStamp())); onDismiss()
         }
         ToolHint("Navigate here")
         ProfileButton()
-        RouterButtons(onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
+        CloseWhenNavigating(RouteGoal(place()), onDismiss)
+        RouterButtons(RouteGoal(place()), straight, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
             val target = place()
             Destination.set(target)
             RouteNavigator.start(p, target)

@@ -38,6 +38,15 @@ class RemoteInputTest {
     }
 
     @Test
+    fun `a stick trembling half way is one push`() {
+        val s = StickKeys()
+        assertEquals(listOf(22 to true), s.update(0.52f, 0f))
+        assertTrue(s.update(0.45f, 0f).isEmpty())
+        assertTrue(s.update(0.55f, 0f).isEmpty())
+        assertEquals(listOf(22 to false), s.update(0.1f, 0f))
+    }
+
+    @Test
     fun `other zoom codes`() {
         assertEquals(RemoteButton.ZOOM_IN, RemoteKeys.button(168))
         assertEquals(RemoteButton.ZOOM_OUT, RemoteKeys.button(93))
@@ -87,9 +96,9 @@ class RemoteInputTest {
     @Test
     fun `a lost release doesn't block the button`() {
         val r = RemoteInput()
-        assertEquals(listOf(RemoteAction.Recenter), r.press(RemoteButton.CENTER, 0))
+        assertEquals(listOf(RemoteAction.CenterKey), r.press(RemoteButton.CENTER, 0))
         // its release went elsewhere (a popup opened) – the next press still works
-        assertEquals(listOf(RemoteAction.Recenter), r.press(RemoteButton.CENTER, 5_000))
+        assertEquals(listOf(RemoteAction.CenterKey), r.press(RemoteButton.CENTER, 5_000))
         // keyboard auto repeat keeps a held button held, also past the gap
         r.press(RemoteButton.ZOOM_IN, 10_000)
         var t = 10_500L
@@ -121,10 +130,13 @@ class RemoteInputTest {
     @Test
     fun `joystick pans in screen directions`() {
         val r = RemoteInput()
-        assertEquals(listOf(Pan(0, -1)), r.press(RemoteButton.UP, 0))
+        assertEquals(listOf(Pan(0, -1, step = true)), r.press(RemoteButton.UP, 0))
         r.release(RemoteButton.UP, 10)
-        assertEquals(listOf(Pan(-1, 0)), r.press(RemoteButton.LEFT, 20))
-        assertTrue(r.run(120, 520).size >= 4)
+        assertEquals(listOf(Pan(-1, 0, step = true)), r.press(RemoteButton.LEFT, 120))
+        // Held: the map keeps moving, a frame doesn't
+        val held = r.run(220, 620)
+        assertTrue(held.size >= 4)
+        assertTrue(held.none { (it as Pan).step })
     }
 
     @Test
@@ -142,7 +154,30 @@ class RemoteInputTest {
         r.press(RemoteButton.A, 2000)
         assertEquals(listOf(MenuMode(false)), r.run(2000, 3000))
         r.release(RemoteButton.A, 3000)
-        assertEquals(listOf(Pan(0, 1)), r.press(RemoteButton.DOWN, 3100))
+        assertEquals(listOf(Pan(0, 1, step = true)), r.press(RemoteButton.DOWN, 3100))
+    }
+
+    private fun inMenuMode() = RemoteInput().apply { press(RemoteButton.A, 0); run(0, 1000); release(RemoteButton.A, 1000) }
+
+    @Test
+    fun `menu mode - a held joystick is one step`() {
+        val r = inMenuMode()
+        assertEquals(listOf<RemoteAction>(Focus(RemoteButton.RIGHT)), r.press(RemoteButton.RIGHT, 2000))
+        assertTrue(r.run(2000, 9000).isEmpty())
+        // Let go and pushed again: the next step
+        r.release(RemoteButton.RIGHT, 9000)
+        assertEquals(listOf<RemoteAction>(Focus(RemoteButton.RIGHT)), r.press(RemoteButton.RIGHT, 9200))
+    }
+
+    @Test
+    fun `menu mode - rolling to another direction needs the middle first`() {
+        val r = inMenuMode()
+        r.press(RemoteButton.RIGHT, 2000)
+        assertTrue(r.press(RemoteButton.DOWN, 2100).isEmpty())
+        r.release(RemoteButton.RIGHT, 2120)
+        assertTrue(r.run(2120, 4000).isEmpty())
+        r.release(RemoteButton.DOWN, 4000)
+        assertEquals(listOf<RemoteAction>(Focus(RemoteButton.DOWN)), r.press(RemoteButton.DOWN, 4200))
     }
 
     @Test
@@ -162,7 +197,7 @@ class RemoteInputTest {
     @Test
     fun `single functions act once per press`() {
         val r = RemoteInput()
-        for ((b, a) in listOf(RemoteButton.CENTER to RemoteAction.Recenter, RemoteButton.TRACK_UP to RemoteAction.ToggleNorthUp, RemoteButton.WAYPOINT to RemoteAction.MarkWaypoint)) {
+        for ((b, a) in listOf(RemoteButton.CENTER to RemoteAction.CenterKey, RemoteButton.TRACK_UP to RemoteAction.TrackUpKey, RemoteButton.WAYPOINT to RemoteAction.MarkWaypoint)) {
             assertEquals(listOf<RemoteAction>(a), r.press(b, 0))
             assertTrue(r.run(0, 3000).isEmpty())
             assertTrue(r.release(b, 3000).isEmpty())

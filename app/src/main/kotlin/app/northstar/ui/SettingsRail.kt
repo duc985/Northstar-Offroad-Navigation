@@ -1,5 +1,8 @@
 package app.northstar.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,8 +35,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.northstar.map.MapTheme
@@ -114,7 +119,8 @@ internal fun SettingsRail(selected: SettingsCategory, compact: Boolean, modifier
             Modifier.verticalScroll(scroll).padding(4.dp),
             verticalArrangement = Arrangement.spacedBy(RAIL_GAP),
         ) {
-            for (c in SettingsCategory.entries) RailItem(c, c == selected, compact) { onSelect(c) }
+            val name = railNameStyle()
+            for (c in SettingsCategory.entries) RailItem(c, c == selected, compact, name) { onSelect(c) }
             Spacer(Modifier.height(8.dp))
         }
         if (scroll.canScrollForward) {
@@ -130,24 +136,40 @@ internal fun SettingsRail(selected: SettingsCategory, compact: Boolean, modifier
 
 private val RAIL_ITEM = 48.dp
 private val RAIL_GAP = 6.dp
+private val RAIL_SIDE = 12.dp
+private val RAIL_ICON = 22.dp
+private val RAIL_NAME_GAP = 10.dp
+
+/** The names next to the icons: with a large system font all of them get smaller alike until the longest fits – never cut. */
+@Composable
+private fun railNameStyle(): TextStyle {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val base = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+    return remember(base, density) {
+        // 4 dp on both sides of the column are for the shadow
+        val room = with(density) { (settingsRailWidth(false) - 8.dp - RAIL_SIDE * 2 - RAIL_ICON - RAIL_NAME_GAP).toPx() }
+        fun sized(k: Float) = base.copy(fontSize = base.fontSize * k)
+        sized(shrinkToFit { k -> SettingsCategory.entries.all { measurer.measure(it.title, sized(k), softWrap = false, maxLines = 1).size.width + 1 <= room } })
+    }
+}
 
 @Composable
-private fun RailItem(c: SettingsCategory, selected: Boolean, compact: Boolean, onClick: () -> Unit) {
+private fun RailItem(c: SettingsCategory, selected: Boolean, compact: Boolean, name: TextStyle, onClick: () -> Unit) {
     val shape = CircleShape
-    val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh
-    val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
+    val fg = if (focused) FocusInk else MaterialTheme.colorScheme.onSurface
+    val symbol = if (focused) FocusInk else accentColors.ink
     Box(
-        Modifier.fillMaxWidth().height(RAIL_ITEM).depth(shape, bg, if (selected) null else MaterialTheme.colorScheme.outlineVariant, pressed = selected)
-            .clip(shape).clickable(role = Role.Tab, onClickLabel = c.title, onClick = onClick),
+        Modifier.fillMaxWidth().height(RAIL_ITEM).buttonFace(shape, MaterialTheme.colorScheme.surfaceContainerHigh, focused, selected, MaterialTheme.colorScheme.outlineVariant)
+            .clip(shape).clickable(touch, frameAround(shape), role = Role.Tab, onClickLabel = c.title, onClick = onClick),
         contentAlignment = if (compact) Alignment.Center else Alignment.CenterStart,
     ) {
-        if (compact) Icon(c.icon, c.title, Modifier.size(26.dp), tint = fg)
-        else Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(c.icon, null, Modifier.size(22.dp), tint = fg)
-            Text(
-                c.title, color = fg, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 10.dp),
-            )
+        if (compact) Icon(c.icon, c.title, Modifier.size(26.dp), tint = symbol)
+        else Row(Modifier.padding(horizontal = RAIL_SIDE), verticalAlignment = Alignment.CenterVertically) {
+            Icon(c.icon, null, Modifier.size(RAIL_ICON), tint = symbol)
+            Text(c.title, color = fg, style = name, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = RAIL_NAME_GAP))
         }
     }
 }
@@ -162,14 +184,8 @@ internal fun ThemeChoice(s: Settings, compact: Boolean, onReload: () -> Unit, on
     val chosen = if (ThemeId.isImported(id)) null else MapTheme.of(id)
     val buttons = QUICK_THEMES.map { t -> ThemeButton(t.short, t == chosen) { if (id != t.name) { s.mapTheme = t.name; onReload() } } } +
         ThemeButton("More …", chosen == null || chosen !in QUICK_THEMES, onMore)
-    val perRow = if (compact) 3 else 5
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (row in buttons.chunked(perRow)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (b in row) RaisedChip(b.label, b.selected, Modifier.weight(1f), height = 52.dp, onClick = b.onClick)
-                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
+        ChoiceChips(buttons.map { it.label }, { buttons[it].selected }, height = 52.dp, perRow = if (compact) 3 else 5) { buttons[it].onClick() }
         val note = if (chosen == null) "${ThemeId.title(id)} · imported theme" else "${chosen.title} · ${chosen.note}"
         Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

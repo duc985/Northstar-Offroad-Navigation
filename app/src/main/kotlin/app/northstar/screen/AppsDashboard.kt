@@ -12,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -83,8 +84,12 @@ private val APP_ICON = 52.dp
  * rev bar there are favorite apps in the middle and one widget of the rider's choice on the right.
  */
 @Composable
-internal fun AppsPanels(modifier: Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+internal fun AppsPanels(modifier: Modifier, /** Phone in portrait: the widget below the apps. */ narrow: Boolean = false) {
+    // A group of its own: to the right of an app is the widget, not a button of the bar below
+    if (narrow) Column(modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FavoritesPanel(Modifier.weight(0.45f).fillMaxWidth(), title = false)
+        WidgetPanel(Modifier.weight(0.55f).fillMaxWidth(), low = true)
+    } else Row(modifier.focusGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FavoritesPanel(Modifier.weight(0.42f).fillMaxHeight())
         WidgetPanel(Modifier.weight(0.58f).fillMaxHeight())
     }
@@ -93,7 +98,7 @@ internal fun AppsPanels(modifier: Modifier) {
 // ---------------------------------------------------------------- favorite apps
 
 @Composable
-private fun FavoritesPanel(modifier: Modifier) {
+private fun FavoritesPanel(modifier: Modifier, title: Boolean = true) {
     val context = LocalContext.current
     DashApps.load(context)
     val favorites by DashApps.favorites.collectAsState()
@@ -103,7 +108,7 @@ private fun FavoritesPanel(modifier: Modifier) {
     editing?.let { app -> AppEditDialog(app, favorites) { editing = null } }
 
     Column(modifier.depth(APPS_PANEL_SHAPE, NorthstarColors.Tile).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("APPS", color = NorthstarColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        if (title) Text("APPS", color = NorthstarColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         LazyVerticalGrid(
             GridCells.Adaptive(APP_TILE), Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -207,7 +212,7 @@ private fun AppEditDialog(app: ComponentName, favorites: List<ComponentName>, on
 // ---------------------------------------------------------------- widget
 
 @Composable
-private fun WidgetPanel(modifier: Modifier) {
+private fun WidgetPanel(modifier: Modifier, /** No height for the symbol. */ low: Boolean = false) {
     val context = LocalContext.current
     DashWidget.load(context)
     val id by DashWidget.id.collectAsState()
@@ -239,11 +244,11 @@ private fun WidgetPanel(modifier: Modifier) {
     Box(modifier.depth(APPS_PANEL_SHAPE, NorthstarColors.Tile).clip(APPS_PANEL_SHAPE)) {
         val info = if (id != AppWidgetManager.INVALID_APPWIDGET_ID) remember(id) { DashWidget.info(context, id) } else null
         if (info == null) {
-            Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Icon(NorthstarIcons.Apps, null, tint = NorthstarColors.Muted, modifier = Modifier.size(56.dp))
+            Column(Modifier.fillMaxSize().padding(if (low) 8.dp else 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                if (!low) Icon(NorthstarIcons.Apps, null, tint = NorthstarColors.Muted, modifier = Modifier.size(56.dp))
                 Text(
                     "A widget of your choice: weather, music player, messenger …", color = NorthstarColors.Muted, fontSize = 16.sp,
-                    textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 14.dp),
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = if (low) 6.dp else 14.dp),
                 )
                 Button({ picking = true }, Modifier.heightIn(min = 56.dp)) { Text("Choose widget", fontSize = 18.sp) }
             }
@@ -254,6 +259,9 @@ private fun WidgetPanel(modifier: Modifier) {
                     factory = { ctx ->
                         DashWidget.host(ctx).createView(ctx, id, info).apply {
                             setPadding(0, 0, 0, 0)
+                            // Touch only: the remote's frame would vanish in the widget, which shows none
+                            isFocusable = false
+                            descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
                             // Tell the widget its room on every size change, so it picks a fitting layout
                             addOnLayoutChangeListener { _, l, t, r, b, ol, ot, oR, oB ->
                                 if (r - l != oR - ol || b - t != oB - ot) with(density) {

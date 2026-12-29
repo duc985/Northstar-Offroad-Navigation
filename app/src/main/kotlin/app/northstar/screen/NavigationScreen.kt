@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -17,6 +18,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -29,22 +31,37 @@ import app.northstar.core.isNight
 import app.northstar.gpx.GpxRepository
 import app.northstar.location.LocationHub
 import app.northstar.map.NorthstarMap
+import app.northstar.map.OverviewMap
 import app.northstar.map.MapLook
 import app.northstar.map.MapStorage
 import app.northstar.map.Terrain
 import app.northstar.map.MapTheme
 import app.northstar.map.ThemeLoader
 import app.northstar.module.StatusChip
+import app.northstar.module.storageReady
 import app.northstar.modules.Modules
+import app.northstar.routing.RouteNavigator
+import app.northstar.routing.TrackDetour
 import app.northstar.settings.NightMode
 import app.northstar.settings.Settings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.withContext
 
 /** Opens the map files and shows the navigation screen – also without any map (maps come from the menu's download page). */
 @Composable
 internal fun MapScreen(incomingGpx: MutableState<Uri?>) {
     val context = LocalContext.current
-    val storage = remember { MapStorage(context) }
+    // Opened right after the device's start the shared storage with the maps can still be missing: wait for it
+    val storageThere by produceState(context.storageReady()) { while (!value) { delay(250); value = withContext(Dispatchers.IO) { context.storageReady() } } }
+    if (storageThere) MapScreen(remember { MapStorage(context) }, incomingGpx)
+    else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Waiting for the device's storage …", fontSize = 20.sp) }
+}
+
+@Composable
+private fun MapScreen(storage: MapStorage, incomingGpx: MutableState<Uri?>) {
+    val context = LocalContext.current
 
     // Open the map files in the background (several GB, header reading takes a moment)
     var maps by remember { mutableStateOf<MapStorage.OpenMaps?>(null) }
@@ -62,7 +79,11 @@ internal fun MapScreen(incomingGpx: MutableState<Uri?>) {
 
     val m = maps
     when {
-        m == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Loading maps …", fontSize = 20.sp) }
+        m == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            // Mostly done in a moment: then no text that only flashes up
+            val slow by produceState(false) { delay(500); value = true }
+            if (slow) Text("Loading maps …", fontSize = 20.sp)
+        }
         else -> NavigationScreen(m, storage, addMaps, incomingGpx)
     }
 }
@@ -76,20 +97,20 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     val context = LocalContext.current
     val activity = context as Activity
     val settings = remember { Settings(context) }
-    app.northstar.settings.ApplyScreenOrientation(activity, settings.orientation, settings.orientationFlipped)
+    app.northstar.settings.ApplyScreenOrientation(activity as androidx.activity.ComponentActivity, settings)
     val look = remember { MapLook(settings.mapScale, settings.labelScale, Terrain.folder(context, settings.demFolder), settings.hiddenMapPois, settings.mapTheme, storage.overviewFile(), settings.poiSize) }
     val map = remember(maps) { NorthstarMap(context, maps.stores, ThemeLoader.load(context, look.theme), look) }
+    val camera = remember(map) { MapCamera(context, map, settings) }
     DisposableEffect(map) {
         app.northstar.routing.StopFinder.store = map.dataStore
         onDispose {
             if (app.northstar.routing.StopFinder.store === map.dataStore) app.northstar.routing.StopFinder.store = null
-            map.center.let { settings.saveLastPosition(it.latitude, it.longitude, map.zoomLevel) }
+            camera.rememberPosition()
             map.destroy()
         }
     }
     val reload = { activity.recreate() }
 
-    val camera = remember(map) { MapCamera(context, map, settings) }
     val tracks = remember { TrackController(GpxRepository(context)) }
     val dock = remember { DockState(showAtStart = !settings.dashboard) }
     val dialogs = remember { MapDialogs() }
@@ -102,30 +123,35 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     /** Follow a track (null = stop); following one also brings the map back to the position. */
     fun follow(key: String?, reversed: Boolean) {
         tracks.follow(key, reversed)
+        // Back on the track, or on another one: the way back is not needed any more
+        if (key != null && key != RouteNavigator.KEY) TrackDetour.forget()
         if (key != null) camera.resumeFollow()
     }
 
     MapCameraEffects(camera, map, settings)
-    SideEffect { camera.menuOpen = menu.isOpen || startKey != null }
+    SideEffect { camera.menuOpen = menu.isOpen || startKey != null || dialogs.infoOpen }
     val savePoi = rememberPoiSaver(tracks)
     val markWaypoint = rememberWaypointMarker(savePoi)
-    RemoteSync(camera, map, settings, dialogs, markWaypoint)
+    val frame = remember { RemoteFrame() }
+    RemoteSync(camera, map, settings, dialogs, tracks, frame, markWaypoint)
     TrackSync(tracks, map, look, settings, nav)
     RouteSync(tracks, ::follow)
+    TrackDetourSync(tracks)
     val moduleChips = moduleSync(map, tracks, ::follow)
     val gps = rememberGpsStatus(map, camera, followingTrack = tracks.activeKey != null)
-    NightModeSync(map, settings, gps)
     app.northstar.obd.ObdSync(settings)
     val overview = rememberOverviewMap(settings, storage, tracks, nav)
+    NightModeSync(map, overview, settings, gps)
 
-    val importGpx = rememberGpxImport(tracks, map) { camera.lookElsewhere() }
+    val importGpx = rememberGpxImport(tracks) { camera.showArea(it) }
     LaunchedEffect(incomingGpx.value) {
         incomingGpx.value?.let { importGpx(it); incomingGpx.value = null }
     }
 
     NorthstarDarkTheme(highContrast = settings.highContrast, accent = settings.accent, style = settings.uiStyle) {
+        FrameParking(frame)
         // The status line in its strip at the top, everything else below it
-        TopStatusBar(gps, nav, moduleChips, settings) {
+        CompositionLocalProvider(LocalRemoteFrame provides frame) { TopStatusBar(gps, nav, moduleChips, settings) {
             MapOverlays(
                 map, nav, gps, settings, camera, tracks, dock, overview, settings.showStatusLine || moduleChips.isNotEmpty(), simulating,
                 onMenu = { menu.show() },
@@ -134,13 +160,20 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
                 onOpenModule = { menu.showModule(it) },
                 onReload = reload,
                 onFollow = ::follow,
-                onPoint = { dialogs.openPoint(map, it) },
+                onPoint = { dialogs.openCenter(map) },
                 pointOpen = dialogs.location != null,
+                onFuel = { dialogs.place = it.asPlace() },
+                onWaysBack = { dialogs.waysBack = true },
+                onForgetWay = { dialogs.forgetWay = true },
             )
-            MapDialogsHost(dialogs, map, dock, nav, tracks, camera, onOpenModule = { menu.showModule(it) }, savePoi = savePoi)
+            MapDialogsHost(
+                dialogs, map, dock, nav, tracks, camera, onOpenModule = { menu.showModule(it) }, savePoi = savePoi,
+                onStart = { startKey = it }, onFollow = ::follow,
+            )
             NavMenu(menu, tracks, camera, map, storage, settings, addMaps, reload, importGpx, onFollow = ::follow, nav = nav) { startKey = it }
             startKey?.let { key -> TrackStartDialog(key, tracks, ::follow, onOpenModule = { menu.showModule(it) }) { startKey = null } }
-        }
+            RouteReadyDialog(tracks)
+        } }
     }
 }
 
@@ -198,8 +231,8 @@ private fun ReplaySync(tracks: TrackController, follow: (key: String?, reversed:
 
 /** Night mode (on/off/automatic by sunrise-sunset at the current position) and high contrast – without recomposing the screen. */
 @Composable
-private fun NightModeSync(map: NorthstarMap, settings: Settings, gps: GpsStatus) {
-    LaunchedEffect(map) {
+private fun NightModeSync(map: NorthstarMap, overview: OverviewMap?, settings: Settings, gps: GpsStatus) {
+    LaunchedEffect(map, overview) {
         snapshotFlow {
             val night = when (settings.nightMode) {
                 NightMode.ON -> true
@@ -212,6 +245,9 @@ private fun NightModeSync(map: NorthstarMap, settings: Settings, gps: GpsStatus)
                 }
             }
             night to settings.highContrast
-        }.distinctUntilChanged().collect { (night, contrast) -> map.setLook(night, contrast) }
+        }.distinctUntilChanged().collect { (night, contrast) ->
+            map.setLook(night, contrast)
+            overview?.setLook(night, contrast)
+        }
     }
 }

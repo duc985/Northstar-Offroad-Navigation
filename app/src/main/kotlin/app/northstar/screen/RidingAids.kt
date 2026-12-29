@@ -5,10 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import app.northstar.core.daylight
 import app.northstar.core.nav.FuelAhead
 import app.northstar.core.nav.FuelCheck
@@ -19,6 +17,7 @@ import app.northstar.core.search.NamedPlace
 import app.northstar.core.search.distanceLabel
 import app.northstar.fuel.FuelTrip
 import app.northstar.location.LocationHub
+import app.northstar.routing.RouteGoal
 import app.northstar.routing.RouteNavigator
 import app.northstar.settings.Settings
 import app.northstar.ui.distance
@@ -38,19 +37,21 @@ internal fun backToTrackAction(tracks: TrackController, settings: Settings, open
 @Composable
 internal fun BackToTrackDialog(tracks: TrackController, onOpenModule: (String) -> Unit, onDismiss: () -> Unit) {
     val nav by LocationHub.state.collectAsState()
-    val fix = nav?.fix
+    val fix = currentFix(nav)
     val key = tracks.activeKey
     val track = tracks.activeTrack
     val join = if (track != null && fix != null) TrackJoin.nearest(track, fix.lat, fix.lon) else null
     if (key == null || track == null || key == RouteNavigator.KEY) { LaunchedEffect(Unit) { onDismiss() }; return }
     val name = track.name.ifBlank { tracks.activeEntry?.title ?: "track" }
     ToolDialog("Back to track", onDismiss) {
-        ToolHint(join?.let { "Nearest point of “$name”: ${distanceLabel(it.distanceM)} away" } ?: "No GPS position yet – routing needs one.")
+        ToolHint(join?.let { "Nearest point of “$name”: ${distanceLabel(it.distanceM)} away" } ?: "No GPS right now – routing needs a position.")
         if (join != null) {
             ProfileButton()
             ToolHint("Navigate there, then follow the track again")
-            RouterButtons(onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
-                RouteNavigator.start(p, NamedPlace(name, "Back to track", join.lat, join.lon), RouteNavigator.TrackRef(key, tracks.activeReversed))
+            val goal = RouteGoal(NamedPlace(name, "Back to track", join.lat, join.lon), RouteNavigator.TrackRef(key, tracks.activeReversed, join.alongM))
+            CloseWhenNavigating(goal, onDismiss)
+            RouterButtons(goal, join.distanceM, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
+                RouteNavigator.start(p, goal.destination, goal.then)
                 onDismiss()
             }
         }
@@ -62,22 +63,16 @@ internal fun fuelAhead(nav: NavState?, tracks: TrackController, rangeKm: Double)
     val match = nav?.match ?: return null
     if (tracks.activeKey == null) return null
     val station = nav.nextFuel?.let { (it.distanceM + it.offsetM) / 1000 }
-    val known = tracks.trackData?.track === tracks.activeTrack && tracks.trackData != null
-    return FuelCheck.check(rangeKm, station, match.remainingM / 1000, known)
+    // From the same fix as the station: the track's data can be there before the first fix that knows its stations
+    return FuelCheck.check(rangeKm, station, match.remainingM / 1000, nav.fuelKnown)
 }
 
-/** The range doesn't reach the next fuel on the track (or the track's end when none is ahead). ✕ hides it until it changes. */
+/** [fuelAhead] for the whole screen, its level without flicker (core `FuelCheck.steady`). */
 @Composable
-internal fun FuelWarningBanner(nav: NavState?, tracks: TrackController, settings: Settings) {
+internal fun rememberFuelAhead(nav: NavState?, tracks: TrackController): FuelAhead? {
     val trip by FuelTrip.state.collectAsState()
-    val f = if (settings.fuelWarning) fuelAhead(nav, tracks, trip.gauge.rangeKm) else null
-    val short = f?.level == FuelLevel.SHORT
-    var hidden by remember { mutableStateOf(false) }
-    LaunchedEffect(short, f?.stationKm == null) { hidden = false }
-    if (!short || hidden) return
-    val range = "range ${units.fromKm(trip.gauge.rangeKm).toInt()} ${units.distanceUnit}"
-    val text = f!!.stationKm?.let { "Next fuel ${units.fromKm(it).toInt()} ${units.distanceUnit} · $range" } ?: "No fuel on track · $range"
-    Banner(text, "OK", color = Color(0xF0E65100), onClose = null) { hidden = true }
+    val before = remember(tracks.activeKey) { arrayOfNulls<FuelLevel>(1) } // no state: read for the next fix only
+    return fuelAhead(nav, tracks, trip.gauge.rangeKm)?.let { FuelCheck.steady(it, before[0]) }.also { before[0] = it?.level }
 }
 
 /** Status line: "☀ 16:31 · 1 h 12" (sunset, daylight left) or "☾ ↑ 08:42" (next sunrise) – calculated offline. */

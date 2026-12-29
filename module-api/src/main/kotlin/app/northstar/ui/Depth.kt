@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
 /**
@@ -32,7 +33,8 @@ fun Modifier.depth(shape: Shape, color: Color, line: Color? = NorthstarColors.Li
         UiStyle.RAISED -> {
             // Solid (a see-through fill would let the shadow show through it, e.g. the tinted switched-on tiles)
             val base = if (color.alpha < 1f) color.compositeOver(NorthstarColors.Night) else color
-            val top = lighten(base, if (pressed) -0.06f else 0.07f)
+            // Dark petrol gets its light in petrol: white would turn it gray
+            val top = if (!pressed && base.luminance() < 0.1f) PETROL_LIGHT.copy(alpha = 0.12f).compositeOver(base) else lighten(base, if (pressed) -0.06f else 0.07f)
             val bottom = lighten(base, if (pressed) 0.08f else -0.06f)
             (if (pressed) Modifier else Modifier.shadow(10.dp, shape, ambientColor = Color.Black, spotColor = Color.Black))
                 .background(Brush.verticalGradient(listOf(top, bottom)), shape)
@@ -49,7 +51,7 @@ fun Modifier.depth(shape: Shape, color: Color, line: Color? = NorthstarColors.Li
         UiStyle.GLASS -> {
             // See-through (no real blur behind – Android draws the map in its own view), bright rim, soft shadow
             // A selected button stays solid (it must stand out in sunlight)
-            val alpha = if (pressed) 1f else if (color.alpha < 1f) 0.62f else 0.78f
+            val alpha = if (pressed) 1f else if (color.alpha < 1f) 0.74f else 0.78f
             Modifier.shadow(10.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
                 .background(
                     Brush.verticalGradient(listOf(lighten(color, 0.12f).copy(alpha = alpha), color.copy(alpha = alpha * 0.85f))),
@@ -63,6 +65,9 @@ fun Modifier.depth(shape: Shape, color: Color, line: Color? = NorthstarColors.Li
         }
     }
 }
+
+/** The light on top of a dark raised surface. */
+internal val PETROL_LIGHT = Color(0xFF35B5DC)
 
 /** True while the surfaces draw their own shadow and edges (not flat). */
 @Composable

@@ -65,6 +65,10 @@ class DownloadCatalogTest {
         assertEquals(20, t.size)
         assertEquals("N44E013", t.first()); assertEquals("N47E017", t.last())
         assertEquals(DemTiles.BASE_URL + "N46/N46E013.hgt.gz", DemTiles.url("N46E013"))
-        assertEquals(0, DemTiles.tilesFor(70.0, 10.0, 72.0, 12.0).size) // beyond SRTM
+        // Beyond SRTM's 60°: Jotunheimen, North Cape; the poles end the grid
+        assertEquals(listOf("N61E008"), DemTiles.tilesFor(61.4, 8.1, 61.7, 8.6))
+        assertEquals(listOf("N70E025", "N71E025"), DemTiles.tilesFor(70.9, 25.6, 71.2, 25.9))
+        assertEquals(listOf("S90E000", "N89E000"), DemTiles.tilesFor(-90.0, 0.1, -89.5, 0.2) + DemTiles.tilesFor(89.5, 0.1, 90.0, 0.2))
+        assertEquals(9_000_000L, DemTiles.estimatedBytes("N59E010")); assertEquals(4_000_000L, DemTiles.estimatedBytes("N60E010"))
     }
 }

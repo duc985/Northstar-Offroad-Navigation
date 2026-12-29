@@ -22,6 +22,8 @@ data class GpsFix(
     val altitudeM: Double? = null,
     /** Monotonic receive time (e.g. SystemClock.elapsedRealtime) – independent of GPS/device clock. */
     val receivedAtMs: Long = timeMillis,
+    /** Vertical accuracy of [altitudeM] (m), where the device reports one. */
+    val verticalAccuracyM: Double? = null,
 ) {
     /**
      * The fix with impossible values removed – everything that enters Northstar goes through here (GPS, ride logs):
@@ -35,8 +37,9 @@ data class GpsFix(
         val b = bearingDeg?.takeIf { it.isFinite() }?.let(::normalizeDegrees)
         val a = accuracyM?.takeIf { it.isFinite() && it >= 0.0 }
         val alt = altitudeM?.takeIf { it.isFinite() }
-        return if (s == speedMps && b == bearingDeg && a == accuracyM && alt == altitudeM) this
-        else copy(speedMps = s, bearingDeg = b, accuracyM = a, altitudeM = alt)
+        val va = verticalAccuracyM?.takeIf { it.isFinite() && it >= 0.0 }
+        return if (s == speedMps && b == bearingDeg && a == accuracyM && alt == altitudeM && va == verticalAccuracyM) this
+        else copy(speedMps = s, bearingDeg = b, accuracyM = a, altitudeM = alt, verticalAccuracyM = va)
     }
 }
 
@@ -64,8 +67,12 @@ data class NavState(
     val nextWaypoint: WaypointAhead?,
     val wrongDirection: Boolean,
     val reversed: Boolean,
+    /** The curve right after [nextCurve], its distance counted from there; null if it doesn't come soon. */
+    val afterCurve: CurveAhead? = null,
     /** Next fuel station within reach of the track ahead (distance along the track + detour). */
     val nextFuel: Ahead<FuelStation>? = null,
+    /** The map was searched for stations along the followed track: without [nextFuel] there is none ahead (else: not known yet). */
+    val fuelKnown: Boolean = false,
     /** Next gate/barrier/ford on the track ahead. */
     val nextObstacle: Ahead<Obstacle>? = null,
     /** Surface at the current position (from the offline map), null if unknown/not computed. */
@@ -76,6 +83,12 @@ data class NavState(
     val nearEnd: Boolean = false,
     /** Time between fixes the receiver delivers (s): 1.0 for most phones, 0.1–0.2 for 5–10 Hz receivers. */
     val fixIntervalS: Double = 1.0,
+    /** Height above sea level to show and record: the fix's, unless implausible (see [AltitudeFilter]). */
+    val altitudeM: Double? = null,
+    /** The followed track was ridden to its end (see [TrackFinish]); stays set until another track is followed. */
+    val finished: FinishedTrack? = null,
+    /** Next roundabout on the track ahead (from the offline map). */
+    val nextRoundabout: RoundaboutAhead? = null,
 )
 
 /**
@@ -89,6 +102,8 @@ class TrackSetup internal constructor(
     internal val matcher: TrackMatcher?,
     internal val curves: CurveDetector?,
     internal val waypointIndex: WaypointIndex?,
+    /** Followed again from here (along the track) after a break, e.g. at a fuel station. */
+    internal val resumeAtM: Double? = null,
 )
 
 /** Map-derived data of a track (direction independent), prepared in the background. */
@@ -97,6 +112,8 @@ class TrackExtras internal constructor(
     internal val fuelIndex: AlongTrackIndex<FuelStation>?,
     internal val surface: TrackSurface?,
     internal val elevation: ElevationProfile?,
+    /** The curves without the bends of the roundabouts, forward and reversed; null if there are none on the way. */
+    internal val curves: Pair<CurveDetector, CurveDetector>?,
 )
 
 /**
@@ -111,11 +128,13 @@ class NavigationEngine {
 
     private val headingFilter = HeadingFilter()
     private var autoZoom = AutoZoom()
+    private var altitudes = AltitudeFilter()
 
     private var track: Track? = null
     private var reversed = false
     private var matcher: TrackMatcher? = null
     private var curves: CurveDetector? = null
+    private var roundCurves: Pair<CurveDetector, CurveDetector>? = null
     private var waypointIndex: WaypointIndex? = null
     private var fuelIndex: AlongTrackIndex<FuelStation>? = null
     private var surface: TrackSurface? = null
@@ -128,8 +147,10 @@ class NavigationEngine {
     /** Receive time of the last fix that counted for the decisions (≈ one per second). */
     private var lastDecisionAt: Long? = null
 
-    /** Position shown while standing – kept until a fix moves clearly beyond the GPS noise. */
-    private var held: DisplayPose? = null
+    /** Position and heading shown while standing. */
+    private val standstill = Standstill()
+    private val finish = TrackFinish()
+    private val roundaboutNotice = RoundaboutNotice()
 
     // Wrong direction: progress along the track (in travel direction) over recent on-track fixes
     private val progress = ArrayDeque<Double>()
@@ -144,13 +165,17 @@ class NavigationEngine {
      */
     fun setTrack(setup: TrackSetup) {
         if (setup.track === track && setup.reversed == reversed) return
-        if (setup.track !== track) { fuelIndex = null; surface = null; elevation = null }
+        if (setup.track !== track) { fuelIndex = null; surface = null; elevation = null; roundCurves = null }
         track = setup.track
         reversed = setup.reversed
         matcher = setup.matcher
         curves = setup.curves
         waypointIndex = setup.waypointIndex
         progress.clear(); wrongDirection = false
+        // Another track or direction: the map turns to it, standing too. The end of following leaves the map as it is
+        if (track != null) standstill.reset()
+        finish.reset()
+        setup.resumeAtM?.let { m -> track?.let { finish.resumeAt(if (reversed) it.lengthMeters - m else m) } }
     }
 
     /**
@@ -160,12 +185,14 @@ class NavigationEngine {
     fun reset() {
         headingFilter.reset()
         autoZoom = AutoZoom()
+        altitudes = AltitudeFilter()
         matcher?.reset()
         lastFixTime = null
         courses.clear()
         intervals.clear()
         lastDecisionAt = null
-        held = null
+        standstill.reset()
+        finish.reset()
         progress.clear(); wrongDirection = false
     }
 
@@ -177,7 +204,7 @@ class NavigationEngine {
     fun setTrackData(extras: TrackExtras) {
         if (extras.track !== track) return
         extras.fuelIndex?.let { fuelIndex = it }
-        extras.surface?.let { surface = it }
+        extras.surface?.let { surface = it; roundCurves = extras.curves }
         extras.elevation?.let { elevation = it }
     }
 
@@ -198,7 +225,8 @@ class NavigationEngine {
         val gpsHeading = headingFilter.update(fix.bearingDeg, fix.speedMps, dt)
         // Raw GPS course – only while moving (below that it is noise) and right after the previous fix
         val course = fix.bearingDeg?.takeIf { speed >= COURSE_MIN_MPS && dt <= 2.0 }
-        val zoom = autoZoom.update(speed * 3.6)
+        val zoom = autoZoom.update(speed * 3.6, now)
+        val altitude = altitudes.update(fix)
         // The pose is predicted to when the next fix is due: the camera reaches it just then
         val horizon = interval
 
@@ -236,16 +264,8 @@ class NavigationEngine {
             while (courses.size > 1 && now - courses.first().first > TURN_SPAN_MAX_MS) courses.removeFirst()
         }
 
-        // Standing: GPS wanders a few metres per fix – keep the shown position (no redraw every second,
-        // no "creeping" arrow) until the fix is clearly further away than its own noise
-        val h = held
-        if (speed < STANDING_MPS && h != null &&
-            distanceMeters(GeoPoint(h.lat, h.lon), GeoPoint(display.lat, display.lon)) < maxOf(HOLD_M, fix.accuracyM ?: 0.0)
-        ) {
-            display = h.copy(headingDeg = display.headingDeg ?: h.headingDeg)
-            predicted = display
-        }
-        held = display
+        // Standing: GPS wanders a few metres per fix, and the track's direction with it – the shown pose stays
+        standstill.hold(display, speed, fix.accuracyM, now)?.let { display = it; predicted = it }
 
         // Wrong direction: clearly moving backwards along the track for ~100 m (one entry per second)
         if (match == null || match.offTrack) {
@@ -262,7 +282,12 @@ class NavigationEngine {
         }
 
         val onTrack = match != null && !match.offTrack && !wrongDirection
+        val rounds = surface?.roundabouts(reversed)
+        val nextRoundabout = roundaboutNotice.update(if (onTrack) rounds?.nextAhead(match!!.doneM) else null, speed)
+        val curves = roundCurves?.let { if (reversed) it.second else it.first } ?: curves
         val nextCurve = if (onTrack) curves?.nextCurve(match!!.doneM)?.let { CurveAhead(it, (it.startM - match.doneM).coerceAtLeast(0.0)) } else null
+        // A roundabout in between comes first: no "then" across it
+        val afterCurve = nextCurve?.let { curves?.soonAfter(it.curve, match!!.doneM) }?.takeIf { a -> nextRoundabout == null || nextRoundabout.pass.startM > a.curve.startM }
         val nextWaypoint = if (match != null) waypointIndex?.nextAhead(match.alongM, reversed) else null
         val nextFuel = if (match != null) fuelIndex?.nextAhead(match.alongM, reversed, minAheadM = 0.0) else null
         val nextObstacle = if (onTrack) surface?.obstacles?.nextAhead(match!!.alongM, reversed, minAheadM = 0.0)?.takeIf { it.distanceM <= OBSTACLE_RANGE_M } else null
@@ -270,12 +295,14 @@ class NavigationEngine {
         val climb = if (match != null) elevation?.climbAhead(match.alongM, reversed) else null
         val nearEnd = match != null && !match.offTrack && !wrongDirection && match.remainingM < END_M
 
+        val finished = t != null && match != null && finish.update(t, reversed, match, GeoPoint(fix.lat, fix.lon), speed, now)
+
         return NavState(
             fix = fix, speedMps = speed, display = display, predicted = predicted, snapped = snapped,
-            autoZoom = zoom, match = match, nextCurve = nextCurve, nextWaypoint = nextWaypoint,
+            autoZoom = zoom, match = match, nextCurve = nextCurve, afterCurve = afterCurve, nextWaypoint = nextWaypoint,
             wrongDirection = wrongDirection, reversed = reversed,
-            nextFuel = nextFuel, nextObstacle = nextObstacle, surface = surfaceNow, climb = climb, nearEnd = nearEnd,
-            fixIntervalS = interval,
+            nextFuel = nextFuel, fuelKnown = match != null && fuelIndex != null, nextObstacle = nextObstacle, surface = surfaceNow, climb = climb, nearEnd = nearEnd,
+            fixIntervalS = interval, altitudeM = altitude, finished = if (finished) FinishedTrack(t!!, reversed) else null, nextRoundabout = nextRoundabout,
         )
     }
 
@@ -318,9 +345,9 @@ class NavigationEngine {
 
     companion object {
         /** Builds the track-dependent helpers (expensive for long tracks – call off the main thread). */
-        fun prepareTrack(track: Track?, reversed: Boolean, waypoints: List<Waypoint>): TrackSetup = TrackSetup(
-            track, reversed,
-            matcher = track?.let { TrackMatcher(it, reversed) },
+        fun prepareTrack(track: Track?, reversed: Boolean, waypoints: List<Waypoint>, resumeAtM: Double? = null): TrackSetup = TrackSetup(
+            track, reversed, resumeAtM = resumeAtM,
+            matcher = track?.let { TrackMatcher(it, reversed).apply { if (resumeAtM != null) resumeAt(resumeAtM) } },
             curves = track?.let { CurveDetector(it, reversed) },
             waypointIndex = track?.let { WaypointIndex(it, waypoints) },
         )
@@ -330,6 +357,9 @@ class NavigationEngine {
             track,
             fuelIndex = fuel?.let { AlongTrackIndex(track, it, FUEL_OFFSET_M, { f -> f.lat }, { f -> f.lon }) },
             surface = surface, elevation = elevation,
+            curves = surface?.takeIf { it.roundabouts(false).passes.isNotEmpty() || it.roundabouts(true).passes.isNotEmpty() }?.let {
+                CurveDetector(track, false, it.roundabouts(false).bends) to CurveDetector(track, true, it.roundabouts(true).bends)
+            },
         )
 
         private const val SNAP_M = 20.0
@@ -343,10 +373,6 @@ class NavigationEngine {
         private const val TURN_SPAN_MAX_MS = 2_000L
         /** Gaps the fix rate is taken from. */
         private const val INTERVALS = 9
-        /** Below this speed (≈ 3.6 km/h) the rider is standing. */
-        const val STANDING_MPS = 1.0
-        /** While standing, position changes smaller than this (or the GPS accuracy) are noise – two fixes ±4 m apart differ by up to 8 m. */
-        const val HOLD_M = 8.0
         /** Fuel stations up to this far from the track count as "along the track". */
         const val FUEL_OFFSET_M = 5_000.0
         /** Obstacles are announced (visually) within this distance. */

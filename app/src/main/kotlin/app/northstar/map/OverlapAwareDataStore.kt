@@ -4,6 +4,7 @@ import org.mapsforge.core.model.Tile
 import org.mapsforge.map.datastore.MapDataStore
 import org.mapsforge.map.datastore.MapReadResult
 import org.mapsforge.map.datastore.MultiMapDataStore
+import org.mapsforge.map.reader.MapFile
 
 /**
  * Several map files as one. Where maps overlap (e.g. "Balkan" contains Slovenia) the data would come
@@ -19,6 +20,11 @@ class OverlapAwareDataStore : MultiMapDataStore(DataPolicy.RETURN_ALL) {
         deduplicating.addMapDataStore(mapDataStore, false, false)
         stores += mapDataStore
     }
+
+    /** Changes when a map is added, removed or replaced by a newer one. */
+    val signature: String get() = stores.map { s ->
+        (s as? MapFile)?.mapFileInfo?.let { "${it.fileSize} ${it.mapDate} ${it.boundingBox}" } ?: s.boundingBox().toString()
+    }.sorted().joinToString("|")
 
     private fun overlaps(tile: Tile): Boolean = stores.count { it.supportsTile(tile) } > 1
     private fun overlaps(upperLeft: Tile, lowerRight: Tile): Boolean {

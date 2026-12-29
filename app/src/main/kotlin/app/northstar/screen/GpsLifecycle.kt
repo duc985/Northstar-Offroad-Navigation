@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import app.northstar.core.nav.LastFix
 import app.northstar.location.LocationHub
 import app.northstar.location.NavService
 import app.northstar.map.NorthstarMap
@@ -33,7 +34,7 @@ import app.northstar.ui.batteryState
 import kotlinx.coroutines.delay
 
 /** Without a new fix for longer than this, GPS is considered lost. */
-private const val GPS_TIMEOUT_MS = 10_000L
+internal const val GPS_TIMEOUT_MS = LastFix.CURRENT_MS
 
 /** Permission, location switch, GPS reception, battery and the clock – refreshed every second. */
 @Stable
@@ -42,6 +43,9 @@ internal class GpsStatus(context: Context) {
         internal set
     /** Location switched on in Android. */
     var locationOn by mutableStateOf(true)
+        internal set
+    /** The device has a GPS receiver. */
+    var hasReceiver by mutableStateOf(true)
         internal set
     /** A fix arrived recently. */
     var gpsOk by mutableStateOf(false)
@@ -53,7 +57,10 @@ internal class GpsStatus(context: Context) {
         internal set
 }
 
-private fun locationGranted(c: Context) =
+/** False only if the device says so: without a GPS receiver Android has no GPS provider. */
+internal fun hasGps(manager: LocationManager?): Boolean = manager == null || LocationManager.GPS_PROVIDER in manager.allProviders
+
+internal fun locationGranted(c: Context) =
     ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
 /**
@@ -111,6 +118,7 @@ internal fun rememberGpsStatus(map: NorthstarMap, camera: MapCamera, followingTr
             if (!gps.hasPermission) gps.hasPermission = locationGranted(context)
             val elapsed = SystemClock.elapsedRealtime()
             val s = LocationHub.state.value
+            if (s == null) gps.hasReceiver = hasGps(locationManager)
             // When it really arrived – a replayed fix carries the ride's time
             gps.gpsOk = s != null && elapsed - LocationHub.publishedAtMs < GPS_TIMEOUT_MS
             map.setGpsState(s?.fix?.accuracyM, s != null && !gps.gpsOk)

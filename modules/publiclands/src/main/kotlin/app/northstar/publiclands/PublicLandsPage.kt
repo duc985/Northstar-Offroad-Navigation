@@ -33,10 +33,10 @@ import app.northstar.core.publiclands.PublicLandTiles
 import app.northstar.core.units
 import app.northstar.ui.Button
 import app.northstar.ui.Card
+import app.northstar.ui.ChoiceChips
 import app.northstar.ui.Hint
 import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.OutlinedButton
-import app.northstar.ui.RaisedChip
 import app.northstar.ui.TextButton
 import app.northstar.ui.ToggleGrid
 import app.northstar.ui.ToggleTile
@@ -86,9 +86,7 @@ internal fun PublicLandsPage() {
         Card {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Overlay opacity", style = MaterialTheme.typography.titleMedium)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (p in PublicLandsModule.OPACITIES) RaisedChip("$p %", p == opacity, Modifier.weight(1f), height = 52.dp) { m.setOpacity(p) }
-                }
+                PublicLandsModule.OPACITIES.let { all -> ChoiceChips(all.map { "$it %" }, { all[it] == opacity }, height = 52.dp) { m.setOpacity(all[it]) } }
                 Text("How strongly the overlays cover the map below", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

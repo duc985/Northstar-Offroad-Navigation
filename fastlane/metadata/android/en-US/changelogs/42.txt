@@ -1,0 +1,12 @@
+New:
+- Dashboard in portrait, on tablets and phones
+- Handlebar remote: the joystick moves a yellow frame over the buttons, on dashboards, in menus and dialogs
+- Search for restaurants and motorcycle dealers
+- Following ends by itself at the end of the track
+
+Improved:
+- The map keeps still while you stand
+- Auto-zoom glides, closer below 30 km/h
+- "Reverse" and "Stop following" ask first
+- The search finds many more cafés
+- "Fuel on track" and "Fuel nearby" instead of "Next fuel"

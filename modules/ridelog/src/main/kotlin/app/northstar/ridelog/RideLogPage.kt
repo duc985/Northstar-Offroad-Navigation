@@ -1,5 +1,9 @@
 package app.northstar.ridelog
 
+import androidx.compose.ui.focus.focusRequester
+import app.northstar.ui.rememberQuestionFrame
+import androidx.compose.foundation.shape.RoundedCornerShape
+import app.northstar.ui.framedOnFocus
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,7 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import app.northstar.ui.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import app.northstar.ui.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import app.northstar.ui.TextButton
@@ -75,7 +79,7 @@ internal fun RideLogPage(host: ModuleHost) {
             "GPS returns when the ride ends or with Stop. Replays are not logged.")
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Speed", style = MaterialTheme.typography.bodyLarge)
-            for (s in SPEEDS) FilterChip(selected = speed == s, onClick = { speed = s; RideLogModule.replaySpeed = s }, label = { Text("$s×") })
+            for (s in SPEEDS) FilterChip(selected = speed == s, onClick = { speed = s; RideLogModule.replaySpeed = s }, label = { Text("$s×") }, modifier = Modifier.framedOnFocus(RoundedCornerShape(8.dp)))
         }
         if (replaying) Button(onClick = { host.stopReplay() }) { Text("Stop replay") }
         val list = files ?: return@Column
@@ -87,8 +91,9 @@ internal fun RideLogPage(host: ModuleHost) {
                 LogRow(f, bytes,
                     onReplay = {
                         scope.launch {
-                            val steps = withContext(Dispatchers.IO) { runCatching { RideLogSteps.read(f) }.getOrDefault(emptyList()) }
-                            if (steps.none { it is ReplayStep.Fix }) Toast.makeText(context, "No positions in this log", Toast.LENGTH_SHORT).show()
+                            val steps = withContext(Dispatchers.IO) { runCatching { RideLogSteps.read(f) }.getOrNull() }
+                            if (steps == null) Toast.makeText(context, "This log can't be read", Toast.LENGTH_SHORT).show()
+                            else if (steps.none { it is ReplayStep.Fix }) Toast.makeText(context, "No positions in this log", Toast.LENGTH_SHORT).show()
                             else host.replay(steps, speed.toDouble())
                         }
                     },
@@ -104,19 +109,20 @@ internal fun RideLogPage(host: ModuleHost) {
 @Composable
 private fun LogRow(f: File, bytes: Long, onReplay: () -> Unit, onShare: () -> Unit, onSave: () -> Unit, onDelete: () -> Unit) {
     var confirm by remember(f) { mutableStateOf(false) }
+    val frame = rememberQuestionFrame(confirm) { confirm = false }
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(f.nameWithoutExtension.removePrefix("ride-log_"), style = MaterialTheme.typography.bodyLarge)
             Text(size(bytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (confirm) {
-            TextButton(onClick = { confirm = false }) { Text("Cancel") }
-            DangerButton("Delete", onDelete)
+            TextButton(onClick = { confirm = false }, modifier = Modifier.focusRequester(frame.no)) { Text("Cancel") }
+            DangerButton("Delete", onClick = onDelete)
         } else {
             IconButton(onClick = onReplay) { Icon(NorthstarIcons.Play, "Replay ride") }
             IconButton(onClick = onShare) { Icon(NorthstarIcons.Share, "Share") }
             IconButton(onClick = onSave) { Icon(NorthstarIcons.Save, "Save as …") }
-            IconButton(onClick = { confirm = true }) { Icon(NorthstarIcons.Delete, "Delete log", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            IconButton(onClick = { confirm = true }, modifier = Modifier.focusRequester(frame.asked)) { Icon(NorthstarIcons.Delete, "Delete log", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }

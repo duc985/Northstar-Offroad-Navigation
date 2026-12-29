@@ -84,4 +84,33 @@ class SpotLookupTest {
     fun `nothing known`() {
         assertTrue(SpotLookup.describe(lat, lon, listOf(SpotElement(mapOf("highway" to "track"), DoubleArray(0), DoubleArray(0))), emptyList()).isEmpty)
     }
+
+    /** A square around the spot, [halfM] metres to each side. */
+    private fun area(halfM: Double, vararg tags: Pair<String, String>): SpotElement {
+        val h = halfM * m
+        return SpotElement(mapOf(*tags), doubleArrayOf(lat - h, lat + h, lat + h, lat - h, lat - h), doubleArrayOf(lon - h, lon - h, lon + h, lon + h, lon - h))
+    }
+
+    @Test
+    fun `a symbol is the point right there, not a neighbour`() {
+        val near = listOf(point(12.0, "amenity" to "cafe", "name" to "Next Door"), point(0.0, "amenity" to "fuel", "brand" to "Shell"))
+        val p = SpotLookup.placeAt(lat, lon, near)!!
+        assertEquals("Shell" to "fuel", p.name to p.kind)
+        assertEquals(lat to lon, p.lat to p.lon)
+    }
+
+    @Test
+    fun `a symbol in the middle of an area is the smallest one around it, and a point comes first`() {
+        val zoo = area(300.0, "tourism" to "zoo", "name" to "Zoo")
+        val cafe = area(10.0, "amenity" to "cafe", "name" to "Bear Café")
+        assertEquals("Bear Café", SpotLookup.placeAt(lat, lon, listOf(zoo, cafe))!!.name)
+        assertEquals("Kiosk", SpotLookup.placeAt(lat, lon, listOf(zoo, cafe, point(0.0, "shop" to "kiosk", "name" to "Kiosk")))!!.name)
+    }
+
+    @Test
+    fun `a peak has its name, a gate and a road nothing to tell`() {
+        val peak = SpotLookup.placeAt(lat, lon, listOf(point(0.0, "natural" to "peak", "name" to "Triglav")))!!
+        assertEquals("Triglav" to "peak", peak.name to peak.kind)
+        assertNull(SpotLookup.placeAt(lat, lon, listOf(point(0.0, "barrier" to "gate"), road(0.0, "name" to "Mill Lane"))))
+    }
 }

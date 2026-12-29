@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -20,7 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import app.northstar.BuildConfig
 import app.northstar.data.TrackData
-import app.northstar.data.TrackDataLoader
 import app.northstar.download.MapDownloads
 import app.northstar.core.nav.AlongTrackIndex
 import app.northstar.core.nav.NavState
@@ -40,7 +40,6 @@ import app.northstar.ui.ModulesUi
 import app.northstar.ui.TrackActions
 import app.northstar.ui.TrackSummary
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -128,19 +127,24 @@ internal fun NavMenu(
 
     // Map theme picker (Settings > Map), above the menu
     var choosingTheme by remember { mutableStateOf(false) }
+    var reversing by remember { mutableStateOf(false) }
+    var stopping by remember { mutableStateOf(false) }
     if (choosingTheme) ThemeDialog(settings, reload) { choosingTheme = false }
     if (!menu.isOpen) return
     // Finished ride recordings for the bottom of the GPX page (read again each time the page opens)
-    val recordings by produceState(emptyList<app.northstar.ui.RecordingItem>(), menu.page, tracks.entries) {
+    var recordingsVersion by remember { mutableIntStateOf(0) }
+    val recordings by produceState(emptyList<app.northstar.ui.RecordingItem>(), menu.page, tracks.entries, recordingsVersion) {
         value = withContext(Dispatchers.IO) {
             app.northstar.recording.TrackRecorder.list(context).map { f ->
                 app.northstar.ui.RecordingItem(
-                    f, f.nameWithoutExtension.replace('_', ' '),
+                    f, app.northstar.recording.TrackRecorder.title(f),
                     runCatching { app.northstar.recording.TrackRecorder.lengthM(context, f) }.getOrNull(), f.lastModified(),
                 )
             }
         }
     }
+    if (reversing) ReverseDialog(tracks, onFollow) { reversing = false }
+    if (stopping) StopDialog(tracks, { onFollow(null, false) }) { stopping = false }
     val ownPoiFile = remember(tracks.entries) { folderSync.ownPoiFile }
     // "+ POI" on the GPX page: the search, a tap on a result adds it to "My POIs"
     var addingPoi by remember { mutableStateOf(false) }
@@ -161,45 +165,27 @@ internal fun NavMenu(
         tracks = TrackActions(
             onImport = { pickGpx.launch(arrayOf("application/gpx+xml", "application/xml", "text/xml", "application/zip", "application/octet-stream")) },
             onToggle = { keys, visible -> tracks.setVisible(keys, visible) },
-            onZoomTo = { b ->
-                camera.lookElsewhere()
-                map.resetRotation()
-                map.zoomTo(b.minLat, b.minLon, b.maxLat, b.maxLon)
-                menu.close()
-            },
-            onDelete = { entry -> tracks.delete(entry) },
+            onZoomTo = { b -> camera.showArea(b); menu.close() },
+            onDelete = { entry, part -> tracks.delete(entry, part) },
             // "Start" asks first: navigate to the track's start, or follow it right away
-            onFollow = { key -> if (key != null) { menu.close(); onStart(key) } else onFollow(null, false) },
-            onReverse = { onFollow(tracks.activeKey, !tracks.activeReversed) },
+            onFollow = { key -> if (key != null) { menu.close(); onStart(key) } else stopping = true },
+            onReverse = { reversing = true },
             onSimulate = if (BuildConfig.DEBUG) { track ->
                 NavService.simulate(context, track)
                 camera.resumeFollow()
                 menu.close()
             } else null,
-            onInfo = { t ->
-                // The followed track is analysed already; others are read from the map now (cancelled with the popup)
-                tracks.trackData?.takeIf { it.track === t }?.let { summarize(it, false) }
-                    ?: withContext(Dispatchers.IO) { summarize(TrackDataLoader.load(t, map.dataStore, map.dem) { ensureActive() }, false) }
-            },
-            onPoiInfo = { w ->
-                val fix = nav?.fix
-                app.northstar.ui.PoiFacts(
-                    withContext(Dispatchers.IO) { app.northstar.search.SpotReader(map.dataStore).read(w.lat, w.lon) { ensureActive() } },
-                    fix?.let { app.northstar.core.distanceMeters(app.northstar.core.GeoPoint(it.lat, it.lon), app.northstar.core.GeoPoint(w.lat, w.lon)) },
-                )
-            },
+            onInfo = { trackSummary(it, tracks, map) },
+            onPoiInfo = { poiFacts(it, nav, map) },
             onRename = { entry, title ->
                 scope.launch { Toast.makeText(context, folderSync.rename(entry, title), Toast.LENGTH_SHORT).show() }
             },
+            colors = tracks.colors,
+            onColor = { key, color -> tracks.setColor(key, color) },
             sortByDate = tracks.sortByDate,
             onSortByDate = { tracks.changeSortByDate(it) },
             onAddPoi = { addingPoi = true },
-            onShowPoi = { w ->
-                camera.lookElsewhere()
-                map.resetRotation()
-                map.zoomTo(w.lat - 0.004, w.lon - 0.004, w.lat + 0.004, w.lon + 0.004)
-                menu.close()
-            },
+            onShowPoi = { w -> camera.showPlace(w.lat, w.lon); menu.close() },
             ownPoiFile = ownPoiFile,
             folders = folderSync.folders,
             poiColor = settings.poiColor,
@@ -214,8 +200,14 @@ internal fun NavMenu(
                         .onFailure { Toast.makeText(context, "Can't add: ${it.message?.take(60)}", Toast.LENGTH_LONG).show() }
                 }
             },
+            onRenameRecording = { file, title ->
+                scope.launch {
+                    Toast.makeText(context, folderSync.renameRecording(file, title), Toast.LENGTH_SHORT).show()
+                    recordingsVersion++
+                }
+            },
             sync = SyncFolderUi(
-                label = folderSync.label, status = folderSync.status, busy = folderSync.busy,
+                label = folderSync.label, status = folderSync.status, problem = folderSync.problem, busy = folderSync.busy,
                 onChoose = { pickSyncFolder.launch(null) },
                 onSync = { scope.launch { folderSync.sync() } },
             ),
@@ -264,5 +256,6 @@ internal fun summarize(d: TrackData, reversed: Boolean): TrackSummary {
         fuelCount = AlongTrackIndex(d.track, d.fuel, NavigationEngine.FUEL_OFFSET_M, { it.lat }, { it.lon }).onTrack.size,
         rideHours = RideTime.hours(d.track.lengthMeters / 1000, d.surface?.summaryKm),
         climbEstimated = d.elevationFromDem,
+        progress = d.surface?.progress,
     )
 }

@@ -90,11 +90,13 @@ class SyncFolder(private val context: Context, private val repo: GpxRepository) 
                         val owned = synced.values.map { it.localName }.toSet() - leaving
                         val name = fetch(tree, docs.getValue(action.remote.path)) { tmp -> adoptOrCopy(tmp, action.remote.path, owned) }
                         synced[action.remote.path] = FolderSyncPlan.Synced(action.remote.path, action.remote.stamp, name)
+                        if (name !in leaving) repo.restoreParts(name) // new here, not just moved
                         leaving -= name // taken over once only
                         added++
                     }
                     is Action.Update -> {
                         fetch(tree, docs.getValue(action.remote.path)) { tmp -> tmp.copyTo(File(dir, action.localName), overwrite = true) }
+                        repo.restoreParts(action.localName)
                         synced[action.remote.path] = FolderSyncPlan.Synced(action.remote.path, action.remote.stamp, action.localName)
                         updated++
                     }
@@ -142,6 +144,27 @@ class SyncFolder(private val context: Context, private val repo: GpxRepository) 
         if (!ok) synced[s.path] = s.copy(localName = file.name)
         prefs.edit { putStringSet(KEY_SYNCED, synced.values.map(FolderSyncPlan::encode).toSet()) }
         ok
+    }
+
+    /**
+     * The recording [oldName] is now [file]: its copy in recordings/ gets the new name and content, instead of a second
+     * copy beside the old one. One that was never copied, or that the rider deleted there, is left to the next [sync].
+     */
+    fun renameRecording(oldName: String, file: File): Unit = synchronized(LOCK) {
+        val tree = tree ?: return
+        val base = baseId ?: return
+        val uploaded = uploadedStamps(KEY_UPLOADED)
+        if (uploaded.remove(oldName) == null) return
+        runCatching {
+            val dirId = subDir(tree, base, RECORDINGS)
+            children(tree, dirId).firstOrNull { it.name == oldName }?.let { doc ->
+                val uri = docUri(tree, doc.id)
+                requireNotNull(resolver.openOutputStream(uri, "wt")) { "cannot write $oldName" }.use { out -> file.inputStream().use { it.copyTo(out) } }
+                if (oldName != file.name) DocumentsContract.renameDocument(resolver, uri, file.name)
+            }
+            uploaded[file.name] = uploadStamp(file)
+        }.onFailure { Log.w(TAG, "renaming $oldName in the sync folder failed – copied anew", it) }
+        saveUploaded(KEY_UPLOADED, uploaded)
     }
 
     /**
@@ -225,9 +248,8 @@ class SyncFolder(private val context: Context, private val repo: GpxRepository) 
     /** Copies new or changed [files] into the folder [dirId]; what was copied is remembered under [key]. Returns (copied, failed). */
     private fun upload(tree: Uri, dirId: String, files: List<File>, key: String): Pair<Int, Int> {
         var copied = 0; var failed = 0
-        val before = prefs.getStringSet(key, emptySet()).orEmpty()
-            .mapNotNull { l -> l.split('\t').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap().toMutableMap()
-        val local = files.associate { it.name to "${it.length()}:${it.lastModified()}" }
+        val before = uploadedStamps(key)
+        val local = files.associate { it.name to uploadStamp(it) }
         val pending = FolderSyncPlan.toUpload(local, before)
         if (pending.isEmpty()) return 0 to 0
         val existing = runCatching { children(tree, dirId).associate { it.name to it.id } }.getOrDefault(emptyMap())
@@ -241,9 +263,17 @@ class SyncFolder(private val context: Context, private val repo: GpxRepository) 
                 copied++
             }.onFailure { failed++; Log.w(TAG, "copying $name failed", it) }
         }
-        prefs.edit { putStringSet(key, before.map { (k, v) -> "$k\t$v" }.toSet()) }
+        saveUploaded(key, before)
         return copied to failed
     }
+
+    /** File name → stamp at its last copy into the folder. */
+    private fun uploadedStamps(key: String): MutableMap<String, String> = prefs.getStringSet(key, emptySet()).orEmpty()
+        .mapNotNull { l -> l.split('\t').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap().toMutableMap()
+
+    private fun saveUploaded(key: String, stamps: Map<String, String>) = prefs.edit { putStringSet(key, stamps.map { (k, v) -> "$k\t$v" }.toSet()) }
+
+    private fun uploadStamp(file: File) = "${file.length()}:${file.lastModified()}"
 
     /** Copies a document into a temporary file (size-limited), checks it is valid GPX and hands it to [use]. */
     private fun <T> fetch(tree: Uri, docId: String, use: (File) -> T): T {

@@ -66,7 +66,7 @@ fun PageHeader(title: String, onBack: () -> Unit, action: (@Composable () -> Uni
 fun RoundButton(icon: ImageVector, description: String, onClick: () -> Unit) {
     Surface(
         onClick = onClick, shape = CircleShape, color = Color.Transparent,
-        modifier = Modifier.size(52.dp).depth(CircleShape, MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.size(52.dp).depth(CircleShape, MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.outlineVariant).framedOnFocus(CircleShape),
     ) {
         Box(contentAlignment = Alignment.Center) { Icon(icon, description, Modifier.size(24.dp)) }
     }
@@ -90,7 +90,7 @@ fun Tile(modifier: Modifier = Modifier, on: Boolean = false, onClick: (() -> Uni
     val line = if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant
     val look = modifier.depth(TileShape, color, line)
     val inner: @Composable () -> Unit = { Column(Modifier.padding(14.dp), content = content) }
-    if (onClick != null) Surface(onClick = onClick, modifier = look, shape = TileShape, color = Color.Transparent, content = inner)
+    if (onClick != null) Surface(onClick = onClick, modifier = look.buttonsInside().framedOnFocus(TileShape), shape = TileShape, color = Color.Transparent, content = inner)
     else Surface(modifier = look, shape = TileShape, color = Color.Transparent, content = inner)
 }
 
@@ -141,7 +141,7 @@ fun ToggleTile(
         modifier = modifier.heightIn(min = 70.dp).depth(
             TileShape, if (on) accentColors.soft else MaterialTheme.colorScheme.surfaceContainerHigh,
             if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant,
-        ),
+        ).buttonsInside().framedOnFocus(TileShape),
         shape = TileShape, color = Color.Transparent,
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -194,9 +194,9 @@ fun ToggleRow(title: String, description: String, checked: Boolean, enabled: Boo
 }
 
 @Composable
-fun DangerButton(text: String, onClick: () -> Unit) {
+fun DangerButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Button(
-        onClick = onClick,
+        onClick = onClick, modifier = modifier,
         colors = ButtonDefaults.buttonColors(containerColor = NorthstarColors.Danger, contentColor = NorthstarColors.Night),
     ) { Text(text) }
 }

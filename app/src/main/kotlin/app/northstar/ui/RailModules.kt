@@ -16,7 +16,7 @@ import app.northstar.module.NorthstarModule
 internal val RAIL_MODULES = setOf(REMOTE_MODULE, GROUP_MODULE, PUBLIC_LANDS_MODULE, OVERLAYS_MODULE)
 
 /** The modules the "Functions" page lists. */
-internal val ModulesUi.listed: List<NorthstarModule> get() = all.filter { it.id !in RAIL_MODULES }
+internal val ModulesUi.listed: List<NorthstarModule> get() = all.filter { it.id !in RAIL_MODULES && !it.alwaysOn }
 
 /**
  * The switch of a rail module: asks before switching off when the module warns ([NorthstarModule.disableWarning], e.g.

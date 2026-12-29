@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Module "Offline routing": routes to the destination from the BRouter app (installed separately) on the device.
+// Module "Offline routing": routes to the destination on the device, computed by the built-in BRouter engine.
 android {
     namespace = "app.northstar.brouter"
     compileSdk = 37
@@ -16,7 +16,7 @@ android {
     testOptions { unitTests.isReturnDefaultValues = true }
     buildFeatures {
         compose = true
-        // BRouter's service interface (btools.routingapp.IBRouterService)
+        // Service in a process of its own (IRoutingService)
         aidl = true
     }
 }
@@ -24,9 +24,14 @@ android {
 dependencies {
     implementation(project(":module-api"))
     implementation(libs.activity.compose)
+    implementation(libs.brouter.core)
+    implementation(libs.brouter.mapaccess)
 
     testImplementation(libs.kotlin.test.junit5)
     testRuntimeOnly(libs.junit.launcher)
 }
+
+// The made-up road network is shared with the other fixtures
+android.sourceSets["test"].resources.srcDir(rootProject.file("core/src/test/resources/fixtures"))
 
 tasks.withType<Test>().configureEach { useJUnitPlatform() }

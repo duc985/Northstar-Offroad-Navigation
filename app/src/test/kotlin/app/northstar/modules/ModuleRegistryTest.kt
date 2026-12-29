@@ -24,7 +24,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-private class FakeModule(override val id: String, val failing: Boolean = false) : NorthstarModule() {
+private class FakeModule(override val id: String, val failing: Boolean = false, override val alwaysOn: Boolean = false) : NorthstarModule() {
     override val title = id
     override val description = id
     override val icon: ImageVector get() = error("not drawn in tests")
@@ -51,6 +51,7 @@ private class FakeHost : ModuleHost {
     override val context: Context get() = error("unused")
     override val debugBuild = false
     override fun startGps() = Unit
+    override fun lastFix() = null
     override fun redrawMap() { redraws++ }
     override fun addTrack(file: File) = ""
     override fun replay(steps: List<ReplayStep>, speed: Double) = Unit
@@ -90,6 +91,15 @@ class ModuleRegistryTest {
         val again = ModuleRegistry(listOf(a, b)).apply { start(prefs, host) }
         assertEquals(listOf(b), again.enabled.value)
         assertEquals("enable", b.calls.last())
+    }
+
+    @Test
+    fun `a module that is always on needs no switch and has none`() {
+        val fixed = FakeModule("fixed", alwaysOn = true)
+        val r = ModuleRegistry(listOf(a, fixed)).apply { start(prefs, host) }
+        assertEquals(listOf(fixed), r.enabled.value); assertEquals(listOf("enable"), fixed.calls)
+        r.setEnabled(fixed, false)
+        assertEquals(listOf(fixed), r.enabled.value); assertNull(prefs.values["fixed"])
     }
 
     @Test

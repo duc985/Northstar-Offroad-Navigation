@@ -6,12 +6,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** What to download: a map from the catalog or the elevation tiles for an area. */
+/** What to download: a map from the catalog, the elevation tiles or the routing files for an area. */
 sealed class DownloadRequest {
     abstract val id: String
     abstract val title: String
 
-    data class OamMap(val map: CatalogMap) : DownloadRequest() {
+    /** [companions]: with the files other functions need for its area (routing files). */
+    data class OamMap(val map: CatalogMap, val companions: Boolean = true) : DownloadRequest() {
         override val id get() = "map:" + map.url
         override val title get() = map.name
     }
@@ -26,6 +27,18 @@ sealed class DownloadRequest {
     data class Terrain(val forMap: String, val tiles: List<String>, val usgs: Boolean = false) : DownloadRequest() {
         override val id get() = "dem:$forMap"
         override val title get() = "Elevation data $forMap"
+    }
+
+    /** Files of a module for the area of a map or a route ([app.northstar.module.MapCompanion]); [what]: its title. */
+    data class Companion(val what: String, val forMap: String, val names: List<String>) : DownloadRequest() {
+        /** Two routes need different files: the second download must not count as the first one. */
+        override val id get() = "companion:$forMap" + if (forMap == FOR_ROUTE) names.joinToString(",", ":") else ""
+        override val title get() = "$what $forMap"
+
+        companion object {
+            /** [forMap] of the files a route needs. */
+            const val FOR_ROUTE = "for this route"
+        }
     }
 }
 
@@ -42,6 +55,10 @@ data class DownloadJob(
     val id get() = request.id
     val active get() = phase == Phase.QUEUED || phase == Phase.DOWNLOADING || phase == Phase.UNPACKING
 }
+
+/** The download that brings all module files [names] (a map or another route may need more of them): the running one, else the latest. */
+fun List<DownloadJob>.bringing(names: List<String>): DownloadJob? =
+    filter { j -> (j.request as? DownloadRequest.Companion)?.names?.containsAll(names) == true }.let { all -> all.firstOrNull { it.active } ?: all.lastOrNull() }
 
 /** Download state for the UI (published by [DownloadService]). */
 object DownloadHub {

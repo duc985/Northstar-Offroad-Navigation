@@ -16,6 +16,7 @@ import app.northstar.recording.TrackRecorder
 import app.northstar.ridelog.RideLogModule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /** The synced folder for the GPX page: syncs when the page opens, and on "Sync". */
 @Stable
@@ -27,16 +28,24 @@ internal class FolderSyncState(private val context: Context, private val tracks:
         private set
     var status by mutableStateOf<String?>(null)
         private set
+    /** [status] tells of something that didn't work: the folder couldn't be read, or single files. */
+    var problem by mutableStateOf(false)
+        private set
     /** Subfolder of each synced file that lies in one (local file name → "Day 1"): groups on the GPX page. */
     var folders by mutableStateOf(folder.folders)
         private set
+
+    init {
+        // Also when it is renamed on the module's own page
+        TrackRecorder.onRenamed = { old, new -> folder.renameRecording(old.name, new) }
+    }
 
     /** Takes the picked folder and syncs it right away. */
     suspend fun choose(uri: Uri) {
         if (busy) return
         busy = true
         val ok = withContext(Dispatchers.IO) { runCatching { folder.choose(uri) } }
-            .onFailure { Log.w(TAG, "sync folder not usable: $uri", it); status = "This folder can't be used: ${it.message?.take(60) ?: it.javaClass.simpleName}" }
+            .onFailure { Log.w(TAG, "sync folder not usable: $uri", it); problem = true; status = "This folder can't be used: ${it.message?.take(60) ?: it.javaClass.simpleName}" }
             .isSuccess
         label = folder.label
         busy = false
@@ -53,6 +62,13 @@ internal class FolderSyncState(private val context: Context, private val tracks:
             { Log.w(TAG, "rename failed", it); "Can't rename: ${it.message?.take(60) ?: it.javaClass.simpleName}" },
         )
     }
+
+    /** Renames a finished recording (its copy in the sync folder follows, see [TrackRecorder.onRenamed]). Returns a message for the rider. */
+    suspend fun renameRecording(file: File, title: String): String =
+        withContext(Dispatchers.IO) { runCatching { TrackRecorder.rename(context, file, title) } }.fold(
+            { "Renamed: ${title.trim()}" },
+            { Log.w(TAG, "renaming recording failed", it); "Can't rename: ${it.message?.take(60) ?: it.javaClass.simpleName}" },
+        )
 
     /** Adds a place from the search to "My POIs" (synced first, so a newer folder copy isn't overwritten). */
     suspend fun addPoi(place: app.northstar.core.search.NamedPlace): String {
@@ -101,6 +117,7 @@ internal class FolderSyncState(private val context: Context, private val tracks:
             val r = withContext(Dispatchers.IO) { runCatching { folder.sync(TrackRecorder.list(context), RideLogModule.logFiles(context)) } }
                 .onFailure { Log.w(TAG, "sync failed", it) }.getOrNull()
             status = if (r == null) "Sync failed" else describe(r)
+            problem = r == null || r.error != null || r.failed > 0
             folders = folder.folders
             if (r != null && r.changedTracks) tracks.reloadAll()
         } finally {
@@ -119,7 +136,7 @@ internal class FolderSyncState(private val context: Context, private val tracks:
             "${r.failed} not readable".takeIf { r.failed > 0 },
         )
         val time = app.northstar.core.units.clock(System.currentTimeMillis())
-        return (if (parts.isEmpty()) "Up to date" else parts.joinToString(", ")) + " · $time"
+        return (parts + time).joinToString(" · ")
     }
 
     private companion object {

@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.northstar.core.gpx.Track
 import app.northstar.core.nav.GpsFix
+import app.northstar.core.nav.LastFix
 import app.northstar.core.nav.NavState
 import app.northstar.core.remote.RemoteAction
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,12 @@ abstract class NorthstarModule {
     abstract val icon: ImageVector
     /** Debug module (testing, field tests): listed in its own section, not needed for riding. */
     open val debug: Boolean get() = false
+
+    /**
+     * True: part of every installation – always on, no switch, no page, not in the list of functions. Only for a module
+     * that does nothing until the rider uses it and needs no setup.
+     */
+    open val alwaysOn: Boolean get() = false
 
     /** Switched on – also at every app start while it is on. Main thread. */
     open fun onEnable(host: ModuleHost) {}
@@ -105,10 +112,13 @@ abstract class NorthstarModule {
     /** Offers routing to the destination ("Navigate" on the destination card); null = none. */
     open val routeProvider: RouteProvider? get() = null
 
+    /** Files the module needs for the area of every map, loaded together with it; null = none. */
+    open val mapCompanion: MapCompanion? get() = null
+
     /** Offers address/place search in the search dialog (besides the offline map search); null = none. */
     open val placeSearch: PlaceSearchProvider? get() = null
 
-    /** A button in the button bar on the map (e.g. start/stop recording); null = none. Few: the bar is narrow. */
+    /** A button in the button bar on the map (e.g. record the ride); null = none. Few: the bar is narrow. */
     open val mapButton: StateFlow<MapButton?> get() = ModuleDefaults.noButton
 
     /** The [mapButton] was tapped (and confirmed, if it asks). Main thread. */
@@ -116,7 +126,8 @@ abstract class NorthstarModule {
 
     /**
      * Shown on the map above the button bar, below the core's banners (wrong direction, fuel …): short alerts or a
-     * row of large buttons while riding (group ride). Empty most of the time – it must not cover the map for long.
+     * row of large buttons while riding (group ride). Empty most of the time;
+     * one that stays open needs a ✕ (recording). The followed position moves up above it.
      */
     @Composable
     open fun MapPanel(host: ModuleHost) {}
@@ -143,6 +154,12 @@ interface ModuleHost {
 
     /** Make sure GPS reception is running (e.g. a module just started something that needs positions). */
     fun startGps()
+
+    /**
+     * The last position the GPS really measured, also from before a restart; never a simulated one. Null = none known.
+     * May be old: see [LastFix.current] and [LastFix.ageMs].
+     */
+    fun lastFix(): LastFix?
 
     /** Redraw the map, e.g. after a [MapOverlay] changed without a new GPS fix. */
     fun redrawMap()
@@ -191,8 +208,8 @@ data class FrameStats(
     val maxMs: Int,
 )
 
-/** Marker in the status line. */
-data class StatusChip(val text: String, val color: Color)
+/** Marker in the status line. [shortText] is shown on a phone held upright, where room is scarce. */
+data class StatusChip(val text: String, val color: Color, val shortText: String = text)
 
 /** A device in the status line: its short name (e.g. "LoRa") with the Bluetooth symbol, blue while [connected]. */
 data class DeviceLink(val name: String, val connected: Boolean)

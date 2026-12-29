@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import app.northstar.core.obd.CoolantWarning
 import app.northstar.core.search.MapPoiCategory
 import app.northstar.ui.NorthstarAccent
 import app.northstar.ui.UiStyle
@@ -67,6 +68,13 @@ class Settings(context: Context) {
     var dashboard by pref(prefs.getBoolean("dashboard", true)) { putBoolean("dashboard", it) }
     /** Second dashboard: "Home" toggles to favorite apps and a widget beside the map (screen/AppsDashboard.kt). */
     var appsDashboard by pref(prefs.getBoolean("appsDashboard", true)) { putBoolean("appsDashboard", it) }
+    /** What is left of the followed track: card on the dashboard's map, and what it and the card on the full map show. */
+    var aheadCard by pref(prefs.getBoolean("aheadCard", true)) { putBoolean("aheadCard", it) }
+    var aheadBar by pref(prefs.getBoolean("aheadBar", true)) { putBoolean("aheadBar", it) }
+    var aheadSurface by pref(prefs.getBoolean("aheadSurface", true)) { putBoolean("aheadSurface", it) }
+    /** The time left on the track instead of the time of day at its end; a tap on either changes it. */
+    var timeLeft by pref(prefs.getBoolean("timeLeft", false)) { putBoolean("timeLeft", it) }
+    var aheadArrival by pref(prefs.getBoolean("aheadArrival", true)) { putBoolean("aheadArrival", it) }
     var elevationCard by pref(prefs.getBoolean("elevationCard", false)) { putBoolean("elevationCard", it) }
     /** Folder with elevation data (*.hgt) for hillshading and elevation profiles. Needs a map reload. */
     /** Elevation download: US tiles from USGS 3DEP (bare-earth lidar, ~50 MB per tile) instead of SRTM. */
@@ -87,18 +95,22 @@ class Settings(context: Context) {
     var markWaypoint by pref(prefs.getBoolean("markWaypoint", true)) { putBoolean("markWaypoint", it) }
     /** Warning when the next fuel station on the track is beyond the range. */
     var fuelWarning by pref(prefs.getBoolean("fuelWarning", true)) { putBoolean("fuelWarning", it) }
+    /** Direction and distance to the nearest fuel station while no track is followed. */
+    var nearestFuel by pref(prefs.getBoolean("nearestFuel", true)) { putBoolean("nearestFuel", it) }
     /** Sunset and daylight left in the status line. */
     var daylight by pref(prefs.getBoolean("daylight", true)) { putBoolean("daylight", it) }
 
     /** OBD2: highest engine speed on the dashboard's rev bar (its scale; the last fifth is red). */
     var maxRpm by pref(prefs.getInt("maxRpm", DEFAULT_MAX_RPM)) { putInt("maxRpm", it) }
+    /** Coolant temperature (°C) from which the dashboard shows it red and blinking, 0 = no warning (core CoolantWarning). */
+    var coolantWarnC by pref(prefs.getInt("coolantWarnC", CoolantWarning.DEFAULT_C)) { putInt("coolantWarnC", it) }
     /** OBD2 adapter (classic Bluetooth, ELM327): connect while the app is open. */
     var obdEnabled by pref(prefs.getBoolean("obdEnabled", false)) { putBoolean("obdEnabled", it) }
     /** MAC address and name of the adapter found or chosen (null = search the paired devices). */
     var obdMac by pref(prefs.getString("obdMac", null)) { putString("obdMac", it) }
     var obdName by pref(prefs.getString("obdName", null)) { putString("obdName", it) }
 
-    // Last map position (restored at start until the first GPS fix)
+    // Last middle of the map (restored at start until the first GPS fix) – not where the rider was: that is LastPosition
     fun saveLastPosition(lat: Double, lon: Double, zoom: Int) {
         prefs.edit { putFloat("lastLat", lat.toFloat()).putFloat("lastLon", lon.toFloat()).putInt("lastZoom", zoom) }
     }

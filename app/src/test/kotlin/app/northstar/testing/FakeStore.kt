@@ -10,7 +10,7 @@ import org.mapsforge.map.datastore.PointOfInterest
 import org.mapsforge.map.datastore.Way
 
 /** A map in memory: everything inside [box], handed out for every tile it touches (fresh lists each time, like the reader). */
-class FakeStore(
+open class FakeStore(
     val box: BoundingBox,
     private val pois: () -> List<PointOfInterest> = { emptyList() },
     private val ways: () -> List<Way> = { emptyList() },

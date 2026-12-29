@@ -28,6 +28,7 @@ import app.northstar.location.NavService
 import app.northstar.screen.MapScreen
 import android.view.MotionEvent
 import app.northstar.screen.zoomKeys
+import app.northstar.routing.RouteNavigator
 import app.northstar.settings.Settings
 import app.northstar.settings.applyUnits
 import app.northstar.ui.NorthstarDarkTheme
@@ -42,10 +43,14 @@ class MainActivity : ComponentActivity() {
     /** GPX file opened/shared from another app that still has to be imported. */
     private val incomingGpx: MutableState<Uri?> = mutableStateOf(null)
 
+    /** Stands for this screen in [RouteNavigator.screen]. */
+    private val routeScreen = Any()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The app's start work, in case it still waited for the device to be unlocked (early autostart)
         (application as NorthstarApp).ensureStarted()
+        RouteNavigator.screen = routeScreen
         // Again at every start of the screen: the units or the device's region may have changed
         Settings(this).applyUnits(this)
         enableEdgeToEdge()
@@ -109,9 +114,21 @@ class MainActivity : ComponentActivity() {
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean =
         keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || super.onKeyUp(keyCode, event)
 
+    // "Exit": closed for the rider from now on. Android may destroy the screen only seconds later; a route that started in
+    // between would be gone at the next start, without the question
+    override fun onPause() {
+        if (isFinishing) leaveRoutes()
+        super.onPause()
+    }
+
+    private fun leaveRoutes() { if (RouteNavigator.screen === routeScreen) RouteNavigator.screen = null }
+
     override fun onDestroy() {
         // App is really finishing (not just rotated/covered) → stop the GPS service too
-        if (isFinishing) NavService.stop(this)
+        if (isFinishing) {
+            NavService.stop(this)
+            leaveRoutes()
+        }
         super.onDestroy()
     }
 

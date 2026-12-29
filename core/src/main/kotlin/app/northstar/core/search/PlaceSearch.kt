@@ -32,11 +32,12 @@ object PlaceSearch {
         }
     }
 
-    /** The nearest [limit] places whose kind is one of [kinds]; one per spot (a station as point and area). */
-    fun nearest(items: List<NamedPlace>, kinds: Set<String>, lat: Double, lon: Double, limit: Int = 30): List<PlaceHit> {
+    /** The nearest [limit] places whose kind is one of [kinds]; one per spot (a station as point and area). [first]: these kinds before the others. */
+    fun nearest(items: List<NamedPlace>, kinds: Set<String>, lat: Double, lon: Double, limit: Int = 30, first: Set<String> = emptySet()): List<PlaceHit> {
         val here = GeoPoint(lat, lon)
         val out = ArrayList<PlaceHit>()
-        for (h in items.filter { it.kind in kinds }.map { PlaceHit(it, distanceMeters(here, GeoPoint(it.lat, it.lon))) }.sortedBy { it.distanceM }) {
+        for (h in items.filter { it.kind in kinds }.map { PlaceHit(it, distanceMeters(here, GeoPoint(it.lat, it.lon))) }
+            .sortedWith(compareBy({ it.place.kind !in first }, { it.distanceM }))) {
             if (out.none { distanceMeters(GeoPoint(it.place.lat, it.place.lon), GeoPoint(h.place.lat, h.place.lon)) < 60 }) out += h
             if (out.size >= limit) break
         }

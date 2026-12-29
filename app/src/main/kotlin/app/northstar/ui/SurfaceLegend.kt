@@ -27,15 +27,16 @@ internal fun Modifier.surfaceSwatch(c: SurfaceClass) = RoundedCornerShape(3.dp).
     background(surfaceColor(c), shape).border(1.dp, Color.White.copy(alpha = 0.35f), shape)
 }
 
-/** Which color is which surface, below the switch "Track by surface". */
+/** Which color is which surface, below the switch "Track by surface"; paved stretches keep the color of the track. */
 @Composable
 internal fun SurfaceLegend() {
     FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        for (c in SurfaceClass.entries) if (c != SurfaceClass.UNKNOWN) {
+        for (c in SurfaceClass.entries) if (c != SurfaceClass.PAVED && c != SurfaceClass.UNKNOWN) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(width = 26.dp, height = 8.dp).surfaceSwatch(c))
                 Text(c.name.lowercase(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 6.dp))
             }
         }
+        Text("Asphalt keeps the track's color", style = MaterialTheme.typography.bodySmall)
     }
 }

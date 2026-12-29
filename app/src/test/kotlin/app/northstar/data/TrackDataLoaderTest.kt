@@ -6,6 +6,7 @@ import app.northstar.testing.poi
 import app.northstar.testing.straightTrack
 import app.northstar.testing.way
 import org.mapsforge.core.model.BoundingBox
+import org.mapsforge.core.model.Tile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -38,6 +39,35 @@ class TrackDataLoaderTest {
         assertTrue(s.summaryKm.getOrDefault(SurfaceClass.UNPAVED, 0.0) + s.summaryKm.getOrDefault(SurfaceClass.GRAVEL, 0.0) > 1.5)
         assertEquals(1, s.obstacles.onTrack.size)
         assertNotNull(data.elevation, "from the GPX")
+    }
+
+    @Test
+    fun `a station mapped only as an area counts as far out as one mapped as a point`() {
+        // 4 km east of the track: outside the tiles next to it, inside the fuel radius
+        val lon = 14.0 + 4_000 / (111_320 * kotlin.math.cos(Math.toRadians(46.0)))
+        val area = way(listOf(46.01 to lon, 46.01 to lon + 0.0004, 46.0104 to lon + 0.0004, 46.0104 to lon), "amenity" to "fuel", "name" to "Area")
+        val store = object : FakeStore(BoundingBox(45.9, 13.9, 46.2, 14.2)) {
+            // Only in its own tile, as in a real map
+            override fun readMapData(tile: Tile) = super.readMapData(tile).also { if (tile.boundingBox.contains(46.0102, lon + 0.0002)) it.ways += area }
+        }
+        val data = TrackDataLoader.load(track, store, null)
+        assertEquals(listOf("Area"), data.fuel.map { it.name })
+    }
+
+    @Test
+    fun `the surface of a track on the map is read once per set of maps`() {
+        val store = FakeStore(BoundingBox(45.9, 13.9, 46.2, 14.1), ways = { listOf(way(listOf(46.0 to 14.0, lat1 to 14.0), "highway" to "track", "tracktype" to "grade2")) })
+        val runs = assertNotNull(TrackDataLoader.loadSurface(track, store)).runs
+        assertEquals(listOf(SurfaceClass.GRAVEL), runs.map { it.surface })
+        assertEquals(TrackDataLoader.load(track, store, null).surface?.runs, runs, "as for the followed track")
+
+        val dir = java.nio.file.Files.createTempDirectory("surface").toFile()
+        try {
+            SurfaceStore(dir, "maps").save(track, runs)
+            assertEquals(runs, SurfaceStore(dir, "maps").load(track))
+            assertNull(SurfaceStore(dir, "newer maps").load(track))
+            assertNull(SurfaceStore(dir, "maps").load(straightTrack(n = 5)))
+        } finally { dir.deleteRecursively() }
     }
 
     @Test

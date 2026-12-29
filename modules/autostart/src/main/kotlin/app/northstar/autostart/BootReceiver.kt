@@ -10,6 +10,8 @@ import android.os.UserManager
 import android.provider.Settings
 import android.util.Log
 import app.northstar.module.AppStarter
+import app.northstar.module.awaitReady
+import app.northstar.module.storageReady
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -40,6 +42,8 @@ class BootReceiver : BroadcastReceiver() {
                 val from = SystemClock.elapsedRealtime()
                 while (users?.isUserUnlocked == false && SystemClock.elapsedRealtime() - from < UNLOCK_WAIT_MS) Thread.sleep(100)
                 if (users?.isUserUnlocked == false) { Log.i(TAG, "$action: still locked – opens after unlocking"); return@thread }
+                // Maps and overlays are on the shared storage, which comes a moment after the unlock
+                if (!awaitReady { app.storageReady() }) Log.w(TAG, "$action: no shared storage yet")
                 val done = CountDownLatch(1)
                 Handler(Looper.getMainLooper()).post { try { open(app, action) } finally { done.countDown() } }
                 done.await(10, TimeUnit.SECONDS)

@@ -1,5 +1,7 @@
 package app.northstar.recording
 
+import androidx.compose.ui.focus.focusRequester
+import app.northstar.ui.rememberQuestionFrame
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import app.northstar.ui.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import app.northstar.ui.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import app.northstar.ui.TextButton
@@ -56,13 +58,21 @@ import java.util.Locale
 
 internal const val SAVED = "Recording saved (original + cleaned)"
 internal const val NOTHING_YET = "Nothing recorded yet – discarded"
+internal const val SAVED_SO_FAR = "Storage full – saved is what was recorded before"
+internal const val STORAGE_FULL = "Not recording – storage full?"
+
+/** Starts a recording, or says that there is no room for one. */
+internal fun startRecording(host: ModuleHost): Boolean {
+    if (!TrackRecorder.start()) {
+        Toast.makeText(host.context, "Can't record – storage full?", Toast.LENGTH_LONG).show()
+        return false
+    }
+    host.startGps(); host.redrawMap()
+    return true
+}
 
 /** A finished ride recording in the list. */
-private class RecordingFile(val file: File, val lengthM: Double, val modifiedMs: Long) {
-    /** "Ride_2026-12-03_1630" → "Ride 2026-12-03 16:30" */
-    val title: String get() = file.nameWithoutExtension
-        .replace(Regex("""^Ride_(\d{4}-\d{2}-\d{2})_(\d{2})(\d{2})"""), "Ride $1 $2:$3").replace('_', ' ')
-}
+private class RecordingFile(val file: File, val title: String, val lengthM: Double, val modifiedMs: Long)
 
 /**
  * Start/stop – on the menu start page and on the module page. [idleTitle]: on the module page the page
@@ -70,8 +80,8 @@ private class RecordingFile(val file: File, val lengthM: Double, val modifiedMs:
  */
 @Composable
 internal fun RecordingCard(host: ModuleHost, idleTitle: String = "Ride recording") {
-    val context = LocalContext.current
     val c by TrackRecorder.stats.collectAsState()
+    val paused by TrackRecorder.paused.collectAsState()
     // Clock for the duration (only while recording)
     val nowMs by produceState(System.currentTimeMillis(), c != null) {
         while (c != null) { value = System.currentTimeMillis(); delay(1000) }
@@ -87,29 +97,29 @@ internal fun RecordingCard(host: ModuleHost, idleTitle: String = "Ride recording
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
+                    val failed = s.failed && !paused
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(NorthstarIcons.Record, null, tint = RecordRed, modifier = Modifier.size(14.dp))
-                        Text(" Recording", style = MaterialTheme.typography.titleMedium, color = RecordRed, fontWeight = FontWeight.Bold)
+                        val color = if (paused || failed) NorthstarColors.Warn else RecordRed
+                        Icon(if (paused) NorthstarIcons.Pause else NorthstarIcons.Record, null, tint = color, modifier = Modifier.size(14.dp))
+                        Text(if (paused) " Paused" else if (failed) " Not recording" else " Recording", style = MaterialTheme.typography.titleMedium, color = color, fontWeight = FontWeight.Bold)
                     }
                     Text(
-                        if (s.resuming) "continuing …" else "${units.longDistance(s.distanceM)} · ${duration(nowMs - s.startedAtMs)}",
+                        if (s.resuming) "continuing …"
+                        else if (failed) "Can't write – storage full? ${units.distance(s.distanceM, 1)} are saved, it goes on as soon as there is space."
+                        else "${units.distance(s.distanceM, 1)} · ${duration(nowMs - s.startedAtMs)}",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             if (c == null) {
                 Button(
-                    onClick = { TrackRecorder.start(); host.startGps(); host.redrawMap() },
+                    onClick = { startRecording(host) },
                     colors = ButtonDefaults.buttonColors(containerColor = RecordRed, contentColor = NorthstarColors.Night),
                 ) {
                     Icon(NorthstarIcons.Record, null, Modifier.size(16.dp)); Spacer(Modifier.width(8.dp)); Text("Start")
                 }
             } else {
-                Button(onClick = {
-                    val f = TrackRecorder.stop()
-                    host.redrawMap()
-                    Toast.makeText(context, if (f != null) SAVED else NOTHING_YET, Toast.LENGTH_SHORT).show()
-                }) {
+                Button(onClick = { finishRecording(host) }) {
                     Icon(NorthstarIcons.Stop, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Stop")
                 }
             }
@@ -126,7 +136,7 @@ internal fun RecordingPage(host: ModuleHost) {
     var version by remember { mutableIntStateOf(0) }
     val files by produceState<List<RecordingFile>?>(null, version, recording) {
         value = withContext(Dispatchers.IO) {
-            TrackRecorder.list(context).map { f -> RecordingFile(f, runCatching { TrackRecorder.lengthM(context, f) }.getOrDefault(0.0), f.lastModified()) }
+            TrackRecorder.list(context).map { f -> RecordingFile(f, TrackRecorder.title(f), runCatching { TrackRecorder.lengthM(context, f) }.getOrDefault(0.0), f.lastModified()) }
         }
     }
     val saveAs = rememberSaveAs("application/gpx+xml")
@@ -141,6 +151,14 @@ internal fun RecordingPage(host: ModuleHost) {
             }
         },
         delete = { f -> TrackRecorder.delete(context, f); version++ },
+        rename = { f, title ->
+            scope.launch {
+                withContext(Dispatchers.IO) { runCatching { TrackRecorder.rename(context, f, title) } }
+                    .onSuccess { Toast.makeText(context, "Renamed: $title", Toast.LENGTH_SHORT).show() }
+                    .onFailure { Toast.makeText(context, "Can't rename: ${it.message?.take(60)}", Toast.LENGTH_LONG).show() }
+                version++
+            }
+        },
     )
 
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -165,28 +183,37 @@ private class RowActions(
     val save: (File) -> Unit,
     val addAsTrack: (File) -> Unit,
     val delete: (File) -> Unit,
+    val rename: (File, String) -> Unit,
 )
 
 @Composable
 private fun RecordingRow(r: RecordingFile, actions: RowActions) {
     var confirmDelete by remember(r.file) { mutableStateOf(false) }
+    val frame = rememberQuestionFrame(confirmDelete) { confirmDelete = false }
+    var info by remember(r.file) { mutableStateOf(false) }
+    if (info) RecordingInfoDialog(r.file, r.title, { info = false }) { actions.rename(r.file, it) }
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp)) {
-        Text(r.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(
-            "${units.longDistance(r.lengthM)} · ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.modifiedMs))}",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(r.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "${units.longDistance(r.lengthM)} · ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.modifiedMs))}",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            IconButton(onClick = { info = true }) { Icon(NorthstarIcons.Info, "Recording info") }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (confirmDelete) {
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmDelete = false }, modifier = Modifier.focusRequester(frame.no)) { Text("Cancel") }
                 DangerButton("Delete") { actions.delete(r.file) }
             } else {
                 TextButton(onClick = { actions.addAsTrack(r.file) }) { Text("Add as track") }
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = { actions.share(r.file) }) { Icon(NorthstarIcons.Share, "Share") }
                 IconButton(onClick = { actions.save(r.file) }) { Icon(NorthstarIcons.Save, "Save as …") }
-                IconButton(onClick = { confirmDelete = true }) {
+                IconButton(onClick = { confirmDelete = true }, modifier = Modifier.focusRequester(frame.asked)) {
                     Icon(NorthstarIcons.Delete, "Delete recording", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

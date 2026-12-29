@@ -20,6 +20,9 @@ android {
 dependencies {
     implementation(project(":module-api"))
     implementation(libs.activity.compose)
+    implementation(libs.zxing.core)
+    // Its own zxing core is replaced by the newer one above
+    implementation(libs.zxing.embedded) { isTransitive = false }
 
     testImplementation(libs.kotlin.test.junit5)
     testRuntimeOnly(libs.junit.launcher)

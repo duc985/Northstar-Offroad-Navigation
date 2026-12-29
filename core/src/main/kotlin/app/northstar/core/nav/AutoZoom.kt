@@ -1,16 +1,24 @@
 package app.northstar.core.nav
 
 /**
- * Zoom level by speed, with hysteresis to avoid flapping at band boundaries.
- * Off-road: rather close in, junctions must be recognizable.
+ * Zoom level by speed. Off-road: rather close in, junctions must be recognizable. Below 30 km/h the map is as close as
+ * while standing, below 55 km/h one level wider, below 75 km/h another one.
+ *
+ * Calm on the road (ride 2026-12-18: 118 changes in 52 minutes, a quarter of them back within 20 s): each level is left
+ * for a wider one only [hysteresisKmh] above its limit and after [zoomOutAfterMs] (a short burst does not count), and
+ * zooming in waits [zoomInAfterMs] of the lower speed – braking for a bend keeps the overview, a slow stretch zooms in.
  */
-class AutoZoom(private val hysteresisKmh: Double = 5.0) {
+class AutoZoom(
+    private val hysteresisKmh: Double = 5.0,
+    private val zoomInAfterMs: Long = 5_000,
+    private val zoomOutAfterMs: Long = 2_000,
+) {
 
-    private data class Band(val maxKmh: Double, val zoom: Int)
+    private data class Band(val belowKmh: Double, val zoom: Int)
 
     private val bands = listOf(
-        Band(25.0, 17),
-        Band(45.0, 16),
+        Band(30.0, 17),
+        Band(55.0, 16),
         Band(75.0, 15),
         Band(Double.MAX_VALUE, 14),
     )
@@ -18,15 +26,28 @@ class AutoZoom(private val hysteresisKmh: Double = 5.0) {
     var zoom: Int = bands.first().zoom
         private set
 
-    fun update(speedKmh: Double): Int {
+    /** Since when the speed has asked for another zoom, and whether in (closer) or out. */
+    private var pendingSince: Long? = null
+    private var pendingIn = false
+
+    /** [nowMs]: monotonic time of the fix (receive time). */
+    fun update(speedKmh: Double, nowMs: Long): Int {
         if (!speedKmh.isFinite()) return zoom // no band fits – keep the zoom (fixes are cleaned before, see GpsFix.sanitized)
-        val target = bands.first { speedKmh < it.maxKmh }.zoom
-        if (target == zoom) return zoom
-        val idx = bands.indexOfFirst { it.zoom == zoom }
-        val lower = if (idx > 0) bands[idx - 1].maxKmh else 0.0
-        val upper = bands[idx].maxKmh
-        // Only switch when the speed is clearly outside the current band
-        if (speedKmh >= upper + hysteresisKmh || speedKmh < lower - hysteresisKmh) zoom = target
+        val closer = bands.first { speedKmh < it.belowKmh }.zoom
+        val wider = bands.first { speedKmh < it.belowKmh + hysteresisKmh }.zoom
+        // Between a limit and its hysteresis both fit: the level stays
+        val target = if (closer > zoom) closer else if (wider < zoom) wider else zoom
+        if (target == zoom) {
+            pendingSince = null
+            return zoom
+        }
+        val zoomIn = target > zoom
+        var since = pendingSince
+        if (since == null || zoomIn != pendingIn || nowMs < since) { since = nowMs; pendingSince = nowMs; pendingIn = zoomIn }
+        if (nowMs - since >= if (zoomIn) zoomInAfterMs else zoomOutAfterMs) {
+            zoom = target
+            pendingSince = null
+        }
         return zoom
     }
 }

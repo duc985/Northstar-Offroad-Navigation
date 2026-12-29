@@ -50,35 +50,37 @@ fun StatusLine(
 ) {
     val sep = " · "
     fun AnnotatedString.Builder.next() { if (length > 0) append(sep) }
-    val chipText = buildAnnotatedString {
-        for (c in chips) { next(); withStyle(SpanStyle(color = c.color)) { append(c.text) } }
+    fun chipText(short: Boolean) = buildAnnotatedString {
+        for (c in chips) { next(); withStyle(SpanStyle(color = c.color)) { append(if (short) c.shortText else c.text) } }
     }
     if (chipsOnly) {
-        Box(modifier, contentAlignment = Alignment.Center) { LineText(chipText, fontSize, Color.White) }
+        Box(modifier, contentAlignment = Alignment.Center) { LineText(chipText(short = false), fontSize, Color.White) }
         return
     }
-    val left = buildAnnotatedString {
+    fun leftText(withChips: Boolean) = buildAnnotatedString {
         battery?.let {
             val low = it <= 15 && !charging
             withStyle(SpanStyle(color = if (low) NorthstarColors.Danger else Color.White)) { append("${if (charging) "⚡" else "🔋"} $it %") }
         }
         next(); append(units.clock(nowMs))
-        if (chipText.isNotEmpty()) { next(); append(chipText) }
+        if (withChips && chips.isNotEmpty()) { next(); append(chipText(short = false)) }
         daylight?.let { (text, soon) ->
             next()
             if (soon) withStyle(SpanStyle(color = NorthstarColors.Warn)) { append(text) } else append(text)
         }
     }
     BoxWithConstraints(modifier) {
-        // Narrow (phone upright): no altitude, the devices take the room they need and the left part is shortened
+        // Narrow (phone upright): no altitude, the devices take the room they need and the left part is shortened. The
+        // module markers come first, in their short form: they say whether the ride is recorded and must never be cut off
         val narrow = maxWidth < NARROW
         val middle = buildAnnotatedString {
             gps?.let { withStyle(SpanStyle(color = it.color)) { append(it.text) } }
             if (!narrow) altitudeM?.let { next(); append("⛰ ${units.heightText(it)}") }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (narrow && chips.isNotEmpty()) LineText(chipText(short = true), fontSize, Color.White, Modifier.padding(end = 8.dp))
             // Wide: equal room left and right, so the middle stays centered
-            Box(Modifier.weight(1f)) { LineText(left, fontSize, Color.White) }
+            Box(Modifier.weight(1f)) { LineText(leftText(withChips = !narrow), fontSize, Color.White) }
             if (middle.isNotEmpty()) LineText(middle, fontSize, Color.White, Modifier.padding(horizontal = if (narrow) 8.dp else 12.dp))
             Row(if (narrow) Modifier else Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 for (d in devices) {

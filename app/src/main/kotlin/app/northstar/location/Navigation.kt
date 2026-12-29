@@ -29,9 +29,10 @@ object Navigation {
     @Volatile var followed: Pair<Track?, Boolean> = null to false
         private set
 
-    fun setTrack(track: Track?, reversed: Boolean, waypoints: List<Waypoint>) {
+    /** [resumeAtM]: followed again from there on (along the track) after a break. */
+    fun setTrack(track: Track?, reversed: Boolean, waypoints: List<Waypoint>, resumeAtM: Double? = null) {
         val gen = generation.incrementAndGet()
-        val setup = NavigationEngine.prepareTrack(track, reversed, waypoints)
+        val setup = NavigationEngine.prepareTrack(track, reversed, waypoints, resumeAtM)
         synchronized(this) {
             if (gen != generation.get()) return
             engine.setTrack(setup)
@@ -55,8 +56,10 @@ object Navigation {
 
     @Synchronized
     fun onFix(fix: GpsFix) {
-        Modules.onFix(fix)
         val state = engine.update(fix)
+        // Modules (recording, group) get the plausible altitude only; the ride log takes the raw one from the state
+        Modules.onFix(if (state.altitudeM == fix.altitudeM) fix else fix.copy(altitudeM = state.altitudeM))
+        LastPosition.onFix(fix, state.altitudeM)
         LocationHub.publish(state)
         Modules.onNavigation(state)
     }

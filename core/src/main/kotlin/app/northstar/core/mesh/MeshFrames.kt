@@ -15,6 +15,25 @@ object MeshFrames {
         return ProtoWriter().message(4, n).toByteArray()
     }
 
+    /** A channel slot of the own node; [psk] e.g. byteArrayOf(1) for the default key of the primary channel. */
+    fun channel(index: Int, role: ChannelRole, name: String, psk: ByteArray): ByteArray {
+        val c = ProtoWriter().varint(1, index.toLong())
+        if (role != ChannelRole.DISABLED) c.message(2, ProtoWriter().bytes(2, psk).string(3, name))
+        c.varint(3, role.ordinal.toLong())
+        return ProtoWriter().message(10, c).toByteArray()
+    }
+
+    /** LoRaConfig: preset (0 = Long Fast), region (3 = EU 868). */
+    fun loraConfig(preset: Int = 0, region: Int = 3, channelNum: Int = 0): ByteArray {
+        val l = ProtoWriter().varint(1, 1).varint(2, preset.toLong()).varint(7, region.toLong()).varint(8, 3)
+        if (channelNum != 0) l.varint(11, channelNum.toLong())
+        return l.toByteArray()
+    }
+
+    /** The config frame with only its LoRa part. */
+    fun lora(preset: Int = 0, region: Int = 3, channelNum: Int = 0) =
+        ProtoWriter().message(5, ProtoWriter().bytes(6, loraConfig(preset, region, channelNum))).toByteArray()
+
     fun position(p: GeoPoint?, altitude: Int?): ProtoWriter {
         val w = ProtoWriter()
         w.fixed32(1, p?.let { Math.round(it.lat * 1e7).toInt() } ?: 0)

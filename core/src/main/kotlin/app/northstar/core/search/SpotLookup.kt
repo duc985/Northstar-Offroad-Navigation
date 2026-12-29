@@ -29,6 +29,8 @@ object SpotLookup {
     const val STREET_M = 2_000.0
     const val HERE_M = 60.0
     private const val HOUSE_M = 40.0
+    /** A symbol lies exactly on its place; the rest is rounding. */
+    private const val SYMBOL_M = 3.0
     private const val VILLAGE_M = 15_000.0
     private const val TOWN_M = 40_000.0
     private const val MAX_HERE = 3
@@ -73,6 +75,21 @@ object SpotLookup {
             here.sortedBy { it.distanceM }.distinctBy { PlaceSearch.normalize(it.place.name) }.take(MAX_HERE),
         )
     }
+
+    /**
+     * What a symbol of the map at this point stands for: a point there, else the area around it (a symbol sits in its middle),
+     * else a point with a name that is no such POI (a peak); null = nothing worth telling (a gate, a lone tree).
+     */
+    fun placeAt(lat: Double, lon: Double, near: List<SpotElement>): NamedPlace? {
+        val points = near.filter { it.lats.size == 1 && distanceTo(lat, lon, it) <= SYMBOL_M }.sortedBy { distanceTo(lat, lon, it) }
+        val areas = near.filter { it.lats.size > 1 && it.tags["highway"] == null && distanceTo(lat, lon, it) <= SYMBOL_M }.sortedBy(::extent)
+        val found = (points + areas).firstNotNullOfOrNull { e -> thing(e, e.tags["name"]?.takeIf(::usable)) }
+            ?: points.firstNotNullOfOrNull { e -> PlaceClassifier.fromTags(e.tags, lat, lon) }
+        return found?.copy(lat = lat, lon = lon)
+    }
+
+    /** Size of an area (degrees, only to compare): inside a zoo, the café's outline is meant, not the zoo's. */
+    private fun extent(e: SpotElement) = (e.lats.max() - e.lats.min()) + (e.lons.max() - e.lons.min())
 
     /** What an element is, by a name or (unnamed: a viewpoint, a shelter) by its kind; null = nothing worth telling. */
     private fun thing(e: SpotElement, name: String?): NamedPlace? {

@@ -20,9 +20,9 @@ object TrackJoin {
 
     /**
      * The track's point nearest to ([lat], [lon]) – projected onto the segments, so long straight segments work too.
-     * Null for an empty track.
+     * Only between [fromM] and [toM] along the track. Null for an empty track.
      */
-    fun nearest(track: Track, lat: Double, lon: Double): JoinPoint? {
+    fun nearest(track: Track, lat: Double, lon: Double, fromM: Double = 0.0, toM: Double = Double.MAX_VALUE): JoinPoint? {
         val pts = track.points
         if (pts.isEmpty()) return null
         val cum = track.cumulativeMeters
@@ -31,18 +31,23 @@ object TrackJoin {
         var best: JoinPoint? = null
         var bestD2 = Double.MAX_VALUE
         for (i in 0 until pts.size - 1) {
+            if (cum[i + 1] < fromM) continue
+            if (cum[i] > toM) break
             val ax = (pts[i].lon - lon) * kx; val ay = (pts[i].lat - lat) * ky
             val bx = (pts[i + 1].lon - lon) * kx; val by = (pts[i + 1].lat - lat) * ky
             val dx = bx - ax; val dy = by - ay
             val len2 = dx * dx + dy * dy
-            val t = if (len2 > 0) (-(ax * dx + ay * dy) / len2).coerceIn(0.0, 1.0) else 0.0
+            val seg = cum[i + 1] - cum[i]
+            val lo = if (seg > 0) ((fromM - cum[i]) / seg).coerceIn(0.0, 1.0) else 0.0
+            val hi = if (seg > 0) ((toM - cum[i]) / seg).coerceIn(lo, 1.0) else 1.0
+            val t = (if (len2 > 0) -(ax * dx + ay * dy) / len2 else 0.0).coerceIn(lo, hi)
             val px = ax + t * dx; val py = ay + t * dy
             val d2 = px * px + py * py
             if (d2 < bestD2) {
                 bestD2 = d2
                 val pLat = pts[i].lat + (pts[i + 1].lat - pts[i].lat) * t
                 val pLon = pts[i].lon + (pts[i + 1].lon - pts[i].lon) * t
-                best = JoinPoint(pLat, pLon, cum[i] + (cum[i + 1] - cum[i]) * t, 0.0)
+                best = JoinPoint(pLat, pLon, cum[i] + seg * t, 0.0)
             }
         }
         return best?.let { it.copy(distanceM = distanceMeters(GeoPoint(lat, lon), GeoPoint(it.lat, it.lon))) }

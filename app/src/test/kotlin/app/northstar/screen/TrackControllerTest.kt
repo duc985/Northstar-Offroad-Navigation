@@ -2,6 +2,7 @@ package app.northstar.screen
 
 import app.northstar.gpx.GpxRepository
 import app.northstar.testing.FakeContext
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -41,12 +42,47 @@ class TrackControllerTest {
         c.setVisible(listOf("ACT.gpx#1"), true)
         assertEquals(setOf("ACT.gpx#0"), c.hidden)
 
+        c.setColor("ACT.gpx#0", -5); c.setColor("ACT.gpx#1", -6); c.setColor("ACT.gpx#1", 0)
+        assertEquals(mapOf("ACT.gpx#0" to -5), c.colors, "0 = automatic again")
+        assertEquals(c.colors, TrackController(GpxRepository(ctx)).colors, "kept for the next start")
+
         val fp = app.northstar.core.ridelog.RideLogFormat.fingerprint(c.entries.single().gpx.tracks[1])
         assertEquals("ACT.gpx#1", c.keyOf(fp))
         assertNull(c.keyOf("nothing"))
 
         c.delete(c.entries.single())
-        assertTrue(c.entries.isEmpty()); assertNull(c.activeKey); assertTrue(c.hidden.isEmpty())
+        assertTrue(c.entries.isEmpty()); assertNull(c.activeKey); assertTrue(c.hidden.isEmpty()); assertTrue(c.colors.isEmpty())
         assertNull(c.activeTrack)
+    }
+
+    @Test
+    fun `a finished track is no longer followed and the next stage stays on offer`() = runTest {
+        val ctx = FakeContext(tmp)
+        val c = TrackController(GpxRepository(ctx))
+        c.add(File(tmp, "ACT.gpx").apply { writeText(twoDays()) })
+        c.follow("ACT.gpx#0")
+        c.finish()
+        assertNull(c.activeKey); assertNull(TrackController(GpxRepository(ctx)).activeKey, "also after a restart")
+        assertEquals("ACT.gpx#1", c.stageAfter?.key); assertEquals("Day 2", c.stageAfter?.name)
+        c.follow("ACT.gpx#1")
+        assertNull(c.stageAfter)
+        c.finish()
+        assertNull(c.activeKey); assertNull(c.stageAfter, "the last stage")
+    }
+
+    @Test
+    fun `a track deleted while the files are read stays deleted`() = kotlinx.coroutines.runBlocking {
+        fun big(n: Int) = "<gpx version=\"1.1\"><trk><name>T$n</name><trkseg>" +
+            (0 until 3000).joinToString("") { "<trkpt lat=\"${46 + it * 0.0001}\" lon=\"14.0\"/>" } + "</trkseg></trk></gpx>"
+        repeat(10) { round ->
+            val c = TrackController(GpxRepository(FakeContext(File(tmp, "$round").apply { mkdirs() })))
+            repeat(3) { n -> c.add(File(tmp, "f$n.gpx").apply { writeText(big(n)) }) }
+            val gone = c.entries.first()
+            // Another file is imported at the same time. On the same thread as the deletion, like the main thread in the app: only reading runs beside it
+            val import = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { c.add(File(tmp, "new.gpx").apply { writeText(big(9)) }) }
+            kotlinx.coroutines.delay(1L + round % 5)
+            c.delete(gone); import.join()
+            assertEquals(setOf("f1.gpx", "f2.gpx", "new.gpx"), c.entries.map { it.file.name }.toSet())
+        }
     }
 }

@@ -1,5 +1,6 @@
 package app.northstar.ui
 
+import androidx.compose.ui.focus.focusRequester
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -55,7 +55,7 @@ internal fun TerrainSection(
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
                     Text("Elevation data", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Needed for hillshading and the elevation profile · free SRTM data, up to 9 MB per 1° tile",
+                        "Needed for hillshading and the elevation profile · free data (SRTM and others), up to 9 MB per 1° tile",
                         style = MaterialTheme.typography.bodySmall, color = note,
                     )
                 }
@@ -110,8 +110,9 @@ private fun AllMapsButton(maps: List<MapStorage.MapEntry>, d: DownloadUi) {
         missing.isEmpty() -> Row(verticalAlignment = Alignment.CenterVertically) {
             Text("✓ All maps have elevation data", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             var confirm by remember { mutableStateOf(false) }
-            if (confirm) DangerButton("Delete ${mb(d.terrainBytes)}") { confirm = false; d.onDeleteTerrain() }
-            else IconButton(onClick = { confirm = true }) { Icon(NorthstarIcons.Delete, "Delete elevation data", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            val frame = rememberQuestionFrame(confirm) { confirm = false }
+            if (confirm) DangerButton("Delete ${mb(d.terrainBytes)}", Modifier.focusRequester(frame.no)) { confirm = false; d.onDeleteTerrain() }
+            else IconButton(onClick = { confirm = true }, modifier = Modifier.focusRequester(frame.asked)) { Icon(NorthstarIcons.Delete, "Delete elevation data", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         else -> Button(
             onClick = { d.onDownload(d.terrainRequest(ALL_MAPS, missing)) },
@@ -155,8 +156,9 @@ private fun TerrainByMap(maps: List<MapStorage.MapEntry>, downloads: DownloadUi)
                 Text("${plural(usage.unused.size, "tile")} · ${mb(usage.unused.values.sum())}", style = MaterialTheme.typography.bodySmall, color = note)
             }
             var confirm by remember { mutableStateOf(false) }
-            if (confirm) DangerButton("Delete") { confirm = false; downloads.onDeleteTerrainTiles(usage.unused.keys) }
-            else IconButton(onClick = { confirm = true }) { Icon(NorthstarIcons.Delete, "Delete elevation data", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            val frame = rememberQuestionFrame(confirm) { confirm = false }
+            if (confirm) DangerButton("Delete", Modifier.focusRequester(frame.no)) { confirm = false; downloads.onDeleteTerrainTiles(usage.unused.keys) }
+            else IconButton(onClick = { confirm = true }, modifier = Modifier.focusRequester(frame.asked)) { Icon(NorthstarIcons.Delete, "Delete elevation data", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }
@@ -167,12 +169,12 @@ private fun TerrainByMap(maps: List<MapStorage.MapEntry>, downloads: DownloadUi)
  */
 @Composable
 private fun UsgsSwitch(maps: List<MapStorage.MapEntry>, settings: Settings) {
-    val inUsa = remember(maps) { maps.mapNotNull { it.bounds }.any { b -> TerrainTiles.forBounds(b, usgs = true).any(TerrainTiles::wantsUsgs) } }
+    val inUsa = remember(maps) { maps.mapNotNull { it.bounds }.any { b -> TerrainTiles.forBounds(b).any(TerrainTiles::wantsUsgs) } }
     if (!inUsa && !settings.usgsElevation) return
     Spacer(Modifier.height(12.dp))
     ToggleTile(
         NorthstarIcons.Terrain, "USGS 3DEP for the USA",
-        "Bare-earth elevation from lidar for US tiles (no trees, no gaps, also Alaska north of 60°) · up to 60 MB per tile",
+        "Bare-earth elevation from lidar for US tiles (no trees, no gaps) · up to 60 MB per tile",
         settings.usgsElevation, Modifier.fillMaxWidth(),
     ) { settings.usgsElevation = it }
 }

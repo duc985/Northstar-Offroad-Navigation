@@ -1,0 +1,1 @@
+Northstar has a new app id and its own signing key. Android installs this version as a second app next to the old one: take over your settings and tracks, then uninstall the old Northstar.

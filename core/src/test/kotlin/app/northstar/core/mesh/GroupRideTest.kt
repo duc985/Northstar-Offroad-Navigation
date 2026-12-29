@@ -115,4 +115,13 @@ class GroupRideTest {
         assertFalse(s.due(me, 59_000))
         assertTrue(s.due(me, 60_000))
     }
+
+    @Test
+    fun `only a measured position from right now goes out by a tap`() {
+        fun fix(simulated: Boolean = false) = app.northstar.core.nav.GpsFix(30.0, -40.0, 0.0, null, 5.0, 1_800_000_000_000L, simulated, receivedAtMs = 50_000L)
+        assertEquals(GeoPoint(30.0, -40.0), fix().forRadio(59_999L))
+        assertNull(fix().forRadio(60_000L), "GPS lost")
+        assertNull(fix().forRadio(49_000L), "clock went back")
+        assertNull(fix(simulated = true).forRadio(50_000L))
+    }
 }

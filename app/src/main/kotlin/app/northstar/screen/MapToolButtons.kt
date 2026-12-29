@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -26,10 +27,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import app.northstar.ui.NorthstarIcons
+import app.northstar.ui.frameAround
 
 // GPX, search and map theme are buttons in the dock (MapOverlays.kt); this file keeps their shared dialog frame.
 
@@ -41,18 +44,18 @@ import app.northstar.ui.NorthstarIcons
  */
 @Composable
 internal fun ToolDialog(
-    title: String, onDismiss: () -> Unit, scroll: Boolean = true,
+    title: String, onDismiss: () -> Unit, scroll: Boolean = true, maxWidth: Dp? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     // Own width instead of the platform dialog width: that one is too narrow on some 7" tablets (chips cut off)
     Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxWidth(0.92f).widthIn(max = 640.dp).padding(vertical = 12.dp), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Surface(Modifier.fillMaxWidth(0.92f).then(if (maxWidth != null) Modifier.wrapContentWidth().widthIn(max = maxWidth).fillMaxWidth() else Modifier.widthIn(max = 640.dp)).padding(vertical = 12.dp), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     Box(
                         Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                            .clickable(role = Role.Button, onClickLabel = "Close", onClick = onDismiss),
+                            .clickable(null, frameAround(CircleShape), role = Role.Button, onClickLabel = "Close", onClick = onDismiss),
                         contentAlignment = Alignment.Center,
                     ) { Icon(NorthstarIcons.Close, "Close") }
                 }

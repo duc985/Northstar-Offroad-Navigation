@@ -10,12 +10,18 @@ enum class RemoteButton { UP, DOWN, LEFT, RIGHT, A, B, ZOOM_IN, ZOOM_OUT, NEXT, 
 sealed interface RemoteAction {
     data object ZoomIn : RemoteAction
     data object ZoomOut : RemoteAction
-    /** Move the view a step towards this screen direction (−1/0/+1 each; y down). */
-    data class Pan(val dx: Int, val dy: Int) : RemoteAction
+    /**
+     * Move the view a step towards this screen direction (−1/0/+1 each; y down), repeated while held. [step] = this is a
+     * new deflection out of the middle ([StickGate]): where the joystick moves a frame instead of the map, only that counts.
+     */
+    data class Pan(val dx: Int, val dy: Int, val step: Boolean = false) : RemoteAction
     /** Back to the own position, follow mode on. */
     data object Recenter : RemoteAction
     /** Track-up ↔ north-up. */
     data object ToggleNorthUp : RemoteAction
+    /** The keys taught for "To my position" and "Track-up ↔ north-up": the map only, never the framed button or a dialog. */
+    data object CenterKey : RemoteAction
+    data object TrackUpKey : RemoteAction
     /** Menu mode on/off: the joystick moves a frame over the buttons instead of the map. */
     data class MenuMode(val on: Boolean) : RemoteAction
     /** Menu mode: move the frame (a joystick direction, or [RemoteButton.NEXT] / [RemoteButton.PREVIOUS]). */
@@ -84,7 +90,7 @@ class StickKeys {
     private var y = 0
 
     fun update(ax: Float, ay: Float): List<Pair<Int, Boolean>> {
-        val nx = dir(ax); val ny = dir(ay)
+        val nx = dir(ax, x); val ny = dir(ay, y)
         val out = mutableListOf<Pair<Int, Boolean>>()
         if (nx != x) {
             if (x != 0) out += (if (x < 0) RemoteKeys.DPAD_LEFT else RemoteKeys.DPAD_RIGHT) to false
@@ -99,7 +105,14 @@ class StickKeys {
         return out
     }
 
-    private fun dir(v: Float) = when { v <= -0.5f -> -1; v >= 0.5f -> 1; else -> 0 }
+    /** Pushed from half way on, let go only near the middle: a stick trembling around one threshold isn't several pushes. */
+    private fun dir(v: Float, now: Int) = when {
+        v <= -0.5f || (now < 0 && v < -RELEASE) -> -1
+        v >= 0.5f || (now > 0 && v > RELEASE) -> 1
+        else -> 0
+    }
+
+    private companion object { const val RELEASE = 0.25f }
 }
 
 /**
@@ -108,8 +121,8 @@ class StickKeys {
  * every [TICK_MS] while a button is held.
  *
  * Map: rocker zooms (held: keeps zooming), joystick pans (held: keeps panning), A = back to the position,
- * B = track-up ↔ north-up, B held = waypoint at the position, A held = menu mode. Menu mode: joystick moves the frame, A selects, B goes back,
- * A held leaves menu mode. The rocker zooms in both.
+ * B = track-up ↔ north-up, B held = waypoint at the position, A held = menu mode. Menu mode: joystick moves the frame (one
+ * step per deflection, [StickGate]), A selects, B goes back, A held leaves menu mode. The rocker zooms in both.
  * Remotes without a joystick: NEXT/PREVIOUS move the frame button by button and start menu mode by themselves.
  */
 class RemoteInput {
@@ -122,10 +135,12 @@ class RemoteInput {
     }
 
     private val held = mutableMapOf<RemoteButton, Held>()
+    private val gate = StickGate()
 
     val anyHeld: Boolean get() = held.isNotEmpty()
 
     fun press(button: RemoteButton, nowMs: Long): List<RemoteAction> {
+        val step = isStick(button) && gate.press(button, nowMs)
         held[button]?.let { h ->
             // Keyboards repeat "down" while held – our own repeat handles that
             if (nowMs - h.lastDown <= AUTO_REPEAT_GAP_MS) { h.lastDown = nowMs; return emptyList() }
@@ -136,11 +151,12 @@ class RemoteInput {
         held[button] = h
         return when (button) {
             RemoteButton.A, RemoteButton.B -> emptyList() // decided on release / when held long
-            else -> listOfNotNull(stepAction(button))
+            else -> listOfNotNull(stepAction(button, step))
         }
     }
 
     fun release(button: RemoteButton, nowMs: Long): List<RemoteAction> {
+        gate.release(button, nowMs)
         val h = held.remove(button) ?: return emptyList()
         if (h.longDone) return emptyList()
         return when (button) {
@@ -170,7 +186,7 @@ class RemoteInput {
                 }
                 RemoteButton.CENTER, RemoteButton.TRACK_UP, RemoteButton.WAYPOINT -> Unit // once per press
                 else -> while (nowMs >= h.nextRepeat) {
-                    stepAction(h.button)?.let { out += it }
+                    stepAction(h.button, step = false)?.let { out += it }
                     h.nextRepeat += repeatMs(h.button)
                 }
             }
@@ -185,18 +201,20 @@ class RemoteInput {
         return listOf(RemoteAction.MenuMode(false))
     }
 
-    private fun stepAction(b: RemoteButton): RemoteAction? = when (b) {
+    private fun stepAction(b: RemoteButton, step: Boolean): RemoteAction? = when (b) {
         RemoteButton.NEXT, RemoteButton.PREVIOUS ->
             if (menuMode) RemoteAction.Focus(b) else { menuMode = true; RemoteAction.MenuMode(true) }
-        RemoteButton.CENTER -> RemoteAction.Recenter
-        RemoteButton.TRACK_UP -> RemoteAction.ToggleNorthUp
+        RemoteButton.CENTER -> RemoteAction.CenterKey
+        RemoteButton.TRACK_UP -> RemoteAction.TrackUpKey
         RemoteButton.WAYPOINT -> RemoteAction.MarkWaypoint
         RemoteButton.ZOOM_IN -> RemoteAction.ZoomIn
         RemoteButton.ZOOM_OUT -> RemoteAction.ZoomOut
         RemoteButton.UP, RemoteButton.DOWN, RemoteButton.LEFT, RemoteButton.RIGHT ->
-            if (menuMode) RemoteAction.Focus(b) else RemoteAction.Pan(dx(b), dy(b))
+            if (menuMode) RemoteAction.Focus(b).takeIf { step } else RemoteAction.Pan(dx(b), dy(b), step)
         else -> null
     }
+
+    private fun isStick(b: RemoteButton) = b == RemoteButton.UP || b == RemoteButton.DOWN || b == RemoteButton.LEFT || b == RemoteButton.RIGHT
 
     private fun isZoom(b: RemoteButton) = b == RemoteButton.ZOOM_IN || b == RemoteButton.ZOOM_OUT
 

@@ -86,6 +86,7 @@ class GpxFuzzTest {
         val tag = if (route) "rte" else "trk"
         val pt = if (route) "rtept" else "trkpt"
         append("<$tag><name>Stage 1 – Ščit</name>")
+        append("<extensions><TrackExtension><DisplayColor>Red</DisplayColor></TrackExtension><line><color>12ab34</color></line></extensions>")
         for (s in 0 until segments) {
             if (!route) append("<trkseg>")
             for (i in 0 until points) {

@@ -24,6 +24,9 @@ interface RouteProvider {
      * a router should use them only when there is no other way.
      */
     fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route
+
+    /** The rider doesn't want the running [route] any more: end it soon. Main thread, must not block. */
+    fun cancel() {}
 }
 
 /** Finds addresses and places for the search dialog ([NorthstarModule.placeSearch]); the rider picks it by its [label]. */

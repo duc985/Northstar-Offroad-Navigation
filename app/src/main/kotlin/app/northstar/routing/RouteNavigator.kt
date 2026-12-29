@@ -8,6 +8,7 @@ import androidx.core.content.edit
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
 import app.northstar.core.nav.NavState
+import app.northstar.core.nav.isCurrent
 import app.northstar.core.route.RerouteGate
 import app.northstar.core.route.RerouteHold
 import app.northstar.core.route.Route
@@ -17,11 +18,15 @@ import app.northstar.core.route.RouteGuidance
 import app.northstar.core.route.RouteProfile
 import app.northstar.core.route.RoutingException
 import app.northstar.core.search.NamedPlace
+import app.northstar.core.search.SearchCategory
+import app.northstar.download.DownloadHub
+import app.northstar.download.Phase
 import app.northstar.gpx.GpxRepository
 import app.northstar.location.LocationHub
 import app.northstar.location.Navigation
 import app.northstar.module.RouteProvider
 import app.northstar.modules.Modules
+import app.northstar.search.Destination
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +38,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -60,18 +66,23 @@ object RouteNavigator {
         val then: TrackRef? = null,
     ) {
         val guidance = RouteGuidance(route)
+        val goal = RouteGoal(destination, then)
     }
 
-    /** A track in the list, with its direction. */
-    data class TrackRef(val key: String, val reversed: Boolean)
+    /** A track in the list, with its direction; [alongM]: where along it the rider joins it (null = not known). */
+    data class TrackRef(val key: String, val reversed: Boolean, val alongM: Double? = null) {
+        fun isSame(other: TrackRef?) = other != null && key == other.key && reversed == other.reversed
+    }
 
-    /** The screen follows [key] (null = stop following the route); [n] makes every request new. */
-    data class FollowRequest(val key: String?, val n: Int, val reversed: Boolean = false)
+    /** The screen follows [key] (null = stop following the route) from [alongM] on; [n] makes every request new. */
+    data class FollowRequest(val key: String?, val n: Int, val reversed: Boolean = false, val alongM: Double? = null)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var app: Context? = null
     private var repo: GpxRepository? = null
     private var job: Job? = null
+    /** The router at work. */
+    private var computing: RouteProvider? = null
     private var gate = RerouteGate()
     private var hold = RerouteHold()
     private var requests = 0
@@ -84,6 +95,105 @@ object RouteNavigator {
     /** Text while a route is computed ("Routing offline …"), else null. */
     private val _busy = MutableStateFlow<String?>(null)
     val busy: StateFlow<String?> = _busy.asStateFlow()
+
+    /** The destination the offline router just gave up on as too far, until the next route is computed. */
+    private val _tooFar = MutableStateFlow<NamedPlace?>(null)
+    val tooFar: StateFlow<NamedPlace?> = _tooFar.asStateFlow()
+
+    /** Routing files the last route needs and the device doesn't have, until the next route is computed. */
+    private val _missingFiles = MutableStateFlow<MissingFiles?>(null)
+    val missingFiles: StateFlow<MissingFiles?> = _missingFiles.asStateFlow()
+
+    /** The route that failed for missing files: tried again once they are there. */
+    private var waiting: WaitingRoute? = null
+    /** Downloads that were done before its router started: they didn't bring what it misses. */
+    private var oldDownloads = emptySet<String>()
+
+    private val _ready = MutableStateFlow<WaitingRoute?>(null)
+    /** Its routing files are there, but the app was closed meanwhile: the screen asks whether to start it ([startReady], [dropReady]). */
+    internal val ready: StateFlow<WaitingRoute?> = _ready.asStateFlow()
+
+    /** A route asked for without a current position: started with the next one. */
+    private var readyWithFix: WaitingRoute? = null
+
+    /** The screen (one object per activity) that is open; null once the rider has closed the app – downloads go on without it. */
+    @Volatile internal var screen: Any? = null
+
+    /** Names of the routing files on the device. Reads the folder. */
+    internal var storedFiles: () -> Set<String> = { Modules.mapCompanion?.stored()?.keys.orEmpty() }
+
+    /**
+     * The rider tapped "Offline" and then the download for this very route: go on without a third tap, unless they do
+     * something else by now. A navigation to the destination before may still run: [start] replaces it, as with a tap
+     * (and any newer request of the rider has dropped [waiting] already). Closed the app meanwhile: ask first.
+     */
+    private fun filesLoaded() {
+        _missingFiles.value = null
+        val w = waiting ?: return
+        waiting = null
+        if (w.restored || screen == null) { offer(w); return }
+        WaitingRoute.clear(waitingPrefs())
+        if (repo?.activeKey != w.followed || !isWanted(w)) return
+        start(provider(w.provider) ?: return, w.goal.destination, w.goal.then)
+    }
+
+    /** Still the rider's destination. */
+    private fun isWanted(w: WaitingRoute) = w.goal.then != null || Destination.place.value?.let { RouteGoal(it).isSame(w.goal) } == true
+
+    /** Stays saved until it is answered. */
+    private fun offer(w: WaitingRoute) {
+        if (isWanted(w) && provider(w.provider) != null) _ready.value = w else WaitingRoute.clear(waitingPrefs())
+    }
+
+    /** The app was closed while the files for a route were loading: all there by now, or the download is offered again. */
+    internal suspend fun restoreWaiting() {
+        val w = WaitingRoute.read(waitingPrefs()) ?: return
+        val old = finishedDownloads()
+        val missing = withContext(Dispatchers.IO) { val stored = runCatching(storedFiles).getOrDefault(emptySet()); w.files.filter { it !in stored } }
+        // The rider was faster
+        if (waiting != null || _ready.value != null || WaitingRoute.read(waitingPrefs()) != w) return
+        if (missing.isEmpty()) { offer(w); return }
+        if (!isWanted(w)) { WaitingRoute.clear(waitingPrefs()); return }
+        waiting = w.copy(files = missing)
+        oldDownloads = old
+        _missingFiles.value = MissingFiles(missing, w.goal)
+    }
+
+    /** "Start route" for the [ready] one; without a position yet it starts with the first one. */
+    fun startReady() {
+        val w = _ready.value ?: return
+        dropReady()
+        val p = provider(w.provider) ?: return
+        // A navigation from before the restart would be continued with that same position
+        resume = null
+        if (currentFix() != null) start(p, w.goal.destination, w.goal.then) else startWithFix(w)
+    }
+
+    /** An older position may be from before the app was closed, or from where the GPS was lost. */
+    private fun currentFix() = LocationHub.state.value?.fix?.takeIf { it.isCurrent(SystemClock.elapsedRealtime()) }
+
+    private fun startWithFix(w: WaitingRoute) {
+        cancelRouting()
+        readyWithFix = w
+        _busy.value = "Waiting for GPS …"
+        _messages.tryEmit("No GPS right now – the route starts as soon as there is a position")
+    }
+
+    /** The rider doesn't want the [ready] route any more. */
+    fun dropReady() {
+        _ready.value = null
+        WaitingRoute.clear(waitingPrefs())
+    }
+
+    /** "Not now" for the missing files: no question after a restart. Loaded later while the app is open, the route still starts. */
+    fun forgetWaiting() = WaitingRoute.clear(waitingPrefs())
+
+    private fun finishedDownloads() = DownloadHub.jobs.value.filter { it.phase == Phase.DONE }.map { it.id }.toSet()
+
+    private fun provider(label: String) = providers().firstOrNull { it.label == label }
+
+    /** The routers that are switched on. */
+    internal var providers: () -> List<RouteProvider> = { Modules.enabled.value.mapNotNull { it.routeProvider } }
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     /** Short messages for the rider (no route, arrived …) – shown by the screen. */
@@ -114,9 +224,15 @@ object RouteNavigator {
         val prefs = context.getSharedPreferences("routing", Context.MODE_PRIVATE)
         _profile.value = RouteProfile.entries.firstOrNull { it.name == prefs.getString("profile", null) } ?: RouteProfile.ROAD
         _avoid.value = RouteAvoid(prefs.getBoolean(AVOID_MOTORWAYS, false), prefs.getBoolean(AVOID_TOLLS, false))
+        TrackDetour.init(context)
         resume = if (routeFile().exists()) Saved.read(prefs) else null
         if (resume == null) routeFile().delete()
         scope.launch { LocationHub.state.collect { s -> if (s != null) onNavigation(s) } }
+        scope.launch { _missingFiles.collectLatest { m -> if (m != null) {
+            awaitFiles(DownloadHub.jobs, m.names, oldDownloads) { waiting?.write(waitingPrefs()) }
+            filesLoaded()
+        } } }
+        scope.launch { restoreWaiting() }
     }
 
     fun setProfile(p: RouteProfile) {
@@ -134,25 +250,40 @@ object RouteNavigator {
     /**
      * Route from the current position to [destination] with [provider] – the rider tapped its button.
      * With [then] the route leads to a track's start, and that track is followed on arrival.
+     * To a fuel station, the track followed so far is kept in mind for the way back ([TrackDetour]).
      */
     fun start(provider: RouteProvider, destination: NamedPlace, then: TrackRef? = null) {
-        val fix = LocationHub.state.value?.fix
-        if (fix == null) { _messages.tryEmit("No GPS position yet – wait for GPS, then try again"); return }
+        val fix = currentFix()
+        if (fix == null) {
+            // Replaces what the rider asked for before, as a computed route does
+            _tooFar.value = null; _missingFiles.value = null; waiting = null; dropReady()
+            startWithFix(WaitingRoute(provider.label, RouteGoal(destination, then), emptyList(), repo?.activeKey))
+            return
+        }
         // Already there: a router finds no route over a few metres, and none is needed
         if (distanceMeters(GeoPoint(fix.lat, fix.lon), GeoPoint(destination.lat, destination.lon)) < NEAR_M) {
             if (then == null) { _messages.tryEmit("You are already at ${destination.name}"); return }
+            leaveStation(then)
             stop()
             _messages.tryEmit("At the track – following ${destination.name}")
-            _follow.value = FollowRequest(then.key, ++requests, then.reversed)
+            _follow.value = FollowRequest(then.key, ++requests, then.reversed, then.alongM)
             return
         }
-        compute(provider, destination, _profile.value, GeoPoint(fix.lat, fix.lon), fix.bearingDeg, reroute = false, then)
+        val leaving = if (then == null && destination.kind == SearchCategory.FUEL.kind) TrackDetour.leaving(repo?.activeKey, _active.value) else null
+        compute(provider, destination, _profile.value, GeoPoint(fix.lat, fix.lon), fix.bearingDeg, reroute = false, then, leaving)
+    }
+
+    /** The rider doesn't want to wait: ends the computation, not a navigation that is under way. */
+    fun cancelRouting() {
+        job?.cancel(); job = null
+        readyWithFix = null
+        _busy.value = null
+        runCatching { computing?.cancel() }
     }
 
     /** Ends the navigation: the route leaves the track list (and is no longer followed). */
     fun stop() {
-        job?.cancel(); job = null
-        _busy.value = null
+        cancelRouting()
         if (_active.value == null && !routeFile().exists()) return
         _active.value = null
         resume = null
@@ -163,26 +294,37 @@ object RouteNavigator {
 
     private fun compute(
         provider: RouteProvider, destination: NamedPlace, profile: RouteProfile, from: GeoPoint, heading: Double?,
-        reroute: Boolean, then: TrackRef?,
+        reroute: Boolean, then: TrackRef?, /** The track the rider leaves for this route. */ leaving: TrackDetour.Left? = null,
     ) {
         job?.cancel()
+        readyWithFix = null
+        _tooFar.value = null
+        // Recalculating the route under way leaves alone what the rider is loading for the next one
+        if (!reroute || waiting == null) { _missingFiles.value = null; waiting = null; oldDownloads = finishedDownloads() }
+        // The rider asked for another route: the one before is not asked for any more
+        if (!reroute) dropReady()
         _busy.value = if (reroute) "Recalculating ${provider.label.lowercase()} …" else "Routing ${provider.label.lowercase()} …"
         val avoid = _avoid.value
+        computing = provider
         job = scope.launch {
             try {
-                val route = withContext(Dispatchers.IO) {
-                    val r = provider.route(from, GeoPoint(destination.lat, destination.lon), profile, heading, avoid)
-                    routeFile().writeText(RouteGpx.write(r, "Route: ${destination.name}"))
-                    r
-                }
+                val route = runRouter { provider.route(from, GeoPoint(destination.lat, destination.lon), profile, heading, avoid) }
+                withContext(Dispatchers.IO) { routeFile().writeText(RouteGpx.write(route, "Route: ${destination.name}")) }
                 gate = RerouteGate(minIntervalMs = if (provider.online) 60_000 else 20_000)
                 gate.routed(SystemClock.elapsedRealtime())
                 hold = RerouteHold()
+                leaving?.let { TrackDetour.begin(it, provider.label) }
+                then?.let(::leaveStation)
                 _active.value = Active(destination, provider, profile, route, avoid, then)
                 Saved(destination, provider.label, profile, then).write(prefs())
                 _follow.value = FollowRequest(KEY, ++requests)
             } catch (e: RoutingException) {
-                _messages.tryEmit(e.message ?: "No route")
+                if (e.missingFiles.isNotEmpty() && !reroute) waiting = WaitingRoute(provider.label, RouteGoal(destination, then), e.missingFiles, repo?.activeKey)
+                if (!reroute || waiting == null) {
+                    _missingFiles.value = e.missingFiles.takeIf { it.isNotEmpty() }?.let { MissingFiles(it, RouteGoal(destination, then)) }
+                }
+                if (e.tooFar && !provider.online) _tooFar.value = destination
+                _messages.tryEmit(if (e.missingFiles.isNotEmpty()) missingFilesText(then) else e.message ?: "No route")
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -190,22 +332,29 @@ object RouteNavigator {
                 Log.e("RouteNavigator", "routing failed", e)
                 _messages.tryEmit("Routing failed: ${e.message?.take(80) ?: e.javaClass.simpleName}")
             } finally {
-                _busy.value = null
+                // Cancelled for a newer route: that one is busy now
+                if (job == null || job === coroutineContext[Job]) { _busy.value = null; computing = null }
             }
         }
     }
 
     /** Every navigation result: arrived? off the route long enough to compute it again? */
     private fun onNavigation(s: NavState) {
+        TrackDetour.onNavigation(s)
+        readyWithFix?.let { w ->
+            readyWithFix = null; _busy.value = null
+            // Following something else by now: the rider changed their mind
+            if (isWanted(w) && (w.restored || repo?.activeKey == w.followed)) provider(w.provider)?.let { start(it, w.goal.destination, w.goal.then) }
+            return
+        }
         resume?.let { r -> if (_busy.value == null) { resume = null; resume(r, s) }; return }
         val a = _active.value ?: return
         if (_busy.value != null || !following(a)) return
         val m = s.match ?: return
-        if (m.remainingM < ARRIVED_M) {
+        if (m.remainingM < ARRIVED_M || a.then == null && isAtFuel(a.destination, s)) {
             val then = a.then
             if (then == null) {
-                _messages.tryEmit("Arrived: ${a.destination.name}")
-                stop()
+                arrived(a.destination)
             } else {
                 // At the track's start: the route leaves the list and the track is followed
                 _messages.tryEmit("Track reached – following ${a.destination.name}")
@@ -213,7 +362,7 @@ object RouteNavigator {
                 _active.value = null
                 routeFile().delete()
                 Saved.clear(prefs())
-                _follow.value = FollowRequest(then.key, ++requests, then.reversed)
+                _follow.value = FollowRequest(then.key, ++requests, then.reversed, then.alongM)
             }
             return
         }
@@ -226,9 +375,58 @@ object RouteNavigator {
         )
         if (gate.update(m.offTrack && !quiet, now)) {
             gate.routed(now)
-            compute(a.provider, a.destination, a.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, a.then)
+            recalculate(a, s)
         }
     }
+
+    /** Short: Android cuts a toast after two lines. The button is on the destination's card, or in the dialog the rider came from. */
+    internal fun missingFilesText(then: TrackRef?) =
+        if (then == null) "Routing files missing – tap “Download routing files”"
+        else "Routing files missing – open “Start” or “Back to track” again to download them"
+
+    private fun arrived(destination: NamedPlace) {
+        _messages.tryEmit("Arrived: ${destination.name}")
+        stop()
+        // Its card makes way for the one that leads back to the track
+        if (TrackDetour.state.value != null && Destination.place.value?.let { RouteGoal(it).isSame(RouteGoal(destination)) } == true) Destination.set(null)
+    }
+
+    /**
+     * Standing at the fuel station the rider left the track for. The end of the route is on the road, often not where they
+     * ride in: without this the route would still lead to the station when they leave it.
+     */
+    private fun isAtFuel(destination: NamedPlace, s: NavState): Boolean {
+        if (destination.kind != SearchCategory.FUEL.kind || TrackDetour.state.value == null || s.speedMps >= STANDING_MPS) return false
+        val here = GeoPoint(s.fix.lat, s.fix.lon)
+        val d = distanceMeters(here, GeoPoint(destination.lat, destination.lon))
+        return d < AT_FUEL_M || d < NEAR_M && StopFinder.isAtStop(here)
+    }
+
+    /**
+     * Back to the track that was left for a fuel station, with the router that led there: to the turn-off, or [ahead] to the
+     * nearest point further along it. Then the track is followed again in the same direction.
+     */
+    fun backToTrack(ahead: Boolean) {
+        val fix = LocationHub.state.value?.fix
+        if (fix == null) { _messages.tryEmit("No GPS position yet – wait for GPS, then try again"); return }
+        val left = TrackDetour.state.value ?: return
+        val back = TrackDetour.back.value ?: return
+        val to = back.ahead?.takeIf { ahead } ?: back.turnOff
+        val then = left.track.copy(alongM = to.alongM)
+        val p = provider(left.provider)
+        // Switched off meanwhile: with the track followed again its red warning leads back, with a router to choose
+        if (p == null) { leaveStation(then); stop(); _follow.value = FollowRequest(then.key, ++requests, then.reversed, then.alongM) }
+        else start(p, NamedPlace(left.name, "Back to track", to.lat, to.lon), then)
+    }
+
+    /** On the way back to the track left ([then]) the station is not the destination any more; while there is no such way yet, it stays. */
+    private fun leaveStation(then: TrackRef) {
+        if (then.isSame(TrackDetour.state.value?.track) && Destination.place.value?.kind == SearchCategory.FUEL.kind) Destination.set(null)
+    }
+
+    /** Off the route: the same navigation from here. */
+    internal fun recalculate(a: Active, s: NavState) =
+        compute(a.provider, a.destination, a.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, a.then)
 
     /** True while the engine follows this route (the screen may not have swapped in a new one yet). */
     fun following(a: Active): Boolean {
@@ -239,7 +437,9 @@ object RouteNavigator {
 
     /** The app was restarted during a navigation: computed again from here with the same router, if it is still on. */
     private fun resume(r: Saved, s: NavState) {
-        val provider = Modules.enabled.value.mapNotNull { it.routeProvider }.firstOrNull { it.label == r.provider }
+        // Refuelled with the device off: there is no way to compute over a few metres
+        if (r.then == null && isAtFuel(r.destination, s)) { arrived(r.destination); return }
+        val provider = provider(r.provider)
         if (provider == null) { stop(); return }
         compute(provider, r.destination, r.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, r.then)
     }
@@ -251,10 +451,11 @@ object RouteNavigator {
             putString("dest_lat", destination.lat.toString()); putString("dest_lon", destination.lon.toString())
             putString("provider", provider); putString("route_profile", profile.name)
             putString("then_key", then?.key); putBoolean("then_reversed", then?.reversed == true)
+            putString("then_along", then?.alongM?.toString())
         }
 
         companion object {
-            private val KEYS = listOf("dest_name", "dest_kind", "dest_lat", "dest_lon", "provider", "route_profile", "then_key", "then_reversed")
+            private val KEYS = listOf("dest_name", "dest_kind", "dest_lat", "dest_lon", "provider", "route_profile", "then_key", "then_reversed", "then_along")
 
             fun read(p: SharedPreferences): Saved? {
                 val name = p.getString("dest_name", null) ?: return null
@@ -262,7 +463,7 @@ object RouteNavigator {
                 val lon = p.getString("dest_lon", null)?.toDoubleOrNull() ?: return null
                 val provider = p.getString("provider", null) ?: return null
                 val profile = RouteProfile.entries.firstOrNull { it.name == p.getString("route_profile", null) } ?: return null
-                val then = p.getString("then_key", null)?.let { TrackRef(it, p.getBoolean("then_reversed", false)) }
+                val then = p.getString("then_key", null)?.let { TrackRef(it, p.getBoolean("then_reversed", false), p.getString("then_along", null)?.toDoubleOrNull()) }
                 return Saved(NamedPlace(name, p.getString("dest_kind", null).orEmpty(), lat, lon), provider, profile, then)
             }
 
@@ -272,6 +473,8 @@ object RouteNavigator {
 
     private fun prefs() = app!!.getSharedPreferences("routing", Context.MODE_PRIVATE)
 
+    private fun waitingPrefs() = app!!.getSharedPreferences(WaitingRoute.PREFS, Context.MODE_PRIVATE)
+
     private fun routeFile() = File(File(app!!.filesDir, "gpx").apply { mkdirs() }, FILE_NAME)
 
     private const val AVOID_MOTORWAYS = "avoid_motorways"
@@ -280,5 +483,8 @@ object RouteNavigator {
     /** Closer to the end of the route than this: arrived. */
     private const val ARRIVED_M = 30.0
     /** Closer to the destination than this when routing starts: no route needed. */
-    private const val NEAR_M = 150.0
+    internal const val NEAR_M = 150.0
+    /** Standing this close to a fuel station (its middle on the map) is being there. */
+    private const val AT_FUEL_M = 60.0
+    private const val STANDING_MPS = 1.0
 }

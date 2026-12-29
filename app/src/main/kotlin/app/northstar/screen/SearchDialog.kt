@@ -1,6 +1,11 @@
 package app.northstar.screen
 
-import app.northstar.ui.depth
+import app.northstar.ui.frameAround
+import app.northstar.ui.FocusInk
+import app.northstar.ui.buttonFace
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import app.northstar.ui.buttonsInside
 import app.northstar.ui.NorthstarColors
 import app.northstar.core.units
 import androidx.compose.ui.focus.FocusRequester
@@ -116,7 +121,7 @@ internal fun SearchDialog(
             SourceChip("Maps (offline)", online == null) { sourceLabel = null }
             for (s in onlineSearches) SourceChip(s.label, online === s) { sourceLabel = s.label; category = null }
         }
-        // Categories: the nearest fuel station, café, hotel first (no typing needed). Hidden while typing: with the
+        // Categories: the nearest fuel station, café, hotel … first (no typing needed). Hidden while typing: with the
         // keyboard open in landscape they would leave room for only one result
         if (online == null && query.isEmpty()) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (c in SearchCategory.entries) {
@@ -134,7 +139,7 @@ internal fun SearchDialog(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             // The keyboard covers half the screen in landscape: Search hides it so the results show
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { focusManager.clearFocus(); keyboard?.hide() }),
-            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            modifier = Modifier.fillMaxWidth().typedByTouch().focusRequester(focus),
         )
         val list = hits
         when {
@@ -143,7 +148,7 @@ internal fun SearchDialog(
             online != null && list!!.isEmpty() && query.trim().length >= 3 -> ToolHint("Nothing found online")
             online != null && list!!.isEmpty() -> ToolHint("Searches addresses and places online – type at least 3 letters")
             list == null -> ToolHint("Searching the maps …")
-            list.isEmpty() && category != null -> ToolHint("No ${category!!.label.lowercase()} in the maps within ~${units.distance(10_000.0, 0)}")
+            list.isEmpty() && category != null -> ToolHint("No ${category!!.label.lowercase()} in the maps within ~${units.distance(category!!.reachM, 0)}")
             list.isEmpty() && query.trim().length >= 2 -> ToolHint("Nothing found in the maps around here")
             list.isEmpty() -> ToolHint("Searches the installed maps (offline): towns within ~${units.distance(100_000.0, 0)}, streets and places within ~${units.distance(10_000.0, 0)}")
             else -> LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.5f).dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -153,10 +158,7 @@ internal fun SearchDialog(
                             .clickable {
                                 if (onPick != null) { onPick(h.place); onDismiss(); return@clickable }
                                 Destination.set(h.place)
-                                camera.lookElsewhere()
-                                map.resetRotation()
-                                val d = 0.004
-                                map.zoomTo(h.place.lat - d, h.place.lon - d, h.place.lat + d, h.place.lon + d)
+                                camera.showPlace(h.place.lat, h.place.lon)
                                 onDismiss()
                             }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -176,33 +178,47 @@ internal fun SearchDialog(
 
 @Composable
 private fun SourceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
     Box(
         Modifier.heightIn(min = 48.dp)
-            .depth(CircleShape, if (selected) MaterialTheme.colorScheme.primary else NorthstarColors.Tile, null, pressed = selected).clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 18.dp),
+            .buttonFace(CircleShape, NorthstarColors.Tile, focused, selected, null).clip(CircleShape)
+            .clickable(touch, frameAround(CircleShape), role = Role.Button, onClick = onClick).padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            color = if (focused) FocusInk else MaterialTheme.colorScheme.onSurface,
         )
     }
 }
 
+private val CHIP_BLUE = 0xFF1E88E5.toInt()
+
 @Composable
 private fun CategoryChip(c: SearchCategory, selected: Boolean, onClick: () -> Unit) {
-    val kind = when (c) { SearchCategory.FUEL -> PoiKind.FUEL; SearchCategory.CAFE -> PoiKind.FOOD; SearchCategory.HOTEL -> PoiKind.LODGING }
-    val icon = remember(kind) { PoiIcons().androidBitmap(kind, 0xFF1E88E5.toInt(), 72).asImageBitmap() }
+    val icon = remember(c) {
+        val icons = PoiIcons()
+        when (c) {
+            SearchCategory.FUEL -> icons.androidBitmap(PoiKind.FUEL, CHIP_BLUE, 72)
+            SearchCategory.CAFE -> icons.cafe(CHIP_BLUE, 72)
+            SearchCategory.HOTEL -> icons.androidBitmap(PoiKind.LODGING, CHIP_BLUE, 72)
+            SearchCategory.RESTAURANT -> icons.androidBitmap(PoiKind.FOOD, CHIP_BLUE, 72)
+            SearchCategory.WORKSHOP -> icons.androidBitmap(PoiKind.REPAIR, CHIP_BLUE, 72)
+        }.asImageBitmap()
+    }
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
     Row(
         Modifier.heightIn(min = 52.dp)
-            .depth(CircleShape, if (selected) MaterialTheme.colorScheme.primary else NorthstarColors.Tile, null, pressed = selected).clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick).padding(start = 8.dp, end = 18.dp),
+            .buttonFace(CircleShape, NorthstarColors.Tile, focused, selected, null).clip(CircleShape)
+            .clickable(touch, frameAround(CircleShape), role = Role.Button, onClick = onClick).padding(start = 8.dp, end = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         androidx.compose.foundation.Image(icon, null, Modifier.size(36.dp))
         Text(
             c.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp),
-            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            color = if (focused) FocusInk else MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -215,15 +231,21 @@ private fun CategoryChip(c: SearchCategory, selected: Boolean, onClick: () -> Un
 @Composable
 internal fun DestinationCard(place: NamedPlace, from: LatLong?, onShow: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xF01B1F24)).clickable(onClick = onShow)
+        modifier.clip(RoundedCornerShape(16.dp)).background(NorthstarColors.MapCard).buttonsInside().clickable(onClick = onShow)
             .padding(start = 12.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(12.dp).clip(CircleShape).background(Color(0xFFE53935)))
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-            Text(place.name, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(place.name, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
             val d = from?.let { distanceMeters(GeoPoint(it.latitude, it.longitude), GeoPoint(place.lat, place.lon)) }
-            Text(listOfNotNull(place.kind, d?.let(::distanceLabel)).joinToString(" · "), color = Color(0xFFB0BEC5), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            // Distance first: in the narrow dashboard map the end is cut off
+            // and there the kind is left out rather than cut
+            var tight by remember(place) { mutableStateOf(false) }
+            Text(
+                listOfNotNull(d?.let(::distanceLabel), place.kind.takeIf { !tight || d == null }).joinToString(" · "), color = NorthstarColors.Muted, style = MaterialTheme.typography.bodySmall,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = { if (it.isLineEllipsized(0)) tight = true },
+            )
         }
         Box(
             Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Remove destination") {

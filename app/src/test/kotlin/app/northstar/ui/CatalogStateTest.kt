@@ -64,6 +64,17 @@ class CatalogStateTest {
     }
 
     @Test
+    fun `a load cancelled before it started is not left loading either`() = runTest {
+        val job = Job()
+        val c = CatalogState(CoroutineScope(StandardTestDispatcher(testScheduler) + job), { listOf(map("A")) }, StandardTestDispatcher(testScheduler))
+        c.load("europe"); c.checkUpdates(emptyMap())
+        job.cancelChildren() // nothing has run yet
+        advanceUntilIdle()
+        assertNull(c.groups["europe"], "back to not loaded")
+        assertFalse(c.checking)
+    }
+
+    @Test
     fun `checking for updates counts newer server versions of installed maps`() = runTest {
         val day = 86_400_000L
         val c = CatalogState(this, { f -> if (f == "europe") listOf(map("Slovenia", 10 * day), map("Austria", 10 * day), map("Italy", 10 * day)) else emptyList() },

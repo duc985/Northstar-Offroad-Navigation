@@ -1,5 +1,8 @@
 package app.northstar.ui
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
@@ -12,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -58,8 +62,8 @@ import app.northstar.map.ThemeSymbols
 import app.northstar.module.NorthstarModule
 import androidx.compose.runtime.key
 import app.northstar.map.PoiIcons
-import app.northstar.map.TracksLayer
 import app.northstar.settings.NightMode
+import app.northstar.core.obd.CoolantWarning
 import app.northstar.settings.Settings
 import app.northstar.ui.UiStyle
 import java.util.Locale
@@ -140,17 +144,18 @@ private fun SettingsContent(
 
         Section(SettingsSection.DASHBOARD) {
             ToggleGrid(
-                { m -> ToggleTile(NorthstarIcons.Cockpit, "Dashboard", if (s.dashboard) "Landscape: map, speed and fuel panels" else "Landscape: map alone – tap it for its buttons", s.dashboard, m) { s.dashboard = it } },
+                { m -> ToggleTile(NorthstarIcons.Cockpit, "Dashboard", if (s.dashboard) "Map, speed and fuel panels" else "Map alone – in landscape tap it for its buttons", s.dashboard, m) { s.dashboard = it } },
                 { m -> ToggleTile(NorthstarIcons.Clock, "Status bar", "Bar at the very top: clock, battery, altitude", s.showStatusLine, m) { s.showStatusLine = it } },
                 { m -> ToggleTile(NorthstarIcons.Apps, "Apps dashboard", "\"Home\" toggles to favorite apps and a widget", s.appsDashboard, m, enabled = s.dashboard) { s.appsDashboard = it } },
             )
             Card {
                 Segments(
                     "Screen orientation", app.northstar.settings.ScreenOrientation.entries, s.orientation, { it.label },
-                    note = "Landscape or Portrait holds the screen – on the bike it doesn't turn by itself",
+                    note = if (app.northstar.settings.deviceIgnoresOrientation) "This device doesn't let the app turn the screen. To turn it: switch on auto-rotate on the device, hold it the new way, then switch auto-rotate off again – so it doesn't turn on the bike."
+                        else "Landscape or Portrait holds the screen – on the bike it doesn't turn by itself",
                 ) { s.orientation = it }
-                // Device mounted the other way round: turn the screen by 180° (pressed in while on)
-                if (s.orientation != app.northstar.settings.ScreenOrientation.AUTO) {
+                // Device mounted the other way round: turn the screen by 180° (pressed in while on) – not where it has no effect
+                if (s.orientation != app.northstar.settings.ScreenOrientation.AUTO && !app.northstar.settings.deviceIgnoresOrientation) {
                     RaisedChip(
                         if (s.orientationFlipped) "Turned by 180° · tap to turn back" else "Turn by 180°", s.orientationFlipped,
                         Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth(),
@@ -175,7 +180,7 @@ private fun SettingsContent(
                 Segments("Label size", listOf(0.85f, 1.0f, 1.2f, 1.4f), s.labelScale, ::percent, note = "Only the names on the map, on top of the map size") { s.labelScale = it; onReload() }
                 Segments(
                     "Crosshair off after", listOf(0, 10, 30, 60), s.crosshairSeconds, { if (it == 0) "Off" else "$it s" },
-                    note = "Map moved by hand: without further operation it jumps back to your position · Off: only with the position button",
+                    note = "Map moved by hand: without further operation it jumps back to your position. A track or POI you had shown stays while you stand · Off: only with the position button",
                 ) { s.crosshairSeconds = it }
                 Segments("Night mode", NightMode.entries, s.nightMode, ::nightLabel, note = "Auto switches at sunset and sunrise") { s.nightMode = it }
                 AccentChoice(s.accent) { s.accent = it }
@@ -203,13 +208,14 @@ private fun SettingsContent(
             Card {
                 StepSegments("Line width", listOf(0.5f, 1.0f, 1.5f, 2.0f, 2.5f), s.trackWidth, ::percent) { s.trackWidth = it }
                 StepSegments("Opacity", listOf(0.4f, 0.6f, 0.8f, 1.0f), s.trackOpacity, ::percent, note = "Lower: the map shines through the track") { s.trackOpacity = it }
-                ColorRow("Color", listOf(0) + TracksLayer.COLORS.toList() + EXTRA_COLORS, s.trackColor, autoLabel = "Per file") { s.trackColor = it }
+                ColorRow("Color", TRACK_COLORS, s.trackColor, autoLabel = "From the GPX file, else one per file") { s.trackColor = it }
                 Spacer(Modifier.size(6.dp))
             }
             ToggleTile(
-                NorthstarIcons.Layers, "Track by surface", "Colors the followed track by what you ride on", s.colorBySurface,
+                NorthstarIcons.Layers, "Track by surface", "Marks where a track leaves the asphalt", s.colorBySurface,
                 Modifier.fillMaxWidth(), legend = { SurfaceLegend() },
             ) { s.colorBySurface = it }
+            AheadSettings(s)
         }
 
         Section(SettingsSection.POIS) {
@@ -231,7 +237,7 @@ private fun SettingsContent(
                 { m -> ToggleTile(NorthstarIcons.MyLocation, "GPS in the status bar", "Signal and accuracy, e.g. GPS ±${units.heightText(5.0)}", s.showGpsStatus, m) { s.showGpsStatus = it } },
                 { m ->
                     ToggleTile(
-                        NorthstarIcons.Compass, "Compass when standing", if (hasCompass) "Track-up also while stopped" else "This device has no compass",
+                        NorthstarIcons.Compass, "Compass when standing", if (hasCompass) "Turns the map until you ride off" else "This device has no compass",
                         s.compassWhenStanding && hasCompass, m, enabled = hasCompass,
                     ) { s.compassWhenStanding = it }
                 },
@@ -251,14 +257,14 @@ private fun SettingsContent(
         Section(SettingsSection.SYSTEM) {
             // Switched-on modules show their own card here (e.g. the recording with its Start/Stop)
             for (m in modules.enabled) key(m.id) { m.MenuCard(modules.host) }
-            ModulesTile(modules) { onPage(MenuPage.MODULES) }
+            ModulesTile(modules, functionsSummary(ridingAids(s), modules.listed.count { it in modules.enabled }, modules.listed.size)) { onPage(MenuPage.MODULES) }
             BackupRows()
+            CrashReportRow()
             LinkRow(NorthstarIcons.Info, "About Northstar", "Version, licenses, map attribution") { onPage(MenuPage.ABOUT) }
         }
     }
 }
 
-private val EXTRA_COLORS = listOf(0xFFD50000.toInt(), 0xFFFF6D00.toInt(), 0xFF212121.toInt())
 private val POI_COLORS = listOf(
     0xFFFF6D00.toInt(), 0xFFD50000.toInt(), 0xFF2962FF.toInt(), 0xFF00C853.toInt(),
     0xFFD500F9.toInt(), 0xFF6D4C41.toInt(), 0xFF212121.toInt(),
@@ -317,6 +323,15 @@ private fun BackupRows() {
     LinkRow(NorthstarIcons.Settings, "Load settings", "After a reinstall: read the saved file, then restart") { load.launch(arrayOf("application/json", "*/*")) }
 }
 
+/** Only there after a crash. */
+@Composable
+private fun CrashReportRow() {
+    val report by app.northstar.crash.CrashLog.report.collectAsState()
+    var open by rememberSaveable { mutableStateOf(false) }
+    if (report != null) LinkRow(NorthstarIcons.Log, "Crash report", "Northstar crashed: read, share or delete the report") { open = true }
+    if (open) app.northstar.crash.CrashDialog { open = false }
+}
+
 @Composable
 private fun ObdSettings(s: Settings) {
     fun set(rpm: Int) { s.maxRpm = rpm.coerceIn(Settings.MAX_RPM_RANGE) }
@@ -342,42 +357,43 @@ private fun ObdSettings(s: Settings) {
             Icon(NorthstarIcons.Open, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Divider()
+        // Numbers only on the buttons (six in a row), the unit in the title
+        fun degrees(c: Int) = units.temperature(c).split(' ')
+        Segments(
+            "Coolant warning (${degrees(CoolantWarning.DEFAULT_C)[1]})", CoolantWarning.CHOICES_C, s.coolantWarnC,
+            { if (it == CoolantWarning.OFF) "Off" else degrees(it)[0] },
+            note = "From here on the coolant is red and blinks on the dashboard",
+        ) { s.coolantWarnC = it }
         StepRow("Max RPM", "${s.maxRpm} rpm", { set(s.maxRpm - Settings.MAX_RPM_STEP) }, { set(s.maxRpm + Settings.MAX_RPM_STEP) })
         Spacer(Modifier.size(8.dp))
     }
     Hint("Full scale of the rev bar on the dashboard; the last fifth is red. Set it to your engine's rev limit.")
 }
 
-/** Round color swatches; [autoLabel] (value 0) is the automatic color, e.g. one per file. */
-@Composable
-private fun ColorRow(title: String, colors: List<Int>, selected: Int, autoLabel: String?, onSelect: (Int) -> Unit) {
-    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (c in colors) {
-                val sel = c == selected
-                val ring = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                Box(
-                    Modifier.size(48.dp).border(if (sel) 3.dp else 1.dp, ring, CircleShape).padding(5.dp)
-                        .background(if (c == 0) MaterialTheme.colorScheme.surfaceContainerHighest else Color(c), CircleShape)
-                        .clickable(role = Role.RadioButton, onClickLabel = if (c == 0) autoLabel else "Color") { onSelect(c) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (c == 0 && autoLabel != null) Text("Auto", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-        if (selected == 0 && autoLabel != null) Text(autoLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
-    }
-}
+/** Size of [RoundButton]. */
+private val STEP_BUTTON = 52.dp
 
 @Composable
 private fun StepRow(title: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
-    Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+    val density = LocalDensity.current
+    val valueWidth = 130.dp * density.fontScale.coerceIn(1f, 1.3f)
+    val measurer = rememberTextMeasurer()
+    @Composable
+    fun Buttons(modifier: Modifier) {
         RoundButton(NorthstarIcons.Remove, "Less", onMinus)
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.width(130.dp).padding(horizontal = 10.dp))
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, modifier = modifier.padding(horizontal = 4.dp))
         RoundButton(NorthstarIcons.Add, "More", onPlus)
+    }
+    BoxWithConstraints(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp)) {
+        val name = with(density) { measurer.measure(title, MaterialTheme.typography.titleMedium, softWrap = false, maxLines = 1).size.width.toDp() }
+        if (name + 8.dp + valueWidth + STEP_BUTTON * 2 <= maxWidth) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Buttons(Modifier.width(valueWidth))
+        } else Column {
+            // Phone or large system font: the name above its buttons, not squeezed beside them
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 6.dp))
+            Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) { Buttons(Modifier.weight(1f)) }
+        }
     }
 }
 
@@ -459,19 +475,16 @@ private fun LinkTile(icon: ImageVector, title: String, subtitle: String, modifie
 
 /** "Functions" across the full width; switched-on modules show their marker (e.g. "● REC"). */
 @Composable
-internal fun ModulesTile(modules: ModulesUi, onClick: () -> Unit) {
+internal fun ModulesTile(modules: ModulesUi, summary: String, onClick: () -> Unit) {
     Tile(Modifier.fillMaxWidth(), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconSquare(NorthstarIcons.Module)
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 Text("Functions", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    // Counts what the page lists (the rail modules are in their own settings)
-                    modules.listed.count { it in modules.enabled }.let { n -> if (n == 0) "All off" else "$n of ${modules.listed.size} on" },
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                )
+                // Counts what the page lists (the rail modules are in their own settings)
+                Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
             }
-            for (m in modules.enabled) if (m.id !in RAIL_MODULES) key(m.id) { ModuleChip(m) }
+            for (m in modules.enabled) if (m in modules.listed) key(m.id) { ModuleChip(m) }
             Icon(NorthstarIcons.Open, null, Modifier.padding(start = 6.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

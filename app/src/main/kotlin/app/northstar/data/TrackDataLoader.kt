@@ -7,12 +7,14 @@ import app.northstar.core.nav.FuelStation
 import app.northstar.core.nav.MapNode
 import app.northstar.core.nav.MapWay
 import app.northstar.core.nav.NavigationEngine
+import app.northstar.core.nav.RoundaboutFinder
 import app.northstar.core.nav.TrackSurface
 import app.northstar.core.nav.simplifyIndices
 import org.mapsforge.core.model.Tile
 import org.mapsforge.core.util.MercatorProjection
 import org.mapsforge.map.layer.hills.DemFolder
 import org.mapsforge.map.datastore.MapDataStore
+import org.mapsforge.map.datastore.Way
 import org.mapsforge.map.elevation.ElevationAPI
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -36,8 +38,8 @@ object TrackDataLoader {
     private const val TILE_SIZE = 256
     private const val EARTH_CIRCUMFERENCE_M = 40_075_016.7
 
-    /** Tags the surface/obstacle analysis needs – everything else is dropped to keep memory low. */
-    private val WAY_TAGS = setOf("highway", "surface", "tracktype", "ford")
+    /** Tags the analysis of surface, obstacles and roundabouts needs – everything else is dropped to keep memory low. */
+    private val WAY_TAGS = setOf("highway", "surface", "tracktype", "ford", "oneway", "access")
 
     /**
      * Reads the corridor along [track]. [ensureActive] is called per tile so a cancelled load (the rider
@@ -55,7 +57,42 @@ object TrackDataLoader {
             if (seenFuel.add(key)) fuel += FuelStation(lat, lon, name)
         }
         val corridor = tilesAlong(track)
-        for (tile in corridor) {
+        readCorridor(corridor, store, ensureActive, ways, nodes, ::addFuel)
+        // Fuel stations further out (up to the fuel radius). With the ways: one station in six is only an area in the
+        // map, without a point. Nothing else is kept of that wide strip.
+        val inner = corridor.toHashSet()
+        for (tile in tilesAlong(track, NavigationEngine.FUEL_OFFSET_M)) {
+            if (tile in inner) continue
+            ensureActive()
+            val result = runCatching { store.readMapData(tile) }.getOrNull() ?: continue
+            for (p in result.pois) if (p.tags.any { it.key == "amenity" && it.value == "fuel" }) {
+                addFuel(p.position.latitude, p.position.longitude, p.tags.firstOrNull { it.key == "name" }?.value)
+            }
+            for (w in result.ways) addFuelArea(w, ::addFuel)
+        }
+        ensureActive()
+        val rings = runCatching { RoundaboutFinder.find(ways) }.onFailure { Log.w(TAG, "roundabouts failed", it) }.getOrDefault(emptyList())
+        val surface = runCatching { TrackSurface(track, ways, nodes, rings) }.onFailure { Log.w(TAG, "surface failed", it) }.getOrNull()
+        val fromGpx = ElevationProfile.fromGpx(track)
+        val elevation = fromGpx ?: dem?.let { demProfile(track, it) }
+        Log.i(TAG, "track data: ${fuel.size} fuel, ${ways.size} ways, ${nodes.size} nodes, elevation=${elevation != null} in ${System.currentTimeMillis() - t0} ms")
+        return TrackData(track, fuel, surface, elevation, elevationFromDem = fromGpx == null && elevation != null)
+    }
+
+    /** Only the surface along [track], for tracks that are shown but not followed; null if it can't be told. */
+    fun loadSurface(track: Track, store: MapDataStore, ensureActive: () -> Unit = {}): TrackSurface? {
+        val t0 = System.currentTimeMillis()
+        val ways = ArrayList<MapWay>()
+        readCorridor(tilesAlong(track), store, ensureActive, ways, ArrayList()) { _, _, _ -> }
+        return runCatching { TrackSurface(track, ways, emptyList()) }.onFailure { Log.w(TAG, "surface failed", it) }.getOrNull()
+            .also { Log.i(TAG, "surface: ${(track.lengthMeters / 1000).toInt()} km, ${ways.size} ways in ${System.currentTimeMillis() - t0} ms") }
+    }
+
+    private fun readCorridor(
+        tiles: List<Tile>, store: MapDataStore, ensureActive: () -> Unit,
+        ways: MutableList<MapWay>, nodes: MutableList<MapNode>, addFuel: (lat: Double, lon: Double, name: String?) -> Unit,
+    ) {
+        for (tile in tiles) {
             ensureActive()
             val result = runCatching { store.readMapData(tile) }.getOrNull() ?: continue
             for (p in result.pois) {
@@ -67,13 +104,7 @@ object TrackDataLoader {
                 }
             }
             for (w in result.ways) {
-                // Fuel stations are often mapped as areas, not points
-                if (w.tags.any { it.key == "amenity" && it.value == "fuel" }) {
-                    w.latLongs.firstOrNull()?.takeIf { it.isNotEmpty() }?.let { ring ->
-                        addFuel(ring.sumOf { it.latitude } / ring.size, ring.sumOf { it.longitude } / ring.size, w.tags.firstOrNull { it.key == "name" }?.value)
-                    }
-                    continue
-                }
+                if (addFuelArea(w, addFuel)) continue
                 if (w.tags.none { it.key == "highway" || it.key == "ford" }) continue
                 val tags = w.tags.filter { it.key in WAY_TAGS }.associate { it.key to it.value }
                 for (part in w.latLongs) {
@@ -82,23 +113,15 @@ object TrackDataLoader {
                 }
             }
         }
-        // Fuel stations further out (up to the fuel radius): points only – reading whole tiles that far out would
-        // cost the ways of a wide strip for nothing
-        val inner = corridor.toHashSet()
-        for (tile in tilesAlong(track, NavigationEngine.FUEL_OFFSET_M)) {
-            if (tile in inner) continue
-            ensureActive()
-            val result = runCatching { store.readPoiData(tile) }.getOrNull() ?: continue
-            for (p in result.pois) if (p.tags.any { it.key == "amenity" && it.value == "fuel" }) {
-                addFuel(p.position.latitude, p.position.longitude, p.tags.firstOrNull { it.key == "name" }?.value)
-            }
+    }
+
+    /** Fuel stations are often mapped as areas, not points: adds [w] at its middle if it is one. */
+    private fun addFuelArea(w: Way, addFuel: (lat: Double, lon: Double, name: String?) -> Unit): Boolean {
+        if (w.tags.none { it.key == "amenity" && it.value == "fuel" }) return false
+        w.latLongs.firstOrNull()?.takeIf { it.isNotEmpty() }?.let { ring ->
+            addFuel(ring.sumOf { it.latitude } / ring.size, ring.sumOf { it.longitude } / ring.size, w.tags.firstOrNull { it.key == "name" }?.value)
         }
-        ensureActive()
-        val surface = runCatching { TrackSurface(track, ways, nodes) }.onFailure { Log.w(TAG, "surface failed", it) }.getOrNull()
-        val fromGpx = ElevationProfile.fromGpx(track)
-        val elevation = fromGpx ?: dem?.let { demProfile(track, it) }
-        Log.i(TAG, "track data: ${fuel.size} fuel, ${ways.size} ways, ${nodes.size} nodes, elevation=${elevation != null} in ${System.currentTimeMillis() - t0} ms")
-        return TrackData(track, fuel, surface, elevation, elevationFromDem = fromGpx == null && elevation != null)
+        return true
     }
 
     /** Zoom-14 tiles covering a corridor of ±1 tile around the track – or at least [radiusM] wide on each side. */

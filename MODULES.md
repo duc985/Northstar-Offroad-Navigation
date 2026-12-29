@@ -1,4 +1,4 @@
-# Northstar – the navigator: modules
+# Northstar - Offroad Navigation and Dashboard: modules
 
 Northstar has a stable core – map, tracks, navigation, cockpit – and optional **feature modules** on top.
 The rider switches modules on in Menu → Modules; all are off by default. A module that is off runs no
@@ -17,7 +17,8 @@ code and shows nothing.
 :modules:remote     handlebar remote (DMD Remote 2 over the DMD cable broadcast or Bluetooth keys):
                     zoom, pan, recenter, north-up; menu mode moves a focus frame over the buttons; keys of other
                     remotes are taught by the rider (core RemoteKeyMap). Its page is shown as Settings > Remote
-:modules:brouter    offline routing to the destination via the BRouter app (installed separately)
+:modules:brouter    offline routing to the destination with the built-in BRouter engine (own process; always on, its routing files
+                    from brouter.de come with the maps)
 :modules:graphhopper online routing and address search via the GraphHopper Directions API (own API key)
 :modules:publiclands US public lands: USFS Motor Vehicle Use Map and BLM Surface Management as semi-transparent
                     tile overlays (mapOverlay), downloaded for the visible map area on request, drawn from the device
@@ -36,9 +37,9 @@ fails if it reaches into the core. The core does not know any module except for 
 |---|---|---|
 | Card on the menu start page | `MenuCard()` | start/stop |
 | Own page in Menu → Modules | `Page()` | start/stop + recordings list |
-| Marker in the status line | `statusChip` | red "● REC" (also pushes the corner cards down on narrow phones) |
+| Marker in the status line | `statusChip` | red "● REC", with a shorter text for phones held upright (also pushes the corner cards down on narrow phones) |
 | Bluetooth device at the right of the status line | `device` | – (group: "LoRa", remote: "Remote"; blue = connected) |
-| Button in the bar on the map | `mapButton`, `onMapButton()` | start/stop the recording (stopping asks first) |
+| Button in the bar on the map | `mapButton`, `onMapButton()` | starts the recording; while it runs it opens the panel |
 | Layer on the map (above tracks, below the followed track; `belowTracks`: below all) | `mapOverlay` | red breadcrumb |
 | Marks on the shown tracks, above all of them | `trackOverlay` | – (region overlays: green dots where a track runs on a byway) |
 | Sources and licenses in "About" (asked also while the module is off) | `credits()` | – (region overlays) |
@@ -49,13 +50,18 @@ fails if it reaches into the core. The core does not know any module except for 
 | Followed track changed (and once when switched on) | `onTrack()` | ride log: track line + track copy |
 | Drawing statistics (once a minute while visible) | `wantsFrameStats` + `onFrames()` | ride log |
 | Hardware keys while Northstar is in front (first module that handles one wins) | `onKey()` | remote: Bluetooth remote keys |
+| Last position measured by the GPS, with its age | `ModuleHost.lastFix()` | group (call for help) |
 | Ask Northstar to zoom/pan/recenter/move the focus frame | `ModuleHost.remote(RemoteAction)` | remote (carried out by `screen/RemoteSync.kt`) |
 | Own manifest entries (receiver, permissions) – enabled only while on | `onEnable()`/`onDisable()` switch the component | start with the device: boot receiver |
 | Router for "Navigate" below the destination card (one button per module, the rider picks) | `routeProvider` | offline (BRouter), online (GraphHopper) |
+| Files for the area of every map, loaded together with it and listed on the Maps page | `mapCompanion` | – (offline routing: routing files) |
 | Source in the search dialog besides the offline map search (the rider picks) | `placeSearch` | online address search (GraphHopper) |
 | Panel on the map above the button bar, below the core's banners (short alerts, large buttons while riding) | `MapPanel()` | group ride: "Tom: Breakdown / help! · 1.4 km", quick messages |
 
 Map overlays get the map rotation in `MapFrame.rotationDegrees`; `MapFrame.upright()` draws labels upright on a track-up map.
+
+A module with `alwaysOn = true` has no switch and no page (offline routing). Only for a module that does nothing until the rider
+uses it and needs no setup.
 
 Modules with `debug = true` (testing, field tests) are listed in their own "Debug" section of Menu → Modules.
 Shared helpers for module files: `shareFile()` and `rememberSaveAs()` (module-api); each module that shares files
@@ -63,11 +69,11 @@ declares its own FileProvider subclass and authority (e.g. `${applicationId}.rid
 
 ## Ride log and replay
 
-The ride log (debug module) writes `Android/data/app.northstar/files/ridelog/ride-log_<day>.jsonl` – format in
+The ride log (debug module) writes `Android/data/io.github.duc985.northstar/files/ridelog/ride-log_<day>.jsonl` – format in
 `core/.../ridelog/RideLogFormat.kt` – plus a copy of every followed track in `ridelog/tracks/<fingerprint>.gpx`.
 GPS inputs are logged at full precision, so a replay feeds the navigation exactly the same fixes:
 
-    adb pull /sdcard/Android/data/app.northstar/files/ridelog testdata/ridelogs
+    adb pull /sdcard/Android/data/io.github.duc985.northstar/files/ridelog testdata/ridelogs
     ./gradlew :core:replay                      # or --args="<logs or folders> [--gpx <folder>]"
 
 Subfolders count (the pull above creates `testdata/ridelogs/ridelog/`); each folder is replayed as one history.

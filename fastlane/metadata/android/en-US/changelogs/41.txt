@@ -1,0 +1,12 @@
+New:
+- Tap a track, POI, ford or gate on the map for its info
+- Paved and unpaved distance ahead, arrival by your own pace
+- Nearest fuel station, also near a followed track
+- Track by surface on all visible tracks
+- Clearer map card and start dialog, more room on the GPX page
+
+Fixed:
+- Offline routing starts by itself once its files are loaded
+- Zooming keeps your position in place
+- A POI shown on the map stays in view while riding
+- Safer downloads and GPX import, elevation north of 60°

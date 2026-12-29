@@ -7,6 +7,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -42,6 +43,13 @@ class RouteTest {
         assertEquals("Cannot find point 0", e.message)
         assertEquals("Wrong key", GraphHopperFormat.errorMessage("""{"message":"Wrong key"}"""))
         assertNull(GraphHopperFormat.errorMessage("<html>"))
+    }
+
+    @Test
+    fun `avoiding roads with a free GraphHopper key is told apart from other errors`() {
+        assertTrue(GraphHopperFormat.needsPaidPlan("Free packages cannot use flexible mode"))
+        assertFalse(GraphHopperFormat.needsPaidPlan("Cannot find point 0"))
+        assertFalse(GraphHopperFormat.needsPaidPlan(null))
     }
 
     @Test
@@ -83,6 +91,12 @@ class RouteTest {
         assertTrue(e.message!!.contains("missing"))
         assertTrue(BRouterFormat.errorText("from-position not mapped in existing datafile").contains("your position"))
         assertTrue(BRouterFormat.errorText("to-position not mapped in existing datafile").contains("destination"))
+        // Out of time or memory: the rider is sent to the online router
+        for (t in listOf("pass1 timeout after 60 seconds", "memory limit reached", "operation killed by thread-priority-watchdog after 3 seconds")) {
+            val far = BRouterFormat.error(t)
+            assertTrue(far.tooFar && far.message!!.contains("use Online"), t)
+        }
+        assertTrue(!BRouterFormat.error("no track found").tooFar)
         assertEquals("BRouter: something else", BRouterFormat.errorText("something else"))
         val empty = assertFailsWith<RoutingException> { BRouterFormat.parse("""{"type":"FeatureCollection","features":[]}""") }
         assertTrue(empty.message!!.contains("profile"))
@@ -97,6 +111,7 @@ class RouteTest {
         assertEquals(Maneuver.LEFT, a.step.maneuver)
         assertEquals(140.0, a.distanceM, 2.0)
         assertEquals(Maneuver.ROUNDABOUT, a.after?.maneuver)
+        assertEquals(assertNotNull(g.ahead(160.0)).distanceM + 160.0 - 140.0, assertNotNull(a.afterM), 4.0)
         // Just past the turn (within 15 m) it stays, then the roundabout comes
         assertEquals(Maneuver.LEFT, g.ahead(145.0)?.step?.maneuver)
         assertEquals(Maneuver.ROUNDABOUT, g.ahead(160.0)?.step?.maneuver)

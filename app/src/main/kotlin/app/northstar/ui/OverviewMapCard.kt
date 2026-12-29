@@ -1,11 +1,11 @@
 package app.northstar.ui
 
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +29,7 @@ import app.northstar.download.Phase
 internal fun OverviewMapCard(d: DownloadUi) {
     val installed = d.overview
     var confirm by remember { mutableStateOf(false) }
+    val frame = rememberQuestionFrame(confirm) { confirm = false }
     Card {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
             Text("World map (fast zooming out)", style = MaterialTheme.typography.titleMedium)
@@ -54,12 +55,12 @@ internal fun OverviewMapCard(d: DownloadUi) {
                         color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold,
                     )
                     isInstalled && confirm -> {
-                        TextButton(onClick = { confirm = false }) { Text("Cancel") }
+                        TextButton(onClick = { confirm = false }, modifier = Modifier.focusRequester(frame.no)) { Text("Cancel") }
                         DangerButton("Remove") { confirm = false; d.onRemoveOverview() }
                     }
                     isInstalled -> {
                         Text("Installed", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        IconButton(onClick = { confirm = true }) { Icon(NorthstarIcons.Delete, "Remove world map", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        IconButton(onClick = { confirm = true }, modifier = Modifier.focusRequester(frame.asked)) { Icon(NorthstarIcons.Delete, "Remove world map", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     partial != null -> FilledTonalButton(onClick = { d.onDownload(DownloadRequest.Overview(c)) }) { Text("Resume (${mb(partial)})") }
                     else -> FilledTonalButton(onClick = { d.onDownload(DownloadRequest.Overview(c)) }) { Text(if (installed == null) "Download" else "Switch") }

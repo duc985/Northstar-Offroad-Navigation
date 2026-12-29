@@ -28,7 +28,7 @@ internal fun AccentChoice(selected: NorthstarAccent, onSelect: (NorthstarAccent)
             for (a in NorthstarAccent.entries) {
                 val on = a == selected
                 Surface(
-                    selected = on, onClick = { if (!on) onSelect(a) }, shape = CircleShape, modifier = Modifier.height(48.dp),
+                    selected = on, onClick = { if (!on) onSelect(a) }, shape = CircleShape, modifier = Modifier.height(48.dp).framedOnFocus(CircleShape),
                     color = if (on) a.colors.soft else MaterialTheme.colorScheme.surfaceContainerHighest,
                     border = if (on) BorderStroke(2.dp, a.colors.accent) else tileBorder(),
                 ) {

@@ -2,13 +2,34 @@ package app.northstar.core.search
 
 import app.northstar.core.units
 
-/** Category buttons of the search: the nearest of these first. [kind] is the kind [PlaceClassifier] gives them. */
-enum class SearchCategory(val label: String, val kind: String, private val tags: Map<String, Set<String>>) {
+/**
+ * Category buttons of the search: the nearest of these first. [kind] is the kind [PlaceClassifier] gives them, unless
+ * [special] names a more exact one for a tag. [first]: kinds listed before the others, even when further away.
+ * [reachM]: how far the search goes when none of [first] is nearby.
+ */
+enum class SearchCategory(
+    val label: String, val kind: String, private val tags: Map<String, Set<String>>,
+    private val special: Map<String, String> = emptyMap(), val first: Set<String> = emptySet(), val reachM: Double = 10_000.0,
+) {
     FUEL("Fuel station", "fuel", mapOf("amenity" to setOf("fuel"))),
     CAFE("Café", "cafe", mapOf("amenity" to setOf("cafe"))),
-    HOTEL("Hotel", "hotel", mapOf("tourism" to setOf("hotel", "motel", "guest_house", "hostel")));
+    HOTEL("Hotel", "hotel", mapOf("tourism" to setOf("hotel", "motel", "guest_house", "hostel"))),
+    RESTAURANT("Restaurant", "restaurant", mapOf("amenity" to setOf("restaurant", "fast_food")), mapOf("fast_food" to "fast food")),
+    /** OpenAndroMaps only has the dealers (shop=motorcycle, shop=car), no repair shops without sales; other maps may. */
+    WORKSHOP(
+        "Workshop", "workshop", mapOf("shop" to setOf("motorcycle", "motorcycle_repair", "car", "car_repair"), "craft" to setOf("mechanic")),
+        mapOf("motorcycle" to "motorcycle dealer", "motorcycle_repair" to "motorcycle workshop", "car" to "car dealer", "car_repair" to "car workshop"),
+        first = setOf("motorcycle dealer", "motorcycle workshop"), reachM = 30_000.0,
+    );
 
-    fun matches(tags: Map<String, String>) = this.tags.any { (k, values) -> tags[k] in values }
+    /** Every kind a place of this category can have. */
+    val kinds: Set<String> = special.values.toSet() + kind
+
+    fun matches(tags: Map<String, String>) = kindOf(tags) != null
+
+    /** What the element is, null when it doesn't belong here. */
+    fun kindOf(tags: Map<String, String>): String? =
+        this.tags.firstNotNullOfOrNull { (k, values) -> tags[k]?.takeIf { it in values } }?.let { special[it] ?: kind }
 }
 
 /** Turns the OSM tags of a map element into a searchable [NamedPlace]: its name, what it is, how important. */
@@ -24,7 +45,7 @@ object PlaceClassifier {
             ?: return null
         if (name.isBlank() || name.length > 120) return null
         val (kind, weight) = when {
-            category != null -> category.kind to 5
+            category != null -> category.kindOf(tags)!! to 5
             tags["place"] != null -> tags.getValue("place").let { it to (PLACE_WEIGHT[it] ?: 3) }
             tags["highway"] != null -> "street" to 4
             tags["amenity"] != null -> tags.getValue("amenity") to 5

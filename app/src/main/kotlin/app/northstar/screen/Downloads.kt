@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.northstar.download.DownloadHub
+import app.northstar.download.DownloadRequest
 import app.northstar.download.DownloadService
 import app.northstar.download.MapDownloads
 import app.northstar.map.MapStorage
@@ -72,7 +73,8 @@ internal fun rememberDownloadUi(storage: MapStorage, maps: List<MapStorage.MapEn
     val installedCount by DownloadHub.installed.collectAsState()
     val installedAtStart = remember { DownloadHub.installed.value }
     // Reload once everything queued is done – not after each map (the list would jump under the finger)
-    val anyActive = jobs.any { it.active }
+    // and without waiting for the routing files: they can take longer than the map, which is ready to use
+    val anyActive = jobs.any { it.active && it.request !is DownloadRequest.Companion }
     LaunchedEffect(installedCount, anyActive) { if (installedCount > installedAtStart && !anyActive) reload() }
     var terrainVersion by remember { mutableIntStateOf(0) }
     val terrain by produceState(emptyMap<String, Long>(), installedCount, terrainVersion) {
@@ -107,6 +109,7 @@ internal fun rememberDownloadUi(storage: MapStorage, maps: List<MapStorage.MapEn
             catalogKey(m.name) to (records[m.name]?.modifiedMs ?: File(storage.mapsDir, m.name).lastModified())
         }
     }
+    val companion = rememberCompanionUi(maps, jobs)
     return DownloadUi(
         jobs = jobs, catalog = catalog, installed = installedMaps,
         terrainSizes = terrain,
@@ -132,6 +135,7 @@ internal fun rememberDownloadUi(storage: MapStorage, maps: List<MapStorage.MapEn
                 reload()
             }
         },
+        companion = companion,
         overview = overview,
         overviewPartials = overviewPartials,
         onRemoveOverview = {
