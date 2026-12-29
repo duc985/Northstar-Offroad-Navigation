@@ -219,6 +219,9 @@ class CameraSession(
         return link.write(frame).also { if (!it) log("Bluetooth refused to send $what") }
     }
 
+    /** The link is still there. */
+    val connected: Boolean get() = link.up
+
     private fun alive() = link.up && !cancelled
 
     private fun deadline(ms: Long) = System.nanoTime() + (ms * timeScale * 1_000_000).toLong()
