@@ -115,7 +115,9 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     val dock = remember { DockState(showAtStart = !settings.dashboard) }
     val dialogs = remember { MapDialogs() }
     val menu = rememberMenuState()
-    val nav by LocationHub.state.collectAsState()
+    val state by LocationHub.state.collectAsState()
+    // Another track was just chosen: nothing measured on the one before
+    val nav = remember(state, tracks.activeTrack, tracks.activeReversed) { state?.on(tracks.activeTrack, tracks.activeReversed) }
     val simulating by LocationHub.simulating.collectAsState()
     /** Track whose "Start" was tapped: the start dialog is open. */
     var startKey by remember { mutableStateOf<String?>(null) }

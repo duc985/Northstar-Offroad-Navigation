@@ -34,11 +34,12 @@ class NavService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var gps: GpsLocation
     private var replayJob: Job? = null
-    private var statusText = DEFAULT_TEXT
+    /** What a module says it does, e.g. "Recording ride · 42.3 km". */
+    private var moduleText: String? = null
 
     override fun onCreate() {
         super.onCreate()
-        gps = GpsLocation(this)
+        gps = GpsLocation(this, onSwitched = ::showNotification)
         createChannel()
         instance = this
         // Modules may say what they do in the notification (e.g. "Recording ride · 42.3 km")
@@ -46,12 +47,15 @@ class NavService : Service() {
             Modules.notificationText
                 .distinctUntilChanged()
                 .collect { text ->
-                    statusText = text ?: DEFAULT_TEXT
-                    if (foregroundStarted && instance === this@NavService) {
-                        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
-                    }
+                    moduleText = text
+                    showNotification()
                 }
         }
+    }
+
+    /** The notification again with its current text. */
+    private fun showNotification() {
+        if (foregroundStarted && instance === this) getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -97,6 +101,8 @@ class NavService : Service() {
         replayJob = null
         LocationHub.setSimulating(false)
         gps.start(Navigation::onFix)
+        // Nobody listened for the location switch meanwhile
+        showNotification()
     }
 
     override fun onDestroy() {
@@ -129,7 +135,7 @@ class NavService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_nav)
             .setContentTitle("Northstar is running")
-            .setContentText(statusText)
+            .setContentText(notificationText(moduleText, gps.isOn()))
             .setOngoing(true)
             .setContentIntent(open)
             .addAction(0, "Quit", stop)
@@ -138,7 +144,6 @@ class NavService : Service() {
 
     companion object {
         private const val CHANNEL_ID = "nav"
-        private const val DEFAULT_TEXT = "GPS active"
         private const val NOTIFICATION_ID = 1
         private const val ACTION_SIMULATE = "app.northstar.SIMULATE"
         private const val ACTION_STOP_SIMULATION = "app.northstar.STOP_SIMULATION"
@@ -188,3 +193,6 @@ class NavService : Service() {
         }
     }
 }
+
+/** Second line of the notification: what a module does, else whether there can be GPS at all. */
+internal fun notificationText(module: String?, locationOn: Boolean): String = module ?: if (locationOn) "GPS active" else "Location is off – no GPS"

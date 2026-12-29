@@ -200,8 +200,9 @@ private fun SurfacePart(label: String, meters: Double, group: SurfaceGroup) = Co
 @Composable
 internal fun ProgressTile(track: Track, progress: SurfaceProgress?) {
     val nav by LocationHub.state.collectAsState()
-    if (Navigation.followed.first !== track) return
-    val ahead = trackAhead(nav, progress) ?: return
+    val (followed, reversed) = Navigation.followed
+    if (followed !== track) return
+    val ahead = trackAhead(nav?.on(track, reversed), progress) ?: return
     val done = ahead.progress?.done(ahead.alongM, ahead.reversed)
     Tile(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
         FigureLabel(NorthstarIcons.Route, "Progress")
