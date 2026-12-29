@@ -39,6 +39,16 @@ class CameraTest {
     }
 
     @Test
+    fun `answers of a real Ace Pro 2 are read`() { // firmware 2.0.51, report of 2026-12-29
+        assertEquals(78, CameraProtocol.batteryPercent(hex("08 0B 12 08 5A 06 08 00 10 4E 20 00")))
+        assertEquals(CaptureStatus(1, 7), CameraProtocol.captureStatus(hex("0A 06 08 01 10 07 50 00")))
+        assertEquals(CaptureStatus(1, 6), CameraProtocol.captureStatus(hex("08 01 10 06 38 02")))
+        assertFalse(CameraProtocol.captureStatus(hex("08 00 10 0A 38 00"))!!.recording) // idle, still with the last length
+        val stop = hex("0A 2C 0A 2A 2F 44 43 49 4D 2F 43 61 6D 65 72 61 30 31 2F 56 49 44 5F 32 30 32 36 31 32 32 39 5F 31 31 33 38 32 39 5F 30 30 31 2E 6D 70 34")
+        assertEquals("VID_20261229_113829_001.mp4", CameraProtocol.recordedFile(stop))
+    }
+
+    @Test
     fun `frames are put together from any pieces`() {
         val all = CameraProtocol.keepAlive() + CameraProtocol.message(200, 300, ByteArray(90) { 7 }) + CameraProtocol.sync()
         for (size in 1..all.size) {
