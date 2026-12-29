@@ -102,6 +102,8 @@ class TrackSetup internal constructor(
     internal val matcher: TrackMatcher?,
     internal val curves: CurveDetector?,
     internal val waypointIndex: WaypointIndex?,
+    /** Followed again from here (along the track) after a break, e.g. at a fuel station. */
+    internal val resumeAtM: Double? = null,
 )
 
 /** Map-derived data of a track (direction independent), prepared in the background. */
@@ -173,6 +175,7 @@ class NavigationEngine {
         // Another track or direction: the map turns to it, standing too. The end of following leaves the map as it is
         if (track != null) standstill.reset()
         finish.reset()
+        setup.resumeAtM?.let { m -> track?.let { finish.resumeAt(if (reversed) it.lengthMeters - m else m) } }
     }
 
     /**
@@ -342,9 +345,9 @@ class NavigationEngine {
 
     companion object {
         /** Builds the track-dependent helpers (expensive for long tracks – call off the main thread). */
-        fun prepareTrack(track: Track?, reversed: Boolean, waypoints: List<Waypoint>): TrackSetup = TrackSetup(
-            track, reversed,
-            matcher = track?.let { TrackMatcher(it, reversed) },
+        fun prepareTrack(track: Track?, reversed: Boolean, waypoints: List<Waypoint>, resumeAtM: Double? = null): TrackSetup = TrackSetup(
+            track, reversed, resumeAtM = resumeAtM,
+            matcher = track?.let { TrackMatcher(it, reversed).apply { if (resumeAtM != null) resumeAt(resumeAtM) } },
             curves = track?.let { CurveDetector(it, reversed) },
             waypointIndex = track?.let { WaypointIndex(it, waypoints) },
         )

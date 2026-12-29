@@ -174,6 +174,9 @@ internal fun MapOverlays(
     pointOpen: Boolean = false,
     /** "Fuel nearby" tapped: its info with "Navigate here". */
     onFuel: (FuelStation) -> Unit = {},
+    /** On the way to a fuel station: the ways back to the track left for it. */
+    onWaysBack: () -> Unit = {},
+    onForgetWay: () -> Unit = {},
 ) {
     LaunchedEffect(dock.trigger) { if (dock.trigger == 0L) return@LaunchedEffect; dock.visible = true; delay(CONTROLS_VISIBLE_MS); dock.visible = false }
 
@@ -220,6 +223,8 @@ internal fun MapOverlays(
     val notice = if (settings.fuelWarning) FuelNotice.of(fuelAhead, nav?.nextFuel) else null
     var noticeHidden by remember { mutableStateOf(false) }
     LaunchedEffect(notice?.level, notice?.distanceM == null) { noticeHidden = false }
+    /** The next station on the track: its info with "Navigate here". */
+    val openFuel = nav?.nextFuel?.let { f -> { onFuel(f.item) } }
     val changeTime = { settings.timeLeft = !settings.timeLeft }
     // Handlebar remote: on the dashboards the joystick moves a frame over the buttons (screen/RemoteFrame.kt)
     val frame = LocalRemoteFrame.current
@@ -338,7 +343,7 @@ internal fun MapOverlays(
                     camera.showPlace(d.lat, d.lon)
                     routeChoice = true; routeChoiceTouch = System.currentTimeMillis()
                 }, modifier = Modifier.fillMaxWidth())
-                if (routeChoice) RoutePanel(d, onOpenModule, onLater = { filesLater = routeFiles.joinToString(); routeChoice = false; app.northstar.routing.RouteNavigator.forgetWaiting() }, Modifier.fillMaxWidth())
+                if (routeChoice) RoutePanel(d, onOpenModule, onLater = { filesLater = routeFiles.joinToString(); routeChoice = false; app.northstar.routing.RouteNavigator.forgetWaiting() }, Modifier.fillMaxWidth(), onWaysBack)
             }
             // On the way to a destination the turn card above has it
             val ownRoute = routeActive != null && tracks.activeKey == app.northstar.routing.RouteNavigator.KEY
@@ -378,10 +383,10 @@ internal fun MapOverlays(
                     s, { -camera.rotation.floatValue }, minWidth = textCardWidth,
                     onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
                     ahead = trackAhead(s, tracks), lines = aheadLines(settings, low), onTime = changeTime,
-                    fuelColor = if (mapNotice != null) null else fuelColor(fuelAhead?.level),
+                    fuelColor = if (mapNotice != null) null else fuelColor(fuelAhead?.level), onFuel = onFuel,
                 )
             }
-            if (noticeRight) mapNotice?.let { FuelNoticeCard(it, Modifier.width(textCardWidth)) { noticeHidden = true } }
+            if (noticeRight) mapNotice?.let { FuelNoticeCard(it, Modifier.width(textCardWidth), openFuel) { noticeHidden = true } }
             nearestFuel?.let { f ->
                 NearestFuelCard(f, { -camera.rotation.floatValue }, Modifier.width(textCardWidth), named = onTrack != null) { onFuel(f.station) }
             }
@@ -413,7 +418,8 @@ internal fun MapOverlays(
             if (nav?.wrongDirection == true && activeKey != null) {
                 Banner("Wrong direction", "Reverse track") { onFollow(activeKey, !tracks.activeReversed) }
             }
-            if (!noticeRight) mapNotice?.let { FuelNoticeRow(it, Modifier.widthIn(max = 440.dp)) { noticeHidden = true } }
+            if (!noticeRight) mapNotice?.let { FuelNoticeRow(it, Modifier.widthIn(max = 440.dp), openFuel) { noticeHidden = true } }
+            BackToTrackCard(tracks, byRemote = !panels, onForget = onForgetWay)
             // End of a stage: offer the next track of the same file (ACT days, TET sections)
             val next = tracks.nextStage
             if (nav?.nearEnd == true && next != null) {

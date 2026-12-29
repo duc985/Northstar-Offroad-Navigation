@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import app.northstar.core.remote.RemoteAction
 import app.northstar.core.remote.RemoteButton
 import app.northstar.core.remote.WheelAction
@@ -27,12 +28,18 @@ import app.northstar.map.NorthstarMap
 import app.northstar.modules.Modules
 import app.northstar.settings.Settings
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Marks key events Northstar sends itself for the remote's menu mode (scan code), so they reach the buttons
  * instead of going back to the remote module.
  */
 internal const val REMOTE_SCAN_CODE = 0x7E1
+
+/** So long after a dialog has closed the focus may come back by itself. */
+private const val FOCUS_BACK_MS = 1_000L
 
 /** Lists (menu, dialogs): the rocker moves the frame this many buttons further. */
 private const val PAGE_STEPS = 5
@@ -44,7 +51,7 @@ private const val PAGE_STEPS = 5
  * same on the map. The keys go to Northstar's window in front, so the buttons' own key handling does the rest.
  */
 @Composable
-internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings, dialogs: MapDialogs, frame: RemoteFrame, onWaypoint: () -> Unit) {
+internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings, dialogs: MapDialogs, tracks: TrackController, frame: RemoteFrame, onWaypoint: () -> Unit) {
     val activity = LocalActivity.current ?: return
     val input = LocalInputModeManager.current
     val worker = remember(activity, frame) { FrameKeys(activity, frame) }
@@ -54,6 +61,17 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
     }
     LaunchedEffect(input) {
         snapshotFlow { input.inputMode }.collect { if (it == InputMode.Touch) worker.touched() }
+    }
+    // The map alone has no frame. But when a dialog closes that was used with the joystick, Android gives the focus to the
+    // first button on the map (often a fuel card), and it would look chosen
+    val window = LocalWindowInfo.current
+    LaunchedEffect(window, frame) {
+        snapshotFlow { window.isWindowFocused }.collectLatest { front ->
+            if (front && frame.area == null && !worker.menuMode) withTimeoutOrNull(FOCUS_BACK_MS) {
+                snapshotFlow { frame.dashboard.framed }.first { it }
+                frame.hide()
+            }
+        }
     }
     LaunchedEffect(map) {
         // The point menu: A right after opening it goes back to the position; once the joystick was used, A presses the framed button
@@ -104,11 +122,13 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                     }
                 }
                 // A: presses the framed button. Without one: map moved away (crosshair shown) → point menu for the crosshair;
-                // A again (menu open or not moved) → back to the position
+                // A again (menu open or not moved) → back to the position; "Back to track" offered on the map alone → its choice
                 RemoteAction.Recenter -> when {
                     point != null && usedFor !== point -> { dialogs.closePoint(map); camera.resumeFollow() }
                     popup || frame.menuShown || frame.area?.framed == true -> worker.press(popup)
                     !camera.follow -> dialogs.openCenter(map)
+                    // The map alone: the frame doesn't get to the card "Back to track"
+                    frame.area == null && backOffered(tracks) -> dialogs.waysBack = true
                     else -> camera.resumeFollow()
                 }
                 // Taught keys of other remotes: they mean the map, a frame or a dialog doesn't change that

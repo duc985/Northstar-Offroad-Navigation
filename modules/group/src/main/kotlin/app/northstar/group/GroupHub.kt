@@ -2,6 +2,7 @@ package app.northstar.group
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.edit
 import app.northstar.core.GeoPoint
@@ -9,6 +10,7 @@ import app.northstar.core.mesh.ChannelLink
 import app.northstar.core.mesh.ChannelRole
 import app.northstar.core.mesh.GroupAlert
 import app.northstar.core.mesh.GroupChannel
+import app.northstar.core.mesh.HelpMessage
 import app.northstar.core.mesh.LoraSettings
 import app.northstar.core.mesh.MeshChannel
 import app.northstar.core.mesh.MeshChannels
@@ -23,7 +25,9 @@ import app.northstar.core.mesh.PositionSchedule
 import app.northstar.core.mesh.QuickStatus
 import app.northstar.core.mesh.RiderView
 import app.northstar.core.mesh.RiderViews
+import app.northstar.core.mesh.forRadio
 import app.northstar.core.nav.GpsFix
+import app.northstar.core.nav.LastFix
 import app.northstar.core.destination
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +62,8 @@ internal object GroupHub {
     private val schedule = PositionSchedule()
     @Volatile private var me: GpsFix? = null
     @Volatile var redraw: () -> Unit = {}
+    /** The last position measured, also from before a restart ([app.northstar.module.ModuleHost.lastFix]). */
+    @Volatile var lastFix: () -> LastFix? = { null }
 
     private val _riders = MutableStateFlow<List<RiderView>>(emptyList())
     /** Riders to show (filter applied), members first, then nearest. */
@@ -87,6 +93,8 @@ internal object GroupHub {
     val quickOpen = MutableStateFlow(false)
     /** Last quick message sent, for a short confirmation. */
     val sent = MutableStateFlow<Pair<QuickStatus, Long>?>(null)
+    /** Which position went out with a call for help, in words. */
+    val sentPlace = MutableStateFlow<String?>(null)
 
     val nodeMac: String? get() = prefs.getString(KEY_NODE, null)
     val nodeName: String? get() = prefs.getString(KEY_NODE_NAME, null)
@@ -171,21 +179,52 @@ internal object GroupHub {
         }
     }
 
-    /** Sends a quick message (and for a meeting point the shared marker); false without a connection. */
+    /** When a meeting point was not sent because the own position is not known right now (wall clock, ms). */
+    val meetingWithoutGps = MutableStateFlow(0L)
+
+    /**
+     * Sends a quick message (and for a meeting point the shared marker); false without a connection. A meeting point "here"
+     * needs to know where that is: without a current position nothing goes out. A call for help always goes out, with the last
+     * position measured and its age.
+     */
     fun sendQuick(s: QuickStatus): Boolean {
         val fix = me
         val now = System.currentTimeMillis()
-        var ok = MeshLink.send(MeshProtocol.text(s.message(), sendChannel))
+        if (s == QuickStatus.MEET && !_demo.value && fix?.forRadio(SystemClock.elapsedRealtime()) == null) {
+            meetingWithoutGps.value = now
+            Log.i("Group", "meeting point not sent: no current position")
+            return false
+        }
+        var place: String? = null
+        var ok = if (s == QuickStatus.HELP) {
+            val last = lastFix()
+            val elapsed = SystemClock.elapsedRealtime()
+            val current = last?.current(elapsed) == true
+            val age = last?.ageMs(now, elapsed)
+            place = when {
+                last == null -> "without a position, none is known"
+                current -> "with your position"
+                else -> "with your last position, " + (age?.let { "${LastFix.ageText(it)} old" } ?: "age unknown")
+            }
+            MeshLink.send(MeshProtocol.text(HelpMessage.text(last, current, age), sendChannel)).also {
+                // The map of riders whose Northstar doesn't read the place from the text. Only a current one: it counts as that
+                if (it && last != null && current) {
+                    val p = GeoPoint(last.lat, last.lon)
+                    if (MeshLink.send(MeshProtocol.position(p, last.altitudeM, now / 1000, sendChannel))) schedule.sent(p, now)
+                }
+            }
+        } else MeshLink.send(MeshProtocol.text(s.message(), sendChannel))
         if (s == QuickStatus.MEET && fix != null) {
             val p = GeoPoint(fix.lat, fix.lon)
             val id = Random.nextInt(1, Int.MAX_VALUE)
             val expire = now + MEETING_MS
-            if (ok) ok = MeshLink.send(MeshProtocol.waypoint(id, p, "Meeting point", nodeName ?: "Northstar", expire / 1000, sendChannel))
+            // Demo riders: a simulated or old place stays on this screen
+            if (ok && fix.forRadio(SystemClock.elapsedRealtime()) != null) ok = MeshLink.send(MeshProtocol.waypoint(id, p, "Meeting point", nodeName ?: "Northstar", expire / 1000, sendChannel))
             if (ok || _demo.value) { synchronized(ride) { ride.addOwnMeeting(id, p, "Meeting point", expire) }; refresh() }
         }
         if (_demo.value) ok = true
         Log.i("Group", "quick message ${s.tag}: ${if (ok) "sent" else "not connected"}${if (fix == null) ", no position" else ""}")
-        if (ok) sent.value = s to now
+        if (ok) { sentPlace.value = place; sent.value = s to now }
         return ok
     }
 
@@ -208,7 +247,7 @@ internal object GroupHub {
             }
         } else {
             val fix = me
-            val p = fix?.let { GeoPoint(it.lat, it.lon) }
+            val p = fix?.forRadio(SystemClock.elapsedRealtime()) // else the question goes out without a position
             if (!MeshLink.send(MeshProtocol.requestPositions(p, fix?.altitudeM, now / 1000))) return false
             val (num, user) = synchronized(ride) { ride.myNum to ride.myUser }
             if (num != null && user != null) MeshLink.send(MeshProtocol.requestNodeInfo(num, user))

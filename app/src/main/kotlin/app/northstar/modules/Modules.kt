@@ -13,6 +13,7 @@ import app.northstar.core.nav.GpsFix
 import app.northstar.core.nav.NavState
 import app.northstar.core.ridelog.RideLogFormat
 import app.northstar.gpx.GpxRepository
+import app.northstar.location.LastPosition
 import app.northstar.location.LocationHub
 import app.northstar.location.NavService
 import app.northstar.location.Navigation
@@ -202,6 +203,8 @@ class AppHost(private val app: Application) : ModuleHost {
             NavService.start(app)
         }
     }
+
+    override fun lastFix() = LastPosition.last
 
     override fun redrawMap() { mapRedraw?.invoke() }
 

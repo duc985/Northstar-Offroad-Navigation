@@ -205,7 +205,8 @@ behält eigene Zoomschritte als Offset (`MapCamera.zoomOffset`). Vor neuen Funkt
 
 Ruhige Karte: Im Stand bleiben Position und Richtung stehen (core `nav/Standstill.kt`), der Kompass dreht die Karte nur, solange es noch keine
 Fahrtrichtung gibt. Auto-Zoom-Stufen in core `nav/AutoZoom.kt` (unter 30 km/h wie im Stand, dann 55 und 75), der Übergang läuft in
-`map/NorthstarMap.update` stufenlos (core `nav/ZoomGlide.kt`; nur dabei ist Mapsforges `FRACTIONAL_ZOOM` an). Track zu Ende gefahren: Folgen endet
+`map/NorthstarMap.update` stufenlos (core `nav/ZoomGlide.kt`; nur dabei ist Mapsforges `FRACTIONAL_ZOOM` an). Erster Start mit Karte
+(keine gemerkte Zoomstufe): Übersicht der ganzen Karte, mit der ersten Position einmalig auf Stufe 14 (core `nav/StartZoom.kt`); die unberührte Übersicht wird nicht gemerkt. Track zu Ende gefahren: Folgen endet
 von selbst (core `nav/TrackFinish.kt`, `screen/TrackFinishSync.kt`), die nächste Etappe derselben Datei bleibt 5 Minuten als Angebot stehen.
 
 Dashboard ausgeschaltet, Querformat (`mapOnly` in `screen/MapOverlays.kt`): nur Karte, keine Knopfleiste. Der Dock (Tipp auf die Karte) ist der
@@ -218,8 +219,13 @@ dunkel, gewählt (getönt, Rand im Akzent), unter dem Rahmen der Remote weiß mi
 nur den Rahmen. Grün/Gelb/Rot (`Trail`/`Warn`/`Danger`) sind Signale, Text darauf `OnSignal`; Kontraste prüft `AccentTest`.
 Kurve: Zeichen auf Farbfeld (`CurveSign`), "then" = nächste danach, wenn sie höchstens 300 m später kommt (core `CurveDetector.soonAfter`).
 Tankwarnung = ganze Karte, gelb (Reichweite < 30 km über der Tankstelle) oder rot (reicht nicht): Text core `nav/FuelNotice.kt`, ohne Flackern über
-`FuelCheck.steady`, Anzeige `screen/FuelNoticeCard.kt` (im Tankpanel, sonst auf der Karte, dort per Tipp bis zur nächsten Stufe ausblendbar).
+`FuelCheck.steady`, Anzeige `screen/FuelNoticeCard.kt` (im Tankpanel, sonst auf der Karte, dort per ✕ bis zur nächsten Stufe ausblendbar; Tipp öffnet die Tankstelle).
 Tipp auf die Ankunft wechselt zur Restzeit und zurück (`Settings.timeLeft`, core `nav/TimeLeft.kt`), mit der Remote über die Zeile "Track end".
+
+Zur Tankstelle und zurück: Tipp auf "Fuel on track"/"Fuel nearby" öffnet die Tankstelle, "Offline"/"Online" startet die Route. Der verlassene Track mit Richtung
+und Abzweigstelle bleibt in `routing/TrackDetour.kt` (Prefs "trackDetour", nicht im Backup, nach 36 h vergessen; Logik core `nav/LeftTrack.kt`), nur für Ziele der Art "fuel".
+Stehen an der Tankstelle gilt als angekommen. Danach Karte `screen/BackToTrackCard.kt`: "Where you turned off" oder "Nearest point ahead" (nur ab 300 m weiter), mit demselben
+Router; auf der Karte allein öffnet Remote A die Auswahl. ✕ fragt nach (`ForgetWayBackDialog`). Am Track folgt Northstar ab dieser Stelle weiter (`resumeAtM`), nicht ab dem nächsten Punkt irgendwo.
 
 Tankstellen heißen überall "Fuel on track" (nächste am Track, Strecke am Track) und "Fuel nearby" (nächste rundherum, Luftlinie). Farbe bei "Fuel nearby":
 Luftlinie × 2,5 (core `NearestFuel.MOUNTAIN_DETOUR`, an Pyrenäen-Routen gerechnet), der Vergleich zweier Tankstellen bleibt bei × 1,4.
@@ -263,7 +269,11 @@ Neustart einmal ein Hinweis auf der Karte, sonst Settings › System (`crash/Cra
 oder Tracknamen enthalten. Release-Builds sind deshalb nicht verschleiert (`-dontobfuscate`); genaue Zeilen: `retrace`, siehe `app/proguard-rules.pro`.
 
 SOS-Bildschirm (`screen/SosCard.kt`): "Share position" teilt Text statt Bild (core `EmergencyMessage.kt`: reines ASCII, aktuelle Position passt in eine
-SMS; ohne aktuelles GPS steht das in der Nachricht). Notrufnummern 112 und 911 immer beide mit Region zeigen, nie aus Position oder Gerät raten.
+SMS; ohne aktuelles GPS steht das mit dem Alter in der Nachricht). Position nur aus `location/LastPosition.kt` (zuletzt wirklich vom GPS gemessen, Logik core `nav/LastFix.kt`,
+Prefs "lastFix", nicht im Backup), nie aus `Settings.lastPosition()` (nur die Kartenmitte für den nächsten Start) und nie aus einer simulierten Fahrt; gibt es keine, steht das groß da.
+Über LoRa gehen auf Tippen nur aktuelle, gemessene Positionen hinaus (`GpsFix.forRadio`); nur "Breakdown / help!" nimmt auch eine alte mit, im Text mit ihrem Alter
+(core `mesh/HelpMessage.kt`; das `[ns:sos]` bleibt am Ende, daran erkennen ältere Versionen die Meldung). Ohne GPS bleibt der letzte Fix stundenlang in `NavState.fix`: Was "hier" passiert
+(Wegpunkt, Routenstart, Einstieg in den Track), prüft `GpsFix.isCurrent` bzw. `currentFix` (`screen/CurrentFix.kt`); eine Route wartet dann auf die nächste Position. Notrufnummern 112 und 911 immer beide mit Region zeigen, nie aus Position oder Gerät raten.
 
 Rest des gefolgten Tracks nach Untergrund (paved, unpaved = gravel+unpaved+trail, unknown nie still zuschlagen): Logik in core `nav/SurfaceProgress.kt`,
 Ankunft in core `nav/ArrivalEstimator.kt` (eigenes Tempo je Untergrund, ohne Pausen; gelernt in `location/RidePace.kt`), Anzeige `ui/SurfaceLeft.kt`
@@ -283,6 +293,8 @@ Bildschirm neu aufgebaut. Gespeichert wird immer in Litern; die Gallonen-/mpg-Kn
 GPS-Start (core `nav/GpsStart.kt`): in den ersten 20 s nach dem Einschalten oder einer Lücke ab 10 s kann der Empfänger kilometerweit falsch liegen –
 die Aufnahme lässt sie aus, und `nav/AltitudeFilter.kt` hält unplausible Höhen zurück. Angezeigt und aufgezeichnet wird `NavState.altitudeM`, nie
 `fix.altitudeM` (Rohwert, nur fürs Ride-Log).
+Standort in Android erst nach dem Start eingeschaltet: Android 16 bedient eine Anfrage von vorher nie (`dumpsys location`: `{na} … (inactive)`), Android 14 schon.
+`location/GpsRenewal.kt` fragt deshalb nach dem Einschalten neu an.
 
 Adresse eines POI (ⓘ in `ui/PoiRow.kt` → `ui/PoiInfoDialog.kt`): offline aus den Karten, gelesen in `search/SpotReader.kt`, Logik in core
 `search/SpotLookup.kt`. Schalter in den Settings sind flache Kacheln (`ToggleTile` in `ToggleGrid`: breit zwei nebeneinander, sonst eine).

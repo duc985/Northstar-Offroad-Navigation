@@ -9,6 +9,7 @@ import app.northstar.core.gpx.GpxParser
 import app.northstar.core.gpx.GpxPart
 import app.northstar.core.gpx.GpxRename
 import app.northstar.core.gpx.TrackColors
+import app.northstar.routing.TrackDetour
 import java.io.File
 import androidx.core.content.edit
 
@@ -146,6 +147,7 @@ class GpxRepository(private val context: Context) {
         activeKey?.let { activeKey = move(it) }
         val routing = context.getSharedPreferences("routing", Context.MODE_PRIVATE)
         routing.getString("then_key", null)?.let { routing.edit { putString("then_key", move(it)) } }
+        TrackDetour.renamed(context, ::move)
     }
 
     /** The folder holding the track list's GPX files (for the synced folder, [SyncFolder]). */

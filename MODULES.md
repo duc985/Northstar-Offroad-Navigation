@@ -50,6 +50,7 @@ fails if it reaches into the core. The core does not know any module except for 
 | Followed track changed (and once when switched on) | `onTrack()` | ride log: track line + track copy |
 | Drawing statistics (once a minute while visible) | `wantsFrameStats` + `onFrames()` | ride log |
 | Hardware keys while Northstar is in front (first module that handles one wins) | `onKey()` | remote: Bluetooth remote keys |
+| Last position measured by the GPS, with its age | `ModuleHost.lastFix()` | group (call for help) |
 | Ask Northstar to zoom/pan/recenter/move the focus frame | `ModuleHost.remote(RemoteAction)` | remote (carried out by `screen/RemoteSync.kt`) |
 | Own manifest entries (receiver, permissions) – enabled only while on | `onEnable()`/`onDisable()` switch the component | start with the device: boot receiver |
 | Router for "Navigate" below the destination card (one button per module, the rider picks) | `routeProvider` | offline (BRouter), online (GraphHopper) |

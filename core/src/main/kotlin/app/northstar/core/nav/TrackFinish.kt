@@ -23,6 +23,9 @@ internal class TrackFinish {
 
     fun reset() { riddenM = 0.0; last = null; reached = false; standingSince = null; done = false }
 
+    /** Followed again after a break at [doneM]: what lies before it is ridden. */
+    fun resumeAt(doneM: Double) { reset(); riddenM = doneM }
+
     /** True from the moment the track is done until [reset]. */
     fun update(track: Track, reversed: Boolean, match: TrackMatch, here: GeoPoint, speedMps: Double, nowMs: Long): Boolean {
         if (done) return true

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -166,7 +167,7 @@ private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Figure("Today", units.distance(trip.todayKm * 1000, 1), Modifier.weight(1f))
                 Figure("Since fill-up", units.distance(trip.sinceRefuelKm * 1000, 1), Modifier.weight(1f))
-                if (onTrackToo) Figure("Fuel on track", onTrackFigure(data, ahead?.marginKm), Modifier.weight(1f), fuelColor(ahead?.level))
+                if (onTrackToo) Figure("Fuel on track", onTrackFigure(data, ahead?.marginKm), Modifier.weight(1f).then(data.nav?.nextFuel?.let { f -> Modifier.clip(BOX_SHAPE).clickable(role = Role.Button) { data.onFuel(f.item) } } ?: Modifier), fuelColor(ahead?.level))
                 else Figure("Tank", tank.substringBefore(" ·"), Modifier.weight(1f))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -197,7 +198,7 @@ private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FuelReset(Modifier.weight(1f), short = true)
                 Column(Modifier.weight(1f)) {
-                    if (onTrackToo) FuelOnTrackRow(data.nav, data.match, ahead)
+                    if (onTrackToo) FuelOnTrackRow(data.nav, data.match, ahead, Modifier.heightIn(min = 44.dp).padding(ROW_BUTTON_SIDE), data.onFuel, Modifier.rowButton().clip(RoundedCornerShape(8.dp)))
                     TrackEndRow(data.nav, data.match, data.tracks, data.settings.timeLeft, Modifier.fillMaxWidth(), data::changeTime)
                 }
             }
@@ -259,7 +260,7 @@ private fun NextFuel(data: UprightData, modifier: Modifier) {
     val nearest = data.nearestFuel
     Row(modifier.box(), verticalAlignment = Alignment.CenterVertically) {
         if (nearest != null) FuelNearbyRow(nearest, trip.gauge.rangeKm, data.screenUpDeg, data.onFuel, Modifier.fillMaxSize().then(inside))
-        else FuelOnTrackRow(data.nav, data.match, data.fuelAhead, inside)
+        else FuelOnTrackRow(data.nav, data.match, data.fuelAhead, Modifier.fillMaxSize().then(inside), data.onFuel)
     }
 }
 

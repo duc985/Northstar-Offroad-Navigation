@@ -28,6 +28,7 @@ import app.northstar.map.NorthstarMap
 import app.northstar.map.MapLook
 import app.northstar.map.TracksLayer
 import app.northstar.routing.RouteNavigator
+import app.northstar.routing.TrackDetour
 import app.northstar.settings.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -117,9 +118,14 @@ internal class TrackController(private val repo: GpxRepository) {
         stageAfter = next
     }
 
+    /** Where along the track its following goes on, after a way back to it; for the navigation engine ([TrackSync]). */
+    var resumeAtM: Double? = null
+        internal set
+
     /** Follow a track (null = stop following). */
     fun follow(key: String?, reversed: Boolean = false) {
         stageAfter = null
+        resumeAtM = null
         activeKey = key; repo.activeKey = key
         activeReversed = reversed; repo.activeReversed = reversed
     }
@@ -227,14 +233,16 @@ internal fun TrackSync(tracks: TrackController, map: NorthstarMap, look: MapLook
     val activeTrack = tracks.activeTrack
 
     // Map layers: visible tracks with stable colors, active track, visible POIs
-    // While a route leads to a track's start, that track is not active yet but already shows its riding direction
+    // While a route leads to a track's start, that track is not active yet but already shows its riding direction; the same
+    // for a track left for a fuel station, which stays on the map even if it is hidden otherwise
     val colors = tracks.colors
-    val approach = RouteNavigator.active.collectAsState().value?.then
+    val left = TrackDetour.state.collectAsState().value?.track
+    val approach = (RouteNavigator.active.collectAsState().value?.then ?: left)?.copy(alongM = null)
     LaunchedEffect(entries, hidden, colors, activeKey, activeReversed, approach) {
         val items = entries.flatMap { e ->
             e.gpx.tracks.mapIndexedNotNull { ti, t ->
                 val key = e.trackKey(ti)
-                if (key in hidden && key != activeKey) null else TracksLayer.Item(
+                if (key in hidden && key != activeKey && key != left?.key) null else TracksLayer.Item(
                     key, t, TracksLayer.autoColor(t, e.colorSlot, ti), ownColor = colors[key],
                     reversed = approach?.key == key && approach.reversed, ends = key != RouteNavigator.KEY,
                 )
@@ -246,7 +254,7 @@ internal fun TrackSync(tracks: TrackController, map: NorthstarMap, look: MapLook
     }
     // Navigation engine (runs in the service): set the followed track in the background
     LaunchedEffect(activeTrack, activeReversed) {
-        withContext(Dispatchers.Default) { Navigation.setTrack(activeTrack, activeReversed, tracks.activeEntry?.gpx?.waypoints.orEmpty()) }
+        withContext(Dispatchers.Default) { Navigation.setTrack(activeTrack, activeReversed, tracks.activeEntry?.gpx?.waypoints.orEmpty(), tracks.resumeAtM) }
     }
     // Map/terrain data along the active track: fuel stations, surface, obstacles, elevation.
     // Once per track – it doesn't depend on the direction, so "Reverse" keeps it.

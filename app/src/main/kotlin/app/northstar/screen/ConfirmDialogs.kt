@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.northstar.routing.RouteNavigator
+import app.northstar.routing.TrackDetour
 import app.northstar.ui.NorthstarColors
 
 // Questions before something the rider would only notice on the road. Windows of their own: the remote's frame moves
@@ -43,6 +44,20 @@ internal fun StopDialog(tracks: TrackController, onStop: () -> Unit, onDismiss: 
     ToolDialog("Stop following?", onDismiss, maxWidth = 520.dp) {
         ToolHint("You are following this track. Northstar will no longer guide you.")
         Answers("Keep following", onDismiss, "Stop now", NorthstarColors.Danger, NorthstarColors.Night) { onDismiss(); onStop() }
+    }
+}
+
+/** ✕ on the card "Back to track": once discarded, the place where the rider turned off is gone. */
+@Composable
+internal fun ForgetWayBackDialog(tracks: TrackController, onDismiss: () -> Unit) {
+    val left by TrackDetour.state.collectAsState()
+    // On the way back or on another track meanwhile: nothing to ask any more
+    val stale = left == null || !backOffered(tracks)
+    LaunchedEffect(stale) { if (stale) onDismiss() }
+    if (stale) return
+    ToolDialog("Discard the way back?", onDismiss, maxWidth = 520.dp) {
+        ToolHint("Northstar then forgets where you turned off “${left?.name}”. The track itself stays on the GPX page.")
+        Answers("Keep", onDismiss, "Discard", NorthstarColors.Danger, NorthstarColors.Night) { onDismiss(); TrackDetour.forget() }
     }
 }
 

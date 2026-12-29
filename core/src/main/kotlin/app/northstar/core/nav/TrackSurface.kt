@@ -89,23 +89,28 @@ class TrackSurface(track: Track, ways: List<MapWay>, nodes: List<MapNode>, /** O
     }
 
     /**
-     * Whether the point [o] lies (≤ [ON_WAY_M]) on a way running along the track with the surface class the track
-     * was matched to there. Where the track runs on no known way, the distance to the track alone decides.
+     * Whether the point [o] is part of the way the track runs on there: a barrier on the aisle of a car park beside the
+     * road is as close and as paved, but not in the rider's way. Looked up a little before and after it too, as a way
+     * may end at its barrier. Where the track runs on no known way, the distance to the track alone decides.
      */
     private fun onRiddenWay(grid: SegmentGrid, track: Track, classes: List<SurfaceClass>, o: OnTrack<Obstacle>): Boolean {
         val ridden = classes.getOrNull((o.alongM / STEP_M).roundToInt()) ?: return true
         if (ridden == SurfaceClass.UNKNOWN) return true
-        val a = track.poseAt((o.alongM - 10).coerceAtLeast(0.0)); val b = track.poseAt((o.alongM + 10).coerceAtMost(length))
-        val way = grid.nearestParallel(o.item.lat, o.item.lon, localBearing(a.lat, a.lon, b.lat, b.lon), ON_WAY_M) ?: return false
-        return classify(way.tags) == ridden
+        return doubleArrayOf(0.0, -10.0, 10.0).any { d ->
+            val at = (o.alongM + d).coerceIn(0.0, length)
+            val a = track.poseAt((at - 10).coerceAtLeast(0.0)); val b = track.poseAt((at + 10).coerceAtMost(length))
+            val p = track.poseAt(at)
+            val way = grid.nearestParallel(p.lat, p.lon, localBearing(a.lat, a.lon, b.lat, b.lon), MATCH_M)
+            way != null && distanceM(way, o.item.lat, o.item.lon) <= ON_WAY_M
+        }
     }
 
     companion object {
         const val STEP_M = 20.0
         const val MATCH_M = 15.0
         const val OBSTACLE_M = 15.0
-        /** A barrier node is part of its way; a little slack for maps whose node and way positions differ slightly. */
-        const val ON_WAY_M = 5.0
+        /** A barrier node is part of its way, in the offline maps at the very same position; the slack is only for rounding. */
+        const val ON_WAY_M = 1.0
 
         private val PAVED_SURFACE = setOf("asphalt", "paved", "concrete", "smooth_paved", "rough_paved", "paving_stones", "sett", "cobblestone")
         private val GRAVEL_SURFACE = setOf("gravel", "compacted", "fine_gravel", "pebblestone")
@@ -159,6 +164,20 @@ class TrackSurface(track: Track, ways: List<MapWay>, nodes: List<MapNode>, /** O
 
         private fun approxM(la1: Double, lo1: Double, la2: Double, lo2: Double): Double =
             hypot((la2 - la1) * 111_320.0, (lo2 - lo1) * 111_320.0 * cos(Math.toRadians(la1)))
+
+        /** Distance of a point to the nearest segment of [way]. */
+        private fun distanceM(way: MapWay, lat: Double, lon: Double): Double {
+            val kx = 111_320.0 * cos(Math.toRadians(lat)); val ky = 111_320.0
+            var best = Double.MAX_VALUE
+            for (i in 0 until way.lats.size - 1) {
+                val ax = (way.lons[i] - lon) * kx; val ay = (way.lats[i] - lat) * ky
+                val dx = (way.lons[i + 1] - lon) * kx - ax; val dy = (way.lats[i + 1] - lat) * ky - ay
+                val len2 = dx * dx + dy * dy
+                val t = if (len2 == 0.0) 0.0 else ((-ax * dx - ay * dy) / len2).coerceIn(0.0, 1.0)
+                best = min(best, hypot(ax + t * dx, ay + t * dy))
+            }
+            return best
+        }
 
         private fun localBearing(la1: Double, lo1: Double, la2: Double, lo2: Double): Double =
             (Math.toDegrees(atan2((lo2 - lo1) * cos(Math.toRadians(la1)), la2 - la1)) + 360) % 360

@@ -1,12 +1,15 @@
 package app.northstar.screen
 
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import app.northstar.core.nav.isCurrent
 import app.northstar.core.search.NamedPlace
 import app.northstar.core.units
+import app.northstar.location.LastPosition
 import app.northstar.location.LocationHub
 import java.time.Instant
 import java.time.ZoneId
@@ -29,19 +32,23 @@ internal fun rememberPoiSaver(tracks: TrackController): (NamedPlace) -> Unit {
 
 /**
  * Quick waypoint while riding (remote: hold B): the current position with the time into "My POIs". Name "WP 14:32",
- * description with date and time, e.g. for junctions, dangers or nice spots.
+ * description with date and time, e.g. for junctions, dangers or nice spots. Not at an old place while the GPS is lost.
  */
 @Composable
 internal fun rememberWaypointMarker(save: (NamedPlace) -> Unit): () -> Unit {
     val context = LocalContext.current
     return remember(save) {
         {
-            val fix = LocationHub.state.value?.fix
+            val fix = LocationHub.state.value?.fix?.takeIf { it.isCurrent(SystemClock.elapsedRealtime()) }
             if (fix == null) {
-                Toast.makeText(context, "No GPS position yet – waypoint not saved", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "No GPS right now – waypoint not saved", Toast.LENGTH_LONG).show()
             } else {
                 val at = Instant.ofEpochMilli(System.currentTimeMillis())
                 save(NamedPlace("WP ${units.clock(at.toEpochMilli())}", "Marked ${LONG.format(at)}", fix.lat, fix.lon))
+                // The GPS has only just started: saved, but the rider has to know (never set in a simulated ride)
+                if (!fix.simulated && LastPosition.last?.settling == true) {
+                    Toast.makeText(context, "GPS has just started – the waypoint may be far off", Toast.LENGTH_LONG).show()
+                }
             }
         }
     }

@@ -40,6 +40,8 @@ import app.northstar.map.ThemeLoader
 import app.northstar.module.StatusChip
 import app.northstar.module.storageReady
 import app.northstar.modules.Modules
+import app.northstar.routing.RouteNavigator
+import app.northstar.routing.TrackDetour
 import app.northstar.settings.NightMode
 import app.northstar.settings.Settings
 import kotlinx.coroutines.Dispatchers
@@ -98,17 +100,17 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     app.northstar.settings.ApplyScreenOrientation(activity as androidx.activity.ComponentActivity, settings)
     val look = remember { MapLook(settings.mapScale, settings.labelScale, Terrain.folder(context, settings.demFolder), settings.hiddenMapPois, settings.mapTheme, storage.overviewFile(), settings.poiSize) }
     val map = remember(maps) { NorthstarMap(context, maps.stores, ThemeLoader.load(context, look.theme), look) }
+    val camera = remember(map) { MapCamera(context, map, settings) }
     DisposableEffect(map) {
         app.northstar.routing.StopFinder.store = map.dataStore
         onDispose {
             if (app.northstar.routing.StopFinder.store === map.dataStore) app.northstar.routing.StopFinder.store = null
-            if (map.hasMaps) map.center.let { settings.saveLastPosition(it.latitude, it.longitude, map.targetZoom) }
+            camera.rememberPosition()
             map.destroy()
         }
     }
     val reload = { activity.recreate() }
 
-    val camera = remember(map) { MapCamera(context, map, settings) }
     val tracks = remember { TrackController(GpxRepository(context)) }
     val dock = remember { DockState(showAtStart = !settings.dashboard) }
     val dialogs = remember { MapDialogs() }
@@ -121,6 +123,8 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     /** Follow a track (null = stop); following one also brings the map back to the position. */
     fun follow(key: String?, reversed: Boolean) {
         tracks.follow(key, reversed)
+        // Back on the track, or on another one: the way back is not needed any more
+        if (key != null && key != RouteNavigator.KEY) TrackDetour.forget()
         if (key != null) camera.resumeFollow()
     }
 
@@ -129,9 +133,10 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     val savePoi = rememberPoiSaver(tracks)
     val markWaypoint = rememberWaypointMarker(savePoi)
     val frame = remember { RemoteFrame() }
-    RemoteSync(camera, map, settings, dialogs, frame, markWaypoint)
+    RemoteSync(camera, map, settings, dialogs, tracks, frame, markWaypoint)
     TrackSync(tracks, map, look, settings, nav)
     RouteSync(tracks, ::follow)
+    TrackDetourSync(tracks)
     val moduleChips = moduleSync(map, tracks, ::follow)
     val gps = rememberGpsStatus(map, camera, followingTrack = tracks.activeKey != null)
     app.northstar.obd.ObdSync(settings)
@@ -158,6 +163,8 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
                 onPoint = { dialogs.openCenter(map) },
                 pointOpen = dialogs.location != null,
                 onFuel = { dialogs.place = it.asPlace() },
+                onWaysBack = { dialogs.waysBack = true },
+                onForgetWay = { dialogs.forgetWay = true },
             )
             MapDialogsHost(
                 dialogs, map, dock, nav, tracks, camera, onOpenModule = { menu.showModule(it) }, savePoi = savePoi,

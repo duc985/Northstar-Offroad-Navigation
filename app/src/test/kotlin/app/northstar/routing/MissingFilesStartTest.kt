@@ -256,6 +256,44 @@ class MissingFilesStartTest {
         assertEquals(null, RouteNavigator.busy.value); assertEquals(null, RouteNavigator.active.value)
     }
 
+    /** The GPS is lost: its last position stays in the state, a minute old. */
+    private fun loseGps() { router.stored = setOf("E10_N45", "E10_N50", "E15_N50"); fix(receivedAtMs = -60_000) }
+
+    @Test
+    fun `a new route never starts at the place where the GPS was lost`() {
+        loseGps()
+        navigate(B)
+        assertTrue(RouteNavigator.busy.value!!.startsWith("Waiting for GPS")); assertEquals(null, RouteNavigator.active.value)
+        main { Navigation.onFix(GpsFix(46.5, 14.5, 0.0, 0.0, 3.0, 1_800_000_900_000L, altitudeM = null, receivedAtMs = 0)) }
+        arrives(B)
+        assertEquals(46.5, RouteNavigator.active.value!!.route.points.first().lat, "from where the GPS came back")
+    }
+
+    @Test
+    fun `without GPS the last wish counts`() {
+        loseGps()
+        navigate(B); navigate(C)
+        fix(receivedAtMs = 0)
+        arrives(C)
+    }
+
+    @Test
+    fun `a route waiting for GPS can be cancelled, and ends when the rider follows something else`() {
+        loseGps()
+        navigate(B)
+        main { RouteNavigator.cancelRouting() }
+        fix(receivedAtMs = 0)
+        main { }
+        assertEquals(null, RouteNavigator.busy.value); assertEquals(null, RouteNavigator.active.value)
+
+        loseGps()
+        navigate(B)
+        main { repo.activeKey = "other.gpx#0" }
+        fix(receivedAtMs = 0)
+        main { }
+        assertEquals(null, RouteNavigator.busy.value); assertEquals(null, RouteNavigator.active.value)
+    }
+
     @Test
     fun `an interrupted download is offered again after a restart, then asks`() {
         restartWith(waitsForB)

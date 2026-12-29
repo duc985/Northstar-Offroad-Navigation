@@ -240,7 +240,12 @@ internal fun DestinationCard(place: NamedPlace, from: LatLong?, onShow: () -> Un
             Text(place.name, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
             val d = from?.let { distanceMeters(GeoPoint(it.latitude, it.longitude), GeoPoint(place.lat, place.lon)) }
             // Distance first: in the narrow dashboard map the end is cut off
-            Text(listOfNotNull(d?.let(::distanceLabel), place.kind).joinToString(" · "), color = NorthstarColors.Muted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // and there the kind is left out rather than cut
+            var tight by remember(place) { mutableStateOf(false) }
+            Text(
+                listOfNotNull(d?.let(::distanceLabel), place.kind.takeIf { !tight || d == null }).joinToString(" · "), color = NorthstarColors.Muted, style = MaterialTheme.typography.bodySmall,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = { if (it.isLineEllipsized(0)) tight = true },
+            )
         }
         Box(
             Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Remove destination") {

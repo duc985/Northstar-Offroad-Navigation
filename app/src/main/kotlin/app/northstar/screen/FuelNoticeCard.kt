@@ -3,6 +3,7 @@ package app.northstar.screen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,18 +41,30 @@ import app.northstar.ui.NorthstarIcons
 private val SHAPE = RoundedCornerShape(14.dp)
 private val INK = NorthstarColors.OnSignal
 
-private fun Modifier.notice(n: FuelNotice, onHide: (() -> Unit)?) =
-    clip(SHAPE).background(if (n.short) NorthstarColors.Danger else NorthstarColors.Warn)
-        .then(if (onHide != null) Modifier.clickable(role = Role.Button, onClickLabel = "Hide", onClick = onHide) else Modifier)
+private fun Modifier.notice(n: FuelNotice, onOpen: (() -> Unit)?, onHide: (() -> Unit)?) =
+    clip(SHAPE).background(if (n.short) NorthstarColors.Danger else NorthstarColors.Warn).then(
+        when {
+            onOpen != null -> Modifier.clickable(role = Role.Button, onClickLabel = "Fuel station", onClick = onOpen)
+            onHide != null -> Modifier.clickable(role = Role.Button, onClickLabel = "Hide", onClick = onHide)
+            else -> Modifier
+        },
+    )
 
-/** In one row, for the fuel panel and the bottom of the map. [onHide]: a tap hides it (with a ✕ that says so). */
+/** ✕, large enough for gloves: next to it a tap opens the station. */
 @Composable
-internal fun FuelNoticeRow(n: FuelNotice, modifier: Modifier, onHide: (() -> Unit)? = null) = Row(
-    modifier.notice(n, onHide).heightIn(min = if (onHide != null) 56.dp else 48.dp).padding(horizontal = 10.dp, vertical = 5.dp),
+private fun Hide(onHide: () -> Unit, modifier: Modifier) =
+    Box(modifier.clip(SHAPE).clickable(role = Role.Button, onClickLabel = "Hide", onClick = onHide), contentAlignment = Alignment.Center) {
+        Icon(NorthstarIcons.Close, "Hide", tint = INK, modifier = Modifier.size(24.dp))
+    }
+
+/** In one row, for the fuel panel and the bottom of the map. [onOpen]: a tap opens the station (null = there is none); [onHide]: ✕ hides it. */
+@Composable
+internal fun FuelNoticeRow(n: FuelNotice, modifier: Modifier, onOpen: (() -> Unit)?, onHide: (() -> Unit)? = null) = Row(
+    modifier.notice(n, onOpen, onHide).heightIn(min = if (onHide != null) 56.dp else 48.dp).padding(start = 10.dp, end = if (onHide != null) 0.dp else 10.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
 ) {
     Icon(NorthstarIcons.Fuel, null, tint = INK, modifier = Modifier.size(28.dp))
-    BoxWithConstraints(Modifier.weight(1f)) {
+    BoxWithConstraints(Modifier.weight(1f).padding(vertical = 5.dp)) {
         // Too narrow for both: the station's whole name says more than "Fuel on track · ES…"
         val style = LocalTextStyle.current.merge(TextStyle(fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold))
         val both = n.title() + (n.station?.let { " · $it" } ?: "")
@@ -67,25 +80,26 @@ internal fun FuelNoticeRow(n: FuelNotice, modifier: Modifier, onHide: (() -> Uni
             detour(n)?.let { Text(it, color = INK, fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
         }
     }
-    if (onHide != null) Icon(NorthstarIcons.Close, "Hide", tint = INK, modifier = Modifier.size(24.dp))
+    if (onHide != null) Hide(onHide, Modifier.size(56.dp))
 }
 
 /** Narrow, on the map below the card of the followed track. */
 @Composable
-internal fun FuelNoticeCard(n: FuelNotice, modifier: Modifier, onHide: () -> Unit) = Row(
-    modifier.notice(n, onHide).padding(horizontal = 12.dp, vertical = 8.dp),
-    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+internal fun FuelNoticeCard(n: FuelNotice, modifier: Modifier, onOpen: (() -> Unit)?, onHide: () -> Unit) = Row(
+    modifier.notice(n, onOpen, onHide).padding(end = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(NorthstarIcons.Fuel, null, tint = INK, modifier = Modifier.size(30.dp))
-        Icon(NorthstarIcons.Close, "Hide", tint = INK, modifier = Modifier.size(20.dp))
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(NorthstarIcons.Fuel, null, tint = INK, modifier = Modifier.padding(top = 8.dp).size(30.dp))
+        Hide(onHide, Modifier.size(56.dp))
     }
-    BoxWithConstraints(Modifier.weight(1f)) {
+    BoxWithConstraints(Modifier.weight(1f).padding(vertical = 8.dp)) {
         val room = maxWidth
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
             n.distanceM?.let { FitText(units.longDistance(it), INK, MapNumber.copy(fontSize = 26.sp), room) }
             detour(n)?.let { FitText(it, INK, MapNumber.copy(fontSize = 14.sp), room) }
             Text(n.title().lowercase(), color = INK, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+            n.station?.let { Text(it, color = INK, fontSize = 16.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             Text(n.margin(), color = INK, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
         }
     }

@@ -84,6 +84,9 @@ class TrackMatcher(
         recentDistances.clear()
     }
 
+    /** Goes on at [alongM]: where the way there and back lie on the same road, the match starts on the right one. */
+    fun resumeAt(alongM: Double) { reset(); lastAlong = alongM.coerceIn(0.0, track.lengthMeters) }
+
     /**
      * @param headingDeg smoothed heading or null (standing/unknown)
      * @param speedMps current speed (for the expected progress), null = unknown

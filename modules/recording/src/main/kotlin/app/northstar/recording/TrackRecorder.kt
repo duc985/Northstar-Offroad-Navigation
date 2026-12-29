@@ -12,6 +12,7 @@ import app.northstar.core.gpx.RecordingFilter
 import app.northstar.core.gpx.RecordingStats
 import app.northstar.core.gpx.TrackCleaner
 import app.northstar.core.nav.GpsFix
+import app.northstar.core.nav.LastFix
 import app.northstar.core.nav.GpsStart
 import app.northstar.core.units
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,7 +47,7 @@ object TrackRecorder {
     private const val KEY_STARTED = "startedAt"
     private const val KEY_PAUSED = "paused"
     /** A waypoint needs a position not older than this. */
-    private const val WAYPOINT_FIX_MS = 15_000L
+    private const val WAYPOINT_FIX_MS = LastFix.CURRENT_MS
     private const val LENGTHS = "recording_lengths"
     const val CLEAN_SUFFIX = " clean"
     private const val CLEAN_TITLE = " (cleaned)"
