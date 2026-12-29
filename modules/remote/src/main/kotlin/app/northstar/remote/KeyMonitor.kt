@@ -32,12 +32,12 @@ internal fun KeyMonitor(lines: List<Pair<Long, String>>) {
     val view = remember { BringIntoViewRequester() }
     DisposableEffect(Unit) { onDispose { RemoteModule.test(false) } }
     LaunchedEffect(testing, lines) { if (testing) { withFrameNanos { }; view.bringIntoView() } }
-    Hint("Every input of the remote appears here while this page is open (newest on top). “not used” = a button without a function – assign one above.")
+    Hint("Every input of the remote appears here while this page is open (newest on top). “not used” = a button without a function – assign one on this page.")
     Column(Modifier.fillMaxWidth().bringIntoViewRequester(view), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (testing) Button(onClick = { RemoteModule.test(false) }) { Text("Stop the test") }
         else FilledTonalButton(onClick = { RemoteModule.test(true) }) { Text("Test the buttons") }
         if (testing) Hint("The buttons only appear here now. Ends 15 s after the last one.")
         if (lines.isEmpty()) Text("Nothing received yet.", style = MaterialTheme.typography.bodyMedium)
-        for ((time, l) in lines.take(8)) Text("${units.clock(time, seconds = true)}  $l", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+        for ((time, l) in lines.take(16)) Text("${units.clock(time, seconds = true)}  $l", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
     }
 }

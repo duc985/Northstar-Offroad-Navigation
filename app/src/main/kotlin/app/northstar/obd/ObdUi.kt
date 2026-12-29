@@ -47,9 +47,10 @@ fun startObd(context: Context, settings: Settings) {
 fun ObdSync(settings: Settings) {
     val context = LocalContext.current
     val enabled = settings.obdEnabled
-    DisposableEffect(enabled) {
-        if (enabled) startObd(context, settings)
-        onDispose { ObdHub.stop() }
+    val wunderLinq = settings.wunderLinqData
+    DisposableEffect(enabled, wunderLinq) {
+        if (wunderLinq) WunderLinqData.start(context) else if (enabled) startObd(context, settings)
+        onDispose { if (wunderLinq) WunderLinqData.stop(); ObdHub.stop() }
     }
 }
 
@@ -68,7 +69,7 @@ fun ObdPickerDialog(settings: Settings, onDismiss: () -> Unit) {
 
     fun choose(mac: String?, name: String?) {
         settings.obdMac = mac; settings.obdName = name
-        if (settings.obdEnabled) startObd(context, settings) else settings.obdEnabled = true
+        if (settings.obdEnabled) startObd(context, settings) else settings.useObd(true)
         onDismiss()
     }
 

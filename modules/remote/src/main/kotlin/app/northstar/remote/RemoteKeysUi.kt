@@ -51,6 +51,16 @@ private val ROWS = listOf(
     KeyRow(RemoteButton.B, "Back", "Map: track-up ↔ north-up · hold: waypoint"),
 )
 
+/** The movements of the BMW Wonder Wheel, taught like the buttons of a remote (core WheelInput.keyOf). */
+private val WHEEL_ROWS = listOf(
+    KeyRow(RemoteButton.UP, "Turn up", "Zoom in · previous button"),
+    KeyRow(RemoteButton.DOWN, "Turn down", "Zoom out · next button"),
+    KeyRow(RemoteButton.LEFT, "Push left", "Shows the frame · back"),
+    KeyRow(RemoteButton.RIGHT, "Push right", "Track-up ↔ north-up · presses the button"),
+    KeyRow(RemoteButton.B, "Hold left", "Back to the app before · back"),
+    KeyRow(RemoteButton.A, "Hold right", "Back to your position · presses the button"),
+)
+
 private val EXTRA_ROWS = listOf(
     KeyRow(RemoteButton.NEXT, "Next button", "Moves the frame, starts menu mode"),
     KeyRow(RemoteButton.PREVIOUS, "Previous button", "Moves the frame, starts menu mode"),
@@ -59,11 +69,11 @@ private val EXTRA_ROWS = listOf(
     KeyRow(RemoteButton.WAYPOINT, "Waypoint", "Saves your position into “My POIs”"),
 )
 
-private fun titleOf(button: RemoteButton): String = (ROWS + EXTRA_ROWS).firstOrNull { it.button == button }?.title ?: button.name
+private fun titleOf(button: RemoteButton, wheel: Boolean): String = ((if (wheel) WHEEL_ROWS else ROWS) + EXTRA_ROWS).firstOrNull { it.button == button }?.title ?: button.name
 
 /** The functions of the remote with their keys: a tap on one, then a press on the remote, assigns that key. */
 @Composable
-internal fun KeyList() {
+internal fun KeyList(wheel: Boolean) {
     val keys by RemoteModule.keys.collectAsState()
     val learning by RemoteModule.learning.collectAsState()
     val refused by RemoteModule.refused.collectAsState()
@@ -85,21 +95,24 @@ internal fun KeyList() {
             .focusable(enabled = learning != null),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Hint("Set up for the DMD Remote 2. Another remote: tap a function, then press the button on the remote that should do it.")
+        if (wheel) Hint("A movement does nothing or the wrong thing? Tap it here, then make the movement on the bike. Turn slowly while teaching.")
+        else Hint("Set up for the DMD Remote 2. Another remote: tap a function, then press the button on the remote that should do it.")
         refused?.let { Text("“${keyName(it)}” belongs to Android and can't be used.", color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 6.dp)) }
         moved?.let { m ->
-            val from = titleOf(m.takenFrom ?: return@let)
+            val from = titleOf(m.takenFrom ?: return@let, wheel)
             Text(
                 m.given?.let { "That key was “$from” – the two swapped: “$from” now has ${keyName(it)}." }
                     ?: "That key was “$from” – teach “$from” a new one.",
                 color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 6.dp),
             )
         }
-        KeyGrid(ROWS, keys, learning)
-        SectionTitle("More functions")
-        Hint("For remotes without a joystick: “Next button” moves the yellow frame from button to button, “Select” presses the framed one.")
-        KeyGrid(EXTRA_ROWS, keys, learning)
-        if (keys.learned.isNotEmpty()) TextButton(onClick = { RemoteModule.resetKeys() }) { Text("Reset all keys to the DMD Remote 2") }
+        KeyGrid(if (wheel) WHEEL_ROWS else ROWS, keys, learning)
+        if (!wheel) {
+            SectionTitle("More functions")
+            Hint("For remotes without a joystick: “Next button” moves the yellow frame from button to button, “Select” presses the framed one.")
+            KeyGrid(EXTRA_ROWS, keys, learning)
+        }
+        if (keys.learned.isNotEmpty()) TextButton(onClick = { RemoteModule.resetKeys() }) { Text(if (wheel) "Reset all keys to the WunderLINQ" else "Reset all keys to the DMD Remote 2") }
     }
 }
 
@@ -110,6 +123,7 @@ private fun KeyGrid(rows: List<KeyRow>, keys: RemoteKeyMap, learning: RemoteButt
 
 @Composable
 private fun KeyTile(row: KeyRow, keys: RemoteKeyMap, learning: Boolean, modifier: Modifier) {
+    val wheel by RemoteModule.wheel.collectAsState()
     val learned = keys.learnedKey(row.button)
     val default = keys.defaultKeys(row.button).firstOrNull()
     Tile(modifier, on = learning, onClick = { RemoteModule.learn(if (learning) null else row.button) }) {
@@ -122,7 +136,7 @@ private fun KeyTile(row: KeyRow, keys: RemoteKeyMap, learning: Boolean, modifier
                 when {
                     learning -> "Press a button …"
                     learned != null -> keyName(learned)
-                    default != null -> "DMD · ${keyName(default)}"
+                    default != null -> if (wheel) keyName(default).replace("Joystick", "Arrow") else "DMD · ${keyName(default)}"
                     else -> "Not set"
                 },
                 style = MaterialTheme.typography.labelLarge, fontWeight = if (learned != null || learning) FontWeight.Bold else FontWeight.Medium,
