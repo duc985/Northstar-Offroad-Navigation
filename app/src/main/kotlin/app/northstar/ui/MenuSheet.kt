@@ -231,6 +231,7 @@ fun MenuSheet(
                         // Remote, group ride and US public lands live in settings sections instead of a page
                         when (id) {
                             REMOTE_MODULE -> onSettings(SettingsSection.REMOTE)
+                            CAMERA_MODULE -> onSettings(SettingsSection.CAMERA)
                             GROUP_MODULE -> onSettings(SettingsSection.LORA)
                             PUBLIC_LANDS_MODULE, OVERLAYS_MODULE -> onSettings(SettingsSection.MAP)
                             else -> { modules.onOpen(id); onPage(MenuPage.MODULE) }

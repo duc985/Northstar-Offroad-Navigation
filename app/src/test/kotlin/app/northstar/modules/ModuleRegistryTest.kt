@@ -9,6 +9,8 @@ import app.northstar.core.nav.GpsFix
 import app.northstar.module.FrameStats
 import app.northstar.module.NorthstarModule
 import app.northstar.module.ModuleHost
+import app.northstar.module.MapNote
+import app.northstar.module.RemotePress
 import app.northstar.module.ReplayStep
 import app.northstar.module.StatusChip
 import app.northstar.testing.FakePrefs
@@ -36,6 +38,11 @@ private class FakeModule(override val id: String, val failing: Boolean = false, 
     override val keepsGpsRunning: StateFlow<Boolean> = gps
     override val notificationText: StateFlow<String?> = text
     override val wantsFrameStats get() = id == "b"
+
+    val note = MutableStateFlow<MapNote?>(null)
+    var uses = false
+    override val mapNote: StateFlow<MapNote?> = note
+    override fun onRemotePress(press: RemotePress): Boolean { call("$press"); return uses }
 
     private fun call(what: String) { calls += what; if (failing) error("$id broke in $what") }
     override fun onEnable(host: ModuleHost) = call("enable")
@@ -141,5 +148,22 @@ class ModuleRegistryTest {
         assertTrue(r.keepsGpsRunning.first()); assertTrue(r.wantFrameStats.first())
         a.text.value = "from a"
         assertEquals("from a", r.notificationText.first(), "the first module with a text wins")
+    }
+
+    @Test
+    fun `a press of the remote goes to the first module that uses it, a broken one is passed over`() = runBlocking {
+        val r = ModuleRegistry(listOf(broken, a, b)).apply { start(prefs, host) }
+        assertFalse(r.onRemotePress(RemotePress.B_HELD), "all off")
+        for (m in listOf(broken, a, b)) r.setEnabled(m, true)
+        broken.uses = true
+        assertFalse(r.onRemotePress(RemotePress.B_HELD), "nobody uses it: the waypoint stays")
+        a.uses = true
+        assertTrue(r.onRemotePress(RemotePress.A_TWICE))
+        assertEquals("A_TWICE", a.calls.last()); assertEquals("B_HELD", b.calls.last())
+        assertTrue(r.mapNotes.first().isEmpty())
+        b.note.value = MapNote("2 cameras recording", Color.Red)
+        assertEquals("2 cameras recording", r.mapNotes.first().single().text)
+        r.setEnabled(b, false)
+        assertTrue(r.mapNotes.first().isEmpty())
     }
 }

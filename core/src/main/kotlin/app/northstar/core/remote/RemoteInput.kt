@@ -32,6 +32,8 @@ sealed interface RemoteAction {
     data object Back : RemoteAction
     /** Save the current position as a waypoint (B held, outside menu mode). */
     data object MarkWaypoint : RemoteAction
+    /** The key taught for "Waypoint": always a waypoint, also when B held is used for something else. */
+    data object WaypointKey : RemoteAction
 }
 
 /**
@@ -206,7 +208,7 @@ class RemoteInput {
             if (menuMode) RemoteAction.Focus(b) else { menuMode = true; RemoteAction.MenuMode(true) }
         RemoteButton.CENTER -> RemoteAction.CenterKey
         RemoteButton.TRACK_UP -> RemoteAction.TrackUpKey
-        RemoteButton.WAYPOINT -> RemoteAction.MarkWaypoint
+        RemoteButton.WAYPOINT -> RemoteAction.WaypointKey
         RemoteButton.ZOOM_IN -> RemoteAction.ZoomIn
         RemoteButton.ZOOM_OUT -> RemoteAction.ZoomOut
         RemoteButton.UP, RemoteButton.DOWN, RemoteButton.LEFT, RemoteButton.RIGHT ->

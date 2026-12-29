@@ -116,6 +116,14 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     Nur der Gruppenname liegt in Prefs "group" (groupName), der Schlüssel nur auf dem Node. Positionen,
                     Schnellmeldungen und Treffpunkte gehen auf den Gruppenkanal, sonst Kanal 0. Links = nicht vertrauenswürdig
                     (MeshFuzzTest). Mit echtem Node ungetestet (Testgerät: Elecrow ThinkNode M1, 868 MHz, ab Januar 2027).
+:modules:camera     Insta360-Kameras per Bluetooth LE starten/stoppen (inoffizielles Protokoll, erprobt nur mit Ace Pro 2, X5 und zwei Kameras offen):
+                    Ablauf je Kamera in core `camera/CameraKeeper.kt` auf eigenem Thread (wecken, verbinden, starten, freigeben; startet nie wegen einer
+                    neuen Verbindung, verlorene Verbindung während der Aufnahme = "unknown", nie "stopped"), Entscheidungen und gespeicherte Kameras in
+                    core `camera/PairedCamera.kt`, Bluetooth in `BleRadio.kt`/`BleLink.kt`, Zustand und Einstellungen in `CameraHub.kt` (Prefs "camera" im
+                    Backup, "cameraState" nicht). Kachel je Kamera über `MapTiles`, kurze Meldung über `mapNote`, Remote über `onRemotePress`
+                    (A zweimal, wenn die Karte folgt und kein Knopf gerahmt ist, oder B halten, dann kein Wegpunkt). "Keep camera ready" hält die Verbindung
+                    nur während der Fahrt (bis 5 min nach dem letzten Meter). Debug-Build: "Demo Cam" und "Silent Cam" unter "Add camera".
+                    Gezeigt in Settings › Camera (ui/CameraSection.kt)
 :cameratest         eigene kleine App in `tools/cameratest/` (nicht Teil von Northstar): prüft Insta360 X5/Ace Pro 2 per Bluetooth LE (Start/Stop,
                     Status, Akku) mit Bericht zum Zurückschicken; Protokoll und Ablauf in core `camera/` (inoffiziell, Quellen im README dort)
 ```

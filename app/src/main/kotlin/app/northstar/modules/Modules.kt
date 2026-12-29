@@ -22,6 +22,8 @@ import app.northstar.module.FrameStats
 import app.northstar.module.NorthstarModule
 import app.northstar.module.MapButton
 import app.northstar.module.MapCompanion
+import app.northstar.module.MapNote
+import app.northstar.module.RemotePress
 import app.northstar.module.ModuleHost
 import app.northstar.module.ReplayStep
 import app.northstar.module.StatusChip
@@ -54,7 +56,7 @@ import androidx.core.content.edit
  * default, except the ones that are always on). The core only talks to modules through here: GPS fixes, map overlays, status markers,
  * notification text, background GPS. A failing module is logged – it never stops navigation.
  */
-object Modules : ModuleRegistry(listOf(RecordingModule, app.northstar.brouter.BRouterModule, app.northstar.graphhopper.GraphHopperModule, RemoteModule, AutostartModule, app.northstar.group.GroupModule, app.northstar.publiclands.PublicLandsModule, app.northstar.overlays.OverlaysModule, RideLogModule)) {
+object Modules : ModuleRegistry(listOf(RecordingModule, app.northstar.brouter.BRouterModule, app.northstar.graphhopper.GraphHopperModule, RemoteModule, AutostartModule, app.northstar.group.GroupModule, app.northstar.camera.CameraModule, app.northstar.publiclands.PublicLandsModule, app.northstar.overlays.OverlaysModule, RideLogModule)) {
     lateinit var host: AppHost
         private set
 
@@ -156,6 +158,21 @@ open class ModuleRegistry(
     /** Bluetooth devices of the switched-on modules, for the right of the status line. */
     val devices: Flow<List<DeviceLink>> = _enabled.flatMapLatest { list ->
         if (list.isEmpty()) flowOf(emptyList()) else combine(list.map { it.device }) { it.filterNotNull() }
+    }
+
+    /** Short messages of the switched-on modules at the top of the map. */
+    val mapNotes: Flow<List<MapNote>> = _enabled.flatMapLatest { list ->
+        if (list.isEmpty()) flowOf(emptyList()) else combine(list.map { it.mapNote }) { it.filterNotNull() }
+    }
+
+    /** A press of the remote without another meaning right now: the first switched-on module that uses it wins. */
+    fun onRemotePress(press: RemotePress): Boolean {
+        for (m in _enabled.value) {
+            var used = false
+            guarded(m, "onRemotePress") { used = m.onRemotePress(press) }
+            if (used) return true
+        }
+        return false
     }
 
     /** Buttons of the switched-on modules in the button bar on the map. */
