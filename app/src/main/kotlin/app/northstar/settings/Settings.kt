@@ -106,6 +106,13 @@ class Settings(context: Context) {
     var coolantWarnC by pref(prefs.getInt("coolantWarnC", CoolantWarning.DEFAULT_C)) { putInt("coolantWarnC", it) }
     /** OBD2 adapter (classic Bluetooth, ELM327): connect while the app is open. */
     var obdEnabled by pref(prefs.getBoolean("obdEnabled", false)) { putBoolean("obdEnabled", it) }
+    /** Engine values and range from the WunderLINQ app on this device (BMW) instead of an OBD2 adapter (obd/WunderLinq.kt). */
+    var wunderLinqData by pref(prefs.getBoolean("wunderLinqData", false)) { putBoolean("wunderLinqData", it) }
+    /** One source at a time: switching one on switches the other off. */
+    fun useObd(on: Boolean) { if (on) wunderLinqData = false; obdEnabled = on }
+    fun useWunderLinq(on: Boolean) { if (on) obdEnabled = false; wunderLinqData = on }
+    /** Any source of engine values is switched on. */
+    val engineData: Boolean get() = obdEnabled || wunderLinqData
     /** MAC address and name of the adapter found or chosen (null = search the paired devices). */
     var obdMac by pref(prefs.getString("obdMac", null)) { putString("obdMac", it) }
     var obdName by pref(prefs.getString("obdName", null)) { putString("obdName", it) }

@@ -83,6 +83,9 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     nicht von selbst: `app.northstar.ui.IconButton` bzw. `Modifier.framedOnFocus`; Rückfrage in einer Liste: `rememberQuestionFrame` (Zurück/B schließt dann nur die Frage);
                     das Fadenkreuz überspringt der Rahmen auf den Dashboards (A ohne Rahmen öffnet dessen Menü);
                     Zeile, die selbst ein Knopf ist und weitere Knöpfe enthält: `Modifier.buttonsInside()`, sonst kommt der Rahmen nicht hinein
+                    BMW Wonder Wheel über WunderLINQ (Bluetooth-Tastatur, Modus "Default"): Schalter auf der Remote-Seite (Prefs "remote" `wheel`,
+                    eigene angelernte Tasten `wheelKeys`), Logik core/remote/WheelInput.kt: Drehen zoomt auf der Karte, mit Rahmen/Menü/Dialog Knopf für
+                    Knopf (ohne StickGate, jede Raste zählt); alle anderen Remotes sind dann aus, auch das DMD-Kabel (`keys` bleibt gespeichert)
 :modules:brouter    Offline-Routing zum Ziel mit eingebautem BRouter-Kern (`brouter-core` von jitpack, eigene Profile in assets/brouter, `lookups.dat`
                     muss zur BRouter-Version passen): BRouterEngine (ohne Android, Test mit erfundenem Straßennetz), läuft im eigenen
                     Prozess `:routing` (RoutingService; NorthstarApp startet dort nichts). Immer an (`alwaysOn`), ohne Schalter und Seite:
@@ -253,6 +256,9 @@ Pause = neues GPX-Segment, übersteht einen Neustart; Wegpunkte liegen bis zum S
 vor den Track in die Datei (core `gpx/RecordedWaypoints.kt`). Speicher voll: Chip "NOT RECORDING", jeder neue Punkt versucht es wieder (neues Segment); geschrieben wird nur über `GpxRecording.append` (ganz oder gar nicht), eine Datei ohne Ende wird beim nächsten Auflisten fertig geschrieben. Beim Stoppen entsteht neben dem Original eine "… clean.gpx" ohne GPS-Sprünge (core `gpx/TrackCleaner.kt`).
 ⓘ einer Aufnahme (GPX-Seite `ui/RecordingRow.kt` und Modulseite → `RecordingInfo.kt` im Modul): Zahlen aus core `gpx/RecordingStats.kt`, Umbenennen über
 `TrackRecorder.rename` (nimmt die "clean"-Kopie mit, behält das Datum; Kopie im Sync-Ordner über `onRenamed`). Angezeigter Name = Name im GPX, nicht der Dateiname.
+Motorwerte statt vom OBD2-Adapter aus der WunderLINQ-App (Settings › OBD2, `wunderLinqData`, nur eine Quelle zugleich): `obd/WunderLinq.kt` hört
+deren Broadcast (nicht vertrauenswürdig, Prüfung und Verfall in core `obd/BikeData.kt`: die App wiederholt alte Werte), Anzeige über `ObdHub.state`,
+Reichweite über `FuelTrip.setBikeRange` (dann ohne "~"); keine Fehlercodes (`readsFaults`).
 OBD2-Fehlerspeicher: core `obd/Dtc.kt` (`DtcMonitor`: erst nach 2 min Motorlauf, Fehler zählt nach zwei Abfragen
 in Folge), Motorlampe und Popup in `obd/EngineFault.kt` (nur auf dem Dashboard mittig unter Kühlwasser und Batterie unten im Tempo-Panel, nicht auf der Karte;
 immer da, auch ohne OBD2: hellgrau ohne Fehler, gelb mit Fehler), Texte in `assets/obd_dtc_en.json`.

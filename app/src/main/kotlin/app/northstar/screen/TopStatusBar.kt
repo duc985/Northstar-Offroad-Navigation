@@ -50,7 +50,7 @@ internal fun TopStatusBar(gps: GpsStatus, nav: NavState?, chips: List<StatusChip
     // Right of the line: OBD2 (when switched on) and the Bluetooth devices of the switched-on modules
     val obd by ObdHub.state.collectAsState()
     val moduleDevices by Modules.devices.collectAsState(emptyList())
-    val devices = listOfNotNull(DeviceLink("OBD2", obd.link == ObdLink.CONNECTED).takeIf { settings.obdEnabled }) + moduleDevices
+    val devices = listOfNotNull(DeviceLink(if (settings.wunderLinqData) "WLQ" else "OBD2", obd.link == ObdLink.CONNECTED).takeIf { settings.engineData }) + moduleDevices
     val density = LocalDensity.current
     val size = if (settings.showStatusLine) TEXT_SIZE else CHIP_SIZE
     val line = with(density) { (size * 1.3f).toDp() }

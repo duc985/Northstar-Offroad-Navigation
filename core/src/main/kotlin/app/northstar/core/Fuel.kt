@@ -1,11 +1,14 @@
 package app.northstar.core
 
-/** Fuel left and range, estimated from tank size, consumption and the distance ridden since the last fill-up. */
-data class FuelGauge(val tankL: Double, val litersPer100Km: Double, val sinceRefuelKm: Double) {
+/**
+ * Fuel left and range, estimated from tank size, consumption and the distance ridden since the last fill-up.
+ * [bikeRangeKm]: the range the bike itself reports; then it counts, and the fuel left follows from it.
+ */
+data class FuelGauge(val tankL: Double, val litersPer100Km: Double, val sinceRefuelKm: Double, val bikeRangeKm: Double? = null) {
     val usedL: Double get() = sinceRefuelKm.coerceAtLeast(0.0) * litersPer100Km / 100
-    val leftL: Double get() = (tankL - usedL).coerceIn(0.0, tankL.coerceAtLeast(0.0))
+    val leftL: Double get() = (bikeRangeKm?.let { it * litersPer100Km / 100 } ?: (tankL - usedL)).coerceIn(0.0, tankL.coerceAtLeast(0.0))
     val fraction: Double get() = if (tankL > 0) leftL / tankL else 0.0
-    val rangeKm: Double get() = if (litersPer100Km > 0) leftL / litersPer100Km * 100 else 0.0
+    val rangeKm: Double get() = bikeRangeKm ?: if (litersPer100Km > 0) leftL / litersPer100Km * 100 else 0.0
     /** Range with a full tank. */
     val maxRangeKm: Double get() = if (litersPer100Km > 0 && tankL > 0) tankL / litersPer100Km * 100 else 0.0
 

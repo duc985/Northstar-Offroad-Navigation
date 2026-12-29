@@ -29,6 +29,8 @@ data class ObdState(
     val volts: Double? = null,
     /** Engine fault codes seen in two queries in a row (core DtcMonitor), e.g. "P0301". */
     val faults: List<String> = emptyList(),
+    /** False: this source has no fault codes (WunderLINQ), so "no faults" would not be true. */
+    val readsFaults: Boolean = true,
 )
 
 /** Clearing the fault memory. */
@@ -53,6 +55,9 @@ object ObdHub {
     val clearing: StateFlow<ClearFaults> = _clearing
 
     @Volatile private var worker: Worker? = null
+
+    /** Values from another source than the adapter ([WunderLinqData]); ignored while the adapter's loop runs. */
+    internal fun external(state: ObdState) { if (worker == null) _state.value = state }
 
     /** Clears the fault memory (the rider confirmed it); the result shows in [clearing]. */
     fun clearFaults() {

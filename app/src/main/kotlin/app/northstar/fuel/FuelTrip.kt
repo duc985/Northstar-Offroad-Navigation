@@ -22,8 +22,8 @@ import java.time.LocalDate
  * left and range with the tank size and consumption the rider set. Kept across app restarts.
  */
 object FuelTrip {
-    data class State(val tankL: Double, val litersPer100Km: Double, val sinceRefuelKm: Double, val todayKm: Double) {
-        val gauge get() = FuelGauge(tankL, litersPer100Km, sinceRefuelKm)
+    data class State(val tankL: Double, val litersPer100Km: Double, val sinceRefuelKm: Double, val todayKm: Double, val bikeRangeKm: Double? = null) {
+        val gauge get() = FuelGauge(tankL, litersPer100Km, sinceRefuelKm, bikeRangeKm)
     }
 
     private lateinit var prefs: SharedPreferences
@@ -72,6 +72,10 @@ object FuelTrip {
 
     @Synchronized
     fun setConsumption(lPer100: Double) { _state.value = _state.value.copy(litersPer100Km = lPer100.coerceIn(1.0, 20.0)); save() }
+
+    /** Range the bike reports (WunderLINQ), null = none: the estimate counts again. Not saved. */
+    @Synchronized
+    fun setBikeRange(km: Double?) { if (_state.value.bikeRangeKm != km) _state.value = _state.value.copy(bikeRangeKm = km) }
 
     private fun save() {
         unsavedM = 0.0

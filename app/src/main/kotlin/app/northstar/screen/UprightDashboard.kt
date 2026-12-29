@@ -131,7 +131,7 @@ private fun RidePage(data: UprightData, narrow: Boolean, modifier: Modifier) {
     val obd by ObdHub.state.collectAsState()
     Column(modifier.panel().padding(if (narrow) 10.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(if (narrow) 6.dp else 8.dp)) {
         RevBar(
-            rpm = obd.rpm, maxRpm = data.settings.maxRpm, link = obd.link.takeIf { data.settings.obdEnabled } ?: ObdLink.OFF,
+            rpm = obd.rpm, maxRpm = data.settings.maxRpm, link = obd.link.takeIf { data.settings.engineData } ?: ObdLink.OFF,
             modifier = Modifier.fillMaxWidth().height(if (narrow) 50.dp else 58.dp).notFramed().clickable(onClickLabel = "OBD2 settings") { data.onSettings(SettingsSection.OBD) },
         )
         if (narrow) {
@@ -222,7 +222,7 @@ private fun Tank(data: UprightData, narrow: Boolean, modifier: Modifier) {
     // "~": the range is an estimate from tank size and consumption, not measured
     val range: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("~ ", color = color, fontSize = 22.sp, style = MapNumber, modifier = Modifier.alignByBaseline())
+            if (g.bikeRangeKm == null) Text("~ ", color = color, fontSize = 22.sp, style = MapNumber, modifier = Modifier.alignByBaseline())
             Text("${units.fromKm(g.rangeKm).roundToInt()}", color = color, fontSize = 34.sp, lineHeight = 38.sp, style = MapNumber, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
             Text(" ${units.distanceUnit}", color = NorthstarColors.Muted, fontSize = 15.sp, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
         }

@@ -339,7 +339,7 @@ private fun ObdSettings(s: Settings) {
     var picking by remember { mutableStateOf(false) }
     if (picking) app.northstar.obd.ObdPickerDialog(s) { picking = false }
     Card {
-        ToggleRow("OBD2 adapter", "Classic Bluetooth (ELM327): rpm, coolant temperature, battery voltage", s.obdEnabled) { s.obdEnabled = it }
+        ToggleRow("OBD2 adapter", "Classic Bluetooth (ELM327): rpm, coolant temperature, battery voltage", s.obdEnabled) { s.useObd(it) }
         val status = when {
             !s.obdEnabled -> "Off"
             obd.link == app.northstar.obd.ObdLink.CONNECTED -> "Connected: ${obd.device}"
@@ -356,6 +356,13 @@ private fun ObdSettings(s: Settings) {
             }
             Icon(NorthstarIcons.Open, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        Divider()
+        ToggleRow("WunderLINQ (BMW)", "Instead of the adapter: rpm, engine temperature, voltage and range from the WunderLINQ app on this device", s.wunderLinqData) { s.useWunderLinq(it) }
+        if (s.wunderLinqData) Text(
+            if (obd.link == app.northstar.obd.ObdLink.CONNECTED) "Receiving values from the WunderLINQ app."
+            else "No values yet. Ignition on, WunderLINQ app opened once and connected?",
+            Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
+        )
         Divider()
         // Numbers only on the buttons (six in a row), the unit in the title
         fun degrees(c: Int) = units.temperature(c).split(' ')
