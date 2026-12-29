@@ -47,7 +47,7 @@ class TrackSwitchTest {
         assertEquals(tour.lengthMeters - 890, left(stale)!!, 15.0)
         val shown = assertNotNull(stale?.on(tour, false))
         assertNull(left(shown))
-        assertEquals(stale!!.fix, shown.fix); assertEquals(stale.display, shown.display)
+        assertEquals(stale.fix, shown.fix); assertEquals(stale.display, shown.display)
 
         ride(tour, 1_900.0)
         assertEquals(tour.lengthMeters - 1_900, left(state?.on(tour, false))!!, 15.0)
