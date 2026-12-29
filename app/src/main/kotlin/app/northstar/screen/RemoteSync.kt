@@ -19,18 +19,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import app.northstar.core.remote.RemoteAction
 import app.northstar.core.remote.RemoteButton
 import app.northstar.map.NorthstarMap
 import app.northstar.modules.Modules
 import app.northstar.settings.Settings
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Marks key events Northstar sends itself for the remote's menu mode (scan code), so they reach the buttons
  * instead of going back to the remote module.
  */
 internal const val REMOTE_SCAN_CODE = 0x7E1
+
+/** So long after a dialog has closed the focus may come back by itself. */
+private const val FOCUS_BACK_MS = 1_000L
 
 /** Lists (menu, dialogs): the rocker moves the frame this many buttons further. */
 private const val PAGE_STEPS = 5
@@ -52,6 +59,17 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
     }
     LaunchedEffect(input) {
         snapshotFlow { input.inputMode }.collect { if (it == InputMode.Touch && frame.dashboard.framed) frame.hide() }
+    }
+    // The map alone has no frame. But when a dialog closes that was used with the joystick, Android gives the focus to the
+    // first button on the map (often a fuel card), and it would look chosen
+    val window = LocalWindowInfo.current
+    LaunchedEffect(window, frame) {
+        snapshotFlow { window.isWindowFocused }.collectLatest { front ->
+            if (front && frame.area == null && !worker.menuMode) withTimeoutOrNull(FOCUS_BACK_MS) {
+                snapshotFlow { frame.dashboard.framed }.first { it }
+                frame.hide()
+            }
+        }
     }
     LaunchedEffect(map) {
         // The point menu: A right after opening it goes back to the position; once the joystick was used, A presses the framed button

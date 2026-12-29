@@ -29,7 +29,9 @@ internal class MapDialogs {
     var obstacle by mutableStateOf<Obstacle?>(null)
     /** The ways back to the track left for a fuel station ([WaysBackDialog]). */
     var waysBack by mutableStateOf(false)
-    val infoOpen get() = waysBack || waypoint != null || place != null || track != null || obstacle != null
+    /** "Discard the way back?" ([ForgetWayBackDialog]). */
+    var forgetWay by mutableStateOf(false)
+    val infoOpen get() = waysBack || forgetWay || waypoint != null || place != null || track != null || obstacle != null
     var location by mutableStateOf<LatLong?>(null)
         private set
 
@@ -93,7 +95,8 @@ internal fun MapDialogsHost(
     dialogs.track?.let { key ->
         MapTrackDialog(key, tracks, map, camera, onStart, onFollow) { dialogs.track = null }
     }
-    if (dialogs.waysBack) WaysBackDialog { dialogs.waysBack = false }
+    if (dialogs.waysBack) WaysBackDialog(tracks, onForget = { dialogs.waysBack = false; dialogs.forgetWay = true }) { dialogs.waysBack = false }
+    if (dialogs.forgetWay) ForgetWayBackDialog(tracks) { dialogs.forgetWay = false }
     dialogs.location?.let { ll ->
         MapPointDialog(ll, nav, tracks, onOpenModule, onNavigate = { camera.resumeFollow() }, savePoi = savePoi) {
             dialogs.closePoint(map)

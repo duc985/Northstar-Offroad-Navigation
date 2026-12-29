@@ -176,6 +176,7 @@ internal fun MapOverlays(
     onFuel: (FuelStation) -> Unit = {},
     /** On the way to a fuel station: the ways back to the track left for it. */
     onWaysBack: () -> Unit = {},
+    onForgetWay: () -> Unit = {},
 ) {
     LaunchedEffect(dock.trigger) { if (dock.trigger == 0L) return@LaunchedEffect; dock.visible = true; delay(CONTROLS_VISIBLE_MS); dock.visible = false }
 
@@ -418,7 +419,7 @@ internal fun MapOverlays(
                 Banner("Wrong direction", "Reverse track") { onFollow(activeKey, !tracks.activeReversed) }
             }
             if (!noticeRight) mapNotice?.let { FuelNoticeRow(it, Modifier.widthIn(max = 440.dp), openFuel) { noticeHidden = true } }
-            BackToTrackCard(tracks, byRemote = !panels)
+            BackToTrackCard(tracks, byRemote = !panels, onForget = onForgetWay)
             // End of a stage: offer the next track of the same file (ACT days, TET sections)
             val next = tracks.nextStage
             if (nav?.nearEnd == true && next != null) {

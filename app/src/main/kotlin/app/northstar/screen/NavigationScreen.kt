@@ -164,6 +164,7 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
                 pointOpen = dialogs.location != null,
                 onFuel = { dialogs.place = it.asPlace() },
                 onWaysBack = { dialogs.waysBack = true },
+                onForgetWay = { dialogs.forgetWay = true },
             )
             MapDialogsHost(
                 dialogs, map, dock, nav, tracks, camera, onOpenModule = { menu.showModule(it) }, savePoi = savePoi,

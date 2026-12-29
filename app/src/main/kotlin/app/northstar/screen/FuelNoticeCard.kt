@@ -99,6 +99,7 @@ internal fun FuelNoticeCard(n: FuelNotice, modifier: Modifier, onOpen: (() -> Un
             n.distanceM?.let { FitText(units.longDistance(it), INK, MapNumber.copy(fontSize = 26.sp), room) }
             detour(n)?.let { FitText(it, INK, MapNumber.copy(fontSize = 14.sp), room) }
             Text(n.title().lowercase(), color = INK, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+            n.station?.let { Text(it, color = INK, fontSize = 16.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             Text(n.margin(), color = INK, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
         }
     }

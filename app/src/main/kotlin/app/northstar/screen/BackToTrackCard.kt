@@ -61,9 +61,9 @@ internal fun TrackDetourSync(tracks: TrackController) {
 internal fun backOffered(tracks: TrackController): Boolean =
     TrackDetour.back.value != null && RouteNavigator.active.value == null && tracks.activeKey == null
 
-/** On the map until it is used or closed. [byRemote]: the map alone, there the remote's frame doesn't reach the buttons, but A opens them. */
+/** On the map until it is used or closed. [byRemote]: the map alone, there the remote's frame doesn't reach the buttons, but A opens them. [onForget]: ✕, asks first. */
 @Composable
-internal fun BackToTrackCard(tracks: TrackController, byRemote: Boolean, modifier: Modifier = Modifier) {
+internal fun BackToTrackCard(tracks: TrackController, byRemote: Boolean, onForget: () -> Unit, modifier: Modifier = Modifier) {
     val left by TrackDetour.state.collectAsState()
     val back by TrackDetour.back.collectAsState()
     val active by RouteNavigator.active.collectAsState()
@@ -78,9 +78,9 @@ internal fun BackToTrackCard(tracks: TrackController, byRemote: Boolean, modifie
                 Text(s.name + hint, color = NorthstarColors.Muted, fontSize = 14.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Box(
-                Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Forget the track", onClick = TrackDetour::forget),
+                Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Discard the way back", onClick = onForget),
                 contentAlignment = Alignment.Center,
-            ) { Icon(NorthstarIcons.Close, "Forget the track", tint = Color.White) }
+            ) { Icon(NorthstarIcons.Close, "Discard the way back", tint = Color.White) }
         }
         WaysBack()
     }
@@ -88,12 +88,14 @@ internal fun BackToTrackCard(tracks: TrackController, byRemote: Boolean, modifie
 
 /** The same in a window of its own: with the remote on the map alone, and while still on the way to the station. */
 @Composable
-internal fun WaysBackDialog(onDismiss: () -> Unit) {
+internal fun WaysBackDialog(tracks: TrackController, onForget: () -> Unit, onDismiss: () -> Unit) {
     val left by TrackDetour.state.collectAsState()
     val s = left ?: run { LaunchedEffect(Unit) { onDismiss() }; return }
     ToolDialog("Back to track", onDismiss, maxWidth = 520.dp) {
         ToolHint("Northstar leads you there and follows “${s.name}” again in the same direction.")
         WaysBack(onDismiss)
+        // The card's ✕, out of the remote's reach on the map alone; not on the way to the station
+        if (backOffered(tracks)) PanelButton("Discard the way back", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White, onClick = onForget)
     }
 }
 
