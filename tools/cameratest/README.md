@@ -56,7 +56,7 @@ connect, record 10 s, stop, disconnect. Every step is in the report with its tim
 - After the Insta360 app on an iPhone the camera stayed out of reach, also with the app closed, until it was restarted. Cause unknown.
   Guesses: iOS keeps the Bluetooth connection of the closed app, or the camera stays in the Wi-Fi mode the app put it in. In both
   cases it doesn't answer other devices, so Northstar can only say so. The maker's manual: one phone at a time,
-  the old one has to disconnect first; for a failed connection it advises restarting the camera. To be tried: Bluetooth off on the iPhone, letting the camera fall asleep.
+  the old one has to disconnect first; for a failed connection it advises restarting the camera. Wi-Fi and Bluetooth off on the iPhone did not help, which points to the camera. To be tried: letting it fall asleep.
 
 Build: `gradlew.bat :cameratest:assembleFieldtest`. Count `versionCode`/`versionName` up for every APK handed out.
 
