@@ -285,9 +285,9 @@ internal fun Guidance(
         Row(Modifier.fillMaxWidth().height(main), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
             when {
                 off -> {
-                    DirectionArrow({ (match!!.bearingToTrackDeg - screenUpDeg()).toFloat() }, Color.White, Modifier.size(symbol))
+                    DirectionArrow({ (match.bearingToTrackDeg - screenUpDeg()).toFloat() }, Color.White, Modifier.size(symbol))
                     Column {
-                        FitText(distance(match!!.distanceToTrackM), Color.White, MapNumber.copy(fontSize = figure), room)
+                        FitText(distance(match.distanceToTrackM), Color.White, MapNumber.copy(fontSize = figure), room)
                         // Short where the long one would be cut
                         val long = "to track · tap: back ›"
                         val longFits = !narrow && with(LocalDensity.current) { rememberTextMeasurer().measure(long, LocalTextStyle.current.merge(SMALL_LABEL), softWrap = false, maxLines = 1).size.width.toDp() } <= room

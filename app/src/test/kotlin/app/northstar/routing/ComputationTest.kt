@@ -7,6 +7,7 @@ import app.northstar.download.Phase
 import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+@OptIn(ExperimentalCoroutinesApi::class) // runCurrent
 class ComputationTest {
     /** What [runRouter] ends with when the router fails; [cancel]: the rider stopped it before. */
     private fun outcome(cancel: Boolean): Throwable? = runBlocking {

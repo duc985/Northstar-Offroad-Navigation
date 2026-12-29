@@ -25,6 +25,7 @@ internal object RemoteKeyRouter {
     private val stick = StickKeys()
 
     /** True = a module used the key. Not the keys Northstar sends itself in the remote's menu mode. */
+    @Suppress("DEPRECATION") // ACTION_MULTIPLE is only sorted out
     fun key(event: KeyEvent): Boolean {
         if (event.scanCode == REMOTE_SCAN_CODE || event.action == KeyEvent.ACTION_MULTIPLE) return false
         val down = event.action == KeyEvent.ACTION_DOWN
