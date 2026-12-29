@@ -52,13 +52,16 @@ class CameraSession(
     /** Ready again after a [cancel] that came too late. */
     fun resume() { cancelled = false }
 
-    /** True when the camera answers questions. Asks for permission only if it stays silent without. */
-    fun handshake(): Boolean {
+    /**
+     * True when the camera answers questions. If it stays silent it is asked for permission, unless [mayAsk] is false: a
+     * camera in use by the Insta360 app lets others connect but answers nothing, and asking only costs a minute.
+     */
+    fun handshake(mayAsk: Boolean = true): Boolean {
         send("SYNC", CameraProtocol.sync())
         waitUntil(2_000) { synced }
         log(if (synced) "sync answered" else "no answer to sync")
         if (queryStatus() != null) { log("camera answers without authorization"); return true }
-        return authorize()
+        return mayAsk && authorize()
     }
 
     /** Asks the camera for permission; the first time its owner has to confirm on its screen. */

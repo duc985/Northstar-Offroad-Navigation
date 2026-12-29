@@ -117,6 +117,13 @@ class CameraTest {
     }
 
     @Test
+    fun `a silent camera is not asked when that is not wanted`() {
+        val c = DemoCamera(needsPermission = true)
+        assertFalse(session(c).handshake(mayAsk = false))
+        assertFalse(CameraProtocol.CHECK_AUTHORIZATION in c.commands)
+    }
+
+    @Test
     fun `an OK without a recording is a failure`() {
         val s = session(DemoCamera(onlySaysOk = true))
         assertTrue(s.handshake())

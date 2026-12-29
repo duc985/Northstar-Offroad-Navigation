@@ -132,7 +132,7 @@ private fun WakeSection() {
         ) { Text(v) }
     }
     for (k in known) {
-        val working = Cameras.cameras.any { it.name == k.name && (it.phase == Phase.WAKING || it.phase == Phase.CONNECTING || it.phase == Phase.READY) }
+        val working = Cameras.cameras.any { it.name == k.name && (it.phase == Phase.WAKING || it.phase == Phase.CONNECTING || it.phase == Phase.READY || it.phase == Phase.SILENT) }
         Big(if (working) "${k.name}: disconnect it first" else "Record with  ${k.name}", enabled = !working) {
             if (Cameras.allowed(context)) Cameras.wake(context, k, before) else { go = k; ask.launch(Cameras.permissions) }
         }

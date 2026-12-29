@@ -137,6 +137,7 @@ class BleLink(private val context: Context, private val device: BluetoothDevice,
     }
 
     fun close() {
+        if (gatt != null) log("connection closed by this app")
         ready = false
         up = false
         runCatching { gatt?.disconnect() }

@@ -14,7 +14,7 @@ it report what it is doing? For testers who own a camera; if it works, the same 
 |------|-----|--------|--------|--------|
 | 2026-12-29 | 0.1 | Ace Pro 2, firmware 2.0.51 | Nor7 (Android 16) | All 7 steps of the guided test passed, the tester found the video on the camera. Connection lost 2 min after the last recording, see below |
 
-| 2026-12-29 | 0.2 | Ace Pro 2 | Nor7 (Android 16) | Waking works: after falling asleep by itself and after being switched off with its button, it records. Not reachable while the Insta360 app on an iPhone holds it, nor after that app was closed, until the camera was restarted. By the tester's word, report to follow |
+| 2026-12-29 | 0.2 | Ace Pro 2 | Nor7 (Android 16) | Waking works: after falling asleep by itself and after being switched off with its button, it records. Not reachable while the Insta360 app on an iPhone holds it, nor after that app was closed, until the camera was restarted. Times below |
 
 Not tested yet: X5, two cameras at once, together with remote/OBD2/LoRa, the Insta360 app on the same device.
 
@@ -53,10 +53,13 @@ connect, record 10 s, stop, disconnect. Every step is in the report with its tim
 - A camera connected to another app on the same device doesn't show up in a search, but Android lists it: the test then joins that
   connection. One connected to another phone looks the same as one that is asleep.
 
-- After the Insta360 app on an iPhone the camera stayed out of reach, also with the app closed, until it was restarted. Cause unknown.
-  Guesses: iOS keeps the Bluetooth connection of the closed app, or the camera stays in the Wi-Fi mode the app put it in. In both
-  cases it doesn't answer other devices, so Northstar can only say so. The maker's manual: one phone at a time,
-  the old one has to disconnect first; for a failed connection it advises restarting the camera. Wi-Fi and Bluetooth off on the iPhone did not help, which points to the camera. To be tried: letting it fall asleep.
+- Measured with 0.2, from the tap to a confirmed recording: awake 2.9 s, asleep 18.6 s, switched off 20.3 s. The camera shows itself 12.7 and
+  13.9 s after the wake signal; 3 s went into looking for an awake camera first. 0.3 calls and looks at the same time.
+- While the Insta360 app on an iPhone used the camera, it could be found and connected but answered nothing, not even the sync. The second
+  try, after that app was closed, went over the same old connection, so whether a new one would have been enough is open; after a restart
+  of the camera it answered. 0.3 drops a silent connection and tries new ones for about a minute and a half. Turning Wi-Fi and Bluetooth
+  off on the iPhone did not help. The maker's manual: one phone at a time.
+- Whether a held connection keeps the camera awake is not known: with 0.1 it was lost 2 min after the last recording in spite of the queries.
 
 Build: `gradlew.bat :cameratest:assembleFieldtest`. Count `versionCode`/`versionName` up for every APK handed out.
 

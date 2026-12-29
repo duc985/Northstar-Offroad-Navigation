@@ -67,57 +67,57 @@ class Camera(
 
     private fun step(s: Step) { log("${if (s.ok) "PASS" else "FAIL"} ${s.name}: ${s.detail}"); ui { steps += s } }
 
-    /** An awake camera is used at once, a sleeping one is called first. null = failed and reported. */
-    private fun wakeAndOpen(k: Known): BleLink? {
+    /**
+     * Calls and searches at the same time: an awake camera shows itself at once, a sleeping one after its start. One that
+     * connects but stays silent is busy with another app; then a new connection is tried every few seconds, because an old
+     * one stays silent. Returns the session that got an answer; null = failed and reported.
+     */
+    private fun reach(k: Known): Pair<BleLink, CameraSession>? {
         val waker = Waker(context, k.name, k.address, ::log)
         log("---- connect or wake, record, release; last connected ${(System.currentTimeMillis() - k.lastConnected) / 60_000} min ago; tester: $before")
         val shared = waker.usedByOtherApp()
-        val awake = shared ?: waker.look(3_000) { running }
-        step(Step("Camera before", true, when {
-            shared != null -> "connected to another app on this device"
-            awake != null -> "awake and visible"
-            else -> "not visible: asleep, out of reach or connected to another phone"
-        }))
-        if (awake != null) {
-            val ble = BleLink(context, awake, ::log)
-            if (ble.open(attempts = 1) == null) { step(Step("Connected", true, "without waking, ${seconds(sinceTap())} after the tap")); return ble }
-            ble.close()
-        }
-        if (!running) return null
+        if (shared != null) step(Step("Camera before", true, "already connected to this device"))
         val refused = waker.call()
         step(Step("Wake signal", refused == null, refused ?: "sent"))
-        if (refused != null) { fail(refused); return null }
-        val sent = System.nanoTime()
-        val device = try {
-            // Visible but not to be connected: let the signal work before trying again
-            if (awake != null) Thread.sleep(8_000)
-            waker.look(30_000) { running }
-        } finally { waker.quiet() }
+        var device = try { shared ?: waker.look(40_000) { running } } finally { waker.quiet() }
         if (device == null) {
-            step(Step("Camera woke up", false, "not visible within 30 s"))
-            fail("the camera did not answer. Is it in use by the Insta360 app on another phone, or is \"Bluetooth Wakeup\" switched off in the camera's settings?")
+            step(Step("Camera visible", false, "not within 40 s"))
+            fail("the camera did not answer. Is it out of reach, or is \"Bluetooth Wakeup\" switched off in the camera's settings?")
             return null
         }
-        step(Step("Camera woke up", true, "visible ${seconds((System.nanoTime() - sent) / 1_000_000)} after the wake signal"))
+        step(Step("Camera visible", true, "${seconds(sinceTap())} after the tap"))
         ui { phase = Phase.CONNECTING }
-        val ble = BleLink(context, device, ::log)
-        val error = ble.open()
-        step(Step("Connected", error == null, error ?: "${seconds(sinceTap())} after the tap"))
-        if (error != null) { ble.close(); fail(error); return null }
-        return ble
+        for (n in 1..TRIES) {
+            if (!running) return null
+            val ble = BleLink(context, device ?: return null, ::log)
+            val error = ble.open()
+            if (error != null) { step(Step("Connected", false, error)); fail(error); return null }
+            val s = CameraSession(ble, authId(context), ::log, { st -> ui { state = st } })
+            session = s
+            if (s.handshake(mayAsk = false)) {
+                step(Step("Camera answers", true, "${seconds(sinceTap())} after the tap, connection $n"))
+                return ble to s
+            }
+            step(Step("Camera answers", false, "connected but silent, connection $n, ${seconds(sinceTap())} after the tap"))
+            ble.close()
+            if (n < TRIES) { Thread.sleep(5_000); device = waker.look(20_000) { running } ?: break }
+        }
+        if (running) fail("the camera is awake but does not answer. The Insta360 app is probably still using it")
+        return null
     }
 
     private fun loop() {
         try {
             val link: CameraLink
-            if (wake != null && wake.address != DEMO) link = wakeAndOpen(wake) ?: return
+            var greeted: CameraSession? = null
+            if (wake != null && wake.address != DEMO) { val r = reach(wake) ?: return; link = r.first; greeted = r.second }
             else if (device == null) link = DemoCamera(needsPermission = true) else {
                 val ble = BleLink(context, device, ::log)
                 link = ble
                 val error = ble.open()
                 if (error != null) { fail(error); return }
             }
-            try { talk(link) } finally { (link as? BleLink)?.close() }
+            try { talk(link, greeted) } finally { (link as? BleLink)?.close() }
         } catch (_: InterruptedException) {
         } catch (e: Exception) {
             log("error\n" + android.util.Log.getStackTraceString(e))
@@ -131,10 +131,10 @@ class Camera(
         ui { phase = Phase.FAILED; problem = why; busy = null; state = state.copy(prompt = null) }
     }
 
-    private fun talk(link: CameraLink) {
-        val s = CameraSession(link, authId(context), ::log, { st -> ui { state = st } })
+    private fun talk(link: CameraLink, greeted: CameraSession?) {
+        val s = greeted ?: CameraSession(link, authId(context), ::log, { st -> ui { state = st } })
         session = s
-        val ok = s.handshake()
+        val ok = greeted != null || s.handshake()
         if (ok) s.queryBattery()
         if (!link.up) { fail("the connection broke while saying hello"); return }
         if (ok && link is BleLink) KnownCameras.save(context, name, link.address)
@@ -203,6 +203,8 @@ class Camera(
 
     companion object {
         const val DEMO = "demo"
+        /** New connections to a camera that stays silent, about 11 s each. */
+        private const val TRIES = 8
         /** A random name for this installation, so that the camera asks only once. */
         private fun authId(context: Context): String {
             val p = context.getSharedPreferences("camera", Context.MODE_PRIVATE)
