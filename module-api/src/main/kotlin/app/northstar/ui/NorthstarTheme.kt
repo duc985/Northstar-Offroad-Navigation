@@ -74,7 +74,7 @@ enum class NorthstarAccent(val label: String, val colors: AccentColors) {
 /** WCAG contrast ratio of two opaque colors (1..21). */
 fun contrast(a: Color, b: Color): Double {
     val la = a.luminance() + 0.05; val lb = b.luminance() + 0.05
-    return (maxOf(la, lb) / minOf(la, lb)).toDouble()
+    return maxOf(la, lb) / minOf(la, lb)
 }
 
 /**

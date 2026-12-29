@@ -22,7 +22,7 @@ class MeshProtocolTest {
         assertEquals(0xa3f9b2c1.toInt(), e.num)
         assertEquals(MeshUser("Tom Rally", "TOM"), e.user)
         assertEquals(46.5, e.position!!.point.lat, 1e-7)
-        assertEquals(13.25, e.position!!.point.lon, 1e-7)
+        assertEquals(13.25, e.position.point.lon, 1e-7)
         assertEquals(77, e.battery)
         assertEquals(1_800_000_000L, e.lastHeardS)
         assertEquals("!a3f9b2c1", MeshProtocol.nodeId(e.num))

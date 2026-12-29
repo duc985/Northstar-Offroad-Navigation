@@ -169,6 +169,7 @@ object RemoteModule : NorthstarModule() {
     }
 
     private val receiver = object : BroadcastReceiver() {
+        @Suppress("DEPRECATION") // get(): the typed getters need the type, which differs between service versions
         override fun onReceive(context: Context, intent: Intent) {
             // Everything the DMD service sends, for the key monitor (names and values of all extras)
             val extras = intent.extras?.let { b -> b.keySet().sorted().joinToString { k -> "$k=${b.get(k)}" } } ?: "no extras"
