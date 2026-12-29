@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.northstar.core.camera.CameraLink
 import app.northstar.core.camera.CameraSession
+import app.northstar.core.camera.CameraSession.Companion.seconds
 import app.northstar.core.camera.CameraState
 import app.northstar.core.camera.DemoCamera
 import app.northstar.core.camera.Step
@@ -30,11 +31,17 @@ private val main = Handler(Looper.getMainLooper())
 
 class Found(val name: String, val address: String, val rssi: Int, val device: BluetoothDevice)
 
-enum class Phase(val text: String) { CONNECTING("Connecting …"), READY("Connected"), SILENT("Connected, but the camera does not answer"), FAILED("Not connected") }
+enum class Phase(val text: String) { WAKING("Waking the camera …"), CONNECTING("Connecting …"), READY("Connected"), RELEASED("Done, camera released for other apps"), SILENT("Connected, but the camera does not answer"), FAILED("Not connected") }
 
 /** One camera with its own thread; what the screen shows is changed on the main thread only. */
-class Camera(private val context: Context, val name: String, private val device: BluetoothDevice?) {
-    var phase by mutableStateOf(Phase.CONNECTING); private set
+class Camera(
+    private val context: Context, val name: String, private val device: BluetoothDevice?,
+    /** Wake this camera, connect and record at once. */
+    private val wake: Known? = null,
+    /** What the tester says the camera is doing; only for the report. */
+    private val before: String = "",
+) {
+    var phase by mutableStateOf(if (wake != null) Phase.WAKING else Phase.CONNECTING); private set
     var problem by mutableStateOf<String?>(null); private set
     var state by mutableStateOf(CameraState()); private set
     var busy by mutableStateOf<String?>(null); private set
@@ -54,10 +61,57 @@ class Camera(private val context: Context, val name: String, private val device:
     private fun log(s: String) = Report.add("[$name] $s")
     private fun ui(block: () -> Unit) { main.post(block) }
 
+    private val tapped = System.nanoTime()
+    private fun sinceTap() = (System.nanoTime() - tapped) / 1_000_000
+    private var idleSince = System.nanoTime()
+
+    private fun step(s: Step) { log("${if (s.ok) "PASS" else "FAIL"} ${s.name}: ${s.detail}"); ui { steps += s } }
+
+    /** An awake camera is used at once, a sleeping one is called first. null = failed and reported. */
+    private fun wakeAndOpen(k: Known): BleLink? {
+        val waker = Waker(context, k.name, k.address, ::log)
+        log("---- connect or wake, record, release; last connected ${(System.currentTimeMillis() - k.lastConnected) / 60_000} min ago; tester: $before")
+        val shared = waker.usedByOtherApp()
+        val awake = shared ?: waker.look(3_000) { running }
+        step(Step("Camera before", true, when {
+            shared != null -> "connected to another app on this device"
+            awake != null -> "awake and visible"
+            else -> "not visible: asleep, out of reach or connected to another phone"
+        }))
+        if (awake != null) {
+            val ble = BleLink(context, awake, ::log)
+            if (ble.open(attempts = 1) == null) { step(Step("Connected", true, "without waking, ${seconds(sinceTap())} after the tap")); return ble }
+            ble.close()
+        }
+        if (!running) return null
+        val refused = waker.call()
+        step(Step("Wake signal", refused == null, refused ?: "sent"))
+        if (refused != null) { fail(refused); return null }
+        val sent = System.nanoTime()
+        val device = try {
+            // Visible but not to be connected: let the signal work before trying again
+            if (awake != null) Thread.sleep(8_000)
+            waker.look(30_000) { running }
+        } finally { waker.quiet() }
+        if (device == null) {
+            step(Step("Camera woke up", false, "not visible within 30 s"))
+            fail("the camera did not answer. Is it in use by the Insta360 app on another phone, or is \"Bluetooth Wakeup\" switched off in the camera's settings?")
+            return null
+        }
+        step(Step("Camera woke up", true, "visible ${seconds((System.nanoTime() - sent) / 1_000_000)} after the wake signal"))
+        ui { phase = Phase.CONNECTING }
+        val ble = BleLink(context, device, ::log)
+        val error = ble.open()
+        step(Step("Connected", error == null, error ?: "${seconds(sinceTap())} after the tap"))
+        if (error != null) { ble.close(); fail(error); return null }
+        return ble
+    }
+
     private fun loop() {
         try {
             val link: CameraLink
-            if (device == null) link = DemoCamera(needsPermission = true) else {
+            if (wake != null && wake.address != DEMO) link = wakeAndOpen(wake) ?: return
+            else if (device == null) link = DemoCamera(needsPermission = true) else {
                 val ble = BleLink(context, device, ::log)
                 link = ble
                 val error = ble.open()
@@ -83,7 +137,15 @@ class Camera(private val context: Context, val name: String, private val device:
         val ok = s.handshake()
         if (ok) s.queryBattery()
         if (!link.up) { fail("the connection broke while saying hello"); return }
+        if (ok && link is BleLink) KnownCameras.save(context, name, link.address)
+        if (wake != null) {
+            if (ok) jobs.offer(Job("Test") { it.recordOnce(sinceTapMs = ::sinceTap) { step -> ui { steps += step } } })
+            else step(Step("Start", false, "connected, but the camera does not answer"))
+        }
+        idleSince = System.nanoTime()
         ui { phase = if (ok) Phase.READY else Phase.SILENT }
+        // Asked for one recording only: afterwards the camera is let go, so that the Insta360 app can use it
+        var once = wake != null && ok
         while (running && link.up) {
             s.resume()
             if (!running) break
@@ -91,13 +153,24 @@ class Camera(private val context: Context, val name: String, private val device:
             if (job != null) {
                 ui { busy = job.name }
                 log("---- ${job.name}")
-                try { job.run(s) } finally { ui { busy = null } }
+                try { job.run(s) } finally { ui { busy = null }; idleSince = System.nanoTime() }
+                if (once) {
+                    once = false
+                    s.pump(1_000)
+                    if (!link.up) break
+                    if (link is BleLink) KnownCameras.save(context, name, link.address)
+                    log("released")
+                    ui { phase = Phase.RELEASED }
+                    return
+                }
             } else {
                 s.pump(300)
                 if (System.nanoTime() - asked > 3_000_000_000L) { if (ok) s.queryStatus(); asked = System.nanoTime() }
             }
         }
-        if (running) fail("connection lost")
+        // How long a connected camera stays awake decides whether waking is needed at all
+        if (link is BleLink) KnownCameras.save(context, name, link.address)
+        if (running) fail("connection lost, ${(System.nanoTime() - idleSince) / 1_000_000_000} s after the last action")
     }
 
     private var asked = 0L
@@ -121,15 +194,17 @@ class Camera(private val context: Context, val name: String, private val device:
     }
 
     fun summary(): String = buildString {
+        if (wake != null) appendLine("RECORD AND RELEASE TEST (tester: $before)")
         appendLine("$name: ${phase.text}${problem?.let { " ($it)" } ?: ""}")
         appendLine("  battery ${state.battery ?: "?"} %, last file ${state.lastFile ?: "–"}")
         for (s in steps) appendLine("  ${if (s.ok) "PASS" else "FAIL"}  ${s.name}: ${s.detail}")
         appendLine("  tester: video is really on the camera: ${when (reallyRecorded) { true -> "yes"; false -> "NO"; null -> "not answered" }}")
     }
 
-    private companion object {
+    companion object {
+        const val DEMO = "demo"
         /** A random name for this installation, so that the camera asks only once. */
-        fun authId(context: Context): String {
+        private fun authId(context: Context): String {
             val p = context.getSharedPreferences("camera", Context.MODE_PRIVATE)
             return p.getString("id", null) ?: List(12) { Random.nextInt(16).toString(16) }.joinToString("").uppercase().also { p.edit().putString("id", it).apply() }
         }
@@ -150,7 +225,7 @@ object Cameras {
     private var callback: ScanCallback? = null
 
     val permissions: Array<String> get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-        arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT) else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE) else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
 
     fun allowed(context: Context) = permissions.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
@@ -199,9 +274,24 @@ object Cameras {
         cameras += Camera(context.applicationContext, f.name, f.device)
     }
 
+    /** Reports of earlier wake tests: each one is a new connection. */
+    val finished = mutableStateListOf<String>()
+
+    /** Wakes a camera that was connected before and records. Replaces its card. */
+    fun wake(context: Context, k: Known, before: String) {
+        stopScan(context)
+        message = null
+        for (c in cameras.filter { it.name == k.name }) remove(c)
+        cameras += Camera(context.applicationContext, k.name, null, k, before)
+    }
+
     fun demo(context: Context) { cameras += Camera(context.applicationContext, "Demo camera", null) }
 
-    fun remove(c: Camera) { c.close(); cameras.remove(c) }
+    fun remove(c: Camera) {
+        if (c.steps.isNotEmpty()) finished += c.summary()
+        c.close()
+        cameras.remove(c)
+    }
 
     private val NAMES = listOf("X3", "X4", "X5", "X6", "Ace", "ONE", "GO")
     private const val NOTHING = "No camera found. Is it switched on, and is the Insta360 app closed on all phones nearby?"

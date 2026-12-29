@@ -34,6 +34,22 @@ unknown (not "stopped") while disconnected since the camera may go on recording,
 drop status and battery values with the connection. Whether a camera that switched itself off can be woken decides how useful the
 handlebar button is; to be tested first.
 
+### Waking and releasing (since 0.2, not yet tried on a real camera)
+
+"Record and release" does what a module would do on a press of the remote: look for the camera, wake it if it doesn't show itself,
+connect, record 10 s, stop, disconnect. Every step is in the report with its time since the tap.
+
+- Wake signal: a Bluetooth advertisement shaped like an iBeacon with "ORBIT" and the last six characters of the camera's name
+  (`CameraProtocol.wakeData`). Seen to work by others with X3, X5 and GO 3S
+  ([insta360_ble_esp32](https://github.com/pchwalek/insta360_ble_esp32), [esp32-insta360-ble-remote](https://github.com/adriannnpv/esp32-insta360-ble-remote),
+  [instago3s-fpv-bridge](https://github.com/GinLemon-glitch/instago3s-fpv-bridge), all MIT). No source for the Ace Pro 2. The maker lists it for
+  "Bluetooth Wakeup", but for the Ace series says iOS only (or the maker's remote). The setting must be on in the camera.
+- Some devices cannot advertise at all; the report says whether this one can. The emulator cannot, so the signal itself is untested.
+- Release: a camera that is not connected is free for the Insta360 app. From the first report: 1.8 s from connecting to the first
+  answer, then 1.7 s until it records, so about 3.5 s from the tap with the camera awake, against 1.7 s when the connection is held.
+- A camera connected to another app on the same device doesn't show up in a search, but Android lists it: the test then joins that
+  connection. One connected to another phone looks the same as one that is asleep.
+
 Build: `gradlew.bat :cameratest:assembleFieldtest`. Count `versionCode`/`versionName` up for every APK handed out.
 
 The protocol is not documented by Insta360 and may change with a firmware update. What is known comes from

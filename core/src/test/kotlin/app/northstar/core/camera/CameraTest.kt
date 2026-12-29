@@ -173,6 +173,43 @@ class CameraTest {
     }
 
     @Test
+    fun `wake signal carries the end of the serial number`() {
+        // instago3s-fpv-bridge, docs/PROTOCOL_CE82.md (serial number blanked there), without the company id 4C 00
+        val documented = hex("02 15 09 4F 52 42 49 54 09 FF 0F 00 30 38 58 58 58 58 00 00 00 00 E4 01")
+        assertContentEquals(documented, CameraProtocol.wakeData("GO 3S 08XXXX"))
+        assertEquals(24, CameraProtocol.wakeData("Ace Pro 2 AB12CD")!!.size) // more does not fit into one advertisement
+        for (name in listOf("", "X5", "Ace Pro 2", "X5 AB12C", "X5 AB12CDE", "X5 AB 2CD", "X5 ÄB12CD")) assertNull(CameraProtocol.wakeData(name), name)
+    }
+
+    @Test
+    fun `woken camera records and stops`() {
+        val c = DemoCamera()
+        val s = session(c)
+        assertTrue(s.handshake())
+        val steps = mutableListOf<Step>()
+        s.recordOnce(recordMs = 500, sinceTapMs = { 6_240 }) { steps += it }
+        assertEquals(listOf("Start", "Stop"), steps.map { it.name })
+        assertTrue(steps.all { it.ok })
+        assertTrue("6.2 s after the tap" in steps[0].detail)
+        assertFalse(c.recording)
+        c.press() // already recording when it is asked for: not touched
+        s.recordOnce(sinceTapMs = { 0 }) { steps += it }
+        assertFalse(steps.last().ok)
+        assertTrue(c.recording)
+    }
+
+    @Test
+    fun `cancelled recording after waking is stopped`() {
+        val c = DemoCamera()
+        val s = session(c)
+        s.handshake()
+        val t = thread { while (!c.recording) Thread.sleep(5); Thread.sleep(100); s.cancel() }
+        s.recordOnce(recordMs = 600_000, sinceTapMs = { 0 }) {}
+        t.join()
+        assertFalse(c.recording)
+    }
+
+    @Test
     fun `lost connection ends the test`() {
         val c = DemoCamera()
         val s = session(c)

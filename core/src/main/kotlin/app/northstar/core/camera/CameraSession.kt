@@ -177,6 +177,24 @@ class CameraSession(
         return steps
     }
 
+    /**
+     * After waking a camera: records for [recordMs] and stops again, with the time since the rider's tap ([sinceTapMs]) in the
+     * steps. A recording that is already running is left alone.
+     */
+    fun recordOnce(recordMs: Long = 10_000, sinceTapMs: () -> Long, onStep: (Step) -> Unit) {
+        fun add(s: Step) { log("TEST ${if (s.ok) "PASS" else "FAIL"} ${s.name}: ${s.detail}"); onStep(s) }
+        if (queryStatus()?.recording == true) { add(Step("Start", false, "the camera is already recording, left alone")); return }
+        try {
+            val s = start()
+            add(s.copy(detail = "${s.detail}, ${seconds(sinceTapMs())} after the tap"))
+            if (s.ok) pump(recordMs)
+        } finally {
+            // Also when cancelled: nothing this test started may go on recording
+            cancelled = false
+            if (link.up) add(stop()) else add(Step("Connection", false, "lost during the recording"))
+        }
+    }
+
     /** Works off what comes in for [ms] and keeps the connection alive. */
     fun pump(ms: Long) = waitUntil(ms) { false }
 
@@ -235,5 +253,8 @@ class CameraSession(
         }
     }
 
-    private companion object { const val KEEP_ALIVE_NS = 2_000_000_000L }
+    companion object {
+        private const val KEEP_ALIVE_NS = 2_000_000_000L
+        fun seconds(ms: Long): String = "%.1f s".format(java.util.Locale.ROOT, ms / 1000.0)
+    }
 }

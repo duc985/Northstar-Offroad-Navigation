@@ -29,6 +29,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -81,6 +85,8 @@ private fun Screen() {
             if (BuildConfig.DEBUG) TextButton({ Cameras.demo(context) }) { Text("Demo camera") }
         }
 
+        WakeSection()
+
         Text("Report", style = MaterialTheme.typography.titleLarge)
         OutlinedTextField(
             Cameras.notes, { Cameras.notes = it }, Modifier.fillMaxWidth(),
@@ -90,13 +96,50 @@ private fun Screen() {
             Report.share(context, buildString {
                 appendLine("Northstar Camera Test ${BuildConfig.VERSION_NAME}, Android ${android.os.Build.VERSION.RELEASE}, ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
                 appendLine("Notes: ${Cameras.notes.ifBlank { "–" }}")
+                appendLine("This device can send the wake signal: ${Waker.ability(context)}")
+                for (s in Cameras.finished) append(s)
                 for (c in Cameras.cameras) append(c.summary())
             })
         }
         Text("The report holds the test results, your notes, the name of the camera (with part of its serial number), your phone model, names of recorded files and the Bluetooth messages. No pictures, no location. You choose who gets it; the app itself has no internet access.", style = MaterialTheme.typography.bodySmall)
-        TextButton({ Report.clear() }) { Text("Delete the log") }
+        TextButton({ Report.clear(); KnownCameras.clear(context); Cameras.finished.clear() }) { Text("Delete the log and remembered cameras") }
     }
 }
+
+/** For a camera that was connected before: connect (after waking it if needed), record 10 seconds, stop and let it go. */
+@Composable
+private fun WakeSection() {
+    val context = LocalContext.current
+    var before by remember { mutableStateOf(BEFORE[0]) }
+    var go by remember { mutableStateOf<Known?>(null) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        val k = go
+        if (k != null && Cameras.allowed(context)) Cameras.wake(context, k, before)
+        else Cameras.message = "Without this permission the app cannot wake a camera."
+    }
+    // Read again whenever a camera comes, goes or changes
+    val phases = Cameras.cameras.map { it.name to it.phase }
+    val known = remember(phases, Cameras.finished.size) { KnownCameras.all(context) } +
+        if (BuildConfig.DEBUG) listOf(Known("Demo camera", Camera.DEMO, 0)) else emptyList()
+    Text("Record and release", style = MaterialTheme.typography.titleLarge)
+    if (known.isEmpty()) { Text("Connect the camera once first. After that it can be started from here, even asleep."); return }
+    Text("Switch on \"Bluetooth Wakeup\" in the camera's settings. Disconnect the camera above. The button then connects, wakes the camera if it sleeps, records 10 seconds and lets it go again. The time is measured.")
+    Text("What is the camera doing now?")
+    for (row in BEFORE.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (v in row) Button(
+            { before = v }, Modifier.weight(1f).heightIn(min = 56.dp),
+            colors = if (before == v) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
+        ) { Text(v) }
+    }
+    for (k in known) {
+        val working = Cameras.cameras.any { it.name == k.name && (it.phase == Phase.WAKING || it.phase == Phase.CONNECTING || it.phase == Phase.READY) }
+        Big(if (working) "${k.name}: disconnect it first" else "Record with  ${k.name}", enabled = !working) {
+            if (Cameras.allowed(context)) Cameras.wake(context, k, before) else { go = k; ask.launch(Cameras.permissions) }
+        }
+    }
+}
+
+private val BEFORE = listOf("It is on", "It fell asleep by itself", "I switched it off", "The Insta360 app is using it")
 
 @Composable
 private fun CameraCard(c: Camera) {
@@ -105,9 +148,9 @@ private fun CameraCard(c: Camera) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(c.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                TextButton({ Cameras.remove(c) }) { Text(if (c.phase == Phase.FAILED) "Remove" else "Disconnect") }
+                TextButton({ Cameras.remove(c) }) { Text(if (c.phase == Phase.FAILED || c.phase == Phase.RELEASED) "Remove" else "Disconnect") }
             }
-            Text(c.phase.text + (c.problem?.let { ": $it" } ?: ""), color = when (c.phase) { Phase.READY -> GREEN; Phase.CONNECTING -> YELLOW; else -> RED })
+            Text(c.phase.text + (c.problem?.let { ": $it" } ?: ""), color = when (c.phase) { Phase.READY, Phase.RELEASED -> GREEN; Phase.CONNECTING, Phase.WAKING -> YELLOW; else -> RED })
             if (c.phase == Phase.READY) Text(
                 when { c.state.status == null -> "Status unknown"; recording -> "● RECORDING  ${c.state.status?.seconds} s"; else -> "Idle" } +
                     "   ·   Battery ${c.state.battery?.let { "$it %" } ?: "--"}",

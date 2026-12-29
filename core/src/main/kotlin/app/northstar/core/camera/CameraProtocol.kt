@@ -132,6 +132,22 @@ object CameraProtocol {
         return null
     }
 
+    /** Company id the wake signal is sent under (Apple's: it is shaped like an iBeacon). */
+    const val WAKE_COMPANY = 0x004C
+
+    /**
+     * What a sleeping camera with "Bluetooth Wakeup" switched on listens for, as manufacturer data under [WAKE_COMPANY]:
+     * "ORBIT" and the last six characters of its Bluetooth name ("X5 AB12CD"), which are the end of its serial number.
+     * Known from the maker's remote (insta360_ble_esp32, instago3s-fpv-bridge, esp32-insta360-ble-remote; seen to work with
+     * X3, X5 and GO 3S). null = the name does not end like that.
+     */
+    fun wakeData(cameraName: String): ByteArray? {
+        val serial = cameraName.trim().substringAfterLast(' ', "")
+        if (serial.length != 6 || !serial.all { it in '0'..'9' || it in 'A'..'Z' || it in 'a'..'z' }) return null
+        return byteArrayOf(0x02, 0x15, 0x09) + "ORBIT".toByteArray(Charsets.US_ASCII) + byteArrayOf(0x09, 0xFF.toByte(), 0x0F, 0) +
+            serial.toByteArray(Charsets.US_ASCII) + byteArrayOf(0, 0, 0, 0, 0xE4.toByte(), 0x01)
+    }
+
     fun codeName(code: Int): String = when (code) {
         START_CAPTURE -> "START"
         STOP_CAPTURE -> "STOP"

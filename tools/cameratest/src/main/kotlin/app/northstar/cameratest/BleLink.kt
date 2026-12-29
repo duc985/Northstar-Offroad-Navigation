@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit
 /** Bluetooth LE connection to one camera. [open] and [write] block and belong to the camera's thread. */
 @SuppressLint("MissingPermission") // asked for before the search
 class BleLink(private val context: Context, private val device: BluetoothDevice, private val log: (String) -> Unit) : CameraLink {
+    val address: String get() = device.address
     override val incoming = LinkedBlockingQueue<ByteArray>()
     @Volatile override var up = false
         private set
@@ -65,9 +66,9 @@ class BleLink(private val context: Context, private val device: BluetoothDevice,
     }
 
     /** Connects, looks at what the camera offers and listens to it; null = ready, else what went wrong. */
-    fun open(): String? {
+    fun open(attempts: Int = 3): String? {
         var problem = "?"
-        for (attempt in 1..3) { // Android's Bluetooth often fails the first time (status 133)
+        for (attempt in 1..attempts) { // Android's Bluetooth often fails the first time (status 133)
             log("connecting, attempt $attempt")
             problem = attempt() ?: run { ready = true; return if (up) null else "connection lost" }
             log("failed: $problem")
