@@ -1,48 +1,75 @@
 package app.northstar.location
 
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
+import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.core.content.ContextCompat
 import app.northstar.core.Geoid
 import app.northstar.core.nav.GpsFix
 
 /** Location straight from the GNSS receiver (GPS_PROVIDER), without Google services. */
-class GpsLocation(context: Context) {
+class GpsLocation(private val context: Context) {
     private val manager = context.getSystemService(LocationManager::class.java)
+    private val handler = Handler(Looper.getMainLooper())
     private var listener: LocationListener? = null
+    private val renewal = GpsRenewal(::isOn, ::request) { ms, again -> handler.postDelayed(again, ms) }
+    private val switched = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = renewal.locationSwitched()
+    }
 
-    @SuppressLint("MissingPermission") // permission is checked before the service is started
     fun start(onFix: (GpsFix) -> Unit) {
         stop()
         // Full implementation: before Android 11 the other methods are abstract (a lambda would crash
         // with AbstractMethodError on the first status change)
         val l = object : LocationListener {
             // Impossible values (NaN speed from mock-location apps …) are cleaned, an unusable position dropped
-            override fun onLocationChanged(location: Location) { location.toFix().sanitized()?.let(onFix) }
+            override fun onLocationChanged(location: Location) {
+                renewal.arrived()
+                location.toFix().sanitized()?.let(onFix)
+            }
             @Deprecated("Deprecated in Android 10") override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
             override fun onProviderEnabled(provider: String) = Unit
             override fun onProviderDisabled(provider: String) = Unit
         }
+        listener = l
+        ContextCompat.registerReceiver(context, switched, IntentFilter(LocationManager.MODE_CHANGED_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED)
+        request()
+    }
+
+    private fun isOn() = manager.isLocationEnabled
+
+    /** Asked again with the same listener, Android replaces the request: the receiver keeps running. */
+    @SuppressLint("MissingPermission") // permission is checked before the service is started
+    private fun request() {
+        val l = listener ?: return
         // As fast as the receiver can (most phones 1 Hz, navigation tablets 5–10 Hz); the navigation detects the rate
         try {
             manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, MIN_INTERVAL_MS, 0f, l, Looper.getMainLooper())
         } catch (e: IllegalArgumentException) {
             // A device without a GPS receiver (WLAN tablet) has no such provider – the map and replays work all the same
             Log.w("GpsLocation", "no GPS on this device", e)
-            return
+        } catch (e: SecurityException) {
+            // Taken away meanwhile: asked for again on the map
+            Log.w("GpsLocation", "no permission", e)
         }
-        listener = l
     }
 
     fun stop() {
-        listener?.let { manager.removeUpdates(it) }
+        val l = listener ?: return
         listener = null
+        handler.removeCallbacksAndMessages(null)
+        context.unregisterReceiver(switched)
+        manager.removeUpdates(l)
     }
 
     /**

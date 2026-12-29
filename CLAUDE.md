@@ -287,6 +287,8 @@ Bildschirm neu aufgebaut. Gespeichert wird immer in Litern; die Gallonen-/mpg-Kn
 GPS-Start (core `nav/GpsStart.kt`): in den ersten 20 s nach dem Einschalten oder einer Lücke ab 10 s kann der Empfänger kilometerweit falsch liegen –
 die Aufnahme lässt sie aus, und `nav/AltitudeFilter.kt` hält unplausible Höhen zurück. Angezeigt und aufgezeichnet wird `NavState.altitudeM`, nie
 `fix.altitudeM` (Rohwert, nur fürs Ride-Log).
+Standort in Android erst nach dem Start eingeschaltet: Android 16 bedient eine Anfrage von vorher nie (`dumpsys location`: `{na} … (inactive)`), Android 14 schon.
+`location/GpsRenewal.kt` fragt deshalb nach dem Einschalten neu an.
 
 Adresse eines POI (ⓘ in `ui/PoiRow.kt` → `ui/PoiInfoDialog.kt`): offline aus den Karten, gelesen in `search/SpotReader.kt`, Logik in core
 `search/SpotLookup.kt`. Schalter in den Settings sind flache Kacheln (`ToggleTile` in `ToggleGrid`: breit zwei nebeneinander, sonst eine).
