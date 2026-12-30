@@ -104,10 +104,10 @@ import app.northstar.map.OverviewMap
 import app.northstar.module.MapButton
 import app.northstar.module.NorthstarModule
 import app.northstar.settings.Settings
-import app.northstar.ui.CurveCard
-import app.northstar.ui.RoundaboutCard
+import app.northstar.core.nav.CurveHint
+import app.northstar.ui.HintBox
+import app.northstar.ui.TripActions
 import app.northstar.ui.ElevationCard
-import app.northstar.ui.GpsQuality
 import app.northstar.ui.NorthstarColors
 import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.MapNumber
@@ -129,6 +129,8 @@ private val SCALE_BAR_ROOM = 160.dp
 /** The dashboard needs this much height: speed and fuel panels above the rev bar and the button bar. */
 private val DASH_MIN_HEIGHT = 480.dp
 
+/** On the map a curve of the track is shown from here on. */
+private const val CURVE_FROM_M = 1500.0
 /** Less than this is no overview of a track any more. */
 private val OVERVIEW_MIN_HEIGHT = 100.dp
 
@@ -177,6 +179,8 @@ internal fun MapOverlays(
     /** On the way to a fuel station: the ways back to the track left for it. */
     onWaysBack: () -> Unit = {},
     onForgetWay: () -> Unit = {},
+    /** Saves the current position into "My POIs". */
+    onWaypoint: () -> Unit = {},
 ) {
     LaunchedEffect(dock.trigger) { if (dock.trigger == 0L) return@LaunchedEffect; dock.visible = true; delay(CONTROLS_VISIBLE_MS); dock.visible = false }
 
@@ -188,10 +192,13 @@ internal fun MapOverlays(
     var searching by rememberSaveable { mutableStateOf(false) }
     var choosingTheme by rememberSaveable { mutableStateOf(false) }
     var backToTrack by rememberSaveable { mutableStateOf(false) }
+    // "End" in the trip box asks first
+    var ending by rememberSaveable { mutableStateOf(false) }
+    val trip = TripActions(savePlace = onWaypoint, end = { ending = true })
     // Destination (search result): pin on the map and a card with its distance
     val destination by app.northstar.search.Destination.place.collectAsState()
     // The map doesn't jump back to the position behind an open dialog
-    SideEffect { camera.dialogOpen = pointOpen || searching || choosingTheme || backToTrack }
+    SideEffect { camera.dialogOpen = pointOpen || searching || choosingTheme || backToTrack || ending }
     LaunchedEffect(destination, map) { map.setDestination(destination) }
     // Route choice (profile, offline/online) below the destination card: opens for a newly chosen destination or a tap
     // on the card, closes once a route is followed or after a while untouched – the card itself stays until ✕
@@ -332,27 +339,28 @@ internal fun MapOverlays(
         // Dashboard: what is left of the followed track by surface (the full map has it in its card on the right), where
         // the other cards leave room for it – with the bar, else without
         val ahead = if (panels && settings.aheadCard && !(uprightPanels && page == HomePage.RIDE)) trackAhead(nav, tracks) else null
+        // While the trip box is there, the destination and "End" are in it. On the way to a fuel station the card stays: it leads back to the track
+        val leftTrack by app.northstar.routing.TrackDetour.state.collectAsState()
+        val ownRoute = routeActive != null && tracks.activeKey == app.northstar.routing.RouteNavigator.KEY
+        val tripBox = nav?.match != null && (!panels || ahead != null || uprightPanels && page == HomePage.RIDE)
+        val hints = rememberHints(nav)
         LeftCards(
             Modifier.align(Alignment.TopStart).safeDrawingPadding().fillMaxHeight().width(cardWidth + edge)
                 .padding(start = edge, top = edge, bottom = edge + sideLift),
-            optional = if (ahead == null) emptyList() else listOf(false, true).map { low -> { TrackAheadCard(ahead, aheadLines(settings, low), Modifier.fillMaxWidth(), changeTime) } },
+            optional = if (ahead == null) emptyList() else listOf(false, true).map { low -> { TrackAheadCard(ahead, aheadLines(settings, low), trip, Modifier.fillMaxWidth()) } },
             top = {
             // Top: speed (optional) – GPS problems are always shown; below it the next curve
             if ((!panels && settings.showSpeed) || ((!dataPanels || uprightPanels) && !gps.gpsOk)) SpeedCard(nav, gps)
-            // Navigation to the destination: next turn, then destination with Navigate offline/online (screen/RouteUi.kt)
-            RouteTurnCard(nav, tracks, panels, Modifier.fillMaxWidth())
-            destination?.let { d ->
+            // The next two hints; the riding dashboards have them beside the speed. Curves far away say nothing on the map
+            if (!dataPanels && (ownRoute || gps.gpsOk)) hints?.takeIf { it.next !is CurveHint || it.next.distanceM <= CURVE_FROM_M }?.let { HintBox(it, Modifier.fillMaxWidth()) }
+            // Destination with Navigate offline/online (screen/RouteUi.kt)
+            destination?.takeIf { !(ownRoute && tripBox && leftTrack == null) }?.let { d ->
                 DestinationCard(d, nav?.fix?.let { org.mapsforge.core.model.LatLong(it.lat, it.lon) }, onShow = {
                     camera.showPlace(d.lat, d.lon)
                     routeChoice = true; routeChoiceTouch = System.currentTimeMillis()
                 }, modifier = Modifier.fillMaxWidth())
                 if (routeChoice) RoutePanel(d, onOpenModule, onLater = { filesLater = routeFiles.joinToString(); routeChoice = false; app.northstar.routing.RouteNavigator.forgetWaiting() }, Modifier.fillMaxWidth(), onWaysBack)
             }
-            // On the way to a destination the turn card above has it
-            val ownRoute = routeActive != null && tracks.activeKey == app.northstar.routing.RouteNavigator.KEY
-            if (gps.gpsOk && !dataPanels && !ownRoute) nav?.nextRoundabout?.takeIf { it.isFirst(nav.nextCurve) }?.let { RoundaboutCard(it.pass, it.pass.exit, it.distanceM, Modifier.fillMaxWidth()) }
-            if (gps.gpsOk && !dataPanels) nav?.nextCurve?.takeIf { it.distanceM <= 1500 }?.let { CurveCard(it, nav.afterCurve?.takeIf { nav.nextRoundabout?.isFirst(nav.nextCurve) != true }, Modifier.fillMaxWidth()) }
-
             },
             bottom = {
             // Bottom: tiles of modules (cameras), elevation profile and overview map
@@ -386,13 +394,14 @@ internal fun MapOverlays(
                 NavPanel(
                     s, { -camera.rotation.floatValue }, minWidth = textCardWidth,
                     onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
-                    ahead = trackAhead(s, tracks), lines = aheadLines(settings, low), onTime = changeTime,
+                    ahead = trackAhead(s, tracks), lines = aheadLines(settings, low),
+                    place = destination?.takeIf { ownRoute }?.name, actions = trip,
                     fuelColor = if (mapNotice != null) null else fuelColor(fuelAhead?.level), onFuel = onFuel,
                 )
             }
             if (noticeRight) mapNotice?.let { FuelNoticeCard(it, Modifier.width(textCardWidth), openFuel) { noticeHidden = true } }
             nearestFuel?.let { f ->
-                NearestFuelCard(f, { -camera.rotation.floatValue }, Modifier.width(textCardWidth), named = onTrack != null) { onFuel(f.station) }
+                NearestFuelCard(f, { -camera.rotation.floatValue }, Modifier.width(textCardWidth)) { onFuel(f.station) }
             }
         }
 
@@ -449,7 +458,7 @@ internal fun MapOverlays(
         }
     }
     if (uprightPanels) UprightPanels(
-        UprightData(nav, gps.gpsOk, tracks, settings, nearestFuel, { -camera.rotation.floatValue }, onSettingsAt, onFuel, backToTrackAction(tracks, settings) { backToTrack = true }, fuelAhead),
+        UprightData(nav, gps.gpsOk, tracks, settings, nearestFuel, { -camera.rotation.floatValue }, onSettingsAt, onFuel, backToTrackAction(tracks, settings) { backToTrack = true }, fuelAhead, trip),
         page, upright, Modifier.align(Alignment.BottomCenter).padding(start = 8.dp, end = 8.dp, bottom = portraitBarHeight).fillMaxWidth(),
     )
     if (dashPanels && apps) AppsPanels(
@@ -459,8 +468,9 @@ internal fun MapOverlays(
         nav, gps, tracks, settings.coolantWarnC, { -camera.rotation.floatValue }, onSettingsAt,
         Modifier.align(Alignment.TopEnd).width(maxWidth - mapWidth).height(upperHeight).padding(start = gap, top = topGap, end = gap, bottom = gap),
         onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
-        nearestFuel = nearestFuel, onFuel = onFuel, fuelAhead = fuelAhead, notice = notice, timeLeft = settings.timeLeft, onTime = changeTime,
+        nearestFuel = nearestFuel, onFuel = onFuel, fuelAhead = fuelAhead, notice = notice, timeLeft = settings.timeLeft, onTime = changeTime, tripBox = settings.aheadCard && nav?.match != null && tracks.activeKey != null,
     )
+    if (ending) StopDialog(tracks, { if (routeActive != null) app.northstar.routing.RouteNavigator.stop() else onFollow(null, false) }) { ending = false }
     if (searching) SearchDialog(map, camera, nav?.fix?.let { org.mapsforge.core.model.LatLong(it.lat, it.lon) }) { searching = false }
     if (choosingTheme) ThemeDialog(settings, onReload) { choosingTheme = false }
     if (backToTrack) BackToTrackDialog(tracks, onOpenModule) { backToTrack = false }

@@ -59,9 +59,6 @@ class Route(
     fun toTrack(name: String) = Track(name, points)
 }
 
-/** The next instruction ahead: [distanceM] from the position along the route; [after] the one following it, [afterM] behind it. */
-data class StepAhead(val step: RouteStep, val distanceM: Double, val after: RouteStep?, val afterM: Double? = null)
-
 /** Which instruction comes next, from the distance along the route ([app.northstar.core.nav.TrackMatch.alongM]). */
 class RouteGuidance(route: Route) {
     private val track = route.toTrack("route")
@@ -71,11 +68,11 @@ class RouteGuidance(route: Route) {
 
     val lengthM: Double get() = track.lengthMeters
 
-    /** The router's exit number of a roundabout between [fromM] and [toM]; null if it gives none there. */
-    fun exitWithin(fromM: Double, toM: Double): Int? = steps.indices.firstOrNull { alongs[it] in fromM..toM && steps[it].exit != null }?.let { steps[it].exit }
+    /** The instructions from [fromM] to [toM] along the route. */
+    internal fun stepsWithin(fromM: Double, toM: Double): List<RouteStep> = steps.indices.filter { alongs[it] in fromM..toM && steps[it].maneuver != Maneuver.ARRIVE }.map { steps[it] }
 
-    /** The next step more than [passedM] ahead of [alongM] (a step just passed doesn't flicker back). */
-    fun ahead(alongM: Double, passedM: Double = 15.0): StepAhead? {
+    /** The instructions more than [passedM] ahead of [alongM] with their place along the route (one just passed doesn't flicker back). */
+    internal fun stepsFrom(alongM: Double, passedM: Double = 15.0): Sequence<Pair<Double, RouteStep>> {
         // First step whose position is still ahead
         var lo = 0; var hi = alongs.size
         while (lo < hi) {
@@ -85,7 +82,6 @@ class RouteGuidance(route: Route) {
         // Skip a step sitting where the route starts (BRouter/GraphHopper "depart" hints)
         var idx = lo
         while (idx < steps.size && alongs[idx] < 1.0 && steps[idx].maneuver == Maneuver.CONTINUE) idx++
-        if (idx >= steps.size) return null
-        return StepAhead(steps[idx], (alongs[idx] - alongM).coerceAtLeast(0.0), steps.getOrNull(idx + 1), alongs.getOrNull(idx + 1)?.let { it - alongs[idx] })
+        return (idx until steps.size).asSequence().map { alongs[it] to steps[it] }
     }
 }

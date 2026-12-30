@@ -1,13 +1,7 @@
 package app.northstar.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -17,9 +11,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.northstar.core.angleDiff
 import app.northstar.core.nav.RoundaboutPass
@@ -28,28 +20,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 fun roundaboutLabel(exit: Int?) = exit?.let { "exit $it" } ?: "roundabout"
-
-/** Next roundabout like the next curve: symbol, distance, exit. */
-@Composable
-fun RoundaboutCard(pass: RoundaboutPass, exit: Int?, distanceM: Double, modifier: Modifier = Modifier) {
-    Column(modifier.mapCard().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        RoundaboutSymbol(pass, exit, Modifier.size(112.dp))
-        Text(curveDistance(distanceM), color = Color.White, fontSize = 26.sp, style = MapNumber)
-        Text(roundaboutLabel(exit), fontSize = 18.sp, color = NorthstarColors.Attention, fontWeight = FontWeight.Bold)
-    }
-}
-
-/** Low, for the small map of the dashboard. */
-@Composable
-fun RoundaboutRow(pass: RoundaboutPass, exit: Int?, distanceM: Double, modifier: Modifier = Modifier) {
-    Row(modifier.mapCard().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        RoundaboutSymbol(pass, exit, Modifier.size(68.dp))
-        Column(Modifier.padding(start = 8.dp)) {
-            Text(curveDistance(distanceM), color = Color.White, fontSize = 24.sp, style = MapNumber, maxLines = 1, softWrap = false)
-            Text(roundaboutLabel(exit), color = NorthstarColors.Attention, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-        }
-    }
-}
 
 /**
  * The roundabout as it is on the map, turned so that the rider comes from below: its other exits grey, the way through it with

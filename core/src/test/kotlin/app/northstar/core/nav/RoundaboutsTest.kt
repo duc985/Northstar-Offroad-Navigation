@@ -98,12 +98,16 @@ class RoundaboutsTest {
         for (reversed in listOf(false, true)) {
             val e = NavigationEngine(); e.setTrack(t, reversed, emptyList())
             e.setTrackData(t, emptyList(), TrackSurface(t, first + second, emptyList(), RoundaboutFinder.find(first + second)), null)
-            val seen = ArrayList<String>()
+            val seen = ArrayList<String>(); val pairs = ArrayList<String>()
+            fun name(h: Hint?) = when (h) { is RoundaboutHint -> "exit ${h.exit}"; is CurveHint -> if (h.curve.isLeft) "left" else "right"; else -> "-" }
             for (i in 2..(t.lengthMeters / 5).toInt() - 4) {
                 val s = t.poseAt(if (reversed) t.lengthMeters - i * 5.0 else i * 5.0).let { e.update(GpsFix(it.lat, it.lon, 10.0, null, 4.0, i * 1000L, false, 10.0, i * 1000L)) }
                 val now = if (s.nextRoundabout?.isFirst(s.nextCurve) == true) "exit ${s.nextRoundabout.pass.exit}" else s.nextCurve?.let { if (it.curve.isLeft) "left" else "right" } ?: continue
                 if (seen.lastOrNull() != now) seen += now
+                s.hints?.let { "${name(it.next)} > ${name(it.then)}" }?.takeIf { pairs.lastOrNull() != it }?.let(pairs::add)
             }
+            // The second hint is always the one that becomes the first next
+            assertEquals(seen.zipWithNext { a, b -> "$a > $b" } + "${seen.last()} > -", pairs, "reversed=$reversed")
             assertEquals(if (reversed) listOf("exit 1", "left", "right", "left", "exit 1") else listOf("exit 2", "right", "left", "right", "exit 2"), seen, "reversed=$reversed")
         }
     }

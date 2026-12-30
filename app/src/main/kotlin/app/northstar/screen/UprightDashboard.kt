@@ -50,7 +50,7 @@ import app.northstar.ui.MapNumber
 import app.northstar.ui.NorthstarColors
 import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.SettingsSection
-import app.northstar.ui.SurfaceLeft
+import app.northstar.ui.TripActions
 import app.northstar.ui.depth
 import kotlin.math.roundToInt
 
@@ -66,6 +66,7 @@ internal class UprightData(
     val screenUpDeg: () -> Float, val onSettings: (SettingsSection?) -> Unit, val onFuel: (FuelStation) -> Unit, val onBackToTrack: (() -> Unit)?,
     /** The next fuel on the track against the range. */
     val fuelAhead: FuelAhead?,
+    val trip: TripActions,
 ) {
     val match: TrackMatch? = nav?.match?.takeIf { tracks.activeKey != null }
     /** Arrival ↔ time left. */
@@ -241,14 +242,13 @@ private fun Tank(data: UprightData, narrow: Boolean, modifier: Modifier) {
     }
 }
 
-/** What is left of the followed track by surface, and the arrival or the time left (a tap changes it). */
+/** The trip box: arrival, time and way still to go, the bar, unpaved ways, "save this place" and "End". */
 @Composable
 private fun Left(data: UprightData, modifier: Modifier) {
     val ahead = trackAhead(data.nav, data.tracks)
-    val tap = if (ahead == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = END_LABEL, onClick = data::changeTime)
-    Column(modifier.box().then(tap).padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.Center) {
+    Column(modifier.box().padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.Center) {
         if (ahead == null) Text("No track followed", color = NorthstarColors.Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        else SurfaceLeft(ahead, data.settings.timeLeft)
+        else TripTile(ahead, data.trip, Modifier.fillMaxSize())
     }
 }
 

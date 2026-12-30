@@ -41,6 +41,7 @@ import app.northstar.map.NorthstarMap
 import app.northstar.ui.DirectionArrow
 import app.northstar.ui.MapNumber
 import app.northstar.ui.NorthstarColors
+import app.northstar.ui.StationSign
 import app.northstar.ui.mapCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -86,11 +87,11 @@ internal fun fuelColor(level: FuelLevel?): Color = when (level) {
 }
 
 /**
- * On the map at the top right, below the card of a followed track: arrow, straight distance (green/amber/red = range) and name.
- * [named]: says "fuel nearby", as the card above has the station on the track.
+ * On the map at the top right, below the card of a followed track: arrow, straight distance (green/amber/red = range), the
+ * sign of a station and its name. The arrow tells it from the next station on the track, which has none.
  */
 @Composable
-internal fun NearestFuelCard(fuel: NearestFuel, screenUpDeg: () -> Float, modifier: Modifier, named: Boolean = false, onClick: () -> Unit) {
+internal fun NearestFuelCard(fuel: NearestFuel, screenUpDeg: () -> Float, modifier: Modifier, onClick: () -> Unit) {
     val trip by FuelTrip.state.collectAsState()
     Column(
         modifier.mapCard().clickable(role = Role.Button, onClickLabel = "Fuel nearby", onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
@@ -100,7 +101,10 @@ internal fun NearestFuelCard(fuel: NearestFuel, screenUpDeg: () -> Float, modifi
             DirectionArrow({ (fuel.bearingDeg - screenUpDeg()).toFloat() }, Color.White, Modifier.size(28.dp))
             Text(units.shortDistance(fuel.distanceM), color = fuelColor(fuel.level(trip.gauge.rangeKm)), fontSize = 26.sp, style = MapNumber, maxLines = 1)
         }
-        if (named) Text("fuel nearby", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, maxLines = 1)
-        Text("⛽ ${fuel.station.name ?: "Fuel station"}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 17.sp, textAlign = TextAlign.End, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val color = fuelColor(fuel.level(trip.gauge.rangeKm))
+            StationSign(if (color == Color.White) NorthstarColors.Trail else color)
+            fuel.station.name?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 17.sp, textAlign = TextAlign.End, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+        }
     }
 }

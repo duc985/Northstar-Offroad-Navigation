@@ -84,21 +84,22 @@ class NavExtrasTest {
     }
 
     @Test
-    fun `the curve after the next one shows only if it comes soon`() {
+    fun `the next curve and the one after it, however far`() {
         // Two hairpins in a row, then 1.5 km straight on to a third curve
         val t = buildTrack(0.0 to 500.0, 270.0 to 60.0, 180.0 to 200.0, 90.0 to 60.0, 0.0 to 1500.0, 90.0 to 300.0, step = 10.0)
-        val d = CurveDetector(t, false)
-        val (a, b, c) = d.curves
-        val then = assertNotNull(d.soonAfter(a, 0.0))
-        assertEquals(b, then.curve)
-        assertEquals(b.startM - a.startM, then.distanceM, 1e-9) // counted from the start of the next one
-        assertEquals(b.startM - a.startM - 20, d.soonAfter(a, a.startM + 20)!!.distanceM, 1e-9) // in it: from the rider
-        assertNull(d.soonAfter(b, 0.0)) // the third one is far away
-        assertNull(d.soonAfter(c, 0.0)) // none left
+        val (a, b, c) = CurveDetector(t, false).curves
         val e = NavigationEngine().apply { setTrack(t, false, emptyList()) }
-        val p = t.poseAt(300.0)
-        val s = assertNotNull(e.update(GpsFix(p.lat, p.lon, 10.0, 0.0, 5.0, 0L)))
-        assertEquals(a, s.nextCurve?.curve); assertEquals(b, s.afterCurve?.curve)
+        fun at(m: Double, time: Long) = t.poseAt(m).let { p -> e.update(GpsFix(p.lat, p.lon, 10.0, null, 5.0, time)) }
+        fun Hints?.curves() = listOf((this?.next as? CurveHint)?.curve, (this?.then as? CurveHint)?.curve)
+        val far = at(300.0, 0L)
+        assertEquals(listOf(a, b), far.hints.curves())
+        assertEquals(b.startM - a.startM, far.hints!!.then!!.distanceM, 1e-9) // counted from the start of the next one
+        val inside = Hints.onTrack(a.startM + 20, CurveAhead(a, 0.0), null, listOf(a, b, c), emptyList())
+        assertEquals(b.startM - a.startM - 20, inside!!.then!!.distanceM, 1e-9) // in it: from the rider
+        assertEquals(listOf(b, c), Hints.onTrack(b.startM - 10, CurveAhead(b, 10.0), null, listOf(a, b, c), emptyList()).curves()) // 1.5 km on
+        assertEquals(listOf(c, null), Hints.onTrack(c.startM - 10, CurveAhead(c, 10.0), null, listOf(a, b, c), emptyList()).curves())
+        assertNull(Hints.onTrack(0.0, null, null, emptyList(), emptyList()))
+        assertNull(far.on(null, false).hints)
     }
 
     // ---------- along-track index ----------

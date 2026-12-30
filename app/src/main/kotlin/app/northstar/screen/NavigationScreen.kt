@@ -29,7 +29,6 @@ import app.northstar.map.OverviewMap
 import app.northstar.map.MapLook
 import app.northstar.map.MapStorage
 import app.northstar.map.Terrain
-import app.northstar.map.MapTheme
 import app.northstar.map.ThemeLoader
 import app.northstar.module.StatusChip
 import app.northstar.module.storageReady
@@ -161,6 +160,7 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
                 onFuel = { dialogs.place = it.asPlace() },
                 onWaysBack = { dialogs.waysBack = true },
                 onForgetWay = { dialogs.forgetWay = true },
+                onWaypoint = markWaypoint,
             )
             MapDialogsHost(
                 dialogs, map, dock, nav, tracks, camera, onOpenModule = { menu.showModule(it) }, savePoi = savePoi,

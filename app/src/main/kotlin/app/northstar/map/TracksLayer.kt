@@ -68,6 +68,9 @@ class TracksLayer(private val density: Float) : Layer() {
     class Item(val key: String, val track: Track, val color: Int, val reversed: Boolean = false, val ends: Boolean = true, val ownColor: Int? = null) {
         /** Color to draw, [forAll] = the one color for all tracks, if set. */
         fun shownColor(forAll: Int?): Int = ownColor ?: forAll ?: color
+
+        /** While it is followed: a color the rider chose stays, every other track turns [FOLLOWED]. */
+        fun followedColor(forAll: Int?): Int = ownColor ?: forAll ?: FOLLOWED
     }
 
     /** Points of a track ready to draw. Kept while the track is the same: a new [item] only changes how it looks. */
@@ -137,11 +140,11 @@ class TracksLayer(private val density: Float) : Layer() {
     // Reused paints (draw runs on one thread)
     private val casing = stroke(CASING, 9f)
     private val line = stroke(0, 5f)
-    private val casingActive = stroke(CASING, 12f)
-    private val lineActive = stroke(0, 8f)
+    private val casingActive = stroke(CASING, 15f)
+    private val lineActive = stroke(0, 11f)
     // Flat ends: a round one would run into the track's color beside the block
     private val block = stroke(0, 5f).apply { setStrokeCap(Cap.BUTT) }
-    private val blockActive = stroke(0, 8f).apply { setStrokeCap(Cap.BUTT) }
+    private val blockActive = stroke(0, 11f).apply { setStrokeCap(Cap.BUTT) }
     private val done = stroke(DONE, 6f)
     private val arrowOutline = stroke(0xFF4A0072.toInt(), 5.5f)
     private val arrow = stroke(CASING, 3f)
@@ -260,8 +263,8 @@ class TracksLayer(private val density: Float) : Layer() {
         this.width = width; this.glide = glide
         val f = width * glide
         casing.setStrokeWidth(dp(9f * f)); line.setStrokeWidth(dp(5f * f))
-        casingActive.setStrokeWidth(dp(12f * f)); lineActive.setStrokeWidth(dp(8f * f))
-        block.setStrokeWidth(dp(5f * f)); blockActive.setStrokeWidth(dp(8f * f))
+        casingActive.setStrokeWidth(dp(15f * f)); lineActive.setStrokeWidth(dp(11f * f))
+        block.setStrokeWidth(dp(5f * f)); blockActive.setStrokeWidth(dp(11f * f))
         done.setStrokeWidth(dp(6f * f))
         arrowOutline.setStrokeWidth(dp(5.5f * glide)); arrow.setStrokeWidth(dp(3f * glide))
     }
@@ -478,7 +481,8 @@ class TracksLayer(private val density: Float) : Layer() {
             if (!rev) for (j in splitPos + 1 until idx.size) push(sx(idx[j]), sy(idx[j])) else for (j in splitPos downTo 0) push(sx(idx[j]), sy(idx[j]))
         }
         clippedPath(w, h)?.let { path ->
-            lineActive.setColor(colorOf(t.item)); casingActive.setColor(edgeOf(t.item))
+            val color = t.item.followedColor(trackColor)
+            lineActive.setColor(TrackLook.line(color, night, alpha)); casingActive.setColor(TrackLook.edge(color, night, alpha))
             canvas.drawPath(path, casingActive)
             canvas.drawPath(path, lineActive)
         }
@@ -505,7 +509,7 @@ class TracksLayer(private val density: Float) : Layer() {
             val x = (m.mx * size - ox).toFloat(); val y = (m.my * size - oy).toFloat()
             if (!onScreen(x, y, w, h)) continue
             canvas.drawCircle(x.toInt(), y.toInt(), dp(12f).toInt(), markFill)
-            markStroke.setColor(t.item.shownColor(trackColor))
+            markStroke.setColor(t.item.followedColor(trackColor))
             canvas.drawCircle(x.toInt(), y.toInt(), dp(12f).toInt(), markStroke)
             upright(canvas, x, y) { canvas.drawText(m.label, x.toInt(), (y + dp(4f)).toInt(), kmText) }
         }
@@ -565,11 +569,11 @@ class TracksLayer(private val density: Float) : Layer() {
             openEdge = nextEdge; openFill = nextFill; openAt = b
         }
         if (!any) return
-        paint.setColor(edgeOf(t.item))
+        val own = if (paint === blockActive) t.item.followedColor(trackColor) else t.item.shownColor(trackColor)
+        paint.setColor(TrackLook.edge(own, night, alpha))
         canvas.drawPath(blockEdges, paint)
         // Covers more than the see-through line below it, else the two colors would mix
         val opacity = 255 - (255 - alpha) * (255 - alpha) / 255
-        val own = t.item.shownColor(trackColor)
         for (s in SurfaceClass.entries) if (s != SurfaceClass.PAVED && s != SurfaceClass.UNKNOWN) {
             paint.setColor(TrackLook.line(SurfaceBlocks.color(SURFACE_COLORS[s.ordinal], own), night, opacity))
             canvas.drawPath(blockPaths[s.ordinal], paint)
@@ -666,6 +670,8 @@ class TracksLayer(private val density: Float) : Layer() {
     }
 
     companion object {
+        /** The followed track and route: a strong blue, and wider than the others. */
+        const val FOLLOWED = 0xFF1F5BFF.toInt()
         private const val CASING = 0xFFFFFFFF.toInt()
         private const val DONE = 0xA0808080.toInt()
         private const val WAYPOINT = 0xFFFF6D00.toInt()

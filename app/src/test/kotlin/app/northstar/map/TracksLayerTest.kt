@@ -33,6 +33,10 @@ class TracksLayerTest {
         assertEquals(3, TracksLayer.Item("a#0", track, 1, ownColor = 3).shownColor(2))
         assertEquals(2, TracksLayer.Item("a#0", track, 1).shownColor(2))
         assertEquals(1, TracksLayer.Item("a#0", track, 1).shownColor(null))
+        // Followed it turns blue, unless the rider chose a color
+        assertEquals(TracksLayer.FOLLOWED, TracksLayer.Item("a#0", track, 1).followedColor(null))
+        assertEquals(2, TracksLayer.Item("a#0", track, 1).followedColor(2))
+        assertEquals(3, TracksLayer.Item("a#0", track, 1, ownColor = 3).followedColor(2))
     }
 
     @Test
