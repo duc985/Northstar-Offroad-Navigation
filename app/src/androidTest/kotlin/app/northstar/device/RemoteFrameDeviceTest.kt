@@ -248,7 +248,7 @@ class RemoteFrameDeviceTest {
         waitUntil("the start dialog") { shown("Start: Test track") }
     }
 
-    /** The destination's card on the dashboard: its cross, and "Stop navigation" below it. */
+    /** On the way "End" in the trip box stands for the destination's card; its question answered with the remote, then the card and its cross. */
     @Test
     fun destinationCard() {
         shell("appops set ${context.packageName} android:mock_location allow")
@@ -262,10 +262,11 @@ class RemoteFrameDeviceTest {
             waitUntil("the route") { RouteNavigator.active.value != null && RouteNavigator.busy.value == null }
             pause(1_500)
             push(RIGHT); push(LEFT); assertFramed("Map")
-            reach(UP, "the destination") { it.contains("Somewhere") }
-            push(A); waitUntil("the panel") { shown("Stop navigation") }
-            pause(500)
-            reach(DOWN, "Stop navigation") { it == "Stop navigation" }
+            assertTrue("the trip box is instead of the card", !shown("Remove destination"))
+            reach(UP, "End") { it == "End" }
+            push(A); waitUntil("the question") { shown("End now") }
+            pause(1_000) // the question's window takes the keys a moment after it is drawn
+            push(DOWN); push(DOWN); reach(RIGHT, "End now") { it == "End now" }
             push(A); waitUntil("the navigation has ended") { RouteNavigator.active.value == null }
             pause(500)
             reach(UP, "the destination again") { it.contains("Somewhere") }
