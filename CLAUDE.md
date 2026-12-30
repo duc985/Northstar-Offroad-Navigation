@@ -234,7 +234,8 @@ Tankwarnung = ganze Karte, gelb (Reichweite < 30 km über der Tankstelle) oder r
 `FuelCheck.steady`, Anzeige `screen/FuelNoticeCard.kt` (im Tankpanel, sonst auf der Karte, dort per ✕ bis zur nächsten Stufe ausblendbar; Tipp öffnet die Tankstelle).
 Tipp auf die Ankunft wechselt zur Restzeit und zurück (`Settings.timeLeft`, core `nav/TimeLeft.kt`), mit der Remote über die Zeile "Track end"
 (nur noch ohne Fahrt-Box). Fahrt-Box (`ui/TripBox.kt`, `ui/NavPanel.kt` auf der Karte, `screen/TrackAhead.kt` auf den Dashboards): Ankunft, Restzeit, Strecke, Balken mit rotem Pfeil,
-"unpaved left", Tankinhalt als Tropfen (nie Zapfsäule, das ist die Tankstelle), Pin = Wegpunkt hier, "End" fragt nach (`StopDialog`). "paved" steht bewusst nicht da (Gesamtstrecke reicht).
+"unpaved left", Tankinhalt als Tropfen (nie Zapfsäule, das ist die Tankstelle), Pin = Wegpunkt hier, "End" fragt nach (`StopDialog`). Auf dem Weg zur Tankstelle hat sie auf der
+ganzen Karte auch "Back to track"; die Zielkarte links fehlt dann. Eine Tankstelle, die schon das Ziel ist, steht dort nur einmal (core `FuelStation.isAt`). "paved" steht bewusst nicht da (Gesamtstrecke reicht).
 
 Zur Tankstelle und zurück: Tipp auf "Fuel on track"/"Fuel nearby" öffnet die Tankstelle, "Offline"/"Online" startet die Route. Der verlassene Track mit Richtung
 und Abzweigstelle bleibt in `routing/TrackDetour.kt` (Prefs "trackDetour", nicht im Backup, nach 36 h vergessen; Logik core `nav/LeftTrack.kt`), nur für Ziele der Art "fuel".

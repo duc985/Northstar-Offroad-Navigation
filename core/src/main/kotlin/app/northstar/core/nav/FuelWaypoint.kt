@@ -15,4 +15,7 @@ private val FUEL_NAME = Regex("\\b(gas|fuel|petrol|benzin|tankstelle|gasolinera|
  */
 fun Waypoint.isStation(station: FuelStation): Boolean =
     (PoiSymbols.kind(sym) == PoiKind.FUEL || name?.let(FUEL_NAME::containsMatchIn) == true) &&
-        distanceMeters(GeoPoint(lat, lon), GeoPoint(station.lat, station.lon)) < SAME_PLACE_M
+        station.isAt(lat, lon)
+
+/** The place the rider is on the way to is this station: its name and distance are on the screen already. */
+fun FuelStation.isAt(lat: Double, lon: Double): Boolean = distanceMeters(GeoPoint(this.lat, this.lon), GeoPoint(lat, lon)) < SAME_PLACE_M

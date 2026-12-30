@@ -52,6 +52,8 @@ internal fun NavPanel(
     ahead: TrackAhead? = null, lines: AheadLines = AheadLines(bar = true, surface = true, arrival = true),
     /** The destination of a route. */
     place: String? = null, actions: TripActions? = null,
+    /** On the way to a fuel station: opens the ways back to the track left for it. */
+    onWaysBack: (() -> Unit)? = null,
     /** Color of the distance to the next fuel (what is left of the range there); null = it has a card of its own below this one. */
     fuelColor: Color? = Color.White,
     /** A tap on the next fuel station opens it (not off the track: there the whole card leads back). */
@@ -99,6 +101,7 @@ internal fun NavPanel(
             PairRow(TracksLayer.cleanName(w.waypoint.name).ifEmpty { "Waypoint" }, units.longDistance(w.distanceM), fg)
         }
         nav.nextFuel?.takeIf { fuelColor != null }?.let { f -> StationRow(f, if (off) fg else fuelColor ?: fg, onFuel?.takeIf { !off }?.let { open -> { open(f.item) } }) }
+        if (onWaysBack != null) WaysBackKey(onWaysBack)
         // Off the track too: that is when a rider gives it up
         if (actions != null) TripKeys(actions, Modifier.padding(top = 4.dp, bottom = 4.dp))
     }

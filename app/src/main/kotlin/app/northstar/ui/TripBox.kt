@@ -146,6 +146,14 @@ internal fun StationRow(fuel: Ahead<FuelStation>, color: Color, onClick: (() -> 
     }
 }
 
+/** On the way to a fuel station: the ways back to the track left for it. */
+@Composable
+internal fun WaysBackKey(onClick: () -> Unit) = Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+    TripKey("Back to track", 48.dp, Modifier.weight(1f), onClick) { focused ->
+        Text("Back to track", color = if (focused) FocusInk else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+    }
+}
+
 /** "Save this place" and "End". */
 @Composable
 internal fun TripKeys(actions: TripActions, modifier: Modifier = Modifier, height: Dp = 48.dp) = Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

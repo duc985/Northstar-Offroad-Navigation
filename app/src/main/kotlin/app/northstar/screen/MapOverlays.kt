@@ -105,6 +105,7 @@ import app.northstar.module.MapButton
 import app.northstar.module.NorthstarModule
 import app.northstar.settings.Settings
 import app.northstar.core.nav.CurveHint
+import app.northstar.core.nav.isAt
 import app.northstar.ui.HintBox
 import app.northstar.ui.TripActions
 import app.northstar.ui.ElevationCard
@@ -339,10 +340,16 @@ internal fun MapOverlays(
         // Dashboard: what is left of the followed track by surface (the full map has it in its card on the right), where
         // the other cards leave room for it – with the bar, else without
         val ahead = if (panels && settings.aheadCard && !(uprightPanels && page == HomePage.RIDE)) trackAhead(nav, tracks) else null
-        // While the trip box is there, the destination and "End" are in it. On the way to a fuel station the card stays: it leads back to the track
+        // While the trip box is there, the destination and "End" are in it
         val leftTrack by app.northstar.routing.TrackDetour.state.collectAsState()
         val ownRoute = routeActive != null && tracks.activeKey == app.northstar.routing.RouteNavigator.KEY
         val tripBox = nav?.match != null && (!panels || ahead != null || uprightPanels && page == HomePage.RIDE)
+        // Another destination chosen meanwhile is not the one the route leads to
+        val target = destination?.takeIf { ownRoute && it == routeActive?.destination }
+        // The trip box on the map alone has the way back to the track too; on the small maps the card leads there. Open choices are below the card
+        val destinationCard = destination?.takeIf { target == null || !tripBox || routeChoice || panels && leftTrack != null }
+        // A fuel station that is the destination: once is enough
+        fun isDestination(s: FuelStation) = destination?.let { s.isAt(it.lat, it.lon) } == true
         val hints = rememberHints(nav)
         LeftCards(
             Modifier.align(Alignment.TopStart).safeDrawingPadding().fillMaxHeight().width(cardWidth + edge)
@@ -354,7 +361,7 @@ internal fun MapOverlays(
             // The next two hints; the riding dashboards have them beside the speed. Curves far away say nothing on the map
             if (!dataPanels && (ownRoute || gps.gpsOk)) hints?.takeIf { it.next !is CurveHint || it.next.distanceM <= CURVE_FROM_M }?.let { HintBox(it, Modifier.fillMaxWidth()) }
             // Destination with Navigate offline/online (screen/RouteUi.kt)
-            destination?.takeIf { !(ownRoute && tripBox && leftTrack == null) }?.let { d ->
+            destinationCard?.let { d ->
                 DestinationCard(d, nav?.fix?.let { org.mapsforge.core.model.LatLong(it.lat, it.lon) }, onShow = {
                     camera.showPlace(d.lat, d.lon)
                     routeChoice = true; routeChoiceTouch = System.currentTimeMillis()
@@ -395,12 +402,12 @@ internal fun MapOverlays(
                     s, { -camera.rotation.floatValue }, minWidth = textCardWidth,
                     onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
                     ahead = trackAhead(s, tracks), lines = aheadLines(settings, low),
-                    place = destination?.takeIf { ownRoute }?.name, actions = trip,
-                    fuelColor = if (mapNotice != null) null else fuelColor(fuelAhead?.level), onFuel = onFuel,
+                    place = target?.takeIf { destinationCard == null }?.name, onWaysBack = onWaysBack.takeIf { target != null && leftTrack != null }, actions = trip,
+                    fuelColor = if (mapNotice != null || target != null && s.nextFuel?.let { isDestination(it.item) } == true) null else fuelColor(fuelAhead?.level), onFuel = onFuel,
                 )
             }
             if (noticeRight) mapNotice?.let { FuelNoticeCard(it, Modifier.width(textCardWidth), openFuel) { noticeHidden = true } }
-            nearestFuel?.let { f ->
+            nearestFuel?.takeIf { !isDestination(it.station) }?.let { f ->
                 NearestFuelCard(f, { -camera.rotation.floatValue }, Modifier.width(textCardWidth)) { onFuel(f.station) }
             }
         }
