@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What Android shows while Northstar starts: dark like the app, never a white screen at night. It costs no time,
+         Android takes it away with the first frame. Android 10 and 11 show the window background (this file),
+         Android 12+ has a start screen of its own (values-v31, values-v33). -->
+    <style name="Theme.Northstar.Base" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash_window</item>
+        <item name="android:statusBarColor">@color/splash_background</item>
+        <item name="android:navigationBarColor">@color/splash_background</item>
+    </style>
+    <style name="Theme.Northstar" parent="Theme.Northstar.Base" />
+</resources>

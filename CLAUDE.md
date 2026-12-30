@@ -306,6 +306,10 @@ Untergrundfarben nur aus `TracksLayer.SURFACE_COLORS` (Karte, Legende und Tracki
 "Track by surface": Blöcke in der Untergrundfarbe auf allen sichtbaren Tracks, nur abseits von Asphalt, dazwischen die Trackfarbe (core `overlay/SurfaceBlocks.kt`,
 gezeichnet in `TracksLayer.drawSurface`); gelesen nacheinander im Hintergrund (`screen/SurfaceSync.kt`), gemerkt in `cache/surface/` (`data/SurfaceStore.kt`).
 
+Startbildschirm: dunkel mit Kompassrose auf Höhenlinien, ohne Wartezeit und ohne Bibliothek. Theme `Theme.Northstar` in `values/` (Android 10/11 als
+Fensterhintergrund), `values-v31/` (Splash von Android 12+), `values-v33/` (Logo auch beim Autostart); bis die Karten offen sind, zeigt `screen/StartPicture.kt`
+dasselbe Bild. `splash_icon.xml` nie von Hand ändern, sondern über `tools/splash/make_splash.py`; Farbe = `NorthstarColors.Night` (`SplashScreenTest`).
+
 Neue Funktionen bekommen eine eigene Datei statt bestehende große Dateien zu verlängern; Logik ohne Android nach `:core`.
 
 ## Architekturregeln (nicht brechen)

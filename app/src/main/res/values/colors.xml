@@ -1,4 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#FFFFF6F2</color>
+    <!-- Start screen: NorthstarColors.Night, so nothing flashes when the app takes over (SplashScreenTest keeps them equal) -->
+    <color name="splash_background">#FF04141B</color>
 </resources>

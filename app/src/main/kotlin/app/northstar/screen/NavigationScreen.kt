@@ -6,9 +6,6 @@ import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -22,10 +19,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.sp
 import app.northstar.ui.NorthstarDarkTheme
 import app.northstar.core.isNight
 import app.northstar.gpx.GpxRepository
@@ -56,7 +50,7 @@ internal fun MapScreen(incomingGpx: MutableState<Uri?>) {
     // Opened right after the device's start the shared storage with the maps can still be missing: wait for it
     val storageThere by produceState(context.storageReady()) { while (!value) { delay(250); value = withContext(Dispatchers.IO) { context.storageReady() } } }
     if (storageThere) MapScreen(remember { MapStorage(context) }, incomingGpx)
-    else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Waiting for the device's storage …", fontSize = 20.sp) }
+    else StartPicture("Waiting for the device's storage …")
 }
 
 @Composable
@@ -79,10 +73,10 @@ private fun MapScreen(storage: MapStorage, incomingGpx: MutableState<Uri?>) {
 
     val m = maps
     when {
-        m == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        m == null -> {
             // Mostly done in a moment: then no text that only flashes up
             val slow by produceState(false) { delay(500); value = true }
-            if (slow) Text("Loading maps …", fontSize = 20.sp)
+            StartPicture(if (slow) "Loading maps …" else null)
         }
         else -> NavigationScreen(m, storage, addMaps, incomingGpx)
     }
