@@ -29,14 +29,14 @@ class LeftTrackTest {
         val station = l.ride(fork, 270.0, 2_000.0)
         assertEquals(4_000.0, l.alongM, 40.0)
         assertEquals(2_000.0, l.turnOff(station).distanceM, 60.0)
-        assertNull(l.ahead(station), "the turn-off is the nearest point itself")
+        assertNull(l.nearest(station), "the turn-off is the nearest point itself")
     }
 
     @Test fun `a station further on offers a shortcut and says what it skips`() {
         val l = LeftTrack(track, false, 4_000.0)
         // Beside the track, 2 km west of it and 3 km further north
         val station = l.ride(l.ride(at(4_000.0), 270.0, 2_000.0), 0.0, 3_000.0)
-        val p = assertNotNull(l.ahead(station))
+        val p = assertNotNull(l.nearest(station))
         assertEquals(7_000.0, p.alongM, 50.0)
         assertEquals(3_000.0, l.skippedM(p), 90.0)
         assertTrue(p.distanceM < l.turnOff(station).distanceM)
@@ -45,11 +45,42 @@ class LeftTrackTest {
     @Test fun `reversed, ahead is towards the start of the file`() {
         val l = LeftTrack(track, true, 7_000.0)
         val station = l.ride(l.ride(at(7_000.0), 270.0, 2_000.0), 180.0, 3_000.0)
-        assertEquals(4_000.0, assertNotNull(l.ahead(station)).alongM, 50.0)
-        // What is ridden already is never offered
+        val p = assertNotNull(l.nearest(station))
+        assertEquals(4_000.0, p.alongM, 50.0)
+        assertEquals(3_000.0, l.skippedM(p), 90.0)
+        // The nearest point is on the part ridden already
         val behind = LeftTrack(track, true, 4_000.0)
         val north = behind.ride(behind.ride(at(4_000.0), 270.0, 2_000.0), 0.0, 3_000.0)
-        assertNull(behind.ahead(north))
+        val back = assertNotNull(behind.nearest(north))
+        assertEquals(7_000.0, back.alongM, 50.0)
+        assertEquals(-3_000.0, behind.skippedM(back), 90.0)
+    }
+
+    @Test fun `a nearest point a little before the turn-off is offered and says what is ridden again`() {
+        // Distances as on a real ride: the track bends away from the station 280 m before the turn-off, which is 110 m further
+        val bend = buildTrack(0.0 to 7_490.0, 19.0 to 3_240.0)
+        fun on(m: Double) = bend.poseAt(m).let { GeoPoint(it.lat, it.lon) }
+        val l = LeftTrack(bend, false, 7_770.0)
+        val station = destination(on(7_490.0), 270.0, 1_740.0)
+        val p = assertNotNull(l.nearest(station))
+        assertEquals(1_740.0, p.distanceM, 10.0)
+        assertEquals(1_850.0, l.turnOff(station).distanceM, 15.0)
+        assertEquals(-280.0, l.skippedM(p), 30.0)
+        // Only 20 m nearer is not worth 280 m ridden again
+        assertNull(LeftTrack(track, false, 5_000.0).nearest(destination(at(4_720.0), 270.0, 1_740.0)))
+    }
+
+    @Test fun `on a way there and back the part still to come wins`() {
+        val spur = buildTrack(90.0 to 6_000.0, 270.0 to 6_000.0, 0.0 to 1_000.0)
+        // Turned off at 5 km on the way there; the road beside 2 km comes again at 10 km
+        val l = LeftTrack(spur, false, 5_000.0)
+        val p = assertNotNull(l.nearest(destination(spur.poseAt(2_000.0).let { GeoPoint(it.lat, it.lon) }, 180.0, 800.0)))
+        assertEquals(10_000.0, p.alongM, 50.0)
+    }
+
+    @Test fun `the nearest point comes first unless it costs much of the track`() {
+        assertTrue(LeftTrack.nearestFirst(-280.0) && LeftTrack.nearestFirst(10_000.0))
+        assertTrue(!LeftTrack.nearestFirst(10_100.0) && !LeftTrack.nearestFirst(-28_000.0))
     }
 
     @Test fun `crossing another part of the track is not being there`() {

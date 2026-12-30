@@ -32,6 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.northstar.core.nav.JoinPoint
+import app.northstar.core.nav.LeftTrack
 import app.northstar.core.units
 import app.northstar.modules.Modules
 import app.northstar.routing.RouteNavigator
@@ -42,6 +44,7 @@ import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.buttonFace
 import app.northstar.ui.frameAround
 import app.northstar.ui.mapCard
+import kotlin.math.abs
 
 // After a fuel station the way back to the track that was left for it: a card on the map with the two places to join it
 // again (routing/TrackDetour.kt). One tap, with the router that led to the station.
@@ -99,7 +102,7 @@ internal fun WaysBackDialog(tracks: TrackController, onForget: () -> Unit, onDis
     }
 }
 
-/** Where to join the track again. The turn-off comes first; the other one says what is left out. */
+/** Where to join the track again: the nearest point first, unless it leaves out or repeats very much ([LeftTrack.nearestFirst]). It says how much. */
 @Composable
 private fun WaysBack(onStart: () -> Unit = {}) {
     val back by TrackDetour.back.collectAsState()
@@ -114,19 +117,27 @@ private fun WaysBack(onStart: () -> Unit = {}) {
         else -> {
             // Refuelled right beside the track: nothing to navigate
             val there = b.turnOff.distanceM < RouteNavigator.NEAR_M
-            WayBack(
-                if (there) "Follow track again" else "Where you turned off", if (there) "You are at the track" else "${units.shortDistance(b.turnOff.distanceM)} away",
-                MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary,
-            ) { RouteNavigator.backToTrack(ahead = false); onStart() }
-            b.ahead?.let { p ->
+            val turnOff = Way(
+                if (there) "Follow track again" else "Where you turned off",
+                if (there) "You are at the track" else "${units.shortDistance(b.turnOff.distanceM)} away", b.turnOff,
+            )
+            val nearest = b.nearest?.let { p ->
+                val cost = if (b.skippedM < 0) "repeats" else "skips"
+                Way("Nearest point", "${units.shortDistance(p.distanceM)} away · $cost ${units.shortDistance(abs(b.skippedM))} of track", p)
+            }
+            val ways = if (!there && LeftTrack.nearestFirst(b.skippedM)) listOfNotNull(nearest, turnOff) else listOfNotNull(turnOff, nearest)
+            ways.forEachIndexed { i, w ->
+                val first = i == 0
                 WayBack(
-                    "Nearest point ahead", "${units.shortDistance(p.distanceM)} away · skips ${units.longDistance(b.skippedM)}",
-                    MaterialTheme.colorScheme.surfaceContainerHighest, Color.White,
-                ) { RouteNavigator.backToTrack(ahead = true); onStart() }
+                    w.title, w.note, if (first) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    if (first) MaterialTheme.colorScheme.onPrimary else Color.White,
+                ) { RouteNavigator.backToTrack(w.to); onStart() }
             }
         }
     }
 }
+
+private class Way(val title: String, val note: String, val to: JoinPoint)
 
 @Composable
 private fun WayBack(title: String, note: String, background: Color, content: Color, onClick: () -> Unit) {

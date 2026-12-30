@@ -3,6 +3,7 @@ package app.northstar.core.nav
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
 import app.northstar.core.gpx.Track
+import kotlin.math.abs
 
 /**
  * A track the rider leaves for a fuel station: knows where they turned off, and where they can go on afterwards.
@@ -37,23 +38,34 @@ class LeftTrack(val track: Track, val reversed: Boolean, alongM: Double) {
     /** Back to where the rider turned off. */
     fun turnOff(here: GeoPoint): JoinPoint = point(alongM).let { JoinPoint(it.lat, it.lon, alongM, distanceMeters(here, it)) }
 
-    /** The point nearest to [here] on the part still to come; null where that is the turn-off itself, or hardly further. */
-    fun ahead(here: GeoPoint): JoinPoint? {
-        val p = if (reversed) TrackJoin.nearest(track, here.lat, here.lon, toM = alongM) else TrackJoin.nearest(track, here.lat, here.lon, fromM = alongM)
-        return p?.takeIf { skippedM(it) >= WORTH_M }
+    /**
+     * The point of the whole track nearest to [here], ridden already or not; null where that is the turn-off itself, or
+     * hardly away from it. The part still to come wins where it is about as near: nobody wants to ride a stretch again for
+     * nothing, and a way there and back on the same road has two such points.
+     */
+    fun nearest(here: GeoPoint): JoinPoint? {
+        val ahead = if (reversed) TrackJoin.nearest(track, here.lat, here.lon, toM = alongM) else TrackJoin.nearest(track, here.lat, here.lon, fromM = alongM)
+        val any = TrackJoin.nearest(track, here.lat, here.lon) ?: return null
+        val p = ahead?.takeIf { it.distanceM <= any.distanceM + AS_NEAR_M } ?: any
+        return p.takeIf { abs(skippedM(it)) >= WORTH_M }
     }
 
-    /** So much of the track is left out when it is joined at [p]. */
-    fun skippedM(p: JoinPoint): Double = kotlin.math.abs(p.alongM - alongM)
+    /** So much of the track is left out when it is joined at [p]; negative: so much is ridden again. */
+    fun skippedM(p: JoinPoint): Double = if (reversed) alongM - p.alongM else p.alongM - alongM
 
     private fun point(m: Double) = track.poseAt(m).let { GeoPoint(it.lat, it.lon) }
 
-    private companion object {
+    companion object {
+        /** The nearest point is what the rider expects first, unless a quick tap would cost them a large part of the track. */
+        fun nearestFirst(skippedM: Double): Boolean = abs(skippedM) <= MUCH_M
+
+        private const val MUCH_M = 10_000.0
         /** On the track: a little more than snapping allows, a road beside it is mostly further away. */
-        const val ON_TRACK_M = 30.0
-        const val MAX_ACCURACY_M = 50.0
+        private const val ON_TRACK_M = 30.0
+        private const val MAX_ACCURACY_M = 50.0
         /** GPS noise and corners cut between two fixes. */
-        const val SLACK_M = 60.0
-        const val WORTH_M = 300.0
+        private const val SLACK_M = 60.0
+        private const val WORTH_M = 100.0
+        private const val AS_NEAR_M = 50.0
     }
 }

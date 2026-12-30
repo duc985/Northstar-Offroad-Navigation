@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.core.content.edit
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
+import app.northstar.core.nav.JoinPoint
 import app.northstar.core.nav.NavState
 import app.northstar.core.nav.isCurrent
 import app.northstar.core.route.RerouteGate
@@ -403,15 +404,13 @@ object RouteNavigator {
     }
 
     /**
-     * Back to the track that was left for a fuel station, with the router that led there: to the turn-off, or [ahead] to the
-     * nearest point further along it. Then the track is followed again in the same direction.
+     * Back to the track that was left for a fuel station, with the router that led there. [to]: one of the
+     * two places in [TrackDetour.back], as the rider saw it on the button. Then the track is followed again in the same direction.
      */
-    fun backToTrack(ahead: Boolean) {
+    fun backToTrack(to: JoinPoint) {
         val fix = LocationHub.state.value?.fix
         if (fix == null) { _messages.tryEmit("No GPS position yet – wait for GPS, then try again"); return }
         val left = TrackDetour.state.value ?: return
-        val back = TrackDetour.back.value ?: return
-        val to = back.ahead?.takeIf { ahead } ?: back.turnOff
         val then = left.track.copy(alongM = to.alongM)
         val p = provider(left.provider)
         // Switched off meanwhile: with the track followed again its red warning leads back, with a router to choose
@@ -486,5 +485,5 @@ object RouteNavigator {
     internal const val NEAR_M = 150.0
     /** Standing this close to a fuel station (its middle on the map) is being there. */
     private const val AT_FUEL_M = 60.0
-    private const val STANDING_MPS = 1.0
+    internal const val STANDING_MPS = 1.0
 }

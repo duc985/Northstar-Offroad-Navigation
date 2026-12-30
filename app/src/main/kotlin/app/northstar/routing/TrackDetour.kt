@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import app.northstar.core.GeoPoint
+import app.northstar.core.distanceMeters
 import app.northstar.core.gpx.Track
 import app.northstar.core.nav.JoinPoint
 import app.northstar.core.nav.LeftTrack
@@ -25,8 +26,8 @@ object TrackDetour {
     /** [track]: with the place where the rider turned off; [provider]: label of the router they picked for the way to the station. */
     data class State(val track: TrackRef, val name: String, val provider: String)
 
-    /** The ways back from the current position; [ahead]: null where the turn-off is the nearest point anyway. */
-    data class Back(val turnOff: JoinPoint, val ahead: JoinPoint?, /** So much of the track [ahead] leaves out. */ val skippedM: Double)
+    /** The ways back from the current position; [nearest]: null where that is the turn-off anyway. */
+    data class Back(val turnOff: JoinPoint, val nearest: JoinPoint?, /** So much of the track [nearest] leaves out; negative: is ridden again. */ val skippedM: Double)
 
     /** The track to be left once the route to the station is there; [points]: null = not at hand. */
     class Left internal constructor(internal val track: TrackRef, internal val name: String, internal val points: Track?)
@@ -41,6 +42,8 @@ object TrackDetour {
     private var prefs: SharedPreferences? = null
     private var left: LeftTrack? = null
     private var savedAlongM: Double? = null
+    /** Where [back] was worked out. */
+    private var backAt: GeoPoint? = null
 
     internal fun init(context: Context) {
         prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -78,6 +81,7 @@ object TrackDetour {
         if (left?.track === track) return
         val along = left?.alongM ?: s.track.alongM ?: TrackJoin.start(track, s.track.reversed, null, null)?.alongM ?: 0.0
         left = LeftTrack(track, s.track.reversed, along)
+        backAt = null
         LocationHub.state.value?.let(::onNavigation)
     }
 
@@ -86,8 +90,13 @@ object TrackDetour {
         val state = _state.value ?: return
         val here = GeoPoint(s.fix.lat, s.fix.lon)
         l.update(here, s.speedMps, s.fix.accuracyM)
-        val ahead = l.ahead(here)
-        _back.value = Back(l.turnOff(here), ahead, ahead?.let(l::skippedM) ?: 0.0)
+        // Standing, the position wanders: the two buttons must not change places under the rider's finger
+        val settled = _back.value != null && s.speedMps < RouteNavigator.STANDING_MPS && backAt?.let { distanceMeters(it, here) < SETTLED_M } == true
+        if (!settled) {
+            val nearest = l.nearest(here)
+            _back.value = Back(l.turnOff(here), nearest, nearest?.let(l::skippedM) ?: 0.0)
+            backAt = here
+        }
         // Not with every fix
         if (savedAlongM.let { it == null || abs(it - l.alongM) >= SAVE_M }) set(state.copy(track = state.track.copy(alongM = l.alongM)))
     }
@@ -127,6 +136,7 @@ object TrackDetour {
     /** Of their own: a ride under way belongs to this device, not into the backup of the settings. */
     private const val PREFS = "trackDetour"
     private const val SAVE_M = 100.0
+    private const val SETTLED_M = 25.0
     /** Refuelled in the evening, back to the track the next morning. */
     private const val FORGET_MS = 36 * 3_600_000L
 }
