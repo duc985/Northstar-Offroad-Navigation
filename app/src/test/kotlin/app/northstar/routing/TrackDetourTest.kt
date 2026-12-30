@@ -45,10 +45,20 @@ class TrackDetourTest {
     /** Straight lines. */
     private class Router(override val label: String = "Offline") : RouteProvider {
         @Volatile var fails = false
+        /** The road leads past here. */
+        @Volatile var via: GeoPoint? = null
+        @Volatile var gate: java.util.concurrent.CountDownLatch? = null
+        @Volatile var running = 0
         override val online = false
+        override fun cancel() { gate?.countDown() }
         override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route {
             if (fails) throw RoutingException("No route")
-            return Route(List(21) { TrackPoint(from.lat + (to.lat - from.lat) * it / 20, from.lon + (to.lon - from.lon) * it / 20, null) }, emptyList())
+            check(++running == 1) { "one route at a time" }
+            try {
+                gate?.await()
+                fun leg(a: GeoPoint, b: GeoPoint) = List(21) { TrackPoint(a.lat + (b.lat - a.lat) * it / 20, a.lon + (b.lon - a.lon) * it / 20, null) }
+                return Route(via?.let { leg(from, it) + leg(it, to).drop(1) } ?: leg(from, to), emptyList())
+            } finally { running-- }
         }
     }
 
@@ -98,7 +108,7 @@ class TrackDetourTest {
         main {
             Destination.set(null); RouteNavigator.stop(); TrackDetour.forget(); repo.activeKey = null
             Navigation.setTrack(null, false, emptyList())
-            router.fails = false
+            router.fails = false; router.via = null; router.gate = null
             RouteNavigator.providers = { listOf(router) }
         }
         screen()
@@ -264,20 +274,58 @@ class TrackDetourTest {
         assertEquals("alps.gpx#0", TrackDetour.state.value!!.track.key)
     }
 
-    @Test
-    fun `the nearest point leads back too, also on the part ridden already, and stays while standing`() {
+    /** 1 km beside kilometer 3, but the rider goes on to kilometer 5 before turning off. */
+    private val beside = destination(at(3_000.0), 270.0, 1_000.0)
+    private fun toStationBefore() {
         follow(); fix(at(4_000.0)); fix(at(4_000.0))
-        // 1 km beside kilometer 3, and the rider goes on to kilometer 5 before turning off
-        val beside = destination(at(3_000.0), 270.0, 1_000.0)
         toStation(NamedPlace("Before", "fuel", beside.lat, beside.lon))
         ride(at(4_000.0), 0.0, 1_000.0); ride(fork, 270.0, 1_000.0); ride(destination(fork, 270.0, 1_000.0), 180.0, 2_000.0)
         fix(beside); fix(beside)
         waitFor("not arrived") { RouteNavigator.active.value == null }
         screen()
+    }
+
+    @Test
+    fun `the road to the nearest point leads past the turn-off, and going on there along the track is enough`() {
+        router.via = fork
+        toStationBefore(); fix(beside)
+        waitFor("not compared") { RouteNavigator.wayBack.value == WayBackCheck.Result.VIA_TURN_OFF }
+        val back = TrackDetour.back.value!!
+        main { RouteNavigator.backToTrack(back.nearest!!) }
+        waitFor("no route back") { RouteNavigator.active.value != null && RouteNavigator.busy.value == null }
+        screen()
+        router.via = null
+        ride(beside, 0.0, 2_000.0)
+        ride(destination(beside, 0.0, 2_000.0), 90.0, 1_000.0)
+        assertNotNull(RouteNavigator.active.value, "the route goes on, back along the track")
+        ride(fork, 0.0, 150.0)
+        assertNull(RouteNavigator.active.value); screen()
+        assertEquals(KEY, repo.activeKey)
+        ride(at(5_150.0), 0.0, 300.0)
+        assertEquals(5_450.0, LocationHub.state.value!!.match!!.alongM, 60.0)
+        assertFalse(LocationHub.state.value!!.wrongDirection)
+    }
+
+    @Test
+    fun `a way back asked for while the ways are compared doesn't wait for that`() {
+        follow(); fix(at(4_000.0)); fix(at(4_000.0))
+        toStation(NamedPlace("Before", "fuel", beside.lat, beside.lon))
+        ride(at(4_000.0), 0.0, 1_000.0); ride(fork, 270.0, 1_000.0); ride(destination(fork, 270.0, 1_000.0), 180.0, 2_000.0)
+        router.gate = java.util.concurrent.CountDownLatch(1)
+        fix(beside); waitFor("not arrived") { RouteNavigator.active.value == null }; screen(); fix(beside)
+        assertEquals(WayBackCheck.Result.CHECKING, RouteNavigator.wayBack.value)
+        main { RouteNavigator.backToTrack(TrackDetour.back.value!!.nearest!!) }
+        waitFor("no route back") { RouteNavigator.active.value != null && RouteNavigator.busy.value == null }
+    }
+
+    @Test
+    fun `the nearest point leads back too, also on the part ridden already, and stays while standing`() {
+        toStationBefore()
         val back = TrackDetour.back.value!!
         val nearest = back.nearest!!
         assertEquals(3_000.0, nearest.alongM, 30.0)
         assertEquals(-2_000.0, back.skippedM, 60.0)
+        waitFor("not compared") { RouteNavigator.wayBack.value == WayBackCheck.Result.OWN_WAY }
         repeat(5) { fix(destination(beside, it * 70.0, 10.0)) }
         assertEquals(back, TrackDetour.back.value, "the buttons stay as they are")
         main { RouteNavigator.backToTrack(nearest) }

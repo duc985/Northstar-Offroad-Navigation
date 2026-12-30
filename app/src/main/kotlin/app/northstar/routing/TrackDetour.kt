@@ -10,6 +10,7 @@ import app.northstar.core.nav.JoinPoint
 import app.northstar.core.nav.LeftTrack
 import app.northstar.core.nav.NavState
 import app.northstar.core.nav.TrackJoin
+import app.northstar.core.nav.TrackRejoin
 import app.northstar.location.LocationHub
 import app.northstar.location.Navigation
 import app.northstar.routing.RouteNavigator.TrackRef
@@ -42,6 +43,8 @@ object TrackDetour {
     private var prefs: SharedPreferences? = null
     private var left: LeftTrack? = null
     private var savedAlongM: Double? = null
+    private var rejoin: TrackRejoin? = null
+    private var rejoinTo: TrackRef? = null
     /** Where [back] was worked out. */
     private var backAt: GeoPoint? = null
 
@@ -101,11 +104,23 @@ object TrackDetour {
         if (savedAlongM.let { it == null || abs(it - l.alongM) >= SAVE_M }) set(state.copy(track = state.track.copy(alongM = l.alongM)))
     }
 
+    /**
+     * On the way back, but the rider just goes on along the track: where on it they are, else null. [s]: a position on the
+     * route of [active].
+     */
+    internal fun rejoinedAt(active: RouteNavigator.Active, s: NavState): Double? {
+        val l = left ?: return null
+        val then = active.then?.takeIf { it.isSame(_state.value?.track) } ?: return null
+        val r = rejoin?.takeIf { rejoinTo == then } ?: TrackRejoin(l.reversed, then.alongM ?: l.alongM, l.alongM).also { rejoin = it; rejoinTo = then }
+        return l.alongM.takeIf { r.update(l.alongM.takeIf { l.onTrack }, active.route, s.match?.takeIf { m -> !m.offTrack }?.doneM) }
+    }
+
     /** The track is followed again, or another one, or the rider doesn't want to go back. */
     fun forget() {
         if (_state.value == null) return
         left = null
         _state.value = null; _back.value = null; savedAlongM = null
+        rejoin = null; rejoinTo = null
         prefs?.edit { clear() }
     }
 

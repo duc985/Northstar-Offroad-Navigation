@@ -3,6 +3,7 @@ package app.northstar.core.nav
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
 import app.northstar.core.gpx.Track
+import app.northstar.core.gpx.TrackPoint
 import kotlin.math.abs
 
 /**
@@ -15,6 +16,9 @@ import kotlin.math.abs
 class LeftTrack(val track: Track, val reversed: Boolean, alongM: Double) {
     /** Where the rider left it, along the track (in the direction of the file). */
     var alongM: Double = alongM.coerceIn(0.0, track.lengthMeters)
+        private set
+    /** At the last position: on the track, at [alongM]. */
+    var onTrack = false
         private set
     private var last: GeoPoint? = null
     /** Ridden since the rider was last seen on the track. */
@@ -32,7 +36,8 @@ class LeftTrack(val track: Track, val reversed: Boolean, alongM: Double) {
         }
         val reach = riddenM * 1.2 + SLACK_M
         val near = TrackJoin.nearest(track, here.lat, here.lon, alongM - reach, alongM + reach) ?: return
-        if (near.distanceM <= ON_TRACK_M) { alongM = near.alongM; riddenM = 0.0 }
+        onTrack = near.distanceM <= ON_TRACK_M
+        if (onTrack) { alongM = near.alongM; riddenM = 0.0 }
     }
 
     /** Back to where the rider turned off. */
@@ -58,6 +63,10 @@ class LeftTrack(val track: Track, val reversed: Boolean, alongM: Double) {
     companion object {
         /** The nearest point is what the rider expects first, unless a quick tap would cost them a large part of the track. */
         fun nearestFirst(skippedM: Double): Boolean = abs(skippedM) <= MUCH_M
+
+        /** The [route] back to the track passes [turnOff] on its way to another place. */
+        fun leadsVia(route: List<TrackPoint>, turnOff: JoinPoint): Boolean =
+            TrackJoin.nearest(Track("", route), turnOff.lat, turnOff.lon)?.let { it.distanceM <= ON_TRACK_M } == true
 
         private const val MUCH_M = 10_000.0
         /** On the track: a little more than snapping allows, a road beside it is mostly further away. */

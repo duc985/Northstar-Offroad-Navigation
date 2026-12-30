@@ -38,6 +38,7 @@ import app.northstar.core.units
 import app.northstar.modules.Modules
 import app.northstar.routing.RouteNavigator
 import app.northstar.routing.TrackDetour
+import app.northstar.routing.WayBackCheck
 import app.northstar.ui.FocusInk
 import app.northstar.ui.NorthstarColors
 import app.northstar.ui.NorthstarIcons
@@ -102,17 +103,21 @@ internal fun WaysBackDialog(tracks: TrackController, onForget: () -> Unit, onDis
     }
 }
 
-/** Where to join the track again: the nearest point first, unless it leaves out or repeats very much ([LeftTrack.nearestFirst]). It says how much. */
+/** Where to join the track again: the nearest point first, unless it leaves out or repeats very much ([LeftTrack.nearestFirst])
+ * or the road there leads past the turn-off ([WayBackCheck]). It says how much. */
 @Composable
 private fun WaysBack(onStart: () -> Unit = {}) {
     val back by TrackDetour.back.collectAsState()
     val busy by RouteNavigator.busy.collectAsState()
+    val wayBack by RouteNavigator.wayBack.collectAsState()
     val b = back
     when {
         busy != null -> {
             Text(busy!!, color = Color.White, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 4.dp))
             PanelButton("Cancel", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) { RouteNavigator.cancelRouting() }
         }
+        // For a moment on arrival: the buttons must not change places under the rider's finger
+        wayBack == WayBackCheck.Result.CHECKING -> ToolHint("Comparing the ways back …")
         b == null -> ToolHint("No GPS position yet – routing needs one.")
         else -> {
             // Refuelled right beside the track: nothing to navigate
@@ -125,7 +130,7 @@ private fun WaysBack(onStart: () -> Unit = {}) {
                 val cost = if (b.skippedM < 0) "repeats" else "skips"
                 Way("Nearest point", "${units.shortDistance(p.distanceM)} away · $cost ${units.shortDistance(abs(b.skippedM))} of track", p)
             }
-            val ways = if (!there && LeftTrack.nearestFirst(b.skippedM)) listOfNotNull(nearest, turnOff) else listOfNotNull(turnOff, nearest)
+            val ways = if (!there && LeftTrack.nearestFirst(b.skippedM) && wayBack != WayBackCheck.Result.VIA_TURN_OFF) listOfNotNull(nearest, turnOff) else listOfNotNull(turnOff, nearest)
             ways.forEachIndexed { i, w ->
                 val first = i == 0
                 WayBack(
