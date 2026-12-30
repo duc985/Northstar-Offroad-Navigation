@@ -53,6 +53,7 @@ for t in firstPositionBringsTheMapCloser levelChosenBeforeStays trackShownBefore
   fresh; allow; run FirstStartDeviceTest#$t
 done
 fresh; allow; run SosDeviceTest
+fresh; allow; run ShareDeviceTest
 fresh; allow; run RestartDeviceTest#before
 adb shell am force-stop $APP
 run RestartDeviceTest#after
