@@ -59,6 +59,17 @@
                 <data android:mimeType="application/gpx+xml" />
                 <data android:mimeType="application/gpx" />
             </intent-filter>
+            <!-- The same file tapped in a file manager or in "Open" of Quick Share: Android has no type of its own for .gpx and
+                 calls it unknown (octet-stream) or XML. Not BROWSABLE: nothing a web page may start. No ZIP here, or Northstar
+                 would be offered for every archive on the device ("Share" below takes them) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="text/xml" />
+                <data android:mimeType="application/xml" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -67,8 +78,20 @@
                 <data android:mimeType="application/octet-stream" />
                 <data android:mimeType="text/xml" />
                 <data android:mimeType="application/xml" />
+                <data android:mimeType="application/zip" />
             </intent-filter>
         </activity>
+
+        <!-- Shares a GPX file of the track list with other apps (read-only, only the file of that share) -->
+        <provider
+            android:name=".gpx.TrackFileProvider"
+            android:authorities="${applicationId}.tracks"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/track_files" />
+        </provider>
 
         <service
             android:name=".location.NavService"

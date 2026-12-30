@@ -2,8 +2,10 @@ package app.northstar
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Process
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,6 +23,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import app.northstar.gpx.IncomingFile
 import app.northstar.modules.Modules
 import app.northstar.screen.FrameMonitor
 import app.northstar.location.LocationHub
@@ -68,7 +71,7 @@ class MainActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
-        if (savedInstanceState == null) handleIntent(intent)
+        if (savedInstanceState == null) handleIntent(intent, running = false)
         // A file shared before a map exists waits until the map screen is there – also across recreation
         savedInstanceState?.let { BundleCompat.getParcelable(it, KEY_PENDING_GPX, Uri::class.java) }?.let { incomingGpx.value = it }
         setContent {
@@ -87,7 +90,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleIntent(intent)
+        handleIntent(intent, running = true)
     }
 
     // Keys and joystick of a Bluetooth remote go to the modules first – here and in every popup (RemoteKeyRouter).
@@ -132,7 +135,8 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun handleIntent(intent: Intent?) {
+    /** [running]: the screen was already there, the intent is a new one. */
+    private fun handleIntent(intent: Intent?, running: Boolean) {
         val uri = when (intent?.action) {
             Intent.ACTION_VIEW -> intent.data
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
@@ -141,10 +145,14 @@ class MainActivity : ComponentActivity() {
         // Only content:// – a file:// URI from another app could point at Northstar's own private files
         if (intent == null || uri == null || uri.scheme != "content") return
         // A task restarted from recents or after the app was killed brings its first intent again – by
-        // then the read grant of that file is gone ("no access to content://…"): import each share once
+        // then the read grant of that file is gone ("no access to content://…"): import each share once,
+        // but the same file again if the rider opens it again
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val prefs = getSharedPreferences("import", MODE_PRIVATE)
-        if (prefs.getString("lastShare", null) == uri.toString()) return
+        val wanted = IncomingFile.isWanted(uri.toString(), prefs.getString("lastShare", null), running) {
+            checkUriPermission(uri, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_READ_URI_PERMISSION) == PackageManager.PERMISSION_GRANTED
+        }
+        if (!wanted) return
         prefs.edit().putString("lastShare", uri.toString()).apply()
         incomingGpx.value = uri
     }

@@ -309,6 +309,10 @@ Nach einem Trackwechsel gilt der letzte `NavState` noch für den vorigen Track: 
 Standort in Android erst nach dem Start eingeschaltet: Android 16 bedient eine Anfrage von vorher nie (`dumpsys location`: `{na} … (inactive)`), Android 14 schon.
 `location/GpsRenewal.kt` fragt deshalb nach dem Einschalten neu an.
 
+GPX-Dateien von und zu anderen Apps und Geräten (Quick Share): Android kennt keinen Typ für `.gpx` und meldet sie als `application/octet-stream` oder XML,
+deshalb stehen diese Typen im Manifest bei VIEW und SEND (nicht BROWSABLE). Welche Datei importiert wird: `gpx/IncomingFile.kt`. Teilen über "Share GPX file"
+in der Track-Info (`gpx/TrackShare.kt`, immer die ganze Datei) und in der Info einer Aufnahme; Test `ShareDeviceTest`.
+
 Adresse eines POI (ⓘ in `ui/PoiRow.kt` → `ui/PoiInfoDialog.kt`): offline aus den Karten, gelesen in `search/SpotReader.kt`, Logik in core
 `search/SpotLookup.kt`. Schalter in den Settings sind flache Kacheln (`ToggleTile` in `ToggleGrid`: breit zwei nebeneinander, sonst eine).
 Akzentfarben: `NorthstarAccent` (Ice blue, Rally Red, Enduro Orange, Trail Green; keine Markennamen), gespeichert als Name ("accentName").

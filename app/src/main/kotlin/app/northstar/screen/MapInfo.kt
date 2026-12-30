@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
 import app.northstar.core.gpx.Track
@@ -19,6 +20,7 @@ import app.northstar.core.nav.NavState
 import app.northstar.core.search.NamedPlace
 import app.northstar.core.search.SearchCategory
 import app.northstar.data.TrackDataLoader
+import app.northstar.gpx.shareTrack
 import app.northstar.map.NorthstarMap
 import app.northstar.routing.RouteGoal
 import app.northstar.routing.RouteNavigator
@@ -68,11 +70,12 @@ internal fun MapTrackDialog(
 ) {
     val (entry, track) = tracks.find(key) ?: run { LaunchedEffect(key) { onDismiss() }; return }
     val quiet = MaterialTheme.colorScheme.surfaceContainerHighest
+    val context = LocalContext.current
     var stopping by remember(key) { mutableStateOf(false) }
     var reversing by remember(key) { mutableStateOf(false) }
     TrackInfoDialog(
         track, { trackSummary(it, tracks, map) }, tracks.colors[key] ?: 0, { tracks.setColor(key, it) },
-        onShow = { onDismiss(); camera.showArea(track.boundingBox) }, title = entry.title, showOnMap = !stopping,
+        onShow = { onDismiss(); camera.showArea(track.boundingBox) }, onShare = { shareTrack(context, entry.file) }, title = entry.title, showOnMap = !stopping,
         buttons = {
             // Next to "Reverse", easily hit with gloves: stopping asks once. "Stop now" is not where
             // "Stop following" was: a bouncing double tap keeps following
