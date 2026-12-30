@@ -234,7 +234,7 @@ Tipp auf die Ankunft wechselt zur Restzeit und zurück (`Settings.timeLeft`, cor
 
 Zur Tankstelle und zurück: Tipp auf "Fuel on track"/"Fuel nearby" öffnet die Tankstelle, "Offline"/"Online" startet die Route. Der verlassene Track mit Richtung
 und Abzweigstelle bleibt in `routing/TrackDetour.kt` (Prefs "trackDetour", nicht im Backup, nach 36 h vergessen; Logik core `nav/LeftTrack.kt`), nur für Ziele der Art "fuel".
-Stehen an der Tankstelle gilt als angekommen. Danach Karte `screen/BackToTrackCard.kt`: "Nearest point" (ganzer Track, auch schon gefahren; ab 100 m neben der Abzweigstelle, "skips"/"repeats") vor "Where you turned off", über 10 km oder wenn die Straße dorthin über die Abzweigstelle führt umgekehrt (`LeftTrack.nearestFirst`, `routing/WayBackCheck.kt` rechnet im Stand einmal offline), mit demselben
+Stehen an der Tankstelle gilt als angekommen. Danach Karte `screen/BackToTrackCard.kt`: "Nearest point" (ganzer Track, auch schon gefahren; ab 100 m neben der Abzweigstelle, "skips"/"repeats") vor "Where you turned off", über 10 km oder wenn die Straße dorthin über die Abzweigstelle führt umgekehrt (`LeftTrack.nearestFirst`, `routing/WayBackCheck.kt` rechnet im Stand einmal offline, unterwegs beim Öffnen der Auswahl), mit demselben
 Router; auf der Karte allein öffnet Remote A die Auswahl. ✕ fragt nach (`ForgetWayBackDialog`). Am Track folgt Northstar ab dieser Stelle weiter (`resumeAtM`), nicht ab dem nächsten Punkt irgendwo.
 Fährt man auf dem Rückweg einfach am Track weiter, gilt er nach 100 m als erreicht (core `nav/TrackRejoin.kt`).
 

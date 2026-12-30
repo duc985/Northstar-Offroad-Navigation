@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 /**
  * The nearest point of the track in a straight line may be the longer way by road: the road leads to the place where the
  * rider turned off and from there back along the track. Computed once with the offline router while they stand at the
- * station; it only decides which button of "Back to track" comes first. Without an answer the nearest point does.
+ * station, or when they open the choice on the way there ([hold]); it only decides which button of "Back to track" comes first. Without an answer the nearest point does.
  */
 internal class WayBackCheck(private val scope: CoroutineScope) {
     enum class Result { UNKNOWN, CHECKING, OWN_WAY, VIA_TURN_OFF }
@@ -30,10 +30,12 @@ internal class WayBackCheck(private val scope: CoroutineScope) {
     private var asked: TrackDetour.Back? = null
     private var job: Job? = null
     private var router: RouteProvider? = null
+    /** The choice is open while riding: compared once, then the order stays, or the buttons change places under the rider's finger. */
+    var hold = false
 
-    /** Every position. [idle]: standing, and no route is computed or followed. */
+    /** Every position. [idle]: no route is computed, and the rider stands without one or has the choice open. */
     fun update(back: TrackDetour.Back?, here: GeoPoint, idle: Boolean, offline: () -> RouteProvider?, profile: RouteProfile, avoid: RouteAvoid) {
-        if (asked?.isLike(back) == false) { cancel(); asked = null; _result.value = Result.UNKNOWN }
+        if (asked?.isLike(back) == false && !hold) { cancel(); asked = null; _result.value = Result.UNKNOWN }
         val to = back?.nearest ?: return
         if (asked != null || !idle || back.turnOff.distanceM < RouteNavigator.NEAR_M || !LeftTrack.nearestFirst(back.skippedM)) return
         asked = back

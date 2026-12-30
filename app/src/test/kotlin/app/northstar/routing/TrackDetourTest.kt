@@ -319,6 +319,33 @@ class TrackDetourTest {
     }
 
     @Test
+    fun `on the way to the station the ways are compared once the choice is open, and keep their order`() {
+        router.via = fork
+        follow(); fix(at(4_000.0)); fix(at(4_000.0))
+        toStation(NamedPlace("Before", "fuel", beside.lat, beside.lon))
+        ride(at(4_000.0), 0.0, 1_000.0); ride(fork, 270.0, 1_000.0)
+        val corner = destination(fork, 270.0, 1_000.0)
+        ride(corner, 180.0, 500.0)
+        assertEquals(WayBackCheck.Result.UNKNOWN, RouteNavigator.wayBack.value, "nobody asked")
+        main { RouteNavigator.choosingWayBack(true) }
+        assertEquals(WayBackCheck.Result.CHECKING, RouteNavigator.wayBack.value, "not only with the next position")
+        waitFor("not compared") { RouteNavigator.wayBack.value == WayBackCheck.Result.VIA_TURN_OFF }
+        ride(destination(corner, 180.0, 500.0), 180.0, 500.0)
+        assertEquals(WayBackCheck.Result.VIA_TURN_OFF, RouteNavigator.wayBack.value, "the buttons stay where they are")
+        assertNotNull(RouteNavigator.active.value, "still on the way to the station")
+        main { RouteNavigator.choosingWayBack(false) }
+        ride(destination(corner, 180.0, 1_000.0), 180.0, 100.0)
+        assertEquals(WayBackCheck.Result.UNKNOWN, RouteNavigator.wayBack.value)
+        // Opened again at the station, where it was compared on arrival: no second time
+        ride(destination(corner, 180.0, 1_100.0), 180.0, 900.0); fix(beside); fix(beside)
+        waitFor("not arrived") { RouteNavigator.active.value == null }; screen(); fix(beside)
+        waitFor("not compared") { RouteNavigator.wayBack.value == WayBackCheck.Result.VIA_TURN_OFF }
+        main { RouteNavigator.choosingWayBack(true) }
+        assertEquals(WayBackCheck.Result.VIA_TURN_OFF, RouteNavigator.wayBack.value)
+        main { RouteNavigator.choosingWayBack(false) }
+    }
+
+    @Test
     fun `the nearest point leads back too, also on the part ridden already, and stays while standing`() {
         toStationBefore()
         val back = TrackDetour.back.value!!

@@ -346,14 +346,25 @@ object RouteNavigator {
         }
     }
 
+    private fun compareWaysBack(s: NavState) = wayBackCheck.update(
+        TrackDetour.back.value, GeoPoint(s.fix.lat, s.fix.lon),
+        idle = _busy.value == null && resume == null && readyWithFix == null && (wayBackCheck.hold || _active.value == null && s.speedMps < STANDING_MPS),
+        { providers().firstOrNull { !it.online } }, _profile.value, _avoid.value,
+    )
+
+    /** The choice of the ways back is [open] in a dialog, maybe on the way to the station: compared from here, at once. */
+    internal fun choosingWayBack(open: Boolean) {
+        val s = LocationHub.state.value
+        // An answer for another place goes first, one for here stays
+        if (open) s?.let(::compareWaysBack)
+        wayBackCheck.hold = open
+        if (open) s?.let(::compareWaysBack)
+    }
+
     /** Every navigation result: arrived? off the route long enough to compute it again? */
     private fun onNavigation(s: NavState) {
         TrackDetour.onNavigation(s)
-        wayBackCheck.update(
-            TrackDetour.back.value, GeoPoint(s.fix.lat, s.fix.lon),
-            idle = _active.value == null && _busy.value == null && resume == null && readyWithFix == null && s.speedMps < STANDING_MPS,
-            { providers().firstOrNull { !it.online } }, _profile.value, _avoid.value,
-        )
+        compareWaysBack(s)
         readyWithFix?.let { w ->
             readyWithFix = null; _busy.value = null
             // Following something else by now: the rider changed their mind

@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -95,6 +96,7 @@ internal fun BackToTrackCard(tracks: TrackController, byRemote: Boolean, onForge
 internal fun WaysBackDialog(tracks: TrackController, onForget: () -> Unit, onDismiss: () -> Unit) {
     val left by TrackDetour.state.collectAsState()
     val s = left ?: run { LaunchedEffect(Unit) { onDismiss() }; return }
+    DisposableEffect(Unit) { RouteNavigator.choosingWayBack(true); onDispose { RouteNavigator.choosingWayBack(false) } }
     ToolDialog("Back to track", onDismiss, maxWidth = 520.dp) {
         ToolHint("Northstar leads you there and follows “${s.name}” again in the same direction.")
         WaysBack(onDismiss)
