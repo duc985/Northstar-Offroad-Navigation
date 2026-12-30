@@ -89,7 +89,9 @@ internal class TrackController(private val repo: GpxRepository) {
     suspend fun reload() = reading.withLock { // one after the other: the last one has the newest list
         do {
             val before = deletions
-            val read = withContext(Dispatchers.IO) { repo.loadAll() }
+            val known = entries
+            // Saving a waypoint reads all files again: the followed track must not count as a new one then
+            val read = withContext(Dispatchers.IO) { repo.loadAll().map { e -> known.firstOrNull { it.file == e.file }?.let { e.copy(gpx = e.gpx.keeping(it.gpx)) } ?: e } }
             // A file deleted meanwhile may still be in what was read
             if (before == deletions) entries = read
         } while (before != deletions)
@@ -253,8 +255,9 @@ internal fun TrackSync(tracks: TrackController, map: NorthstarMap, look: MapLook
         map.tracks.setTracks(items, activeKey, activeReversed, waypoints)
     }
     // Navigation engine (runs in the service): set the followed track in the background
-    LaunchedEffect(activeTrack, activeReversed) {
-        withContext(Dispatchers.Default) { Navigation.setTrack(activeTrack, activeReversed, tracks.activeEntry?.gpx?.waypoints.orEmpty(), tracks.resumeAtM) }
+    val waypointsOfFile = tracks.activeEntry?.gpx?.waypoints.orEmpty()
+    LaunchedEffect(activeTrack, activeReversed, waypointsOfFile) {
+        withContext(Dispatchers.Default) { Navigation.setTrack(activeTrack, activeReversed, waypointsOfFile, tracks.resumeAtM) }
     }
     // Map/terrain data along the active track: fuel stations, surface, obstacles, elevation.
     // Once per track – it doesn't depend on the direction, so "Reverse" keeps it.

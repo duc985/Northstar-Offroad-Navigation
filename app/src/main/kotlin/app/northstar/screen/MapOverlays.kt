@@ -105,7 +105,6 @@ import app.northstar.map.OverviewMap
 import app.northstar.module.MapButton
 import app.northstar.module.NorthstarModule
 import app.northstar.settings.Settings
-import app.northstar.core.nav.CurveHint
 import app.northstar.core.nav.isAt
 import app.northstar.ui.HintBox
 import app.northstar.ui.TripActions
@@ -132,7 +131,7 @@ private val SCALE_BAR_ROOM = 160.dp
 private val DASH_MIN_HEIGHT = 480.dp
 
 /** On the map a curve of the track is shown from here on. */
-private const val CURVE_FROM_M = 1500.0
+private const val HINT_FROM_M = 1500.0
 /** Less than this is no overview of a track any more. */
 private val OVERVIEW_MIN_HEIGHT = 100.dp
 
@@ -359,8 +358,8 @@ internal fun MapOverlays(
             top = {
             // Top: speed (optional) – GPS problems are always shown; below it the next curve
             if ((!panels && settings.showSpeed) || ((!dataPanels || uprightPanels) && !gps.gpsOk)) SpeedCard(nav, gps)
-            // The next two hints; the riding dashboards have them beside the speed. Curves far away say nothing on the map
-            if (!dataPanels && (ownRoute || gps.gpsOk)) hints?.takeIf { it.next !is CurveHint || it.next.distanceM <= CURVE_FROM_M }?.let { HintBox(it, Modifier.fillMaxWidth()) }
+            // The next two hints; the riding dashboards have them beside the speed. On a track those far away say nothing on the map
+            if (!dataPanels && (ownRoute || gps.gpsOk)) hints?.takeIf { ownRoute || it.next.distanceM <= HINT_FROM_M }?.let { HintBox(it, Modifier.fillMaxWidth()) }
             // Destination with Navigate offline/online (screen/RouteUi.kt)
             destinationCard?.let { d ->
                 DestinationCard(d, nav?.fix?.let { org.mapsforge.core.model.LatLong(it.lat, it.lon) }, onShow = {

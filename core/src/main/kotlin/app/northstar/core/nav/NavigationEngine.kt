@@ -169,7 +169,6 @@ class NavigationEngine {
     /** Position and heading shown while standing. */
     private val standstill = Standstill()
     private val finish = TrackFinish()
-    private val roundaboutNotice = RoundaboutNotice()
 
     // Wrong direction: progress along the track (in travel direction) over recent on-track fixes
     private val progress = ArrayDeque<Double>()
@@ -302,7 +301,7 @@ class NavigationEngine {
 
         val onTrack = match != null && !match.offTrack && !wrongDirection
         val rounds = surface?.roundabouts(reversed)
-        val nextRoundabout = roundaboutNotice.update(if (onTrack) rounds?.nextAhead(match.doneM) else null, speed)
+        val nextRoundabout = if (onTrack) rounds?.nextAhead(match.doneM) else null
         val curves = roundCurves?.let { if (reversed) it.second else it.first } ?: curves
         val nextCurve = if (onTrack) curves?.nextCurve(match.doneM)?.let { CurveAhead(it, (it.startM - match.doneM).coerceAtLeast(0.0)) } else null
         val passes = rounds?.passes.orEmpty()

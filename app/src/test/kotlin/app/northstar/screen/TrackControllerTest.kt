@@ -56,6 +56,22 @@ class TrackControllerTest {
     }
 
     @Test
+    fun `a waypoint saved into another file keeps the followed track, a changed file doesn't`() = runTest {
+        val ctx = FakeContext(tmp)
+        val c = TrackController(GpxRepository(ctx))
+        c.add(File(tmp, "ACT.gpx").apply { writeText(twoDays()) })
+        c.follow("ACT.gpx#0")
+        val track = c.activeTrack
+        c.add(File(tmp, "My POIs.gpx").apply { writeText("""<gpx version="1.1"><wpt lat="46" lon="14"><name>WP</name></wpt></gpx>""") })
+        assertEquals(2, c.entries.size)
+        assertTrue(track === c.activeTrack, "still the same object: map data and progress stay")
+
+        c.entries.first { it.file.name == "ACT.gpx" }.file.writeText(twoDays().replace("lat=\"46.01\" lon=\"14.0\"/></trkseg></trk>\n<trk>", "lat=\"46.015\" lon=\"14.0\"/></trkseg></trk>\n<trk>"))
+        c.reload()
+        assertTrue(track !== c.activeTrack); assertEquals(46.015, c.activeTrack!!.points.last().lat)
+    }
+
+    @Test
     fun `a finished track is no longer followed and the next stage stays on offer`() = runTest {
         val ctx = FakeContext(tmp)
         val c = TrackController(GpxRepository(ctx))

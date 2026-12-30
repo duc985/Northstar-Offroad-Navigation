@@ -298,7 +298,7 @@ Ankunft in core `nav/ArrivalEstimator.kt` (eigenes Tempo je Untergrund, ohne Pau
 Kreisverkehre auf Tracks und Routen: Die OpenAndroMaps-Karten kennen kein `junction=roundabout`; core `nav/Roundabouts.kt` erkennt den Ring an der Form (kleiner runder
 Kreis aus Einbahnstraßen) und zählt die Ausfahrten entlang des gefolgten Tracks. Unklar = keine Nummer, nie raten. Auf einer eigenen Route gilt die Nummer des Routers
 (core `route/RouteHints.kt`). Die Karte teilt Wege an Kachelgrenzen: Reste davon (`dropCutEnds`) zählen sonst als Straßen. Anzeige `ui/RoundaboutSign.kt`,
-ab 200 m, über 70 km/h ab 300 m (`RoundaboutNotice`). Biegungen im Ring sind keine Kurven (`CurveDetector(without = …)`), ein Abzweig davor wird nie verdeckt (`isFirst`).
+steht als nächster Hinweis da, egal wie weit (auf der ganzen Karte bei Tracks ab 1,5 km, wie Kurven). Biegungen im Ring sind keine Kurven (`CurveDetector(without = …)`), ein Abzweig davor wird nie verdeckt (`isFirst`).
 
 Einheiten: intern ist alles metrisch; jeder angezeigte Text für Distanz, Tempo, Höhe, Temperatur, Uhrzeit, Tank und Verbrauch geht
 über `units` (core `Units.kt`: `clock()` 18:05 / 6:05 PM, `volume()`/`consumption()` L und L/100 km / US-Gallonen und mpg), nie "km",

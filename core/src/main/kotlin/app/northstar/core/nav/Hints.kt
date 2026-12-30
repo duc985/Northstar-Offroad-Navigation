@@ -16,8 +16,8 @@ data class TurnHint(val step: RouteStep, override val distanceM: Double) : Hint
 data class Hints(val next: Hint, val then: Hint?) {
     companion object {
         /**
-         * On a followed track: its curves and roundabouts in the order they come. [round] comes first only when it is near enough
-         * to be shown ([RoundaboutNotice]); as the hint after next every roundabout counts.
+         * On a followed track: its curves and roundabouts in the order they come, however far away: what was "then" is what
+         * comes up as next.
          */
         fun onTrack(doneM: Double, curve: CurveAhead?, round: RoundaboutAhead?, curves: List<Curve>, passes: List<RoundaboutPass>): Hints? {
             val first = round?.takeIf { it.isFirst(curve) }
