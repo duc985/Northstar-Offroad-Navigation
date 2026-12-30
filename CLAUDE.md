@@ -119,6 +119,16 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     Nur der Gruppenname liegt in Prefs "group" (groupName), der Schlüssel nur auf dem Node. Positionen,
                     Schnellmeldungen und Treffpunkte gehen auf den Gruppenkanal, sonst Kanal 0. Links = nicht vertrauenswürdig
                     (MeshFuzzTest). Mit echtem Node ungetestet (Testgerät: Elecrow ThinkNode M1, 868 MHz, ab Januar 2027).
+:modules:camera     Insta360-Kameras per Bluetooth LE starten/stoppen (inoffizielles Protokoll, erprobt nur mit Ace Pro 2, X5 und zwei Kameras offen):
+                    Ablauf je Kamera in core `camera/CameraKeeper.kt` auf eigenem Thread (wecken, verbinden, starten, freigeben; startet nie wegen einer
+                    neuen Verbindung, verlorene Verbindung während der Aufnahme = "unknown", nie "stopped"), Entscheidungen und gespeicherte Kameras in
+                    core `camera/PairedCamera.kt`, Bluetooth in `BleRadio.kt`/`BleLink.kt`, Zustand und Einstellungen in `CameraHub.kt` (Prefs "camera" im
+                    Backup, "cameraState" nicht). Kachel je Kamera über `MapTiles`, kurze Meldung über `mapNote`, Remote über `onRemotePress`
+                    (A zweimal, wenn die Karte folgt und kein Knopf gerahmt ist, oder B halten, dann kein Wegpunkt). "Keep camera ready" hält die Verbindung
+                    nur während der Fahrt (bis 5 min nach dem letzten Meter). Debug-Build: "Demo Cam" und "Silent Cam" unter "Add camera".
+                    Gezeigt in Settings › Camera (ui/CameraSection.kt)
+:cameratest         eigene kleine App in `tools/cameratest/` (nicht Teil von Northstar): prüft Insta360 X5/Ace Pro 2 per Bluetooth LE (Start/Stop,
+                    Status, Akku) mit Bericht zum Zurückschicken; Protokoll und Ablauf in core `camera/` (inoffiziell, Quellen im README dort)
 ```
 
 Routing zum Ziel: Logik in `core/…/core/route/` (Route, Maneuver, RouteGuidance, RerouteGate, Antwort-Formate von
@@ -293,6 +303,7 @@ Bildschirm neu aufgebaut. Gespeichert wird immer in Litern; die Gallonen-/mpg-Kn
 GPS-Start (core `nav/GpsStart.kt`): in den ersten 20 s nach dem Einschalten oder einer Lücke ab 10 s kann der Empfänger kilometerweit falsch liegen –
 die Aufnahme lässt sie aus, und `nav/AltitudeFilter.kt` hält unplausible Höhen zurück. Angezeigt und aufgezeichnet wird `NavState.altitudeM`, nie
 `fix.altitudeM` (Rohwert, nur fürs Ride-Log).
+Nach einem Trackwechsel gilt der letzte `NavState` noch für den vorigen Track: in der Oberfläche immer `NavState.on(track, reversed)` lesen (macht `NavigationScreen`).
 Standort in Android erst nach dem Start eingeschaltet: Android 16 bedient eine Anfrage von vorher nie (`dumpsys location`: `{na} … (inactive)`), Android 14 schon.
 `location/GpsRenewal.kt` fragt deshalb nach dem Einschalten neu an.
 
@@ -305,6 +316,10 @@ Helle Trackfarben (Gelb) bekommen tags einen dunklen Rand und nachts eine Gegenf
 Untergrundfarben nur aus `TracksLayer.SURFACE_COLORS` (Karte, Legende und Trackinfo über `ui/SurfaceLegend.kt`).
 "Track by surface": Blöcke in der Untergrundfarbe auf allen sichtbaren Tracks, nur abseits von Asphalt, dazwischen die Trackfarbe (core `overlay/SurfaceBlocks.kt`,
 gezeichnet in `TracksLayer.drawSurface`); gelesen nacheinander im Hintergrund (`screen/SurfaceSync.kt`), gemerkt in `cache/surface/` (`data/SurfaceStore.kt`).
+
+Startbildschirm: dunkel mit Kompassrose auf Höhenlinien, ohne Wartezeit und ohne Bibliothek. Theme `Theme.Northstar` in `values/` (Android 10/11 als
+Fensterhintergrund), `values-v31/` (Splash von Android 12+), `values-v33/` (Logo auch beim Autostart); bis die Karten offen sind, zeigt `screen/StartPicture.kt`
+dasselbe Bild. `splash_icon.xml` nie von Hand ändern, sondern über `tools/splash/make_splash.py`; Farbe = `NorthstarColors.Night` (`SplashScreenTest`).
 
 Neue Funktionen bekommen eine eigene Datei statt bestehende große Dateien zu verlängern; Logik ohne Android nach `:core`.
 

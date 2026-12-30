@@ -326,6 +326,9 @@ internal fun MapOverlays(
         LaunchedEffect(coveredPx, map) { map.coverBottom(coveredPx, camera.follow) }
         val sideLift = if (dockCoversSides) barLift + (if (bannerHeight > 0.dp) bannerHeight + 16.dp else 0.dp) else 0.dp
 
+        // Tiles of modules (cameras): beside each other below the banners where the map is narrow, else in the column on the left
+        val tilesBelow = panels || maxHeight > maxWidth
+
         // Dashboard: what is left of the followed track by surface (the full map has it in its card on the right), where
         // the other cards leave room for it – with the bar, else without
         val ahead = if (panels && settings.aheadCard && !(uprightPanels && page == HomePage.RIDE)) trackAhead(nav, tracks) else null
@@ -352,7 +355,8 @@ internal fun MapOverlays(
 
             },
             bottom = {
-            // Bottom: elevation profile and overview map
+            // Bottom: tiles of modules (cameras), elevation profile and overview map
+            if (!tilesBelow) ModuleTiles(sideBySide = false, Modifier.fillMaxWidth())
             val prof = tracks.trackData?.elevation
             val match = nav?.match
             if (settings.elevationCard && prof != null && match != null && !compact && !panels) {
@@ -401,9 +405,11 @@ internal fun MapOverlays(
         // Dashboard: gear on the map opens the map settings; a phone in portrait has the way to the whole map there
         if (uprightPanels && upright.narrow) WholeMapButton(Modifier.align(Alignment.TopEnd).padding(end = edge, top = edge)) { fullMap = true }
         else if (panels) MapGear(Modifier.align(Alignment.TopEnd).padding(end = edge, top = edge).notFramed()) { onSettingsAt(app.northstar.ui.SettingsSection.MAP) }
+        // Above the gear for a few seconds; it can still be tapped
+        ModuleNotes(Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(12.dp))
 
         Column(
-            modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { bottomHeightPx = it.height }.safeDrawingPadding()
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { bottomHeightPx = it.height }.safeDrawingPadding()
                 .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + barLift)
                 .onSizeChanged { bannerHeight = with(density) { it.height.toDp() } },
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -431,6 +437,7 @@ internal fun MapOverlays(
             // Modules' panels (group ride: alerts from other riders, quick messages)
             val enabledModules by app.northstar.modules.Modules.enabled.collectAsState()
             for (m in enabledModules) androidx.compose.runtime.key(m.id) { m.MapPanel(app.northstar.modules.Modules.host) }
+            if (tilesBelow) ModuleTiles(sideBySide = true, Modifier.align(Alignment.Start))
             if (simulating) {
                 val context = LocalContext.current
                 val replaying by LocationHub.replayingRide.collectAsState()

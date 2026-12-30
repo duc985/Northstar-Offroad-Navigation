@@ -2,6 +2,7 @@ package app.northstar.module
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.northstar.core.gpx.Track
@@ -132,6 +133,22 @@ abstract class NorthstarModule {
     @Composable
     open fun MapPanel(host: ModuleHost) {}
 
+    /**
+     * Small tiles in the lower left of the map, there all the time (e.g. a camera's record button): [sideBySide] on the
+     * dashboards and in portrait, else one above the other. Without any: draw nothing at all, not even an empty box.
+     */
+    @Composable
+    open fun MapTiles(host: ModuleHost, sideBySide: Boolean, modifier: Modifier) {}
+
+    /** A short message at the top of the map; the module takes it back itself after a few seconds. Null = none. */
+    open val mapNote: StateFlow<MapNote?> get() = ModuleDefaults.noNote
+
+    /**
+     * A press of the handlebar remote that has no other meaning at that moment. True = used: the map doesn't react and the
+     * other modules don't get it. Main thread.
+     */
+    open fun onRemotePress(press: RemotePress): Boolean = false
+
     /** Optional card on the menu start page – for actions needed while riding (large, few). */
     @Composable
     open fun MenuCard(host: ModuleHost) {}
@@ -217,6 +234,17 @@ data class DeviceLink(val name: String, val connected: Boolean)
 /** Button in the bar on the map. [color]: filled with it (something is running); [confirm]: question asked before the tap counts. */
 data class MapButton(val icon: ImageVector, val description: String, val color: Color? = null, val confirm: String? = null)
 
+/** Message at the top of the map ([NorthstarModule.mapNote]); [color]: the dot in front of it. */
+data class MapNote(val text: String, val color: Color)
+
+/** Presses of the handlebar remote a module can use ([NorthstarModule.onRemotePress]). */
+enum class RemotePress {
+    /** A twice in a row while the map follows the position and no button is framed. The first A keeps its function. */
+    A_TWICE,
+    /** B held; not used by a module = waypoint. */
+    B_HELD,
+}
+
 /** Draws on the map; runs on the map's render thread. */
 fun interface MapOverlay {
     fun draw(canvas: Canvas, frame: MapFrame)
@@ -289,6 +317,7 @@ object ModuleDefaults {
     val noChip: StateFlow<StatusChip?> = MutableStateFlow(null)
     val noDevice: StateFlow<DeviceLink?> = MutableStateFlow(null)
     val noButton: StateFlow<MapButton?> = MutableStateFlow(null)
+    val noNote: StateFlow<MapNote?> = MutableStateFlow(null)
     val noText: StateFlow<String?> = MutableStateFlow(null)
     val off: StateFlow<Boolean> = MutableStateFlow(false)
 }

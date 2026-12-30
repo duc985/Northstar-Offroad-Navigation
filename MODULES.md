@@ -22,6 +22,8 @@ code and shows nothing.
 :modules:graphhopper online routing and address search via the GraphHopper Directions API (own API key)
 :modules:publiclands US public lands: USFS Motor Vehicle Use Map and BLM Surface Management as semi-transparent
                     tile overlays (mapOverlay), downloaded for the visible map area on request, drawn from the device
+:modules:camera     camera control: starts and stops Insta360 cameras over Bluetooth LE from a tile on the map or the remote; one
+                    thread per camera (core camera/CameraKeeper). Its page is shown as Settings > Camera
 :modules:overlays   "UK byways": region overlays from MBTiles packs, downloaded per region from the public repository
                     northstar-overlays; packs and their manifest come from tools/overlays/build_pack.py, checked by core
                     overlay/OverlayPack.kt; the app brings the manifest of its release (assets/overlays)
@@ -56,6 +58,9 @@ fails if it reaches into the core. The core does not know any module except for 
 | Router for "Navigate" below the destination card (one button per module, the rider picks) | `routeProvider` | offline (BRouter), online (GraphHopper) |
 | Files for the area of every map, loaded together with it and listed on the Maps page | `mapCompanion` | – (offline routing: routing files) |
 | Source in the search dialog besides the offline map search (the rider picks) | `placeSearch` | online address search (GraphHopper) |
+| Small tiles in the lower left of the map, there all the time (side by side on the dashboards and in portrait) | `MapTiles()` | – (cameras: record button, battery) |
+| Short message at the top of the map for a few seconds | `mapNote` | – (cameras: "2 cameras recording") |
+| Press of the remote without another meaning at that moment (A twice, B held; first module that uses it wins) | `onRemotePress()` | – (cameras: start/stop) |
 | Panel on the map above the button bar, below the core's banners (short alerts, large buttons while riding) | `MapPanel()` | group ride: "Tom: Breakdown / help! · 1.4 km", quick messages |
 
 Map overlays get the map rotation in `MapFrame.rotationDegrees`; `MapFrame.upright()` draws labels upright on a track-up map.

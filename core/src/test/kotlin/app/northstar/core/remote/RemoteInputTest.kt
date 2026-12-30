@@ -197,7 +197,7 @@ class RemoteInputTest {
     @Test
     fun `single functions act once per press`() {
         val r = RemoteInput()
-        for ((b, a) in listOf(RemoteButton.CENTER to RemoteAction.CenterKey, RemoteButton.TRACK_UP to RemoteAction.TrackUpKey, RemoteButton.WAYPOINT to RemoteAction.MarkWaypoint)) {
+        for ((b, a) in listOf(RemoteButton.CENTER to RemoteAction.CenterKey, RemoteButton.TRACK_UP to RemoteAction.TrackUpKey, RemoteButton.WAYPOINT to RemoteAction.WaypointKey)) {
             assertEquals(listOf<RemoteAction>(a), r.press(b, 0))
             assertTrue(r.run(0, 3000).isEmpty())
             assertTrue(r.release(b, 3000).isEmpty())

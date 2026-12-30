@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "Start with the device": without this Android shows only the color when an app is not started from the launcher -->
+    <style name="Theme.Northstar" parent="Theme.Northstar.Splash">
+        <item name="android:windowSplashScreenBehavior">icon_preferred</item>
+    </style>
+</resources>

@@ -71,7 +71,7 @@ import kotlin.math.roundToInt
 
 /** Sections of the settings page; the gears on the dashboard and on the GPX page jump to one of them. */
 enum class SettingsSection(val title: String) {
-    DASHBOARD("Dashboard"), MAP("Map"), TRACKS("Tracks"), POIS("POIs"), GPS("GPS"), FUEL("Fuel"), OBD("OBD2"), REMOTE("Remote"), LORA("LoRa"), UNITS("Units"), SYSTEM("System"),
+    DASHBOARD("Dashboard"), MAP("Map"), TRACKS("Tracks"), POIS("POIs"), GPS("GPS"), FUEL("Fuel"), OBD("OBD2"), REMOTE("Remote"), CAMERA("Camera"), LORA("LoRa"), UNITS("Units"), SYSTEM("System"),
 }
 
 /**
@@ -249,6 +249,8 @@ private fun SettingsContent(
         Section(SettingsSection.OBD) { ObdSettings(s) }
 
         Section(SettingsSection.REMOTE) { RemoteSection(modules) }
+
+        Section(SettingsSection.CAMERA) { CameraSection(modules) }
 
         Section(SettingsSection.LORA) { LoraSection(modules) }
 

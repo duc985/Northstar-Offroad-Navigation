@@ -57,6 +57,7 @@ internal enum class SettingsCategory(val title: String, val heading: String) {
     GPS_FUEL("GPS & Fuel", "GPS & fuel"),
     OBD("OBD2", "OBD2 engine"),
     REMOTE("Remote", "Handlebar remote"),
+    CAMERA("Camera", "Cameras"),
     LORA("LoRa", "LoRa group ride"),
     SYSTEM("System", "Units & system");
 
@@ -68,6 +69,7 @@ internal enum class SettingsCategory(val title: String, val heading: String) {
         GPS_FUEL -> NorthstarIcons.Fuel
         OBD -> NorthstarIcons.Engine
         REMOTE -> NorthstarIcons.Remote
+        CAMERA -> NorthstarIcons.Camera
         LORA -> NorthstarIcons.Group
         SYSTEM -> NorthstarIcons.Settings
     }
@@ -84,6 +86,7 @@ internal val SettingsSection.category: SettingsCategory
         SettingsSection.GPS, SettingsSection.FUEL -> SettingsCategory.GPS_FUEL
         SettingsSection.OBD -> SettingsCategory.OBD
         SettingsSection.REMOTE -> SettingsCategory.REMOTE
+        SettingsSection.CAMERA -> SettingsCategory.CAMERA
         SettingsSection.LORA -> SettingsCategory.LORA
         SettingsSection.UNITS, SettingsSection.SYSTEM -> SettingsCategory.SYSTEM
     }

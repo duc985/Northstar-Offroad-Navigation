@@ -18,13 +18,13 @@ import app.northstar.core.Geoid
 import app.northstar.core.nav.GpsFix
 
 /** Location straight from the GNSS receiver (GPS_PROVIDER), without Google services. */
-class GpsLocation(private val context: Context) {
+class GpsLocation(private val context: Context, /** Location was switched on or off in Android. */ private val onSwitched: () -> Unit = {}) {
     private val manager = context.getSystemService(LocationManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
     private var listener: LocationListener? = null
     private val renewal = GpsRenewal(::isOn, ::request) { ms, again -> handler.postDelayed(again, ms) }
     private val switched = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = renewal.locationSwitched()
+        override fun onReceive(context: Context, intent: Intent) { renewal.locationSwitched(); onSwitched() }
     }
 
     fun start(onFix: (GpsFix) -> Unit) {
@@ -46,7 +46,8 @@ class GpsLocation(private val context: Context) {
         request()
     }
 
-    private fun isOn() = manager.isLocationEnabled
+    /** Location is switched on in Android. */
+    fun isOn(): Boolean = manager.isLocationEnabled
 
     /** Asked again with the same listener, Android replaces the request: the receiver keeps running. */
     @SuppressLint("MissingPermission") // permission is checked before the service is started

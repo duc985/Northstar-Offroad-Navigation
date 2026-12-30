@@ -89,7 +89,25 @@ data class NavState(
     val finished: FinishedTrack? = null,
     /** Next roundabout on the track ahead (from the offline map). */
     val nextRoundabout: RoundaboutAhead? = null,
-)
+    /** The track all of this was measured on; null = none was followed. */
+    val track: Track? = null,
+) {
+    /**
+     * What this says about [track] in the direction [reversed]. Right after another track was chosen the newest state still
+     * belongs to the one before: its distances mean nothing on the new one and are left out until the next fix.
+     */
+    fun on(track: Track?, reversed: Boolean): NavState =
+        if (isSameWay(track, this.track) && (track == null || reversed == this.reversed)) this
+        else copy(
+            match = null, nextCurve = null, nextWaypoint = null, wrongDirection = false, reversed = reversed, afterCurve = null, nextFuel = null,
+            fuelKnown = false, nextObstacle = null, surface = null, climb = null, nearEnd = false, finished = null, nextRoundabout = null, track = track,
+        )
+
+    /** The list of tracks is read again after every change of a file: the same track is another object then. */
+    private fun isSameWay(a: Track?, b: Track?): Boolean = a === b ||
+        a != null && b != null && a.points.size == b.points.size && a.lengthMeters == b.lengthMeters &&
+        a.points.firstOrNull() == b.points.firstOrNull() && a.points.lastOrNull() == b.points.lastOrNull()
+}
 
 /**
  * Everything that depends on the followed track and its direction. Building it is the expensive part
@@ -303,6 +321,7 @@ class NavigationEngine {
             wrongDirection = wrongDirection, reversed = reversed,
             nextFuel = nextFuel, fuelKnown = match != null && fuelIndex != null, nextObstacle = nextObstacle, surface = surfaceNow, climb = climb, nearEnd = nearEnd,
             fixIntervalS = interval, altitudeM = altitude, finished = if (finished) FinishedTrack(t, reversed) else null, nextRoundabout = nextRoundabout,
+            track = t,
         )
     }
 

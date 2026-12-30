@@ -318,7 +318,7 @@ internal fun Guidance(
                     }
                 }
                 else -> Text(
-                    when { nav == null -> "Waiting for GPS"; match == null -> "No track followed"; else -> "Straight on" },
+                    when { nav == null -> "Waiting for GPS"; match == null -> if (nav.track != null) "…" else "No track followed"; else -> "Straight on" },
                     color = NorthstarColors.Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                 )
             }

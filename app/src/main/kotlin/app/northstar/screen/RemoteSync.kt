@@ -20,11 +20,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
+import app.northstar.core.remote.DoublePress
 import app.northstar.core.remote.RemoteAction
 import app.northstar.core.remote.RemoteButton
 import app.northstar.core.remote.WheelAction
 import app.northstar.core.remote.WheelInput
 import app.northstar.map.NorthstarMap
+import app.northstar.module.RemotePress
 import app.northstar.modules.Modules
 import app.northstar.settings.Settings
 import kotlinx.coroutines.delay
@@ -76,9 +78,11 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
     LaunchedEffect(map) {
         // The point menu: A right after opening it goes back to the position; once the joystick was used, A presses the framed button
         var usedFor: Any? = null
+        val twice = DoublePress()
         Modules.host.remoteActions.collect { a ->
             val popup = frontWindow(activity) !== activity.window.decorView
             val point = dialogs.location
+            if (a != RemoteAction.Recenter) twice.forget()
             if (!popup && !frame.menuShown) worker.dropAndroidsFrame()
             when (a) {
                 RemoteAction.ZoomIn -> if ((popup && point == null) || frame.menuShown) worker.page(RemoteButton.UP, popup) else camera.manualZoom(+1)
@@ -129,7 +133,11 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                     !camera.follow -> dialogs.openCenter(map)
                     // The map alone: the frame doesn't get to the card "Back to track"
                     frame.area == null && backOffered(tracks) -> dialogs.waysBack = true
-                    else -> camera.resumeFollow()
+                    // A twice in a row: a module's (cameras); the first one has already done its own
+                    else -> {
+                        camera.resumeFollow()
+                        if (twice.press(SystemClock.uptimeMillis())) Modules.onRemotePress(RemotePress.A_TWICE)
+                    }
                 }
                 // Taught keys of other remotes: they mean the map, a frame or a dialog doesn't change that
                 RemoteAction.CenterKey -> when {
@@ -147,8 +155,9 @@ internal fun RemoteSync(camera: MapCamera, map: NorthstarMap, settings: Settings
                     frame.dashboard.framed -> worker.hide()
                     else -> camera.toggleTrackUp(settings.compassWhenStanding)
                 }
-                // B held: waypoint here (riding aid "Waypoint button", Settings › Functions)
-                RemoteAction.MarkWaypoint -> if (settings.markWaypoint) onWaypoint()
+                // B held: a module's (cameras), else waypoint here (riding aid "Waypoint button", Settings › Functions)
+                RemoteAction.MarkWaypoint -> if (!Modules.onRemotePress(RemotePress.B_HELD) && settings.markWaypoint) onWaypoint()
+                RemoteAction.WaypointKey -> if (settings.markWaypoint) onWaypoint()
                 is RemoteAction.MenuMode -> {
                     worker.menuMode = a.on
                     when {

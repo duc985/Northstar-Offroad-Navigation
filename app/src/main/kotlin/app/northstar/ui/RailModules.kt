@@ -10,10 +10,10 @@ import androidx.compose.runtime.setValue
 import app.northstar.module.NorthstarModule
 
 /**
- * Modules that have their own place in the settings rail (Remote, LoRa, Map › US public lands): switched on and set
+ * Modules that have their own place in the settings rail (Remote, Camera, LoRa, Map › US public lands): switched on and set
  * up there only, so the "Functions" page leaves them out (they were listed twice).
  */
-internal val RAIL_MODULES = setOf(REMOTE_MODULE, GROUP_MODULE, PUBLIC_LANDS_MODULE, OVERLAYS_MODULE)
+internal val RAIL_MODULES = setOf(REMOTE_MODULE, CAMERA_MODULE, GROUP_MODULE, PUBLIC_LANDS_MODULE, OVERLAYS_MODULE)
 
 /** The modules the "Functions" page lists. */
 internal val ModulesUi.listed: List<NorthstarModule> get() = all.filter { it.id !in RAIL_MODULES && !it.alwaysOn }
