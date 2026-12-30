@@ -6,11 +6,13 @@ package app.northstar.core.nav
  *
  * Calm on the road (ride 2026-12-18: 118 changes in 52 minutes, a quarter of them back within 20 s): each level is left
  * for a wider one only [hysteresisKmh] above its limit and after [zoomOutAfterMs] (a short burst does not count), and
- * zooming in waits [zoomInAfterMs] of the lower speed – braking for a bend keeps the overview, a slow stretch zooms in.
+ * zooming in waits [zoomInAfterMs] of the lower speed – a short touch of the brakes keeps the overview. That was 5 s, too late
+ * on the bike. Two recorded rides with 2 s instead of 5 s (2026-12-28 and 12-30): 22 changes instead of 21, 43 instead of
+ * 39, and 4 instead of 4, 5 instead of 4 times in and out again within 20 s. 3 s was not calmer than 2 s.
  */
 class AutoZoom(
     private val hysteresisKmh: Double = 5.0,
-    private val zoomInAfterMs: Long = 5_000,
+    private val zoomInAfterMs: Long = 2_000,
     private val zoomOutAfterMs: Long = 2_000,
 ) {
 
