@@ -222,6 +222,8 @@ von selbst (core `nav/TrackFinish.kt`, `screen/TrackFinishSync.kt`), die nächst
 Dashboard ausgeschaltet, Querformat (`mapOnly` in `screen/MapOverlays.kt`): nur Karte, keine Knopfleiste. Der Dock (Tipp auf die Karte) ist der
 einzige Weg zurück und hat dort zusätzlich "Back to dashboard" (schaltet die Einstellung wieder ein, nur wo das Dashboard Platz hat)
 und "Settings"; er erscheint von selbst, sobald das Menü geschlossen ist.
+GPX-Knopf im Dock: nur in der Akzentfarbe gefüllt, solange ein Track auf der Karte liegt (sichtbar, verfolgt oder für die Tankstelle verlassen); dieselbe Regel
+wie beim Zeichnen: `screen/TracksOnMap.kt`.
 
 Farben: Petrol dunkel (`NorthstarColors`: Night, Tile, Raised, `Inset` = in eine Kachel eingelassenes Feld), Symbole der Knöpfe immer in der
 Akzentfarbe (`accentColors.ink`), nie jede in einer eigenen. Ein Knopf hat drei Gesichter (module-api `ui/ButtonFace.kt`, `Modifier.buttonFace`):
