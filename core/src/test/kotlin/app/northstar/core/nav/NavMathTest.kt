@@ -83,18 +83,18 @@ class NavMathTest {
     }
 
     @Test
-    fun `auto zoom goes out after a short and in after a longer time`() {
-        val z = AutoZoom() // out after 2 s, in after 5 s
+    fun `auto zoom goes out and in after two seconds`() {
+        val z = AutoZoom() // 2 s each way
         assertEquals(17, z.update(65.0, 0))
         assertEquals(17, z.update(65.0, 1_900))
         assertEquals(15, z.update(65.0, 2_000)) // 2 s faster: out, straight to the band of the speed
-        // Braking for a bend: 4 s slower, then fast again – stays out
-        for (t in 3_000L..7_000L step 1_000) assertEquals(15, z.update(40.0, t))
+        // A touch of the brakes: slower for less than 2 s, then fast again – stays out
+        for (t in 6_100L..7_900L step 900) assertEquals(15, z.update(40.0, t))
         assertEquals(15, z.update(65.0, 8_000))
-        // A slow stretch: in after 5 s
+        // A slow stretch: in after 2 s
         assertEquals(15, z.update(40.0, 20_000))
-        assertEquals(15, z.update(40.0, 24_900))
-        assertEquals(16, z.update(40.0, 25_000))
+        assertEquals(15, z.update(40.0, 21_900))
+        assertEquals(16, z.update(40.0, 22_000))
         // A burst under 2 s does not zoom out; the clock starts again each time
         assertEquals(16, z.update(85.0, 40_000))
         assertEquals(16, z.update(40.0, 41_000))
