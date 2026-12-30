@@ -156,8 +156,8 @@ internal fun WaysBackKey(onClick: () -> Unit) = Row(Modifier.fillMaxWidth().padd
 
 /** "Save this place" and "End". */
 @Composable
-internal fun TripKeys(actions: TripActions, modifier: Modifier = Modifier, height: Dp = 48.dp) = Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    TripKey("Save this place", height, Modifier.weight(1f), actions.savePlace) { focused ->
+internal fun TripKeys(actions: TripActions, modifier: Modifier = Modifier, height: Dp = 48.dp, pin: Modifier = Modifier) = Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    TripKey("Save this place", height, pin.weight(1f), actions.savePlace) { focused ->
         val ink = if (focused) FocusInk else accentColors.ink
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(NorthstarIcons.Pin, null, Modifier.size(26.dp), tint = ink)

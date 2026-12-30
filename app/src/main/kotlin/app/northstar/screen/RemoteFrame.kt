@@ -55,8 +55,17 @@ internal class RemoteFrame {
     internal val parking = FocusRequester()
     internal var parked by mutableStateOf(false)
 
+    /** Menu mode on the map alone: the frame appears on the trip box's pin, without a trip on the first button there is. */
+    val pin = FocusRequester()
+    val mapButtons = FocusRequester()
+
     /** Puts the frame on its first button. */
     fun show() { runCatching { area?.start?.requestFocus() } }
+
+    /** The same on the map alone. Has to be asked for: from [FrameParking] the arrow keys find no button. */
+    fun showOnMap() { if (!request(pin)) request(mapButtons) }
+
+    private fun request(at: FocusRequester) = runCatching { at.requestFocus() }.getOrDefault(false)
 
     /**
      * Takes the frame away. Only clearing the focus isn't enough: without touch Android gives it to the first button

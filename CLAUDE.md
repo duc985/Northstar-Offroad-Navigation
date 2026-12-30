@@ -82,6 +82,7 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     gelber Fokusrahmen = FocusFrameIndication (module-api ui/FocusFrame.kt, über NorthstarTheme); Knöpfe von Material zeigen ihn
                     nicht von selbst: `app.northstar.ui.IconButton` bzw. `Modifier.framedOnFocus`; Rückfrage in einer Liste: `rememberQuestionFrame` (Zurück/B schließt dann nur die Frage);
                     das Fadenkreuz überspringt der Rahmen auf den Dashboards (A ohne Rahmen öffnet dessen Menü);
+                    A lang = Menümodus: der Rahmen geht auch auf der Karte allein, zuerst auf den Pin der Fahrt-Box (`RemoteFrame.showOnMap`; vom Parkplatz des Fokus finden Pfeiltasten keinen Knopf);
                     Zeile, die selbst ein Knopf ist und weitere Knöpfe enthält: `Modifier.buttonsInside()`, sonst kommt der Rahmen nicht hinein
                     BMW Wonder Wheel über WunderLINQ (Bluetooth-Tastatur, Modus "Default"): Schalter auf der Remote-Seite (Prefs "remote" `wheel`,
                     eigene angelernte Tasten `wheelKeys`), Logik core/remote/WheelInput.kt: Drehen zoomt auf der Karte, mit Rahmen/Menü/Dialog Knopf für

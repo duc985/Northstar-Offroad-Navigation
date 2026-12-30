@@ -1,5 +1,6 @@
 package app.northstar.screen
 
+import androidx.compose.ui.focus.focusRequester
 import app.northstar.core.nav.FuelNotice
 import app.northstar.ui.frameAround
 import app.northstar.ui.FocusInk
@@ -236,7 +237,7 @@ internal fun MapOverlays(
     val changeTime = { settings.timeLeft = !settings.timeLeft }
     // Handlebar remote: on the dashboards the joystick moves a frame over the buttons (screen/RemoteFrame.kt)
     val frame = LocalRemoteFrame.current
-    BoxWithConstraints(Modifier.fillMaxSize().background(NorthstarColors.Night).frameArea(frame, frame.dashboard)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(NorthstarColors.Night).focusRequester(frame.mapButtons).frameArea(frame, frame.dashboard)) {
     // Landscape dashboard: map, speed and fuel panels side by side, rev bar and button bar below. Made for 7" tablets:
     // a phone in landscape (~390dp high) has no room for the panels above the bars – it gets the map and the button bar
     val dashFits = maxWidth > maxHeight && maxWidth >= 640.dp && maxHeight >= DASH_MIN_HEIGHT

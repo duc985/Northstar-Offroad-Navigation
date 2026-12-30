@@ -1,5 +1,7 @@
 package app.northstar.ui
 
+import app.northstar.screen.LocalRemoteFrame
+import androidx.compose.ui.focus.focusRequester
 import app.northstar.core.nav.isStation
 import app.northstar.core.gpx.Waypoint
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -103,7 +105,7 @@ internal fun NavPanel(
         nav.nextFuel?.takeIf { fuelColor != null }?.let { f -> StationRow(f, if (off) fg else fuelColor ?: fg, onFuel?.takeIf { !off }?.let { open -> { open(f.item) } }) }
         if (onWaysBack != null) WaysBackKey(onWaysBack)
         // Off the track too: that is when a rider gives it up
-        if (actions != null) TripKeys(actions, Modifier.padding(top = 4.dp, bottom = 4.dp))
+        if (actions != null) TripKeys(actions, Modifier.padding(top = 4.dp, bottom = 4.dp), pin = Modifier.focusRequester(LocalRemoteFrame.current.pin))
     }
 }
 

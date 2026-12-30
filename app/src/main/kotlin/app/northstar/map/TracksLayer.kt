@@ -103,7 +103,8 @@ class TracksLayer(private val density: Float) : Layer() {
     @Volatile private var tracks: List<Prepared> = emptyList()
     @Volatile private var active: Prepared? = null
     @Volatile private var activeReversed = false
-    @Volatile private var activeAlong: Double? = null
+    @Volatile internal var activeAlong: Double? = null // internal for tests
+        private set
     @Volatile private var kmMarks: List<Mark> = emptyList()
     @Volatile private var waypoints: List<Mark> = emptyList()
     @Volatile private var obstacles: List<Mark> = emptyList()
@@ -182,9 +183,10 @@ class TracksLayer(private val density: Float) : Layer() {
         val newActive = tracks.firstOrNull { it.item.key == activeKey }
         // Obstacles belong to the track, not to the direction: turning it round keeps them
         if (newActive !== active) obstacles = emptyList()
+        // The same way as before (a waypoint saved, a color chosen): what is ridden stays gray, a rider standing still gets no new progress
+        if (newActive?.item?.track !== active?.item?.track || reversed != activeReversed) activeAlong = null
         active = newActive
         activeReversed = reversed
-        activeAlong = null
         kmMarks = active?.let { buildKmMarks(it.item.track, reversed) }.orEmpty()
         this.waypoints = waypoints.map {
             Mark(mercX(it.lon), mercY(it.lat), cleanName(it.name), waypoint = it, poiKind = PoiSymbols.kind(it.sym), poiColor = PoiSymbols.namedColor(it.sym))

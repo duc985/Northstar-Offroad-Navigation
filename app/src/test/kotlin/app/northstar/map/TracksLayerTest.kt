@@ -71,6 +71,25 @@ class TracksLayerTest {
     }
 
     @Test
+    fun `what is ridden stays gray when a waypoint is saved or a color chosen, not on another way`() {
+        val a = TracksLayer.Item("a#0", app.northstar.testing.straightTrack(), 1)
+        val b = TracksLayer.Item("b#0", app.northstar.testing.straightTrack(), 2)
+        val layer = TracksLayer(1f)
+        layer.setTracks(listOf(a, b), "a#0", reversed = false, waypoints = emptyList())
+        layer.setProgress(400.0)
+
+        layer.setTracks(listOf(TracksLayer.Item("a#0", a.track, 1, ownColor = 5), b), "a#0", reversed = false, waypoints = emptyList())
+        assertEquals(400.0, layer.activeAlong)
+
+        layer.setTracks(listOf(a, b), "a#0", reversed = true, waypoints = emptyList())
+        assertEquals(null, layer.activeAlong)
+
+        layer.setProgress(400.0)
+        layer.setTracks(listOf(a, b), "b#0", reversed = true, waypoints = emptyList())
+        assertEquals(null, layer.activeAlong)
+    }
+
+    @Test
     fun `the color of the GPX file replaces the automatic one, not a chosen one`() {
         val plain = app.northstar.testing.straightTrack()
         val red = app.northstar.core.gpx.Track("Challenge", plain.points, color = 9)
