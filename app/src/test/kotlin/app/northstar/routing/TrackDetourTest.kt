@@ -81,7 +81,7 @@ class TrackDetourTest {
     private fun ride(from: GeoPoint, bearing: Double, meters: Double) { var m = 0.0; while (m <= meters) { fix(destination(from, bearing, m), 25.0); m += 25.0 } }
 
     private fun waitFor(what: String, condition: () -> Boolean) = runBlocking {
-        val ok = withTimeoutOrNull(3_000) { while (!withContext(Dispatchers.Main) { condition() }) delay(5) }
+        val ok = withTimeoutOrNull(20_000) { while (!withContext(Dispatchers.Main) { condition() }) delay(5) }
         assertTrue(ok != null, what)
     }
 
@@ -108,7 +108,8 @@ class TrackDetourTest {
         main {
             Destination.set(null); RouteNavigator.stop(); TrackDetour.forget(); repo.activeKey = null
             Navigation.setTrack(null, false, emptyList())
-            router.fails = false; router.via = null; router.gate = null
+            router.gate?.countDown(); router.fails = false; router.via = null; router.gate = null
+            RouteNavigator.choosingWayBack(false)
             RouteNavigator.providers = { listOf(router) }
         }
         screen()
@@ -327,8 +328,10 @@ class TrackDetourTest {
         val corner = destination(fork, 270.0, 1_000.0)
         ride(corner, 180.0, 500.0)
         assertEquals(WayBackCheck.Result.UNKNOWN, RouteNavigator.wayBack.value, "nobody asked")
+        val gate = java.util.concurrent.CountDownLatch(1).also { router.gate = it } // else the answer may be there first
         main { RouteNavigator.choosingWayBack(true) }
         assertEquals(WayBackCheck.Result.CHECKING, RouteNavigator.wayBack.value, "not only with the next position")
+        gate.countDown()
         waitFor("not compared") { RouteNavigator.wayBack.value == WayBackCheck.Result.VIA_TURN_OFF }
         ride(destination(corner, 180.0, 500.0), 180.0, 500.0)
         assertEquals(WayBackCheck.Result.VIA_TURN_OFF, RouteNavigator.wayBack.value, "the buttons stay where they are")

@@ -35,7 +35,7 @@ internal class WayBackCheck(private val scope: CoroutineScope) {
 
     /** Every position. [idle]: no route is computed, and the rider stands without one or has the choice open. */
     fun update(back: TrackDetour.Back?, here: GeoPoint, idle: Boolean, offline: () -> RouteProvider?, profile: RouteProfile, avoid: RouteAvoid) {
-        if (asked?.isLike(back) == false && !hold) { cancel(); asked = null; _result.value = Result.UNKNOWN }
+        if (asked?.isLike(back) == false && (!hold || back == null)) { cancel(); asked = null; _result.value = Result.UNKNOWN }
         val to = back?.nearest ?: return
         if (asked != null || !idle || back.turnOff.distanceM < RouteNavigator.NEAR_M || !LeftTrack.nearestFirst(back.skippedM)) return
         asked = back
