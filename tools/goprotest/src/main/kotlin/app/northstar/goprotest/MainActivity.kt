@@ -112,7 +112,7 @@ private fun Search(withPermission: (() -> Unit) -> Unit) = Tile("Connect the GoP
     Text("3.  Search here and tap your camera. Confirm if Android asks to pair.")
     Big(if (Cameras.scanning) "Searching …" else "Search for GoPro", enabled = !Cameras.scanning) { withPermission { Cameras.scan(context) } }
     Cameras.message?.let { Text(it, color = YELLOW) }
-    for (f in Cameras.found.sortedByDescending { it.rssi }) Big("Connect  ${f.name}", primary = false) { Cameras.connect(context, f) }
+    for (f in Cameras.choice) Big("Connect  ${f.name}", primary = false) { Cameras.connect(context, f) }
     if (BuildConfig.DEBUG) TextButton({ Cameras.connect(context, Cameras.demo) }) { Text("Demo GoPro") }
 }
 
@@ -176,7 +176,8 @@ private fun CameraTile(c: Camera) = Tile(null) {
         ) {
             Column(Modifier.weight(1f)) {
                 Text("Keep the camera awake")
-                Text("Sends a signal every 3 seconds. Switch it off to find out when the camera falls asleep without it.", color = SOFT, fontSize = 14.sp)
+                if (c.state.keepAliveOk == false) Text("This camera refuses the signal. It may still stay awake while connected: leave it alone for 10 minutes to find out.", color = YELLOW, fontSize = 14.sp)
+                else Text("Sends a signal every 3 seconds. Switch it off to find out when the camera falls asleep without it.", color = SOFT, fontSize = 14.sp)
             }
             Switch(c.keepAwake, null, Modifier.padding(start = 12.dp))
         }

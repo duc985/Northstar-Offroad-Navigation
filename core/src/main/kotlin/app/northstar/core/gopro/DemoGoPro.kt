@@ -19,6 +19,10 @@ class DemoGoPro(
     private val unknownStatus: GoProStatus? = null,
     /** Reports changes by itself. */
     private val reports: Boolean = true,
+    /** Still reads its card for so long after connecting and refuses to record until then, like a GoPro Max after waking up. */
+    private val cardMs: Long = 0,
+    /** Like a GoPro Max: refuses the keep alive and doesn't know "control". */
+    private val max: Boolean = false,
 ) : GoProLink {
     override val incoming = LinkedBlockingQueue<GoProPacket>()
     @Volatile override var up = true
@@ -30,15 +34,23 @@ class DemoGoPro(
         private set
     private val assemblers = GoProChannel.entries.associateWith { GoProAssembler() }
     private val began = System.nanoTime()
+    private val age get() = (System.nanoTime() - began) / 1_000_000
+    private val cardReady get() = age >= cardMs
     private var since = 0L
     private var controlled = false
     private var registered = false
+
+    init {
+        if (cardMs > 0) Thread { Thread.sleep(cardMs + 20); if (registered && reports) report(GoProStatus.CARD) }.apply { isDaemon = true }.start()
+    }
+
+    private fun report(s: GoProStatus) = answer(GoProChannel.QUERY, byteArrayOf(GoProProtocol.STATUS_CHANGED.toByte(), 0) + value(s))
 
     override fun write(channel: GoProChannel, packet: ByteArray): Boolean {
         if (!up) return false
         require(packet.size <= 20)
         val m = assemblers.getValue(channel).feed(packet) ?: return true
-        if ((System.nanoTime() - began) / 1_000_000 >= startsMs) message(channel, m)
+        if (age >= startsMs) message(channel, m)
         return true
     }
 
@@ -46,12 +58,12 @@ class DemoGoPro(
     fun press() {
         recording = !recording
         since = System.currentTimeMillis()
-        if (registered && reports) answer(GoProChannel.QUERY, byteArrayOf(GoProProtocol.STATUS_CHANGED.toByte(), 0) + value(GoProStatus.RECORDING))
+        if (registered && reports) report(GoProStatus.RECORDING)
     }
 
     private fun message(channel: GoProChannel, m: ByteArray) {
         val id = m[0].toInt() and 0xFF
-        if (channel == GoProChannel.SETTING) { keepAlives++; answer(channel, byteArrayOf(m[0], 0)); return }
+        if (channel == GoProChannel.SETTING) { keepAlives++; answer(channel, byteArrayOf(m[0], if (max) 1 else 0)); return }
         synchronized(received) { received += channel to m }
         when {
             channel == GoProChannel.NETWORK -> answer(channel, byteArrayOf(0x03, 0x81.toByte(), 0x08, 0x01))
@@ -61,10 +73,12 @@ class DemoGoPro(
                 if (id == GoProProtocol.REGISTER_STATUS) registered = true
                 answer(channel, asked.fold(byteArrayOf(m[0], 0)) { a, s -> a + value(s) })
             }
+            id == 0xF1 && max -> answer(channel, byteArrayOf(m[0], 2))
             id == 0xF1 -> { controlled = m[3].toInt() == 2; answer(channel, byteArrayOf(m[0], 0xE9.toByte(), 0x08, 0x01)) }
             id == GoProProtocol.HARDWARE_INFO -> answer(channel, byteArrayOf(m[0], 0) + INFO)
             id == GoProProtocol.SET_SHUTTER -> {
                 val on = m[2].toInt() == 1
+                if (on && !cardReady) { answer(channel, byteArrayOf(m[0], 2)); return }
                 if (on && menuOpen && !controlled) { answer(channel, byteArrayOf(m[0], 1)); return }
                 answer(channel, byteArrayOf(m[0], 0))
                 if (on != recording && !(on && onlySaysOk)) press()
@@ -79,7 +93,7 @@ class DemoGoPro(
         val (v, length) = when (s) {
             GoProStatus.RECORDING -> (if (recording) 1L else 0L) to 1
             GoProStatus.SECONDS -> (if (recording) (System.currentTimeMillis() - since) / 1000 else 0L) to 4
-            GoProStatus.CARD -> card.toLong() to 1
+            GoProStatus.CARD -> (if (cardReady) card.toLong() else 0xFF) to 1
             GoProStatus.SECONDS_LEFT -> 7200L to 4
             GoProStatus.BATTERY -> 78L to 1
             GoProStatus.READY -> 1L to 1

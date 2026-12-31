@@ -81,6 +81,10 @@ object GoProProtocol {
         else -> (u(received[0]) shl 8) or u(received[1])
     }
 
+    /** A camera that doesn't know a protobuf message answers with its feature and a status only (GoPro Max: F1 02); null = something else. */
+    fun unsupported(channel: GoProChannel, received: ByteArray): GoProAnswer? =
+        if (received.size == 2 && isProtobuf(channel, received) && u(received[1]) in 1..0x7F) GoProAnswer(false, u(received[1]), ByteArray(0)) else null
+
     /** Null = nothing that can be read. */
     fun answer(channel: GoProChannel, received: ByteArray): GoProAnswer? {
         if (received.size < 2) return null

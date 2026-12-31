@@ -22,6 +22,8 @@ data class GoProState(
     val values: Map<GoProStatus, Long> = emptyMap(),
     /** What the tester has to do now. */
     val prompt: String? = null,
+    /** False = the camera refuses the signal that shall keep it awake (seen with a GoPro Max); null = no answer yet. */
+    val keepAliveOk: Boolean? = null,
 ) {
     val recording: Boolean? get() = values[GoProStatus.RECORDING]?.let { it != 0L }
     val battery: Int? get() = values[GoProStatus.BATTERY]?.toInt()?.takeIf { it in 0..100 }
@@ -29,6 +31,8 @@ data class GoProState(
     val isVideo: Boolean? get() = values[GoProStatus.GROUP]?.let { it != GoProProtocol.GROUP_PHOTO && it != GoProProtocol.GROUP_TIMELAPSE }
     /** Busy or still starting; unknown counts as free. */
     val busy: Boolean get() = values[GoProStatus.BUSY] == 1L || values[GoProStatus.READY] == 0L
+    /** After waking up the camera still has to read its card; until then it refuses to record (GoPro Max: "unknown", then "busy", then OK). */
+    val cardStarting: Boolean get() = values[GoProStatus.CARD].let { it == 0xFFL || it == 4L }
     /** Null = nothing wrong with the memory card, or not said. */
     val cardProblem: String? get() = when (values[GoProStatus.CARD]) {
         null, 0L, 0xFFL -> null // the last one is GoPro's "unknown"
@@ -68,7 +72,8 @@ class GoProSession(
     private val assemblers = GoProChannel.entries.associateWith { GoProAssembler() }
     private val answers = HashMap<Pair<GoProChannel, Int>, GoProAnswer>()
     private var lastKeepAlive = 0L
-    private var keepAliveSaid: Boolean? = null
+    /** The request waiting for its answer. */
+    private var pending: Pair<GoProChannel, Int>? = null
     /** The camera reports changes by itself. */
     var registered = false
         private set
@@ -140,21 +145,40 @@ class GoProSession(
         val name = if (on) "Start" else "Stop"
         val from = System.nanoTime()
         // Stop must always get through at once
-        if (on && !waitUntil(5_000) { !state.busy }) log("busy, trying anyway")
+        val waited = if (on) awaitReady(8_000) else 0
         var a = request(GoProChannel.COMMAND, GoProProtocol.shutter(on), 5_000)
+        var refused = 0
+        while (a != null && !a.ok && refused < 3 && alive()) {
+            refused++
+            log("$name refused (${a.status}), trying again")
+            pump(500)
+            if (on) awaitReady(3_000)
+            a = request(GoProChannel.COMMAND, GoProProtocol.shutter(on), 5_000)
+        }
         var claimed = false
         if (a != null && !a.ok && alive()) {
-            log("$name refused, trying again as the app in control")
+            log("$name still refused, trying as the app in control")
             claimed = request(GoProChannel.COMMAND, GoProProtocol.control(true), 3_000)?.ok == true
-            pump(500)
-            a = request(GoProChannel.COMMAND, GoProProtocol.shutter(on), 5_000)
+            if (claimed) { pump(500); a = request(GoProChannel.COMMAND, GoProProtocol.shutter(on), 5_000) }
         }
         val done = waitForRecording(on, 8_000)
         val took = seconds((System.nanoTime() - from) / 1_000_000)
         if (claimed) request(GoProChannel.COMMAND, GoProProtocol.control(false), 3_000)
         val said = when { a == null -> "no answer"; a.ok -> "camera said OK"; else -> "camera refused (${a.status})" }
         val now = when (state.recording) { null -> "status unknown"; true -> "it is recording"; false -> "it is idle" }
-        return Step(name, done, listOfNotNull(said, now, if (done) "after $took" else null, "only after taking control".takeIf { claimed && done }, state.cardProblem.takeIf { !done && on }).joinToString(", "))
+        return Step(name, done, listOfNotNull(said, now, if (done) "after $took" else null, "waited ${seconds(waited)} for the memory card".takeIf { waited >= 100 }, "refused $refused times first".takeIf { refused > 0 && a?.ok == true }, "only after taking control".takeIf { claimed && done }, state.cardProblem.takeIf { !done && on }).joinToString(", "))
+    }
+
+    /** Waits until the camera is not busy and has read its card; returns how long that took in ms. */
+    private fun awaitReady(ms: Long): Long {
+        val from = System.nanoTime()
+        val end = deadline(ms)
+        fun ready() = !state.busy && !state.cardStarting
+        while (alive() && !ready()) {
+            if (System.nanoTime() >= end) { log("not ready, trying anyway"); break }
+            if (!waitUntil(500) { ready() } && !registered) readStatus()
+        }
+        return (System.nanoTime() - from) / 1_000_000
     }
 
     /** Lets the recording run and asks for its time every second, so that the tester sees it counting. */
@@ -201,6 +225,7 @@ class GoProSession(
             if (!add(Step("Read status", read, if (!read) "no answer" else if (state.recording == true) "recording" else "idle"))) return steps
             add(Step("Read battery", state.battery != null, state.battery?.let { "$it %" } ?: "not reported"))
             if (state.recording == true) { add(Step("Start", false, "the camera is already recording: stop it and run the test again")); return steps }
+            awaitReady(8_000)
             state.cardProblem?.let { add(Step("Memory card", false, it)) }
             if (state.cardUnusable) return steps
             if (state.isVideo == false && !add(videoMode())) return steps
@@ -272,6 +297,7 @@ class GoProSession(
         val key = channel to GoProProtocol.answerKey(channel, message)
         val name = GoProProtocol.name(channel, key.second)
         answers.remove(key)
+        pending = key
         log("> $name  ${GoProProtocol.hex(message)}")
         if (!send(channel, message)) { log("Bluetooth refused to send $name"); return null }
         waitUntil(timeoutMs) { key in answers }
@@ -304,12 +330,15 @@ class GoProSession(
         val key = GoProProtocol.keyOf(p.channel, m) ?: return
         val a = GoProProtocol.answer(p.channel, m)
         if (p.channel == GoProChannel.SETTING && key == GoProProtocol.KEEP_ALIVE) {
-            if (a?.ok != keepAliveSaid) { keepAliveSaid = a?.ok; log("< KEEP ALIVE  ${GoProProtocol.hex(m)} (further ones only if this changes)") }
+            if (a != null && a.ok != state.keepAliveOk) { state = state.copy(keepAliveOk = a.ok); log("< KEEP ALIVE  ${GoProProtocol.hex(m)} (further ones only if this changes)") }
             return
         }
         // Holds the serial number and the camera's WiFi name: not for the report
         val shown = if (p.channel == GoProChannel.COMMAND && key == GoProProtocol.HARDWARE_INFO) "${m.size} bytes, left out: serial number" else GoProProtocol.hex(m)
         log("< ${GoProProtocol.name(p.channel, key)}  $shown")
+        val waiting = pending
+        val unsupported = GoProProtocol.unsupported(p.channel, m)
+        if (unsupported != null && waiting != null && waiting.first == p.channel && waiting.second shr 8 == key shr 8) { answers[waiting] = unsupported; return }
         if (a == null) return
         if (p.channel == GoProChannel.QUERY && key == GoProProtocol.STATUS_CHANGED) take(a.body)
         else { if (answers.size > 50) answers.clear(); answers[p.channel to key] = a }

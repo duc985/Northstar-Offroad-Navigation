@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit
 private val main = Handler(Looper.getMainLooper())
 
 /** A camera nearby or, with [device] = null, the imitated one. */
-class Found(val name: String, val address: String, val rssi: Int, val device: BluetoothDevice?)
+class Found(val name: String, val address: String, val rssi: Int, val device: BluetoothDevice?, val announced: Boolean = true)
 
 enum class Phase(val text: String, val open: Boolean) {
     CONNECTING("Connecting …", true), PAIRING("Pairing: if Android or the camera asks, confirm", true), GREETING("Connected, waiting for the camera to answer …", true),
@@ -74,7 +74,7 @@ class Camera(
             if (before != null) log("---- connect, record, release; tester: $before")
             // A camera that is waking up may drop the first connection while it starts
             for (round in 1..ROUNDS) {
-                val link: GoProLink = if (device == null) DemoGoPro(startsMs = if (before != null) 2_000 else 0) else {
+                val link: GoProLink = if (device == null) DemoGoPro(startsMs = if (before != null) 2_000 else 0, cardMs = if (before != null) 3_500 else 0, max = true) else {
                     val b = BleLink(context, device, ::log) { on -> ui { if (phase.open) phase = if (on) Phase.PAIRING else Phase.CONNECTING } }
                     ble = b
                     b.open(attempts = 3) { running }?.let { why -> if (before != null) step(Step("Connected", false, why)); fail(why); return }
@@ -175,6 +175,7 @@ class Camera(
         if (before != null) appendLine("CONNECT, RECORD AND RELEASE (tester: $before)")
         appendLine("$name: ${phase.text}${problem?.let { " ($it)" } ?: ""}")
         state.info?.let { appendLine("  ${it.model}, model number ${it.modelNumber}, firmware ${it.firmware}") }
+        appendLine("  keep awake signal: ${when (state.keepAliveOk) { true -> "accepted"; false -> "REFUSED"; null -> "no answer" }}")
         appendLine("  battery ${state.battery ?: "?"} %${state.warnings.joinToString("") { ", $it" }}")
         last?.let { appendLine("  last button: ${line(it)}") }
         for (s in steps) appendLine("  ${line(s)}")
@@ -227,7 +228,7 @@ object Cameras {
                     val old = found.find { it.address == d.address }
                     if (old == null) Report.add("found ${name ?: "a GoPro without a name"}, ${result.rssi} dBm, announces FEA6: $announced")
                     found.remove(old)
-                    found += Found(name ?: old?.name ?: "GoPro", d.address, result.rssi, d)
+                    found += Found(name ?: old?.name ?: "GoPro", d.address, result.rssi, d, announced || old?.announced == true)
                 }
             }
             override fun onScanFailed(errorCode: Int) { main.post { callback = null; scanning = false; message = "The search failed (error $errorCode)."; Report.add("scan failed $errorCode") } }
@@ -246,6 +247,9 @@ object Cameras {
         scanning = false
         runCatching { adapter(context)?.bluetoothLeScanner?.stopScan(cb) }
     }
+
+    /** One that calls itself GoPro but doesn't announce the service is only shown when there is nothing better. */
+    val choice: List<Found> get() = found.filter { it.announced }.ifEmpty { found }.sortedByDescending { it.rssi }
 
     fun connect(context: Context, f: Found) = open(context, f, null)
 

@@ -73,6 +73,17 @@ class GoProTest {
     }
 
     @Test
+    fun `answers of a real GoPro Max are read`() { // firmware H19.03.02.06.00, report of 2026-12-31
+        val waking = GoProProtocol.statusValues(hex("06 01 00 08 01 00 0A 01 00 0D 04 00 00 00 00 21 01 FF 23 04 00 00 E2 B8 46 01 56 52 01 01 55 01 00 60 04 00 00 03 E8"))
+        assertEquals(86, GoProState(values = waking).battery)
+        assertTrue(GoProState(values = waking).cardStarting)
+        assertFalse(GoProState(values = waking + GoProProtocol.statusValues(hex("21 01 00"))).cardStarting)
+        assertEquals(2, GoProProtocol.unsupported(GoProChannel.COMMAND, hex("F1 02"))?.status)
+        assertNull(GoProProtocol.unsupported(GoProChannel.COMMAND, hex("01 02")))
+        assertEquals(false, GoProProtocol.answer(GoProChannel.SETTING, hex("5B 01"))?.ok)
+    }
+
+    @Test
     fun `random input never breaks anything`() {
         val n = System.getProperty("fuzz.iterations")?.toIntOrNull() ?: 300
         val r = Random(13)
@@ -133,7 +144,31 @@ class GoProTest {
         val s = session(c)
         assertTrue(s.hello())
         assertTrue(s.start().ok)
-        assertEquals(listOf("01 01 01", "F1 69 08 02", "01 01 01", "F1 69 08 00"), c.commands().drop(1))
+        assertEquals(listOf("01 01 01", "01 01 01", "01 01 01", "01 01 01", "F1 69 08 02", "01 01 01", "F1 69 08 00"), c.commands().drop(1))
+    }
+
+    @Test
+    fun `a camera that still reads its card is started once, when it is ready`() {
+        for (reports in listOf(true, false)) {
+            val c = DemoGoPro(cardMs = 200, max = true, reports = reports)
+            val s = GoProSession(c, {}, timeScale = 0.2)
+            assertTrue(s.hello())
+            val step = s.start()
+            assertTrue(step.ok, step.detail)
+            if (reports) assertEquals(listOf("01 01 01"), c.commands().drop(1))
+            assertTrue("control" !in step.detail, step.detail)
+            assertEquals(false, s.state.keepAliveOk)
+        }
+    }
+
+    @Test
+    fun `an unknown message is answered at once`() {
+        val c = DemoGoPro(max = true, menuOpen = true)
+        val log = mutableListOf<String>()
+        val s = session(c, log)
+        assertTrue(s.hello())
+        assertFalse(s.start().ok)
+        assertFalse(log.any { "no answer to CONTROL" in it }, log.joinToString("\n"))
     }
 
     @Test
