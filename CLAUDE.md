@@ -243,7 +243,8 @@ und Abzweigstelle bleibt in `routing/TrackDetour.kt` (Prefs "trackDetour", nicht
 Stehen an der Tankstelle gilt als angekommen. Danach Karte `screen/BackToTrackCard.kt`: "Where you turned off" oder "Nearest point ahead" (nur ab 300 m weiter), mit demselben
 Router; auf der Karte allein öffnet Remote A die Auswahl. ✕ fragt nach (`ForgetWayBackDialog`). Am Track folgt Northstar ab dieser Stelle weiter (`resumeAtM`), nicht ab dem nächsten Punkt irgendwo.
 
-Tankstellen heißen überall "Fuel on track" (nächste am Track, Strecke am Track) und "Fuel nearby" (nächste rundherum, Luftlinie). Farbe bei "Fuel nearby":
+Tankstellen heißen überall "Fuel on track" (nächste am Track, Strecke am Track) und "Fuel nearby" (nächste rundherum, Luftlinie). Es steht immer nur eine da: "Fuel nearby" (mit Richtungspfeil) nimmt den Platz von "Fuel on track" ein,
+wenn sie deutlich näher ist; auf der ganzen Karte in der Fahrt-Box, eigene Karte nur ohne Box und abseits des Tracks. Nur neben der Tankwarnung (die gilt der Tankstelle am Track) bleibt sie dazu stehen. Farbe bei "Fuel nearby":
 Luftlinie × 2,5 (core `NearestFuel.MOUNTAIN_DETOUR`, an Pyrenäen-Routen gerechnet), der Vergleich zweier Tankstellen bleibt bei × 1,4.
 Rückfragen `screen/ConfirmDialogs.kt` als eigenes Fenster (Remote: A/B): "Reverse" am gefolgten Track; "Stop following" auf der GPX-Seite; "Routing files are ready", wenn die App
 während des Downloads geschlossen wurde (`routing/WaitingRoute.kt`, Prefs "waitingRoute", nicht im Backup) – startet dann nie von selbst.

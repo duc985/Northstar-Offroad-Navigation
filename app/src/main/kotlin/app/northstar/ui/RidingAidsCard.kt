@@ -26,7 +26,7 @@ internal fun RidingAidsCard(s: Settings) {
         Divider()
         ToggleRow("Fuel on track warning", "A yellow card when your range only just reaches the next station on the track, a red one when it does not", s.fuelWarning) { s.fuelWarning = it }
         Divider()
-        ToggleRow("Fuel nearby", "Direction and straight distance to the nearest fuel station; with a track only if it is clearly nearer than the next one on it. Tap it to navigate there", s.nearestFuel) { s.nearestFuel = it }
+        ToggleRow("Fuel nearby", "Direction and straight distance to the nearest fuel station; with a track in place of the next one on it, if it is clearly nearer. Tap it to navigate there", s.nearestFuel) { s.nearestFuel = it }
         Divider()
         ToggleRow("Daylight", "Sunset and daylight left in the status line (calculated offline)", s.daylight) { s.daylight = it }
     }

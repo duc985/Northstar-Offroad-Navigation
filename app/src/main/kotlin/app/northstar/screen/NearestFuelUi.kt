@@ -49,7 +49,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 
 // "Fuel nearby" (riding aid): on the map as a card and on the dashboard in the fuel panel. With a followed track
-// the next station along it comes first (NavState.nextFuel), and this one only shows as well where it is clearly nearer.
+// or route the next station along it is shown (NavState.nextFuel), and this one in its place where it is clearly nearer:
+// never both, two stations side by side only raise the question which one counts.
 
 /** The nearest station from the installed maps while [on]; null = none within reach, not read yet or no position. */
 @Composable

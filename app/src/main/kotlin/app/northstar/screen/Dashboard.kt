@@ -95,7 +95,7 @@ import kotlin.math.roundToInt
 private val PANEL_SHAPE = RoundedCornerShape(16.dp)
 private const val NO_VALUE = "–"
 private val FUEL_ROWS = ShrinkingGaps(8.dp)
-/** Height all rows of the fuel panel need with both fuel stations; more for each name that takes two lines ([InfoRow]). */
+/** Height all rows of the fuel panel need with the nearest station and the fuel warning; more for a name that takes two lines ([InfoRow]). */
 private val ALL_FUEL_ROWS_HEIGHT = 373.dp
 private val TRACK_END_HEIGHT = 40.dp
 /** So much higher than its row is the fuel warning. */
@@ -296,11 +296,10 @@ private fun FuelPanel(
     Column(modifier.panel().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // "Reset" below always has its full height; the rows share what is left
         BoxWithConstraints(Modifier.weight(1f)) {
-        // Both fuel rows are one more than usual: without the room for it, the least needed row makes way, not the last one
+        // The nearest station and the fuel warning are one row more than usual: without the room for it, the least needed row makes way, not the last one
         var nearbyLong by remember { mutableStateOf(false) }
-        var onTrackLong by remember { mutableStateOf(false) }
-        val needed = ALL_FUEL_ROWS_HEIGHT - (if (trackEnd) 0.dp else TRACK_END_HEIGHT) + LONG_NAME_HEIGHT * listOf(nearbyLong, onTrackLong && notice == null).count { it } + (if (notice != null) NOTICE_EXTRA else 0.dp)
-        val roomForAll = nearestFuel == null && notice == null || match == null || maxHeight >= needed
+        val needed = ALL_FUEL_ROWS_HEIGHT - (if (trackEnd) 0.dp else TRACK_END_HEIGHT) + (if (nearbyLong) LONG_NAME_HEIGHT else 0.dp) + NOTICE_EXTRA
+        val roomForAll = nearestFuel == null || notice == null || match == null || maxHeight >= needed
         Column(Modifier.fillMaxSize(), verticalArrangement = FUEL_ROWS) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("FUEL", color = NorthstarColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
@@ -325,11 +324,12 @@ private fun FuelPanel(
             val trips by TripMeters.state.collectAsState()
             TripRow(1, trips.trip1Km)
             TripRow(2, trips.trip2Km)
-            // Fuel nearby: straight distance with its direction (its info says so)
+            // One station only: a clearly nearer one takes the place of the next on the track (straight distance with its
+            // direction, its info says so); beside a fuel warning, which is about the track, it stays as the way out
             if (nearestFuel != null) FuelNearbyRow(nearestFuel, g.rangeKm, screenUpDeg, onFuel, Modifier.padding(ROW_BUTTON_SIDE), Modifier.rowButton().clip(RoundedCornerShape(8.dp))) { nearbyLong = it }
             val open = nav?.nextFuel?.takeIf { match != null }?.let { f -> { onFuel(f.item) } }
             if (notice != null) FuelNoticeRow(notice, Modifier.fillMaxWidth(), open)
-            else if (nearestFuel == null || match != null) FuelOnTrackRow(nav, match, ahead, Modifier.padding(ROW_BUTTON_SIDE), onFuel, Modifier.rowButton().clip(RoundedCornerShape(8.dp))) { onTrackLong = it }
+            else if (nearestFuel == null) FuelOnTrackRow(nav, match, ahead, Modifier.padding(ROW_BUTTON_SIDE), onFuel, Modifier.rowButton().clip(RoundedCornerShape(8.dp)))
             // Else it is in the trip box on the map beside it
             if (trackEnd) TrackEndRow(nav, match, tracks, timeLeft, Modifier.fillMaxWidth().heightIn(min = 40.dp), onTime)
         }

@@ -397,17 +397,20 @@ internal fun MapOverlays(
             horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val onTrack = nav?.takeIf { tracks.activeKey != null && it.match != null }
+            // One fuel station only: in the trip box, or on its own card without a box (and off the track, where the box leads back)
+            val nearby = nearestFuel?.takeIf { !isDestination(it.station) }
+            val inBox = onTrack?.match?.offTrack == false
             onTrack?.let { s ->
                 NavPanel(
                     s, { -camera.rotation.floatValue }, minWidth = textCardWidth,
                     onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
                     ahead = trackAhead(s, tracks), lines = aheadLines(settings, low),
                     place = target?.takeIf { destinationCard == null }?.name, onWaysBack = onWaysBack.takeIf { target != null && leftTrack != null }, actions = trip,
-                    fuelColor = if (mapNotice != null || target != null && s.nextFuel?.let { isDestination(it.item) } == true) null else fuelColor(fuelAhead?.level), onFuel = onFuel,
+                    fuelColor = if (mapNotice != null || target != null && s.nextFuel?.let { isDestination(it.item) } == true) null else fuelColor(fuelAhead?.level), onFuel = onFuel, nearby = nearby,
                 )
             }
             if (noticeRight) mapNotice?.let { FuelNoticeCard(it, Modifier.width(textCardWidth), openFuel) { noticeHidden = true } }
-            nearestFuel?.takeIf { !isDestination(it.station) }?.let { f ->
+            nearby?.takeIf { !inBox }?.let { f ->
                 NearestFuelCard(f, { -camera.rotation.floatValue }, Modifier.width(textCardWidth)) { onFuel(f.station) }
             }
         }

@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.northstar.core.nav.Ahead
 import app.northstar.core.nav.FuelStation
+import app.northstar.core.nav.NearestFuel
+import app.northstar.screen.fuelColor
 import app.northstar.core.units
 import app.northstar.fuel.FuelTrip
 import app.northstar.screen.TrackAhead
@@ -132,17 +134,34 @@ internal fun StationSign(color: Color) = Box(Modifier.size(24.dp).background(col
 
 /** The next station on the track without words: its sign, the distance and the detour. A tap opens it; large enough for gloves. */
 @Composable
-internal fun StationRow(fuel: Ahead<FuelStation>, color: Color, onClick: (() -> Unit)?) = BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val room = maxWidth - 24.dp - 8.dp
+internal fun StationRow(fuel: Ahead<FuelStation>, color: Color, onClick: (() -> Unit)?) {
     val text = units.longDistance(fuel.distanceM) + if (fuel.offsetM >= 100) " +${units.longDistance(fuel.offsetM)}" else ""
-    val spoken = "Fuel on track" + fuel.item.name?.let { ", $it" }.orEmpty() + ", $text"
+    StationLine(text, "Fuel on track" + fuel.item.name?.let { ", $it" }.orEmpty() + ", $text", color, onClick)
+}
+
+/** The nearest station all around in the same place: straight distance, and an arrow because it is not on the track. */
+@Composable
+internal fun NearbyStationRow(fuel: NearestFuel, screenUpDeg: () -> Float, onClick: (() -> Unit)?) {
+    val trip by FuelTrip.state.collectAsState()
+    val text = units.shortDistance(fuel.distanceM)
+    StationLine(text, "Fuel nearby" + fuel.station.name?.let { ", $it" }.orEmpty() + ", $text", fuelColor(fuel.level(trip.gauge.rangeKm)), onClick) {
+        (fuel.bearingDeg - screenUpDeg()).toFloat()
+    }
+}
+
+@Composable
+private fun StationLine(text: String, spoken: String, color: Color, onClick: (() -> Unit)?, arrow: (() -> Float)? = null) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val room = maxWidth - 24.dp - 8.dp - if (arrow != null) 28.dp else 0.dp
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Open fuel station", onClick = onClick) else Modifier)
             .heightIn(min = 48.dp).clearAndSetSemantics { contentDescription = spoken },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         StationSign(if (color == Color.White) NorthstarColors.Trail else color)
-        FitText(text, color, TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold), room)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (arrow != null) DirectionArrow(arrow, color, Modifier.size(20.dp))
+            FitText(text, color, TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold), room)
+        }
     }
 }
 

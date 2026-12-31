@@ -154,8 +154,6 @@ private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
     val g = trip.gauge
     val tank = "${units.volume(g.tankL, if (units.gallons) 1 else 0)} · ${units.consumption(g.litersPer100Km)}"
     val ahead = data.fuelAhead
-    // [NextFuel] shows the nearest station then
-    val onTrackToo = data.nearestFuel != null && data.match != null
     val gear: @Composable () -> Unit = { GearButton("Tank and consumption", Modifier.notFramed()) { data.onSettings(SettingsSection.FUEL) } }
     Column(modifier.panel().padding(if (narrow) 10.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(if (narrow) 6.dp else 8.dp)) {
         if (narrow) {
@@ -168,8 +166,7 @@ private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Figure("Today", units.distance(trip.todayKm * 1000, 1), Modifier.weight(1f))
                 Figure("Since fill-up", units.distance(trip.sinceRefuelKm * 1000, 1), Modifier.weight(1f))
-                if (onTrackToo) Figure("Fuel on track", onTrackFigure(data, ahead?.marginKm), Modifier.weight(1f).then(data.nav?.nextFuel?.let { f -> Modifier.clip(BOX_SHAPE).clickable(role = Role.Button) { data.onFuel(f.item) } } ?: Modifier), fuelColor(ahead?.level))
-                else Figure("Tank", tank.substringBefore(" ·"), Modifier.weight(1f))
+                Figure("Tank", tank.substringBefore(" ·"), Modifier.weight(1f))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FuelReset(Modifier.weight(1f), 48.dp, short = true)
@@ -199,18 +196,12 @@ private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FuelReset(Modifier.weight(1f), short = true)
                 Column(Modifier.weight(1f)) {
-                    if (onTrackToo) FuelOnTrackRow(data.nav, data.match, ahead, Modifier.heightIn(min = 44.dp).padding(ROW_BUTTON_SIDE), data.onFuel, Modifier.rowButton().clip(RoundedCornerShape(8.dp)))
                     TrackEndRow(data.nav, data.match, data.tracks, data.settings.timeLeft, Modifier.fillMaxWidth(), data::changeTime)
                 }
             }
         }
     }
 }
-
-/** The next station on the track without its name; none: how far the range goes beyond the track's end. */
-private fun onTrackFigure(data: UprightData, marginKm: Double?): String =
-    data.nav?.nextFuel?.let { units.distance(it.distanceM, 1) }
-        ?: marginKm?.let { "none, ${if (it >= 0) "+" else "−"}${units.fromKm(kotlin.math.abs(it)).roundToInt()}" } ?: "–"
 
 /** Gauge, fuel left and range. [narrow]: the range beside the gauge. */
 @Composable

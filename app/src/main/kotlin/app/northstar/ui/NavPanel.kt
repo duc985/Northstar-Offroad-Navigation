@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.northstar.core.nav.FuelStation
 import app.northstar.core.nav.NavState
+import app.northstar.core.nav.NearestFuel
 import app.northstar.core.nav.ObstacleKind
 import app.northstar.map.TracksLayer
 import app.northstar.screen.TrackAhead
@@ -60,6 +61,8 @@ internal fun NavPanel(
     fuelColor: Color? = Color.White,
     /** A tap on the next fuel station opens it (not off the track: there the whole card leads back). */
     onFuel: ((FuelStation) -> Unit)? = null,
+    /** A station clearly nearer than the next one on the track: takes its place, only one is shown (off the track it has a card of its own). */
+    nearby: NearestFuel? = null,
 ) {
     val match = nav.match ?: return
     val off = match.offTrack
@@ -102,7 +105,8 @@ internal fun NavPanel(
         nav.nextWaypoint?.takeIf { atStation == null }?.let { w ->
             PairRow(TracksLayer.cleanName(w.waypoint.name).ifEmpty { "Waypoint" }, units.longDistance(w.distanceM), fg)
         }
-        nav.nextFuel?.takeIf { fuelColor != null }?.let { f -> StationRow(f, if (off) fg else fuelColor ?: fg, onFuel?.takeIf { !off }?.let { open -> { open(f.item) } }) }
+        if (nearby != null) { if (!off) NearbyStationRow(nearby, screenUpDeg, onFuel?.let { open -> { open(nearby.station) } }) }
+        else nav.nextFuel?.takeIf { fuelColor != null }?.let { f -> StationRow(f, if (off) fg else fuelColor ?: fg, onFuel?.takeIf { !off }?.let { open -> { open(f.item) } }) }
         if (onWaysBack != null) WaysBackKey(onWaysBack)
         // Off the track too: that is when a rider gives it up
         if (actions != null) TripKeys(actions, Modifier.padding(top = 4.dp, bottom = 4.dp), pin = Modifier.focusRequester(LocalRemoteFrame.current.pin))
