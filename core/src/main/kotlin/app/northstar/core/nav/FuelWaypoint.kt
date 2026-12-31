@@ -19,3 +19,10 @@ fun Waypoint.isStation(station: FuelStation): Boolean =
 
 /** The place the rider is on the way to is this station: its name and distance are on the screen already. */
 fun FuelStation.isAt(lat: Double, lon: Double): Boolean = distanceMeters(GeoPoint(this.lat, this.lon), GeoPoint(lat, lon)) < SAME_PLACE_M
+
+/**
+ * On a route to the fuel station [goal] that one is the next: the first one along the way may be kilometers off it, and the
+ * rider has already chosen. Everything about fuel (rows, range, warning) then means the station the rider is heading for.
+ */
+fun NavState.toStation(goal: FuelStation): NavState =
+    match?.let { copy(nextFuel = Ahead(goal, it.remainingM, 0.0), fuelKnown = true) } ?: this

@@ -38,6 +38,7 @@ import app.northstar.core.units
 import app.northstar.fuel.FuelStations
 import app.northstar.fuel.FuelTrip
 import app.northstar.map.NorthstarMap
+import app.northstar.routing.RouteNavigator
 import app.northstar.ui.DirectionArrow
 import app.northstar.ui.MapNumber
 import app.northstar.ui.NorthstarColors
@@ -75,6 +76,14 @@ internal fun besideTrack(nearest: NearestFuel?, nav: NavState?, followsTrack: Bo
     if (!followsTrack || match == null) return nearest
     return nearest?.takeIf { it.isNearerThan(nav.nextFuel, if (match.offTrack) match.distanceToTrackM else 0.0, shown[0]) }
         .also { shown[0] = it != null }
+}
+
+/** The fuel station the followed route leads to; null = no route, or to another kind of place. */
+@Composable
+internal fun rememberFuelGoal(tracks: TrackController): FuelStation? {
+    val route by RouteNavigator.active.collectAsState()
+    val goal = route?.destination?.takeIf { tracks.activeKey == RouteNavigator.KEY && it.kind == SearchCategory.FUEL.kind }
+    return remember(goal) { goal?.let { FuelStation(it.lat, it.lon, it.name) } }
 }
 
 /** For the info dialog with "Navigate here", as for a tap on the station's symbol. */

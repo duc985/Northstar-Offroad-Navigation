@@ -2,6 +2,7 @@ package app.northstar.screen
 
 import androidx.compose.ui.focus.focusRequester
 import app.northstar.core.nav.FuelNotice
+import app.northstar.core.nav.FuelLevel
 import app.northstar.ui.frameAround
 import app.northstar.ui.FocusInk
 import app.northstar.ui.buttonFace
@@ -225,10 +226,13 @@ internal fun MapOverlays(
     }
     LaunchedEffect(routeChoice, routeChoiceTouch, routeProfile, routeBusy, routeFiles) { if (routeChoice && routeBusy == null && routeFiles.isEmpty()) { delay(ROUTE_CHOICE_VISIBLE_MS); routeChoice = false } }
     // Riding aid (screen/NearestFuelUi.kt): the nearest fuel station; with a followed track only if nearer than the next one on it
-    val nearestFuel = besideTrack(rememberNearestFuel(map, nav, settings.nearestFuel && gps.gpsOk), nav, tracks.activeKey != null)
+    val nearerFuel = besideTrack(rememberNearestFuel(map, nav, settings.nearestFuel && gps.gpsOk), nav, tracks.activeKey != null)
     // Riding aid: the range against the next fuel on the track; the warning on the map is hidden by a tap until it changes
     val fuelAhead = rememberFuelAhead(nav, tracks)
-    val notice = if (settings.fuelWarning) FuelNotice.of(fuelAhead, nav?.nextFuel) else null
+    // On the way to a fuel station the rider has chosen: another one only where the range doesn't reach it
+    val toFuel = rememberFuelGoal(tracks) != null
+    val nearestFuel = nearerFuel?.takeIf { !toFuel || fuelAhead?.level == FuelLevel.SHORT }
+    val notice = if (settings.fuelWarning) FuelNotice.of(fuelAhead, nav?.nextFuel, onTheWay = toFuel) else null
     var noticeHidden by remember { mutableStateOf(false) }
     LaunchedEffect(notice?.level, notice?.distanceM == null) { noticeHidden = false }
     /** The next station on the track: its info with "Navigate here". */

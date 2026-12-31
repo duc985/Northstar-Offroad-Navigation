@@ -127,6 +127,31 @@ class NavExtrasTest {
     }
 
     @Test
+    fun `on the way to a fuel station no other one is the next`() {
+        // Field test: 100 m before a turn the box offered a station 3.7 km off the route instead of the one ahead
+        val t = buildTrack(0.0 to 2_000.0)
+        val other = t.poseAt(500.0).let { destination(GeoPoint(it.lat, it.lon), 90.0, 3_700.0) }
+        val end = t.poseAt(t.lengthMeters)
+        val goal = FuelStation(end.lat, end.lon, "ARAL")
+        val e = NavigationEngine().apply { setTrack(t, false, emptyList()) }
+        e.setTrackData(t, listOf(FuelStation(other.lat, other.lon, "other"), goal), null, null)
+        val p = t.poseAt(400.0)
+        val s = e.update(GpsFix(p.lat, p.lon, 10.0, 0.0, 5.0, 0))
+        assertEquals("other", s.nextFuel?.item?.name)
+        val f = assertNotNull(s.toStation(goal).nextFuel)
+        assertEquals("ARAL", f.item.name)
+        assertEquals(1_600.0, f.distanceM, 10.0)
+        assertEquals(0.0, f.offsetM)
+
+        // The range counts for that one too; tight is no news to a rider who is heading there, too short is
+        fun notice(rangeKm: Double, onTheWay: Boolean) = FuelNotice.of(FuelCheck.check(rangeKm, f.distanceM / 1000, 1.6, true), f, onTheWay)
+        assertEquals(FuelLevel.TIGHT, notice(20.0, onTheWay = false)?.level)
+        assertNull(notice(20.0, onTheWay = true))
+        assertEquals(FuelLevel.SHORT, notice(1.0, onTheWay = true)?.level)
+        assertNull(s.copy(match = null, nextFuel = null).toStation(goal).nextFuel)
+    }
+
+    @Test
     fun `no station ahead is only said once the track was searched`() {
         val t = buildTrack(0.0 to 10_000.0)
         val e = NavigationEngine().apply { setTrack(t, false, emptyList()) }
