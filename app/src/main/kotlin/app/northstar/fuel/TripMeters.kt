@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import app.northstar.core.Odometer
 import app.northstar.location.LocationHub
+import app.northstar.module.settingsPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,7 +33,7 @@ object TripMeters {
 
     fun init(context: Context) {
         if (::prefs.isInitialized) return
-        prefs = context.getSharedPreferences("trips", Context.MODE_PRIVATE)
+        prefs = context.settingsPrefs("trips")
         _state.value = State(prefs.getFloat("trip1Km", 0f).toDouble(), prefs.getFloat("trip2Km", 0f).toDouble())
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             LocationHub.state.filterNotNull().collect { s ->

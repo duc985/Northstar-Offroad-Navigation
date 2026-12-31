@@ -1,5 +1,6 @@
 package app.northstar.core.nav
 
+import app.northstar.core.gpx.Track
 import app.northstar.core.GeoPoint
 import app.northstar.core.bearingDegrees
 import app.northstar.core.destination
@@ -120,6 +121,19 @@ class LeftTrackTest {
             .update(GpsFix(p.lat, p.lon, 0.0, null, 5.0, 0)).match!!.alongM
         assertEquals(1_000.0, first(null), 20.0)
         assertEquals(5_000.0, first(5_000.0), 20.0)
+    }
+
+    @Test fun `a changed file goes on where the ride is, not where the track was joined`() {
+        val spur = buildTrack(90.0 to 3_000.0, 270.0 to 3_000.0, 0.0 to 1_000.0)
+        val e = NavigationEngine().apply { setTrack(NavigationEngine.prepareTrack(spur, false, emptyList(), 1_000.0)) }
+        fun at(m: Double, t: Long) = spur.poseAt(m).let { e.update(GpsFix(it.lat, it.lon, 0.0, null, 5.0, t)).match!!.alongM }
+        var t = 0L
+        for (m in 1_000..5_000 step 50) at(m.toDouble(), t++ * 3_000)
+        assertEquals(5_000.0, at(5_000.0, t++ * 3_000), 20.0)
+        // Renamed: read again, with the place of the way back still remembered
+        val renamed = Track("new", spur.points)
+        e.setTrack(NavigationEngine.prepareTrack(renamed, false, emptyList(), 1_000.0))
+        assertEquals(5_000.0, at(5_000.0, t * 3_000), 20.0)
     }
 
     @Test fun `followed again on the last part of a loop, it still ends by itself`() {

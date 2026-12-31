@@ -18,9 +18,14 @@ import org.json.JSONObject
 object SettingsBackup {
     const val FILE_NAME = "northstar-settings.json"
     private val PREFS = listOf("ui", "graphhopper", "routing", "fuel", "trips", "modules", "remote", "group", "camera", "publiclands", "overlays", "dashApps", "tracks")
-    /** Files that also hold other things than settings: only these keys (the followed and hidden tracks stay out). */
-    private val ONLY = mapOf("tracks" to setOf("sort_by_date"))
-    private fun wanted(name: String, key: String) = ONLY[name]?.contains(key) ?: true
+    /** Files that also hold other things than settings: only these keys (the followed and hidden tracks and the navigation under way with its destination stay out). */
+    private val ONLY = mapOf(
+        "tracks" to mapOf("sort_by_date" to Boolean::class),
+        "routing" to mapOf("profile" to String::class, "avoid_motorways" to Boolean::class, "avoid_tolls" to Boolean::class, "avoid_bad_ways" to Boolean::class),
+    )
+    private fun wanted(name: String, key: String) = ONLY[name]?.containsKey(key) ?: true
+    /** The other files are read with [app.northstar.module.settingsPrefs], where a value of the wrong kind does no harm. */
+    private fun fits(name: String, key: String, v: Any) = ONLY[name]?.get(key)?.isInstance(v) ?: true
     private const val MAX_BYTES = 256 * 1024
 
     fun save(context: Context, uri: Uri) {
@@ -85,7 +90,7 @@ object SettingsBackup {
             p.edit(commit = true) {
                 for (k in old) remove(k)
                 for ((k, v) in values) {
-                    if (!wanted(name, k)) continue
+                    if (!wanted(name, k) || !fits(name, k, v)) continue
                     when (v) {
                         is Boolean -> putBoolean(k, v)
                         is Int -> putInt(k, v)

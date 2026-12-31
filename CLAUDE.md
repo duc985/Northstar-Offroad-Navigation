@@ -356,6 +356,7 @@ Neue Funktionen bekommen eine eigene Datei statt bestehende große Dateien zu ve
   Core-Seiten (Tracks, Maps, Map style, Cockpit).
 - Alle Module sind standardmäßig aus (Ausnahme `alwaysOn`: Offline-Routing, kommt mit den Karten); ein abgeschaltetes Modul führt keinen Code aus. Fehler in Modulen dürfen die
   Navigation nie stoppen.
+- Einstellungen, die im Backup sind, immer über `settingsPrefs(name)` (module-api) lesen: Eine beschädigte Datei führt sonst bei jedem Start zum Absturz.
 - Neues Modul: siehe "Adding a module" in `MODULES.md`.
 
 ## Produktprinzipien

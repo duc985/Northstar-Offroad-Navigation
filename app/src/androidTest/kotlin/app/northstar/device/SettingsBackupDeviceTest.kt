@@ -46,6 +46,7 @@ class SettingsBackupDeviceTest {
     fun tracksAndPositionsStayOut() {
         prefs("tracks").edit().putString("active", "secret.gpx#0").putBoolean("sort_by_date", true).commit()
         prefs("destination").edit().putString("name", "Home").commit()
+        prefs("routing").edit().putString("dest_name", "Home").putString("profile", "ROAD").commit()
         SettingsBackup.save(context, uri)
         val text = file.readText()
         assertTrue("sort_by_date" in text)
