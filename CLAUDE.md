@@ -243,8 +243,9 @@ ganzen Karte auch "Back to track"; die Zielkarte links fehlt dann. Eine Tankstel
 
 Zur Tankstelle und zurück: Tipp auf "Fuel on track"/"Fuel nearby" öffnet die Tankstelle, "Offline"/"Online" startet die Route. Der verlassene Track mit Richtung
 und Abzweigstelle bleibt in `routing/TrackDetour.kt` (Prefs "trackDetour", nicht im Backup, nach 36 h vergessen; Logik core `nav/LeftTrack.kt`), nur für Ziele der Art "fuel".
-Stehen an der Tankstelle gilt als angekommen. Danach Karte `screen/BackToTrackCard.kt`: "Where you turned off" oder "Nearest point ahead" (nur ab 300 m weiter), mit demselben
+Stehen an der Tankstelle gilt als angekommen. Danach Karte `screen/BackToTrackCard.kt`: "Nearest point" (ganzer Track, auch schon gefahren; ab 100 m neben der Abzweigstelle, "skips"/"repeats") vor "Where you turned off", über 10 km oder wenn die Straße dorthin über die Abzweigstelle führt umgekehrt (`LeftTrack.nearestFirst`, `routing/WayBackCheck.kt` rechnet im Stand einmal offline, unterwegs beim Öffnen der Auswahl), mit demselben
 Router; auf der Karte allein öffnet Remote A die Auswahl. ✕ fragt nach (`ForgetWayBackDialog`). Am Track folgt Northstar ab dieser Stelle weiter (`resumeAtM`), nicht ab dem nächsten Punkt irgendwo.
+Fährt man auf dem Rückweg einfach am Track weiter, gilt er als erreicht, sobald die Route auf dem Track verlassen ist, sonst nach 100 m (core `nav/TrackRejoin.kt`).
 
 Tankstellen heißen überall "Fuel on track" (nächste am Track, Strecke am Track) und "Fuel nearby" (nächste rundherum, Luftlinie). Es steht immer nur eine da: "Fuel nearby" (mit Richtungspfeil) nimmt den Platz von "Fuel on track" ein,
 wenn sie deutlich näher ist; auf der ganzen Karte in der Fahrt-Box, eigene Karte nur ohne Box und abseits des Tracks. Nur neben der Tankwarnung (die gilt der Tankstelle am Track) bleibt sie dazu stehen. Farbe bei "Fuel nearby":

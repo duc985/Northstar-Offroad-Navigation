@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.core.content.edit
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
+import app.northstar.core.nav.JoinPoint
 import app.northstar.core.nav.NavState
 import app.northstar.core.nav.isCurrent
 import app.northstar.core.route.RerouteGate
@@ -86,6 +87,11 @@ object RouteNavigator {
     private var gate = RerouteGate()
     private var hold = RerouteHold()
     private var requests = 0
+    /** The route being computed replaces the one under way, from here. */
+    private var rerouting = false
+    private val wayBackCheck = WayBackCheck(scope)
+    /** Which way back comes first ([WayBackCheck]). */
+    internal val wayBack: StateFlow<WayBackCheck.Result> get() = wayBackCheck.result
     /** Navigation saved before a restart, continued with the first position. */
     private var resume: Saved? = null
 
@@ -306,8 +312,10 @@ object RouteNavigator {
         _busy.value = if (reroute) "Recalculating ${provider.label.lowercase()} …" else "Routing ${provider.label.lowercase()} …"
         val avoid = _avoid.value
         computing = provider
+        rerouting = reroute
         job = scope.launch {
             try {
+                wayBackCheck.stop()
                 val route = runRouter { provider.route(from, GeoPoint(destination.lat, destination.lon), profile, heading, avoid) }
                 withContext(Dispatchers.IO) { routeFile().writeText(RouteGpx.write(route, "Route: ${destination.name}")) }
                 gate = RerouteGate(minIntervalMs = if (provider.online) 60_000 else 20_000)
@@ -338,9 +346,25 @@ object RouteNavigator {
         }
     }
 
+    private fun compareWaysBack(s: NavState) = wayBackCheck.update(
+        TrackDetour.back.value, GeoPoint(s.fix.lat, s.fix.lon),
+        idle = _busy.value == null && resume == null && readyWithFix == null && (wayBackCheck.hold || _active.value == null && s.speedMps < STANDING_MPS),
+        { providers().firstOrNull { !it.online } }, _profile.value, _avoid.value,
+    )
+
+    /** The choice of the ways back is [open] in a dialog, maybe on the way to the station: compared from here, at once. */
+    internal fun choosingWayBack(open: Boolean) {
+        val s = LocationHub.state.value
+        // An answer for another place goes first, one for here stays
+        if (open) s?.let(::compareWaysBack)
+        wayBackCheck.hold = open
+        if (open) s?.let(::compareWaysBack)
+    }
+
     /** Every navigation result: arrived? off the route long enough to compute it again? */
     private fun onNavigation(s: NavState) {
         TrackDetour.onNavigation(s)
+        compareWaysBack(s)
         readyWithFix?.let { w ->
             readyWithFix = null; _busy.value = null
             // Following something else by now: the rider changed their mind
@@ -349,20 +373,17 @@ object RouteNavigator {
         }
         resume?.let { r -> if (_busy.value == null) { resume = null; resume(r, s) }; return }
         val a = _active.value ?: return
-        if (_busy.value != null || !following(a)) return
+        if (!following(a) || _busy.value != null && !rerouting) return
+        // Also while the route is computed again: just then the rider has left it
+        TrackDetour.rejoinedAt(a, s)?.let { trackReached(a, a.then!!.copy(alongM = it)); return }
+        if (_busy.value != null) return
         val m = s.match ?: return
         if (m.remainingM < ARRIVED_M || a.then == null && isAtFuel(a.destination, s)) {
             val then = a.then
             if (then == null) {
                 arrived(a.destination)
             } else {
-                // At the track's start: the route leaves the list and the track is followed
-                _messages.tryEmit("Track reached – following ${a.destination.name}")
-                job?.cancel(); job = null
-                _active.value = null
-                routeFile().delete()
-                Saved.clear(prefs())
-                _follow.value = FollowRequest(then.key, ++requests, then.reversed, then.alongM)
+                trackReached(a, then)
             }
             return
         }
@@ -377,6 +398,16 @@ object RouteNavigator {
             gate.routed(now)
             recalculate(a, s)
         }
+    }
+
+    /** The route leaves the list and the track is followed. */
+    private fun trackReached(a: Active, then: TrackRef) {
+        _messages.tryEmit("Track reached – following ${a.destination.name}")
+        cancelRouting()
+        _active.value = null
+        routeFile().delete()
+        Saved.clear(prefs())
+        _follow.value = FollowRequest(then.key, ++requests, then.reversed, then.alongM)
     }
 
     /** Short: Android cuts a toast after two lines. The button is on the destination's card, or in the dialog the rider came from. */
@@ -403,15 +434,13 @@ object RouteNavigator {
     }
 
     /**
-     * Back to the track that was left for a fuel station, with the router that led there: to the turn-off, or [ahead] to the
-     * nearest point further along it. Then the track is followed again in the same direction.
+     * Back to the track that was left for a fuel station, with the router that led there. [to]: one of the
+     * two places in [TrackDetour.back], as the rider saw it on the button. Then the track is followed again in the same direction.
      */
-    fun backToTrack(ahead: Boolean) {
+    fun backToTrack(to: JoinPoint) {
         val fix = LocationHub.state.value?.fix
         if (fix == null) { _messages.tryEmit("No GPS position yet – wait for GPS, then try again"); return }
         val left = TrackDetour.state.value ?: return
-        val back = TrackDetour.back.value ?: return
-        val to = back.ahead?.takeIf { ahead } ?: back.turnOff
         val then = left.track.copy(alongM = to.alongM)
         val p = provider(left.provider)
         // Switched off meanwhile: with the track followed again its red warning leads back, with a router to choose
@@ -486,5 +515,5 @@ object RouteNavigator {
     internal const val NEAR_M = 150.0
     /** Standing this close to a fuel station (its middle on the map) is being there. */
     private const val AT_FUEL_M = 60.0
-    private const val STANDING_MPS = 1.0
+    internal const val STANDING_MPS = 1.0
 }

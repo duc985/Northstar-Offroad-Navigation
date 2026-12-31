@@ -299,8 +299,11 @@ internal fun MapOverlays(
         val dockSettings: (() -> Unit)? = if (mapOnly) ({ onSettingsAt(null) }) else null
         val fit = (minOf(DOCK_MAX_WIDTH, maxWidth - DOCK_MARGIN * 2) - DOCK_PADDING * 2) / (7 + moduleButtons.size + listOfNotNull(dockBack, dockSettings).size) - 1.dp
         val buttonSize = minOf(if (compact) 60.dp else 72.dp, fit).coerceAtLeast(40.dp)
-        // Height of the menu bar while it is visible (other bottom elements move up by this much)
-        val barLift by animateDpAsState(if (dock.visible) buttonSize + 44.dp else 0.dp, label = "barLift")
+        // Height of the menu bar while it is visible (other bottom elements move up by this much). Its place stays free while
+        // the way back to the track is offered: those buttons must not move away under the rider's glove
+        val waysBack by app.northstar.routing.TrackDetour.back.collectAsState()
+        val wayBackOffered = waysBack != null && routeActive == null && tracks.activeKey == null
+        val barLift by animateDpAsState(if (dock.visible || wayBackOffered) buttonSize + 44.dp else 0.dp, label = "barLift")
 
         AndroidView(factory = { map.view }, modifier = Modifier.fillMaxSize())
         // Off-track warning: a red frame around the map as long as the followed track is left
