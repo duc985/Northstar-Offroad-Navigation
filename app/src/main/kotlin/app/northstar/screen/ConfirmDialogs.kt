@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import app.northstar.fuel.FuelTrip
 import app.northstar.routing.RouteNavigator
 import app.northstar.routing.TrackDetour
 import app.northstar.ui.NorthstarColors
@@ -73,6 +74,15 @@ internal fun RouteReadyDialog(tracks: TrackController) {
     ToolDialog("Routing files are ready", { RouteNavigator.dropReady() }, maxWidth = 520.dp) {
         ToolHint("Start route to ${goal.destination.name}?")
         Answers("Not now", { RouteNavigator.dropReady() }, "Start route") { RouteNavigator.startReady() }
+    }
+}
+
+/** "Filled up" in the settings asks like the button on the dashboard: a wrong tap would show a full tank. */
+@Composable
+internal fun FilledUpDialog(onDismiss: () -> Unit) {
+    ToolDialog("Filled up?", onDismiss, maxWidth = 520.dp) {
+        ToolHint("Northstar then reckons with a full tank.")
+        Answers("Cancel", onDismiss, "Tank full", NorthstarColors.Trail, NorthstarColors.Night) { onDismiss(); FuelTrip.refuel() }
     }
 }
 

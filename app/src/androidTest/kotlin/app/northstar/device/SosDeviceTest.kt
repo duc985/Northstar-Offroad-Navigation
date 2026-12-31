@@ -16,6 +16,8 @@ import app.northstar.settings.ScreenOrientation
 import app.northstar.settings.Settings
 import java.io.File
 import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,6 +58,20 @@ class SosDeviceTest {
         instrumentation.runOnMainSync { LastPosition.init(context) }
         screen.waitFor("NO GPS NOW · last position, less than 1 min old", 10_000)
         screen.waitFor("30.12345, -40.54321", 5_000)
+    }
+
+    /** A tap beside the buttons leaves the position on the screen, "Close" takes it away. */
+    @Test
+    fun closesOnlyWithClose() {
+        screen.press("SOS")
+        screen.waitFor("NO POSITION KNOWN", 10_000)
+        SystemClock.sleep(1_000)
+        screen.device.click(screen.device.displayWidth / 2, screen.device.displayHeight / 3)
+        SystemClock.sleep(1_000)
+        assertTrue("still open", screen.shows("NO POSITION KNOWN"))
+        screen.press("Close")
+        SystemClock.sleep(1_000)
+        assertFalse("closed", screen.shows("NO POSITION KNOWN"))
     }
 
     private fun location(on: Boolean) {

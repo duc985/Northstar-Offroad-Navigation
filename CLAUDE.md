@@ -171,12 +171,12 @@ screen/               Kartenbildschirm: NavigationScreen (Aufbau), MapOverlays (
                       UprightDashboard (Dashboard im Hochformat, Tablet und Handy: Karte oben, Leiste mit Tempo/Kurve/Motorwerten auf jeder Seite, darunter die Seite, die
                       "Home" wechselt: Fahren, Tank, Apps; Maße, Mindestgrößen und Seitenfolge in core `UprightLayout.kt`, unter 520 dp Breite `narrow` = Handy: fünf Knöpfe,
                       ganze Karte über den Knopf auf der Karte; zu wenig Höhe = Karte mit PortraitBar wie bisher; der Rahmen der Remote beginnt dort auf "Home"),
-                      ShrinkingGaps (Zeilen im Tankpanel rücken bei wenig Höhe zusammen, "Reset" bleibt ganz),
+                      ShrinkingGaps (Zeilen im Tankpanel rücken bei wenig Höhe zusammen, "Filled up" bleibt ganz),
                       DashGauges (Tank-Skala E–F mit Symbolen; Blau GAUGE_BLUE in jedem Akzent),
                       MapToolButtons (gemeinsamer ToolDialog; GPX/Lupe/Layer sitzen in der Popup-Leiste "Dock" in MapOverlays), SearchDialog (+ DestinationCard),
                       ThemeDialog (Kartenthema wählen/importieren), TopStatusBar (Statuszeile: schmaler eigener Streifen ganz oben, der Rest liegt darunter; links Akku, Uhr, Modul-Marker,
                       Sonnenuntergang, Mitte GPS + Höhe, rechts Bluetooth-Geräte: OBD2 aus den Settings, Module über `device` (Remote, LoRa),
-                      blau = verbunden, grau = nicht; Darstellung in ui/StatusLine.kt. Kein "OBD2" mehr an der Drehzahlskala, Adapter in Settings › OBD2)
+                      blau = verbunden, grau = nicht; Darstellung in ui/StatusLine.kt. Ohne Motordaten (`Settings.engineData`) gibt es weder Drehzahlskala noch Motorzeile, Karte und Panels sind dann höher. Kein "OBD2" mehr an der Drehzahlskala, Adapter in Settings › OBD2)
                       AppsDashboard (zweites Dashboard: "Home" schaltet um – Karte + Lieblings-Apps + ein Widget, ohne Tempo/Tank/Drehzahl;
                       Schalter Settings › Dashboard "Apps dashboard"; Logik in apps/DashApps.kt (Favoriten) und apps/DashWidget.kt
                       (AppWidgetHost, Widget-ID in Prefs "dashWidget", nicht im Backup; Favoriten in Prefs "dashApps", im Backup))
@@ -270,8 +270,8 @@ Auge sitzen an jedem POI (`ui/PoiRow.kt`), "My POIs" selbst hat nur den Pfeil. �
 zurückgelesen), Symbol als GPX-`<sym>` (`PoiSymbols.symOf`), Sichtbarkeit pro POI über Position + Beschreibung (`gpx/PoiVisibility.kt`).
 Datei mit Tracks und POIs: der Mülleimer löscht nur den Teil, an dem er sitzt (core `gpx/GpxParts.kt`, Prefs "tracks" `removed_parts`); die Datei bleibt
 ganz, damit Umbenennen oder POI-Änderungen nie eine halbe Datei in den Sync-Ordner schreiben. Erneuter Import oder Änderung dort bringt den Teil zurück.
-Trip 1/2 (`screen/TripRow.kt`): Tippen markiert nur; "Reset" setzt die markierten Trips zurück, ohne Markierung den Tank (mit Rückfrage), nie beides (core `TripMarks.kt`; Markierung verfällt nach 15 s).
-Tankbalken: 50-km-Segmente aus core `Fuel.kt` (`FuelGauge.segments`). Ruhe beim Tanken: core `route/RerouteHold.kt`,
+Trip 1/2 (`screen/TripRow.kt`): Tippen markiert nur; der Knopf darunter heißt dann "Reset Trip …", ohne Markierung "Filled up" für den Tank (mit Rückfrage), nie beides (core `TripMarks.kt`; Markierung verfällt nach 15 s).
+Tankbalken: 50-km-Segmente aus core `Fuel.kt` (`FuelGauge.segments`), alle gefüllten in der Farbe der Reichweite, der leere Rest neutral (Gelb und Rot nur, wenn sie stimmen). Ruhe beim Tanken: core `route/RerouteHold.kt`,
 Tankstellen/Parkplätze aus der Karte über `routing/StopFinder.kt`. Aufnahme-Knopf in der Dock-Leiste = `mapButton` der
 Modul-API: startet; läuft die Aufnahme, öffnet er das Feld `RecordingPanel.kt` (Distanz, Pause/Resume, Finish mit Rückfrage Cancel/Save, Add waypoint; bleibt offen bis ✕; die eigene Position rückt darüber, core `nav/LookAhead.kt`).
 Pause = neues GPX-Segment, übersteht einen Neustart; Wegpunkte liegen bis zum Stoppen neben der Aufnahme (`.gpx.wpt`) und kommen dann
@@ -282,15 +282,15 @@ Motorwerte statt vom OBD2-Adapter aus der WunderLINQ-App (Settings › OBD2, `wu
 deren Broadcast (nicht vertrauenswürdig, Prüfung und Verfall in core `obd/BikeData.kt`: die App wiederholt alte Werte), Anzeige über `ObdHub.state`,
 Reichweite über `FuelTrip.setBikeRange` (dann ohne "~"); keine Fehlercodes (`readsFaults`).
 OBD2-Fehlerspeicher: core `obd/Dtc.kt` (`DtcMonitor`: erst nach 2 min Motorlauf, Fehler zählt nach zwei Abfragen
-in Folge), Motorlampe und Popup in `obd/EngineFault.kt` (nur auf dem Dashboard mittig unter Kühlwasser und Batterie unten im Tempo-Panel, nicht auf der Karte;
-immer da, auch ohne OBD2: hellgrau ohne Fehler, gelb mit Fehler), Texte in `assets/obd_dtc_en.json`.
+in Folge), Motorlampe und Popup in `obd/EngineFault.kt` (nur auf dem Dashboard zwischen Kühlwasser und Batterie unten im Tempo-Panel, nicht auf der Karte;
+nur mit eingeschalteten Motordaten (`Settings.engineData`), dann immer da: hellgrau ohne Fehler, gelb mit Fehler), Texte in `assets/obd_dtc_en.json`.
 
 Absturzbericht: `crash/CrashLog.kt` (Handler, als Erstes in `NorthstarApp.onCreate`) schreibt nach `files/crash/`, die letzten drei bleiben; nach dem
 Neustart einmal ein Hinweis auf der Karte, sonst Settings › System (`crash/CrashUi.kt`). Text und Ablage in core `crash/`. Der Bericht landet in
 öffentlichen Issues: Meldungen von Exceptions nur aus der festen Liste in `CrashReport` (Laufzeitfehler von Java/Kotlin), nie eigene, sie könnten Orte
 oder Tracknamen enthalten. Release-Builds sind deshalb nicht verschleiert (`-dontobfuscate`); genaue Zeilen: `retrace`, siehe `app/proguard-rules.pro`.
 
-SOS-Bildschirm (`screen/SosCard.kt`): "Share position" teilt Text statt Bild (core `EmergencyMessage.kt`: reines ASCII, aktuelle Position passt in eine
+SOS-Bildschirm (`screen/SosCard.kt`): schließt nur über "Close" oder Zurück, nie durch einen Tipp daneben. "Share position" teilt Text statt Bild (core `EmergencyMessage.kt`: reines ASCII, aktuelle Position passt in eine
 SMS; ohne aktuelles GPS steht das mit dem Alter in der Nachricht). Position nur aus `location/LastPosition.kt` (zuletzt wirklich vom GPS gemessen, Logik core `nav/LastFix.kt`,
 Prefs "lastFix", nicht im Backup), nie aus `Settings.lastPosition()` (nur die Kartenmitte für den nächsten Start) und nie aus einer simulierten Fahrt; gibt es keine, steht das groß da.
 Über LoRa gehen auf Tippen nur aktuelle, gemessene Positionen hinaus (`GpsFix.forRadio`); nur "Breakdown / help!" nimmt auch eine alte mit, im Text mit ihrem Alter

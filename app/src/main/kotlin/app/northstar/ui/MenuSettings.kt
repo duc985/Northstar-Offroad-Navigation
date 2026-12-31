@@ -275,6 +275,8 @@ private val POI_COLORS = listOf(
 @Composable
 private fun FuelSettings() {
     val trip by FuelTrip.state.collectAsState()
+    var asking by remember { mutableStateOf(false) }
+    if (asking) app.northstar.screen.FilledUpDialog { asking = false }
     Card {
         if (units.gallons) {
             // Stored in liters: steps of 0.1 gal and 1 mpg, snapped so the shown number moves by exactly one step
@@ -301,7 +303,7 @@ private fun FuelSettings() {
                 "Since fill-up ${units.distance(trip.sinceRefuelKm * 1000, 1)} · today ${units.distance(trip.todayKm * 1000, 1)}",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { FuelTrip.refuel() }) { Text("Reset") }
+            TextButton(onClick = { asking = true }) { Text("Filled up") }
         }
     }
     Hint("Fuel left and range on the dashboard are estimated from these values and the distance ridden since the last fill-up.")

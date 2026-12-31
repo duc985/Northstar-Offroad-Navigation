@@ -9,7 +9,7 @@ class TripMarksTest {
     @Test
     fun `nothing marked is the tank`() {
         assertTrue(TripMarks().tank)
-        assertEquals("Reset", TripMarks().label)
+        assertEquals("Filled up", TripMarks().label)
     }
 
     @Test

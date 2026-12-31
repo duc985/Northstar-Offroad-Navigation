@@ -29,7 +29,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,7 +41,6 @@ import app.northstar.core.nav.TrackMatch
 import app.northstar.core.units
 import app.northstar.fuel.FuelTrip
 import app.northstar.obd.ObdHub
-import app.northstar.obd.ObdLink
 import app.northstar.settings.Settings
 import app.northstar.ui.GearButton
 import app.northstar.ui.MapNumber
@@ -121,7 +119,7 @@ private fun Strip(data: UprightData, narrow: Boolean, modifier: Modifier) {
             nav, data.match.takeIf { nav != null }, data.screenUpDeg, Modifier.weight(1f).fillMaxHeight(), data.onBackToTrack,
             figure = if (narrow) 28.sp else 32.sp, narrow = narrow,
         )
-        EngineLine(data.settings.coolantWarnC, Modifier, stacked = true)
+        if (data.settings.engineData) EngineLine(data.settings.coolantWarnC, Modifier, stacked = true)
     }
 }
 
@@ -130,8 +128,8 @@ private fun Strip(data: UprightData, narrow: Boolean, modifier: Modifier) {
 private fun RidePage(data: UprightData, narrow: Boolean, modifier: Modifier) {
     val obd by ObdHub.state.collectAsState()
     Column(modifier.panel().padding(if (narrow) 10.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(if (narrow) 6.dp else 8.dp)) {
-        RevBar(
-            rpm = obd.rpm, maxRpm = data.settings.maxRpm, link = obd.link.takeIf { data.settings.engineData } ?: ObdLink.OFF,
+        if (data.settings.engineData) RevBar(
+            rpm = obd.rpm, maxRpm = data.settings.maxRpm, link = obd.link,
             modifier = Modifier.fillMaxWidth().height(if (narrow) 50.dp else 58.dp).notFramed().clickable(onClickLabel = "OBD2 settings") { data.onSettings(SettingsSection.OBD) },
         )
         if (narrow) {
@@ -145,7 +143,7 @@ private fun RidePage(data: UprightData, narrow: Boolean, modifier: Modifier) {
     }
 }
 
-/** Everything about the tank, the trip meters and "Reset" after a fill-up. */
+/** Everything about the tank, the trip meters and "Filled up" after a fill-up. */
 @Composable
 private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
     val trip by FuelTrip.state.collectAsState()
@@ -165,7 +163,7 @@ private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
                 Figure("Tank", tank.substringBefore(" ·"), Modifier.weight(1f))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FuelReset(Modifier.weight(1f), marks, 48.dp, short = true)
+                FuelReset(Modifier.weight(1f), marks, 48.dp)
                 gear()
             }
         } else {
@@ -187,8 +185,8 @@ private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
             }
             NextFuel(data, Modifier.fillMaxWidth().height(46.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FuelReset(Modifier.weight(1f), marks, short = true)
-                Column(Modifier.weight(1f)) {
+                FuelReset(Modifier.weight(1f), marks)
+                if (data.match != null) Column(Modifier.weight(1f)) {
                     TrackEndRow(data.nav, data.match, data.tracks, data.settings.timeLeft, Modifier.fillMaxWidth(), data::changeTime)
                 }
             }
@@ -213,10 +211,10 @@ private fun Tank(data: UprightData, narrow: Boolean, modifier: Modifier) {
         }
     }
     if (narrow) Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        FuelScale(g.segments(), share, Modifier.weight(1f), middle = "$left ${units.volumeUnit}")
+        FuelScale(g.segments(), share, color, Modifier.weight(1f), middle = "$left ${units.volumeUnit}")
         range()
     } else Column(modifier, verticalArrangement = Arrangement.SpaceEvenly) {
-        FuelScale(g.segments(), share, Modifier.fillMaxWidth())
+        FuelScale(g.segments(), share, color, Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             Text(left, color = Color.White, fontSize = 30.sp, style = MapNumber, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
             Text(" ${units.volumeUnit}", color = NorthstarColors.Muted, fontSize = 15.sp, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
@@ -226,12 +224,17 @@ private fun Tank(data: UprightData, narrow: Boolean, modifier: Modifier) {
     }
 }
 
-/** The trip box: arrival, time and way still to go, the bar, unpaved ways, "save this place" and "End". */
+/** The trip box: arrival, time and way still to go, the bar, unpaved ways, "save this place" and "End"; without a track today's kilometers. */
 @Composable
 private fun Left(data: UprightData, modifier: Modifier) {
     val ahead = trackAhead(data.nav, data.tracks)
     Column(modifier.box().padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.Center) {
-        if (ahead == null) Text("No track followed", color = NorthstarColors.Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        // Without a track the strip above says so already: here what the day was so far
+        if (ahead == null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val fuel by FuelTrip.state.collectAsState()
+            Figure("Today", units.distance(fuel.todayKm * 1000, 1), Modifier.weight(1f))
+            Figure("Since fill-up", units.distance(fuel.sinceRefuelKm * 1000, 1), Modifier.weight(1f))
+        }
         else TripTile(ahead, data.trip, Modifier.fillMaxSize())
     }
 }
