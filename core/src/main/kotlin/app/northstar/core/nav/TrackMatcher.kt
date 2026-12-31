@@ -73,6 +73,8 @@ class TrackMatcher(
     private val grid: Map<Long, IntArray> = buildGrid()
 
     private var lastAlong: Double? = null
+    /** Where along the track the last position was; null = none yet. */
+    val alongM: Double? get() = lastAlong
     private var offTrack = false
     private var farCount = 0
     private val recentDistances = ArrayDeque<Double>()

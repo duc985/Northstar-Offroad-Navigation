@@ -27,6 +27,7 @@ import app.northstar.core.camera.RemotePlan
 import app.northstar.core.camera.RidingGate
 import app.northstar.core.gopro.DemoGoProRadio
 import app.northstar.module.MapNote
+import app.northstar.module.settingsPrefs
 import app.northstar.ui.NorthstarColors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -133,7 +134,7 @@ internal object CameraHub {
 
     // ---- settings ----
 
-    private fun settings(c: Context): SharedPreferences = c.getSharedPreferences("camera", Context.MODE_PRIVATE)
+    private fun settings(c: Context): SharedPreferences = c.settingsPrefs("camera")
 
     /** What belongs to this device and this moment: not in the settings file. */
     private fun state(c: Context): SharedPreferences = c.getSharedPreferences("cameraState", Context.MODE_PRIVATE)

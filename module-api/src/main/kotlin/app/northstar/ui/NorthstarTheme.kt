@@ -40,6 +40,8 @@ object NorthstarColors {
     val Muted = Color(0xFFD8E8ED)
     val Danger = Color(0xFFFF7A6B)
     val Warn = Color(0xFFFFB93C)
+    /** The field behind the symbol of "SOS": the same in every accent, so it is found at once. White symbol on it. */
+    val Sos = Color(0xFFC62828)
     /** Texts and symbols on a field in one of the signal colors ([Trail], [Warn], [Danger]). */
     val OnSignal = Color(0xFF1C1300)
     /** "follow paused" highlight on the menu bar. */

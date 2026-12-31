@@ -69,9 +69,10 @@ internal fun FuelNoticeRow(n: FuelNotice, modifier: Modifier, onOpen: (() -> Uni
         val style = LocalTextStyle.current.merge(TextStyle(fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold))
         val both = n.title() + (n.station?.let { " · $it" } ?: "")
         val fits = with(LocalDensity.current) { rememberTextMeasurer().measure(both, style, softWrap = false, maxLines = 1).size.width + 1 <= maxWidth.toPx() }
+        val room = maxWidth
         Column {
-            Text(if (fits) both else n.station ?: both, color = INK, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(n.margin(), color = INK, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (n.station == null) FitText(both, INK, style, room) else Text(if (fits) both else n.station ?: both, color = INK, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            FitText(n.margin(), INK, TextStyle(fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold), room)
         }
     }
     n.distanceM?.let { m ->
