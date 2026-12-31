@@ -10,6 +10,7 @@ import app.northstar.core.distanceMeters
 import app.northstar.core.nav.JoinPoint
 import app.northstar.core.nav.NavState
 import app.northstar.core.nav.isCurrent
+import app.northstar.core.route.ParkedThere
 import app.northstar.core.route.RerouteGate
 import app.northstar.core.route.RerouteHold
 import app.northstar.core.route.Route
@@ -86,6 +87,7 @@ object RouteNavigator {
     private var computing: RouteProvider? = null
     private var gate = RerouteGate()
     private var hold = RerouteHold()
+    private var parked = ParkedThere()
     private var requests = 0
     /** The route being computed replaces the one under way, from here. */
     private var rerouting = false
@@ -231,14 +233,20 @@ object RouteNavigator {
         _profile.value = RouteProfile.entries.firstOrNull { it.name == prefs.getString("profile", null) } ?: RouteProfile.ROAD
         _avoid.value = RouteAvoid(prefs.getBoolean(AVOID_MOTORWAYS, false), prefs.getBoolean(AVOID_TOLLS, false))
         TrackDetour.init(context)
-        resume = if (routeFile().exists()) Saved.read(prefs) else null
-        if (resume == null) routeFile().delete()
+        restore(context)
         scope.launch { LocationHub.state.collect { s -> if (s != null) onNavigation(s) } }
         scope.launch { _missingFiles.collectLatest { m -> if (m != null) {
             awaitFiles(DownloadHub.jobs, m.names, oldDownloads) { waiting?.write(waitingPrefs()) }
             filesLoaded()
         } } }
         scope.launch { restoreWaiting() }
+    }
+
+    /** The navigation under way when the app was closed goes on with the first position. */
+    internal fun restore(context: Context) {
+        _active.value = null
+        resume = if (routeFile().exists()) Saved.read(context.getSharedPreferences("routing", Context.MODE_PRIVATE)) else null
+        if (resume == null) routeFile().delete()
     }
 
     fun setProfile(p: RouteProfile) {
@@ -287,8 +295,18 @@ object RouteNavigator {
         runCatching { computing?.cancel() }
     }
 
-    /** Ends the navigation: the route leaves the track list (and is no longer followed). */
+    /** Ends the navigation: the route leaves the track list (and is no longer followed), and its destination the map. */
     fun stop() {
+        (_active.value?.goal ?: Saved.read(prefs())?.goal)?.let(::forgetDestination)
+        endRoute()
+    }
+
+    /** The route to [goal] is over: its pin and card go too, unless the rider has chosen another destination meanwhile. */
+    private fun forgetDestination(goal: RouteGoal) {
+        if (goal.then == null && Destination.place.value?.let { RouteGoal(it).isSame(goal) } == true) Destination.set(null)
+    }
+
+    private fun endRoute() {
         cancelRouting()
         if (_active.value == null && !routeFile().exists()) return
         _active.value = null
@@ -321,9 +339,13 @@ object RouteNavigator {
                 gate = RerouteGate(minIntervalMs = if (provider.online) 60_000 else 20_000)
                 gate.routed(SystemClock.elapsedRealtime())
                 hold = RerouteHold()
+                if (!reroute) parked = ParkedThere()
                 leaving?.let { TrackDetour.begin(it, provider.label) }
                 then?.let(::leaveStation)
+                val before = _active.value?.goal
                 _active.value = Active(destination, provider, profile, route, avoid, then)
+                // On to a track instead: the route before is over
+                if (before?.isSame(RouteGoal(destination, then)) == false) forgetDestination(before)
                 Saved(destination, provider.label, profile, then).write(prefs())
                 _follow.value = FollowRequest(KEY, ++requests)
             } catch (e: RoutingException) {
@@ -378,7 +400,8 @@ object RouteNavigator {
         TrackDetour.rejoinedAt(a, s)?.let { trackReached(a, a.then!!.copy(alongM = it)); return }
         if (_busy.value != null) return
         val m = s.match ?: return
-        if (m.remainingM < ARRIVED_M || a.then == null && isAtFuel(a.destination, s)) {
+        val isParked = parked.update(distanceMeters(GeoPoint(s.fix.lat, s.fix.lon), GeoPoint(a.destination.lat, a.destination.lon)), s.speedMps, s.fix.receivedAtMs)
+        if (m.remainingM < ARRIVED_M || a.then == null && (isParked || isAtFuel(a.destination, s))) {
             val then = a.then
             if (then == null) {
                 arrived(a.destination)
@@ -418,8 +441,6 @@ object RouteNavigator {
     private fun arrived(destination: NamedPlace) {
         _messages.tryEmit("Arrived: ${destination.name}")
         stop()
-        // Its card makes way for the one that leads back to the track
-        if (TrackDetour.state.value != null && Destination.place.value?.let { RouteGoal(it).isSame(RouteGoal(destination)) } == true) Destination.set(null)
     }
 
     /**
@@ -464,17 +485,22 @@ object RouteNavigator {
         return track != null && !reversed && track.points.size == a.route.points.size
     }
 
+    private fun isNear(p: NamedPlace, s: NavState) = distanceMeters(GeoPoint(s.fix.lat, s.fix.lon), GeoPoint(p.lat, p.lon)) < NEAR_M
+
     /** The app was restarted during a navigation: computed again from here with the same router, if it is still on. */
     private fun resume(r: Saved, s: NavState) {
-        // Refuelled with the device off: there is no way to compute over a few metres
-        if (r.then == null && isAtFuel(r.destination, s)) { arrived(r.destination); return }
+        // Switched off on arrival, before the end of the route: there is no way to compute over a few metres
+        if (r.then == null && (isAtFuel(r.destination, s) || isNear(r.destination, s) && TrackDetour.state.value == null)) { arrived(r.destination); return }
         val provider = provider(r.provider)
-        if (provider == null) { stop(); return }
+        // Its destination stays: the rider can pick another router there
+        if (provider == null) { endRoute(); return }
         compute(provider, r.destination, r.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, r.then)
     }
 
     /** What is needed to continue a navigation after a restart (the route itself is computed again). */
     private class Saved(val destination: NamedPlace, val provider: String, val profile: RouteProfile, val then: TrackRef?) {
+        val goal get() = RouteGoal(destination, then)
+
         fun write(p: SharedPreferences) = p.edit {
             putString("dest_name", destination.name); putString("dest_kind", destination.kind)
             putString("dest_lat", destination.lat.toString()); putString("dest_lon", destination.lon.toString())

@@ -145,7 +145,7 @@ BRouter/GraphHopper, eigener JSON-Leser in `core/json/`), Ablauf in `app/…/rou
 wählt Offline oder Online immer selbst – nie automatisch umschalten. Die Route wird als `Northstar route.gpx` in die
 Trackliste geschrieben und wie ein Track verfolgt; abseits der Route wird mit demselben Router neu berechnet.
 "Start" auf einem Track routet zum Trackanfang und übergibt dort an den Track (`RouteNavigator.TrackRef`); eine
-laufende Navigation wird in den Prefs "routing" gemerkt und nach einem App-Neustart neu berechnet. "Avoid motorways"/"Avoid toll roads"
+laufende Navigation wird in den Prefs "routing" gemerkt und nach einem App-Neustart neu berechnet. Endet die Route (Ankunft, `RouteNavigator.stop()`, weiter zu einem Track), verschwindet auch ihr Ziel (Pin und Karte). Als angekommen gilt auch, wer 20 s höchstens 60 m neben dem Ziel steht (core `route/ParkedThere.kt`). "Avoid motorways"/"Avoid toll roads"
 stehen im Profil-Menü (`ProfileButton`, Prefs "routing"), Logik in core `route/RouteAvoid.kt`: BRouter bekommt die
 Schalter `avoid_motorways`/`avoid_toll` im Profiltext gesetzt (beide .brf deklarieren sie), GraphHopper ein Custom Model per
 POST (`ch.disable`). Vermeiden = starke Strafe (Faktor ~10 bzw. Priorität 0.01), nie Verbot – sonst gäbe es oft keine Route.
@@ -216,7 +216,7 @@ gelesen in `fuel/FuelStations.kt`, Logik in core `nav/NearestFuel.kt` (neu geles
 "Mark"-Knopf mehr). Punkt-Menü `screen/MapPoint.kt`: Karte verschoben (Hand/Joystick, `camera.follow` aus) →
 Fadenkreuz in der Kartenmitte; Tipp darauf, Remote A oder langer Druck auf die Karte öffnet "This point" (Name,
 "Save as POI", "Navigate here" = Ziel setzen + Route); Remote: A erneut/B schließt bzw. zurück zur Position. Tipp auf Track (auch den verfolgten) oder POI auf der Karte → Info mit
-"Start" bzw. "Navigate here" (`screen/MapInfo.kt`), auch ein POI genau unter dem Fadenkreuz. Reihenfolge der Treffer in `TracksLayer.onTap`: eigener POI,
+"Start" bzw. "Navigate here" (`screen/MapInfo.kt`), auch ein POI genau unter dem Fadenkreuz. Der Ziel-Pin liegt darüber und kommt zuerst: Tipp auf seinen Kopf (core `overlay/PinTap.kt`) öffnet `screen/DestinationInfo.kt`. Reihenfolge der Treffer in `TracksLayer.onTap`: eigener POI,
 Hindernis des gefolgten Tracks (F/G/B ab Zoom 13 → `screen/ObstacleDialog.kt`, Logik core `nav/ObstacleAhead.kt`),
 Karten-POI (gezeichnetes Symbol aus `map/SymbolLayer.kt`, was es ist: core `SpotLookup.placeAt`), Track (core `overlay/TrackTap.kt`), sonst Dock. Start-Dialog: Richtung (Forward/Reverse) und Einstieg (From the start/From here). Am Track (< 150 m) ist "From here" vorgewählt; das Routing wird dort nur blass, damit das Fenster nicht springt. Auto-Zoom
 behält eigene Zoomschritte als Offset (`MapCamera.zoomOffset`). Vor neuen Funktionen prüfen, ob es sie schon gibt.

@@ -31,20 +31,23 @@ internal class MapDialogs {
     var waysBack by mutableStateOf(false)
     /** "Discard the way back?" ([ForgetWayBackDialog]). */
     var forgetWay by mutableStateOf(false)
-    val infoOpen get() = waysBack || forgetWay || waypoint != null || place != null || track != null || obstacle != null
+    /** The info of the destination: its pin was tapped. */
+    var destination by mutableStateOf(false)
+    val infoOpen get() = destination || waysBack || forgetWay || waypoint != null || place != null || track != null || obstacle != null
     var location by mutableStateOf<LatLong?>(null)
         private set
 
     /** Opens the point menu for [ll] with a pin on the map. */
     fun openPoint(map: NorthstarMap, ll: LatLong) { location = ll; map.tracks.setPin(ll) }
 
-    /** Crosshair or remote A: a POI right under the crosshair opens its info, any other place the point menu. */
+    /** Crosshair or remote A: the destination or a POI right under the crosshair opens its info, any other place the point menu. */
     fun openCenter(map: NorthstarMap) {
         val center = map.center
         val own = map.tracks.waypointAt(center, CROSSHAIR_RADIUS)
         val symbol = map.tracks.mapSymbolAt(center, CROSSHAIR_RADIUS)
         val openSymbol = map.tracks.onSymbolTap
         when {
+            map.destinationLayer.isAt(center, CROSSHAIR_RADIUS) -> destination = true
             own != null -> waypoint = own
             symbol != null && openSymbol != null -> openSymbol(symbol) { openPoint(map, center) }
             else -> openPoint(map, center)
@@ -67,6 +70,7 @@ internal fun MapDialogsHost(
     val scope = rememberCoroutineScope()
     DisposableEffect(map) {
         var lookup: Job? = null
+        map.destinationLayer.onTap = { dialogs.destination = true }
         map.tracks.onWaypointTap = { dialogs.waypoint = it }
         map.tracks.onObstacleTap = { dialogs.obstacle = it }
         map.tracks.onSymbolTap = { at, pass ->
@@ -80,9 +84,10 @@ internal fun MapDialogsHost(
         map.tracks.onTrackTap = { key -> dialogs.track = key; dock.show() }
         map.tracks.onLongPressAt = { ll -> dialogs.openPoint(map, ll) }
         map.tracks.onMapTap = { dock.show() }
-        onDispose { map.tracks.onWaypointTap = null; map.tracks.onObstacleTap = null; map.tracks.onSymbolTap = null; map.tracks.onTrackTap = null; map.tracks.onLongPressAt = null; map.tracks.onMapTap = null }
+        onDispose { map.destinationLayer.onTap = null; map.tracks.onWaypointTap = null; map.tracks.onObstacleTap = null; map.tracks.onSymbolTap = null; map.tracks.onTrackTap = null; map.tracks.onLongPressAt = null; map.tracks.onMapTap = null }
     }
 
+    if (dialogs.destination) DestinationDialog(nav, map, tracks, onOpenModule, onNavigate = { camera.resumeFollow() }, savePoi) { dialogs.destination = false }
     dialogs.waypoint?.let { w ->
         MapPoiDialog(w, nav, map, onOpenModule, onNavigate = { camera.resumeFollow() }) { dialogs.waypoint = null }
     }
