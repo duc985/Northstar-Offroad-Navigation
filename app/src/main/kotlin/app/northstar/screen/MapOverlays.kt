@@ -277,7 +277,7 @@ internal fun MapOverlays(
     val mapOnly = !dash && !portraitBar
     LaunchedEffect(mapOnly) { if (mapOnly) { snapshotFlow { camera.menuOpen }.first { !it }; dock.show() } }
     val portraitBarHeight = upright?.bar?.dp ?: portraitBarHeight()
-    val barHeight = if (apps) DASH_BUTTONS_HEIGHT else DASH_BAR_HEIGHT
+    val barHeight = if (apps || !settings.engineData) DASH_BUTTONS_HEIGHT else DASH_BAR_HEIGHT
     val upperHeight = if (uprightPanels) (upright.map + UprightLayout.GAP).dp else maxHeight - if (barShown) barHeight else if (portraitBar) portraitBarHeight else 0.dp
     val mapWidth = if (dashPanels) maxWidth * 0.40f else maxWidth
     val gap = if (panels) 8.dp else 0.dp
@@ -488,7 +488,7 @@ internal fun MapOverlays(
         nav, gps, tracks, settings.coolantWarnC, { -camera.rotation.floatValue }, onSettingsAt,
         Modifier.align(Alignment.TopEnd).width(maxWidth - mapWidth).height(upperHeight).padding(start = gap, top = topGap, end = gap, bottom = gap),
         onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
-        nearestFuel = nearestFuel, onFuel = onFuel, fuelAhead = fuelAhead, notice = notice, timeLeft = settings.timeLeft, onTime = changeTime, tripBox = settings.aheadCard && nav?.match != null && tracks.activeKey != null,
+        nearestFuel = nearestFuel, onFuel = onFuel, fuelAhead = fuelAhead, notice = notice, timeLeft = settings.timeLeft, onTime = changeTime, tripBox = settings.aheadCard && nav?.match != null && tracks.activeKey != null, engine = settings.engineData,
     )
     if (ending) StopDialog(tracks, { if (routeActive != null) app.northstar.routing.RouteNavigator.stop() else onFollow(null, false) }) { ending = false }
     if (routeOptions) RouteOptionsDialog(tracks, onBlocked = { routeOptions = false; roadBlocked = true }) { routeOptions = false }
@@ -504,7 +504,7 @@ internal fun MapOverlays(
         upright?.let { BarPages(pages.indexOf(page), pages.size, fullMap, it.narrow, onHome) { fullMap = true } },
     )
     if (barShown) DashBar(
-        fullMap, settings, if (settings.appsDashboard) (if (apps) 1 else 0) else null, !apps,
+        fullMap, settings, if (settings.appsDashboard) (if (apps) 1 else 0) else null, !apps && settings.engineData,
         onHome, { fullMap = true }, onMenuAt, onSettingsAt,
         Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(barHeight),
     )

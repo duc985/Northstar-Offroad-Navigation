@@ -12,22 +12,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.dp
 import app.northstar.location.NavService
 import app.northstar.ui.Button
 import app.northstar.ui.OutlinedButton
 
 /**
- * What "Exit" does: a tap closes Northstar at once, the handlebar remote is asked first – one wrong press of A must not
- * end the navigation while riding.
+ * What "Exit" does: it asks first, by touch and with the handlebar remote – one wrong tap with a glove beside "Settings"
+ * must not end the navigation while riding.
  */
 @Composable
 internal fun rememberExit(): () -> Unit {
     val context = LocalContext.current
-    val input = LocalInputModeManager.current
     var asking by remember { mutableStateOf(false) }
     val exit = {
         NavService.stop(context)
@@ -41,5 +38,5 @@ internal fun rememberExit(): () -> Unit {
             Button({ asking = false; exit() }, Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Exit") }
         }
     }
-    return { if (input.inputMode == InputMode.Keyboard) asking = true else exit() }
+    return { asking = true }
 }

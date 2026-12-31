@@ -42,7 +42,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.northstar.obd.ObdHub
-import app.northstar.obd.ObdLink
 import app.northstar.settings.Settings
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -56,14 +55,14 @@ import kotlin.math.roundToInt
 
 /** Height of the dashboard's bottom part (rev bar + buttons). */
 internal val DASH_BAR_HEIGHT = 136.dp
-/** The apps dashboard has no rev bar: only the buttons. */
+/** Without the rev bar (apps dashboard, no engine data): only the buttons. */
 internal val DASH_BUTTONS_HEIGHT = 72.dp
 
 /**
  * Bottom of the dashboard: the rev bar (filled by the OBD2 adapter, [ObdHub]) and the
  * button bar: Home (dashboard), Map (map alone), GPX manager, SOS (position for rescue, [SosCard]), Apps (Android home screen), Settings, Exit.
  * With the apps dashboard on, Home toggles between the riding dashboard and the apps dashboard ([homePage] 0 / 1,
- * shown as two dots; null = no second dashboard); on the apps dashboard the rev bar is left out ([showRev]).
+ * shown as two dots; null = no second dashboard); on the apps dashboard and without engine data the rev bar is left out ([showRev]).
  */
 @Composable
 internal fun DashBar(
@@ -77,7 +76,7 @@ internal fun DashBar(
         var sos by remember { mutableStateOf(false) }
         if (sos) SosCard { sos = false }
         if (showRev) RevBar(
-            rpm = obd.rpm, maxRpm = settings.maxRpm, link = obd.link.takeIf { settings.engineData } ?: ObdLink.OFF,
+            rpm = obd.rpm, maxRpm = settings.maxRpm, link = obd.link,
             modifier = Modifier.fillMaxWidth().height(58.dp).notFramed().clickable(onClickLabel = "OBD2 settings") { onSettings(SettingsSection.OBD) },
         )
         Row(Modifier.fillMaxWidth().weight(1f).focusGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -85,7 +84,7 @@ internal fun DashBar(
             BarButton(NorthstarIcons.Home, "Home", !fullMap, m, dots = homePage, onClick = onHome)
             BarButton(NorthstarIcons.Map, "Map", fullMap, m, onClick = onMap)
             BarButton(NorthstarIcons.Route, "GPX", false, m.focusRequester(frame.dashboard.start)) { onMenuAt(MenuPage.TRACKS) }
-            BarButton(NorthstarIcons.Sos, "SOS", false, m) { sos = true }
+            BarButton(NorthstarIcons.Sos, "SOS", false, m, signal = NorthstarColors.Sos) { sos = true }
             BarButton(NorthstarIcons.Apps, "Apps", false, m) {
                 context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
@@ -96,7 +95,7 @@ internal fun DashBar(
 }
 
 @Composable
-private fun BarButton(icon: ImageVector, label: String, active: Boolean, modifier: Modifier, dots: Int? = null, onClick: () -> Unit) {
+private fun BarButton(icon: ImageVector, label: String, active: Boolean, modifier: Modifier, dots: Int? = null, signal: Color? = null, onClick: () -> Unit) {
     val touch = remember { MutableInteractionSource() }
     val focused by touch.collectIsFocusedAsState()
     val shape = RoundedCornerShape(14.dp)
@@ -108,7 +107,7 @@ private fun BarButton(icon: ImageVector, label: String, active: Boolean, modifie
         horizontalArrangement = Arrangement.Center,
     ) {
         val fg = if (focused) FocusInk else Color.White
-        ButtonSymbol(icon, label, focused, active)
+        ButtonSymbol(icon, label, focused, active, signal = signal)
         Text(label, color = fg, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp), maxLines = 1)
         // Which of the two dashboards is shown: the filled dot
         if (dots != null) Column(Modifier.padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

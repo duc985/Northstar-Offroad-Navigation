@@ -44,12 +44,12 @@ fun Modifier.shownMark(shown: Boolean): Modifier {
     }
 }
 
-/** The symbol of a button on its small field: in the accent color, filled with it on the [selected] button. */
+/** The symbol of a button on its small field: in the accent color, filled with it on the [selected] button; [signal]: a color of its own instead (SOS). */
 @Composable
-fun ButtonSymbol(icon: ImageVector, description: String?, focused: Boolean, selected: Boolean, size: Dp = 34.dp) {
+fun ButtonSymbol(icon: ImageVector, description: String?, focused: Boolean, selected: Boolean, size: Dp = 34.dp, signal: Color? = null) {
     val c = accentColors
     Box(
-        Modifier.size(size).background(if (focused) FocusInk else if (selected) c.accent else c.chip, RoundedCornerShape(size * 0.28f)),
+        Modifier.size(size).background(if (focused) FocusInk else signal ?: if (selected) c.accent else c.chip, RoundedCornerShape(size * 0.28f)),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, description, tint = if (selected && !focused) c.onAccent else c.ink, modifier = Modifier.size(size * 0.68f)) }
+    ) { Icon(icon, description, tint = if (signal != null) Color.White else if (selected && !focused) c.onAccent else c.ink, modifier = Modifier.size(size * 0.68f)) }
 }

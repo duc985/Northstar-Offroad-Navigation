@@ -46,9 +46,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Engine fault light, always there on the riding dashboard (also with OBD2 off): light gray like a lamp that is off,
- * yellow while the fault memory holds codes seen twice in a row. A tap opens them with the explanation and "Clear". Only on the
- * dashboard, above the temperature scale (not on the map).
+ * Engine fault light on the riding dashboard, there whenever engine data are turned on (`Settings.engineData`): light gray like
+ * a lamp that is off, yellow while the fault memory holds codes seen twice in a row. A tap opens them with the explanation and
+ * "Clear". Only on the dashboard, between coolant and battery (not on the map).
  */
 @Composable
 internal fun EngineFaultLight(modifier: Modifier = Modifier) {

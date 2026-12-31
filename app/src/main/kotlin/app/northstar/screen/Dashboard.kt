@@ -48,6 +48,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -98,7 +99,7 @@ private val PANEL_SHAPE = RoundedCornerShape(16.dp)
 private const val NO_VALUE = "–"
 private val FUEL_ROWS = ShrinkingGaps(8.dp)
 /** Height all rows of the fuel panel need with the nearest station and the fuel warning; more for a name that takes two lines ([InfoRow]). */
-private val ALL_FUEL_ROWS_HEIGHT = 373.dp
+private val ALL_FUEL_ROWS_HEIGHT = 360.dp
 private val TRACK_END_HEIGHT = 40.dp
 /** So much higher than its row is the fuel warning. */
 private val NOTICE_EXTRA = 26.dp
@@ -122,22 +123,24 @@ internal fun DashPanels(
     fuelAhead: FuelAhead? = null, notice: FuelNotice? = null, /** The time left instead of the arrival, a tap changes it. */ timeLeft: Boolean = false, onTime: () -> Unit = {},
     /** The trip box on the map shows the end of the track already. */
     tripBox: Boolean = false,
+    /** Engine data are turned on (OBD2 or WunderLINQ); without them there are no rows that could only show "–". */
+    engine: Boolean = true,
 ) {
     val match = nav?.match?.takeIf { tracks.activeKey != null }
     val ok = gps.gpsOk && nav != null
     // A group of its own for the remote's frame: left and right stay in the panels
     Row(modifier.focusGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SpeedPanel(nav.takeIf { ok }, match, coolantWarnC, screenUpDeg, { onSettings(SettingsSection.DASHBOARD) }, Modifier.weight(0.42f).fillMaxHeight(), onBackToTrack)
-        FuelPanel(nav, match, tracks, { onSettings(SettingsSection.FUEL) }, Modifier.weight(0.58f).fillMaxHeight(), nearestFuel, screenUpDeg, onFuel, fuelAhead, notice, timeLeft, onTime, trackEnd = !tripBox)
+        SpeedPanel(engine, nav.takeIf { ok }, match, coolantWarnC, screenUpDeg, { onSettings(SettingsSection.DASHBOARD) }, Modifier.weight(0.5f).fillMaxHeight(), onBackToTrack)
+        FuelPanel(nav, match, tracks, { onSettings(SettingsSection.FUEL) }, Modifier.weight(0.5f).fillMaxHeight(), nearestFuel, screenUpDeg, onFuel, fuelAhead, notice, timeLeft, onTime, trackEnd = !tripBox)
     }
 }
 
 // ---------------------------------------------------------------- speed
 
-/** Heading (gear at its right), speed, the next curve / way back to the track, then coolant, battery and the engine light. */
+/** Heading (gear at its right), speed, the next curve / way back to the track (the largest field: it is why one looks here), then coolant, engine light and battery ([engine]). */
 @Composable
 private fun SpeedPanel(
-    nav: NavState?, match: TrackMatch?, coolantWarnC: Int, screenUpDeg: () -> Float, onSettings: () -> Unit, modifier: Modifier,
+    engine: Boolean, nav: NavState?, match: TrackMatch?, coolantWarnC: Int, screenUpDeg: () -> Float, onSettings: () -> Unit, modifier: Modifier,
     onBackToTrack: (() -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier.panel().padding(12.dp)) {
@@ -153,18 +156,18 @@ private fun SpeedPanel(
                 GearButton("Dashboard settings", Modifier.align(Alignment.CenterEnd).notFramed(), onClick = onSettings)
             }
             Spacer(Modifier.weight(1f))
-            Text(nav?.let { "${units.speed(it.speedMps)}" } ?: NO_VALUE, color = Color.White, fontSize = (h.value * 0.24f).coerceIn(56f, 140f).sp, style = MapNumber, maxLines = 1)
+            Text(nav?.let { "${units.speed(it.speedMps)}" } ?: NO_VALUE, color = Color.White, fontSize = (h.value * 0.23f).coerceIn(56f, 140f).sp, lineHeight = (h.value * 0.21f).coerceIn(52f, 130f).sp, style = MapNumber, maxLines = 1)
             Text(if (nav?.fix?.simulated == true) "${units.speedUnit} · SIM" else units.speedUnit, color = NorthstarColors.Muted, fontSize = 16.sp)
             Spacer(Modifier.weight(1f))
-            Guidance(nav, match, screenUpDeg, Modifier.fillMaxWidth().height((h * 0.3f).coerceIn(84.dp, 140.dp)), onBackToTrack)
-            EngineLine(coolantWarnC, Modifier.fillMaxWidth().padding(top = 6.dp))
+            Guidance(nav, match, screenUpDeg, Modifier.fillMaxWidth().height((h * if (engine) 0.43f else 0.5f).coerceIn(84.dp, 240.dp)), onBackToTrack, figure = if (engine) 40.sp else 46.sp)
+            if (engine) EngineLine(coolantWarnC, Modifier.fillMaxWidth().padding(top = 6.dp))
         }
     }
 }
 
 /**
  * Coolant temperature and battery voltage from the OBD2 adapter as plain values with their symbols, the engine light
- * (OBD2 fault memory) centered below them; "–" while the adapter is not connected. Coolant: blue below [COLD_C] (still cold),
+ * (OBD2 fault memory) between them; "–" while the adapter is not connected. Coolant: blue below [COLD_C] (still cold),
  * red and blinking from the rider's [coolantWarnC] on (Settings › OBD2). Battery: red below [LOW_V] or above [HIGH_V] (battery failing / charging regulator).
  */
 @Composable
@@ -201,7 +204,7 @@ internal fun EngineLine(coolantWarnC: Int, modifier: Modifier, /** One below the
     } else Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // Half the panel each, both values the same size: smaller, never cut
-            val room = with(LocalDensity.current) { (maxWidth / 2 - ENGINE_ICON - ENGINE_GAP * 2).toPx() }
+            val room = with(LocalDensity.current) { ((maxWidth - LAMP) / 2 - ENGINE_ICON - ENGINE_GAP * 2).toPx() }
             val measurer = rememberTextMeasurer()
             val base = LocalTextStyle.current.merge(MapNumber)
             val k = shrinkToFit { k ->
@@ -209,11 +212,10 @@ internal fun EngineLine(coolantWarnC: Int, modifier: Modifier, /** One below the
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 EngineValue(NorthstarIcons.Thermometer, "Coolant", coolantText, coolantColor.copy(alpha = alpha), Modifier.weight(1f), font = ENGINE_FONT * k)
+                app.northstar.obd.EngineFaultLight(Modifier.size(LAMP))
                 EngineValue(NorthstarIcons.Battery, "Battery", voltText, voltColor, Modifier.weight(1f), font = ENGINE_FONT * k)
             }
         }
-        // Engine light centered below the two values
-        app.northstar.obd.EngineFaultLight()
     }
 }
 
@@ -224,6 +226,7 @@ private const val LOW_V = 12.5
 private const val HIGH_V = 14.7
 private val ENGINE_FONT = 26.sp
 private val ENGINE_ICON = 26.dp
+private val LAMP = 52.dp
 private val ENGINE_GAP = 6.dp
 
 @Composable
@@ -234,7 +237,7 @@ private fun EngineValue(icon: ImageVector, description: String, value: String?, 
     }
 }
 
-private val SMALL_LABEL = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold)
+private val SMALL_LABEL = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold)
 
 /** The next two hints (curves, roundabouts, turns) – or, off the track, red with the arrow back to it. */
 @Composable
@@ -262,15 +265,12 @@ internal fun Guidance(
                     DirectionArrow({ (match.bearingToTrackDeg - screenUpDeg()).toFloat() }, Color.White, Modifier.size(symbol))
                     Column {
                         FitText(distance(match.distanceToTrackM), Color.White, MapNumber.copy(fontSize = figure), room)
-                        // Short where the long one would be cut
-                        val long = "to track · tap: back ›"
-                        val longFits = !narrow && with(LocalDensity.current) { rememberTextMeasurer().measure(long, LocalTextStyle.current.merge(SMALL_LABEL), softWrap = false, maxLines = 1).size.width.toDp() } <= room
-                        FitText(if (back == null) "to track" else if (longFits) long else "tap: back ›", Color.White, SMALL_LABEL, room)
+                        FitText(if (back == null) "to track" else "Back to track", Color.White, SMALL_LABEL, room)
                     }
                 }
                 else -> Text(
                     when { nav == null -> "Waiting for GPS"; match == null -> if (nav.track != null) "…" else "No track followed"; else -> "Straight on" },
-                    color = NorthstarColors.Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                    color = NorthstarColors.Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -282,7 +282,7 @@ internal fun Guidance(
 /**
  * Fuel estimate: tank gauge, fuel left and range from the kilometers since the last fill-up, today's
  * kilometers, Trip 1 / Trip 2, the next station on the track, the nearest one (without a track, or nearer than that) and the arrival.
- * Tank size and consumption are set here (gear), "Reset" sets back the marked trips, or the tank (after a fill-up).
+ * Tank size and consumption are set here (gear), "Filled up" sets the tank back after a fill-up; with marked trips it is "Reset Trip …".
  */
 @Composable
 private fun FuelPanel(
@@ -297,7 +297,7 @@ private fun FuelPanel(
     val level = rangeColor(ahead, g.zone)
 
     Column(modifier.panel().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // "Reset" below always has its full height; the rows share what is left
+        // The button below always has its full height; the rows share what is left
         BoxWithConstraints(Modifier.weight(1f)) {
         // The nearest station and the fuel warning are one row more than usual: without the room for it, the least needed row makes way, not the last one
         var nearbyLong by remember { mutableStateOf(false) }
@@ -305,13 +305,12 @@ private fun FuelPanel(
         val roomForAll = nearestFuel == null || notice == null || match == null || maxHeight >= needed
         Column(Modifier.fillMaxSize(), verticalArrangement = FUEL_ROWS) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("FUEL", color = NorthstarColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text("Fuel", color = NorthstarColors.Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                Text("${units.volume(g.tankL, if (units.gallons) 1 else 0)} · ${units.consumption(g.litersPer100Km)}", color = NorthstarColors.Muted, fontSize = 13.sp)
                 GearButton("Tank and consumption", Modifier.padding(start = 6.dp).notFramed(), onClick = onSettings)
             }
             // Gauge: pump, range left in segments of 50 km with a marker at the fill level, E / F (screen/DashGauges.kt)
-            FuelScale(g.segments(), if (g.tankL > 0) (g.leftL / g.tankL).toFloat().coerceIn(0f, 1f) else 0f, Modifier.fillMaxWidth())
+            FuelScale(g.segments(), if (g.tankL > 0) (g.leftL / g.tankL).toFloat().coerceIn(0f, 1f) else 0f, level, Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(units.volumeNumber(g.leftL, 1), color = Color.White, fontSize = 40.sp, style = MapNumber)
                 Text(" ${units.volumeUnit}", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
@@ -319,20 +318,22 @@ private fun FuelPanel(
                 // "~": the range is an estimate from tank size and consumption, not measured
                 if (g.bikeRangeKm == null) Text("~ ", color = level, fontSize = 28.sp, style = MapNumber, modifier = Modifier.padding(bottom = 4.dp))
                 Text("${units.fromKm(g.rangeKm).roundToInt()}", color = level, fontSize = 40.sp, style = MapNumber)
-                Text(" ${units.distanceUnit} range", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
+                Text(" ${units.distanceUnit}", color = NorthstarColors.Muted, fontSize = 16.sp, modifier = Modifier.padding(bottom = 7.dp))
             }
-            if (roomForAll) InfoRow(NorthstarIcons.Fuel, "Since fill-up", units.distance(trip.sinceRefuelKm * 1000, 1))
-            InfoRow(NorthstarIcons.Calendar, "Today", units.distance(trip.todayKm * 1000, 1))
-            // Trip 1 / Trip 2: a tap marks it for "Reset" below (screen/TripRow.kt); as high as two rows
+            if (roomForAll) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Figure("Since fill-up", units.distance(trip.sinceRefuelKm * 1000, 1), Modifier.weight(1f).padding(start = 10.dp))
+                Figure("Today", units.distance(trip.todayKm * 1000, 1), Modifier.weight(1f).padding(start = 10.dp))
+            }
+            // Trip 1 / Trip 2: a tap marks it for the button below (screen/TripRow.kt); as high as two rows
             TripTiles(marks, Modifier.fillMaxWidth().height(64.dp))
             // One station only: a clearly nearer one takes the place of the next on the track (straight distance with its
             // direction, its info says so); beside a fuel warning, which is about the track, it stays as the way out
-            if (nearestFuel != null) FuelNearbyRow(nearestFuel, g.rangeKm, screenUpDeg, onFuel, Modifier.padding(ROW_BUTTON_SIDE), Modifier.rowButton().clip(RoundedCornerShape(8.dp))) { nearbyLong = it }
+            if (nearestFuel != null) FuelNearbyRow(nearestFuel, g.rangeKm, screenUpDeg, onFuel, Modifier.heightIn(min = 52.dp).padding(horizontal = 8.dp), Modifier.clip(RoundedCornerShape(12.dp)).background(NorthstarColors.Inset)) { nearbyLong = it }
             val open = nav?.nextFuel?.takeIf { match != null }?.let { f -> { onFuel(f.item) } }
             if (notice != null) FuelNoticeRow(notice, Modifier.fillMaxWidth(), open)
-            else if (nearestFuel == null) FuelOnTrackRow(nav, match, ahead, Modifier.padding(ROW_BUTTON_SIDE), onFuel, Modifier.rowButton().clip(RoundedCornerShape(8.dp)))
+            else if (nearestFuel == null) FuelOnTrackRow(nav, match, ahead, Modifier.heightIn(min = 52.dp).padding(horizontal = 8.dp), onFuel, Modifier.clip(RoundedCornerShape(12.dp)).background(NorthstarColors.Inset))
             // Else it is in the trip box on the map beside it
-            if (trackEnd) TrackEndRow(nav, match, tracks, timeLeft, Modifier.fillMaxWidth().heightIn(min = 40.dp), onTime)
+            if (trackEnd && match != null) TrackEndRow(nav, match, tracks, timeLeft, Modifier.fillMaxWidth().heightIn(min = 40.dp), onTime)
         }
         }
         FuelReset(Modifier.fillMaxWidth(), marks)
@@ -380,11 +381,11 @@ internal fun TrackEndRow(nav: NavState?, match: TrackMatch?, tracks: TrackContro
     modifier = if (match != null) Modifier.rowButton().clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClickLabel = END_LABEL, onClick = onTime).then(modifier).padding(ROW_BUTTON_SIDE) else modifier,
 )
 
-/** "Reset": the marked trips at once (marking them was the first step), else the tank after a fill-up, asking once before. */
+/** The button below: the marked trips at once (marking them was the first step), else the tank after a fill-up, asking once before. */
 @Composable
-internal fun FuelReset(modifier: Modifier, marks: MutableState<TripMarks>, height: Dp = 56.dp, /** No room for the long answer. */ short: Boolean = false) {
+internal fun FuelReset(modifier: Modifier, marks: MutableState<TripMarks>, height: Dp = 56.dp) {
     var confirm by remember { mutableStateOf(false) }
-    // The remote's frame: "Reset" makes way for the question and comes back after it, the frame goes along
+    // The remote's frame: the button makes way for the question and comes back after it, the frame goes along
     val input = LocalInputModeManager.current
     val reset = remember { FocusRequester() }
     var asked by remember { mutableStateOf(false) }
@@ -398,7 +399,7 @@ internal fun FuelReset(modifier: Modifier, marks: MutableState<TripMarks>, heigh
     if (confirm && tank) {
         Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             WideButton("Cancel", NorthstarColors.Raised, Color.White, Modifier.weight(1f).focusRequester(reset), height) { confirm = false }
-            WideButton(if (short) "Tank full" else "Reset – tank full", NorthstarColors.Trail, NorthstarColors.Night, Modifier.weight(1f), height) { FuelTrip.refuel(); confirm = false }
+            WideButton("Tank full", NorthstarColors.Trail, NorthstarColors.Night, Modifier.weight(1f), height) { FuelTrip.refuel(); confirm = false }
         }
     } else {
         WideButton(marks.value.label, if (tank) NorthstarColors.Raised else NorthstarColors.Trail, if (tank) Color.White else NorthstarColors.Night, modifier.focusRequester(reset), height) {

@@ -87,11 +87,11 @@ internal fun PortraitBar(onMenuAt: (MenuPage) -> Unit, onSettings: (SettingsSect
         val m = Modifier.weight(1f).fillMaxHeight()
         if (pages != null) {
             // The remote's frame starts here: A goes on to the next page
-            PortraitButton(NorthstarIcons.Home, "Home", m.focusRequester(frame.dashboard.start), !pages.fullMap, pages, pages.onHome)
+            PortraitButton(NorthstarIcons.Home, "Home", m.focusRequester(frame.dashboard.start), !pages.fullMap, pages, onClick = pages.onHome)
             if (!narrow) PortraitButton(NorthstarIcons.Map, "Map", m, pages.fullMap, onClick = pages.onMap)
         }
         PortraitButton(NorthstarIcons.Route, "GPX", m) { onMenuAt(MenuPage.TRACKS) }
-        PortraitButton(NorthstarIcons.Sos, "SOS", m) { sos = true }
+        PortraitButton(NorthstarIcons.Sos, "SOS", m, signal = NorthstarColors.Sos) { sos = true }
         if (!narrow) PortraitButton(NorthstarIcons.Apps, "Apps", m) {
             context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
@@ -101,7 +101,7 @@ internal fun PortraitBar(onMenuAt: (MenuPage) -> Unit, onSettings: (SettingsSect
 }
 
 @Composable
-private fun PortraitButton(icon: ImageVector, label: String, modifier: Modifier, active: Boolean = false, dots: BarPages? = null, onClick: () -> Unit) {
+private fun PortraitButton(icon: ImageVector, label: String, modifier: Modifier, active: Boolean = false, dots: BarPages? = null, signal: Color? = null, onClick: () -> Unit) {
     val touch = remember { MutableInteractionSource() }
     val focused by touch.collectIsFocusedAsState()
     val shape = RoundedCornerShape(14.dp)
@@ -114,7 +114,7 @@ private fun PortraitButton(icon: ImageVector, label: String, modifier: Modifier,
         verticalArrangement = Arrangement.Center,
     ) {
         val fg = if (focused) FocusInk else Color.White
-        ButtonSymbol(icon, label, focused, active, if (dots?.narrow == true) 28.dp else if (dots != null) 30.dp else 34.dp)
+        ButtonSymbol(icon, label, focused, active, if (dots?.narrow == true) 28.dp else if (dots != null) 30.dp else 34.dp, signal)
         BasicText(
             label, Modifier.padding(start = 4.dp, end = 4.dp, top = 2.dp),
             style = LocalTextStyle.current.merge(TextStyle(color = fg, lineHeight = 16.sp, fontWeight = FontWeight.Bold)),
