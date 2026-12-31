@@ -104,7 +104,7 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
     /** Elevation data folder (also used to analyse tracks), null without terrain data. */
     val dem: DemFolder? = look.dem
     private val positionLayer = PositionLayer()
-    private val destinationLayer = DestinationLayer()
+    val destinationLayer = DestinationLayer()
     val tracks: TracksLayer = TracksLayer(context.resources.displayMetrics.density * look.mapScale)
     private val hills: HillsRenderConfig?
     private val overview: OverviewSwitch?

@@ -381,6 +381,71 @@ class TrackDetourTest {
         assertNull(RouteNavigator.active.value)
     }
 
+    private val hotel = station.copy(name = "Hotel", kind = "hotel")
+
+    @Test
+    fun `without a track too, the destination goes when the route ends - arrived, stopped, or on to a track`() {
+        fix(fork); fix(fork)
+        toStation(hotel)
+        assertEquals(hotel, Destination.place.value)
+        ride(fork, 270.0, 1_990.0)
+        waitFor("not arrived") { RouteNavigator.active.value == null }
+        assertNull(Destination.place.value, "arrived"); screen()
+
+        fix(fork); fix(fork); toStation(hotel)
+        main { RouteNavigator.stop() }; screen()
+        assertNull(Destination.place.value, "stopped")
+
+        fix(fork); toStation(hotel)
+        val start = at(0.0).let { NamedPlace("Tour", "Track start", it.lat, it.lon) }
+        main { RouteNavigator.start(router, start, RouteNavigator.TrackRef(KEY, false, 0.0)) }
+        waitFor("no route") { RouteNavigator.active.value?.destination == start }
+        assertNull(Destination.place.value, "to a track instead")
+    }
+
+    @Test
+    fun `a destination chosen meanwhile stays, and so does one whose route is only computed again`() {
+        fix(fork); fix(fork)
+        toStation(hotel)
+        main { RouteNavigator.recalculate(RouteNavigator.active.value!!, app.northstar.location.LocationHub.state.value!!) }
+        waitFor("still busy") { RouteNavigator.busy.value == null }
+        assertEquals(hotel, Destination.place.value); screen()
+        val next = NamedPlace("Cafe", "cafe", fork.lat, fork.lon + 0.1)
+        main { Destination.set(next); RouteNavigator.stop() }
+        assertEquals(next, Destination.place.value)
+    }
+
+    @Test
+    fun `parked beside the end of the route counts as arrived, a short stop does not`() {
+        fix(fork); fix(fork); toStation(hotel)
+        val yard = destination(stationAt, 90.0, 50.0)
+        fix(yard, 10.0); repeat(10) { fix(yard) }
+        assertNotNull(RouteNavigator.active.value)
+        repeat(15) { fix(yard) }
+        assertNull(RouteNavigator.active.value); assertNull(Destination.place.value)
+    }
+
+    /** The app comes up again during a navigation, at [p]. */
+    private fun restartedAt(p: GeoPoint) { main { RouteNavigator.restore(context) }; fix(p) }
+
+    @Test
+    fun `switched off on arrival before the end of the route, the destination is gone at the next start`() {
+        fix(fork); fix(fork); toStation(hotel)
+        restartedAt(destination(stationAt, 90.0, 100.0))
+        assertNull(RouteNavigator.active.value); assertNull(Destination.place.value); assertNull(RouteNavigator.busy.value)
+    }
+
+    @Test
+    fun `switched off on the way, the navigation goes on, and without its router the destination stays`() {
+        fix(fork); fix(fork); toStation(hotel)
+        restartedAt(fork)
+        waitFor("not continued") { RouteNavigator.active.value != null && RouteNavigator.busy.value == null }
+        assertEquals(hotel, Destination.place.value); screen()
+        main { RouteNavigator.providers = { emptyList() } }
+        restartedAt(fork)
+        assertNull(RouteNavigator.active.value); assertEquals(hotel, Destination.place.value)
+    }
+
     companion object {
         private const val KEY = "tour.gpx#0"
 
