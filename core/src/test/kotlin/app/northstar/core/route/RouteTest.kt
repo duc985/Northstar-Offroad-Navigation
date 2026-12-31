@@ -101,6 +101,8 @@ class RouteTest {
             assertTrue(far.tooFar && far.message!!.contains("use Online"), t)
         }
         assertTrue(!BRouterFormat.error("no track found").tooFar)
+        assertEquals("The destination is in the closed stretch", BRouterFormat.errorText("last wpt in restricted area "))
+        assertEquals("Your position is in the closed stretch", BRouterFormat.errorText("a wpt in restricted area "))
         assertEquals("BRouter: something else", BRouterFormat.errorText("something else"))
         val empty = assertFailsWith<RoutingException> { BRouterFormat.parse("""{"type":"FeatureCollection","features":[]}""") }
         assertTrue(empty.message!!.contains("profile"))

@@ -4,8 +4,10 @@ import app.northstar.core.GeoPoint
 import app.northstar.core.route.BRouterFormat
 import app.northstar.core.route.BRouterProfiles
 import app.northstar.core.route.Maneuver
+import app.northstar.core.route.RoadBlock
 import app.northstar.core.route.Route
 import app.northstar.core.route.RouteAvoid
+import app.northstar.core.route.RouteProfile
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -16,6 +18,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -37,28 +40,51 @@ class BRouterEngineTest {
     private fun at(x: Double, y: Double) = GeoPoint(10 + y / m, -30 + x / (m * cos(10 * PI / 180)))
     private val a = at(20.0, 0.0); private val c = at(2000.0, 1490.0); private val d = at(4990.0, 1500.0)
 
-    private fun route(from: GeoPoint, to: GeoPoint, profile: String, avoid: RouteAvoid = RouteAvoid.NONE, heading: Int? = null): Route =
-        BRouterFormat.parse(engine.route(from, to, BRouterProfiles.apply(asset("northstar-$profile.brf").readText(), avoid), heading))
+    private fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, avoid: RouteAvoid = RouteAvoid.NONE, heading: Int? = null): Route =
+        BRouterFormat.parse(engine.route(from, to, BRouterProfiles.apply(asset(BRouterProfiles.file(profile)).readText(), profile, avoid), heading, RoadBlock.nogos(avoid.blocked)))
 
     private val Route.km: Double get() = points.zipWithNext { p, q -> hypot((q.lat - p.lat) * m, (q.lon - p.lon) * m * cos(10 * PI / 180)) }.sum() / 1000
 
     @Test
     fun `road takes the asphalt, offroad the gravel track`() {
-        val road = route(a, c, "road")
+        val road = route(a, c, RouteProfile.ROAD)
         assertEquals(3.5, road.km, 0.1)
-        assertEquals(2.5, route(a, c, "offroad").km, 0.1)
+        assertEquals(2.5, route(a, c, RouteProfile.OFFROAD).km, 0.1)
     }
 
     @Test
     fun `avoid motorways takes the long way round`() {
-        assertEquals(3.0, route(c, d, "road").km, 0.1)
-        assertEquals(7.0, route(c, d, "road", RouteAvoid(motorways = true)).km, 0.1)
-        assertEquals(3.0, route(c, d, "road").km, 0.1, "the switch is not remembered from the route before")
+        assertEquals(3.0, route(c, d, RouteProfile.ROAD).km, 0.1)
+        assertEquals(7.0, route(c, d, RouteProfile.ROAD, RouteAvoid(motorways = true)).km, 0.1)
+        assertEquals(3.0, route(c, d, RouteProfile.ROAD).km, 0.1, "the switch is not remembered from the route before")
+    }
+
+    @Test
+    fun `every offroad level takes the firm gravel track`() {
+        for (p in RouteProfile.entries.filter { it.offroad }) assertEquals(2.5, route(a, c, p).km, 0.1, p.label)
+    }
+
+    @Test
+    fun `a destination in the closed stretch is said in words`() {
+        val e = runCatching { route(a, c, RouteProfile.ROAD, RouteAvoid(blocked = listOf(c))) }.exceptionOrNull() as BRouterEngine.Failed
+        assertEquals("The destination is in the closed stretch", BRouterFormat.errorText(e.message!!))
+    }
+
+    @Test
+    fun `a blocked road is gone round, back the way the rider came`() {
+        val before = route(a, c, RouteProfile.OFFROAD)
+        val here = at(600.0, 450.0)
+        val blocked = RoadBlock.ahead(before.toTrack("r"), before.toTrack("r").lengthMeters * 0.3, reversed = false, 500.0, here)
+        assertTrue(RoadBlock.isOn(before.points, blocked))
+        val round = route(here, c, RouteProfile.OFFROAD, RouteAvoid(blocked = blocked))
+        assertFalse(RoadBlock.isOn(round.points, blocked))
+        assertEquals(0.75 + 3.5, round.km, 0.15)
+        assertEquals(1.75, route(here, c, RouteProfile.OFFROAD).km, 0.1, "the next route knows nothing of it")
     }
 
     @Test
     fun `turns come with the route`() {
-        val r = route(a, d, "road")
+        val r = route(a, d, RouteProfile.ROAD)
         val turn = r.steps.first()
         assertTrue(turn.maneuver in setOf(Maneuver.RIGHT, Maneuver.SLIGHT_RIGHT, Maneuver.KEEP_RIGHT), "at C: ${r.steps.map { it.maneuver }}")
         val p = r.points[turn.pointIndex]
@@ -66,35 +92,35 @@ class BRouterEngineTest {
     }
 
     @Test
-    fun `a heading is accepted`() { assertEquals(3.5, route(a, c, "road", heading = 90).km, 0.1) }
+    fun `a heading is accepted`() { assertEquals(3.5, route(a, c, RouteProfile.ROAD, heading = 90).km, 0.1) }
 
     @Test
     fun `a missing file is named`() {
-        val e = assertFailsWith<BRouterEngine.Failed> { route(a, GeoPoint(10.1, -34.0), "road") }
+        val e = assertFailsWith<BRouterEngine.Failed> { route(a, GeoPoint(10.1, -34.0), RouteProfile.ROAD) }
         assertEquals("W35_N10", BRouterFormat.missingTile(e.message!!), e.message)
     }
 
     @Test
     fun `before the first download the missing file is named too`() {
         segments.deleteRecursively() // a new installation: no file was ever loaded, not even the folder is there
-        val e = assertFailsWith<BRouterEngine.Failed> { route(a, c, "road") }
+        val e = assertFailsWith<BRouterEngine.Failed> { route(a, c, RouteProfile.ROAD) }
         assertEquals("W30_N10", BRouterFormat.missingTile(e.message!!), e.message)
     }
 
     @Test
     fun `out of time counts as too far`() {
-        val profile = BRouterProfiles.apply(asset("northstar-road.brf").readText(), RouteAvoid.NONE)
+        val profile = BRouterProfiles.apply(asset("northstar-road.brf").readText(), RouteProfile.ROAD, RouteAvoid.NONE)
         // The clock only runs in milliseconds, so a small network may be done in time once
         val e = (1..50).firstNotNullOfOrNull { runCatching { engine.route(a, c, profile, null, timeoutMs = 1) }.exceptionOrNull() }
         assertTrue(e is BRouterEngine.Failed && BRouterFormat.isTooFar(e.message!!), "$e")
     }
 
     @Test
-    fun `cancel without a route is harmless`() { engine.cancel(); assertEquals(3.5, route(a, c, "road").km, 0.1) }
+    fun `cancel without a route is harmless`() { engine.cancel(); assertEquals(3.5, route(a, c, RouteProfile.ROAD).km, 0.1) }
 
     @Test
     fun `far from any road is an error in words`() {
-        val e = assertFailsWith<BRouterEngine.Failed> { route(a, GeoPoint(12.0, -28.0), "road") }
+        val e = assertFailsWith<BRouterEngine.Failed> { route(a, GeoPoint(12.0, -28.0), RouteProfile.ROAD) }
         assertTrue("destination" in BRouterFormat.errorText(e.message!!), e.message)
     }
 
@@ -112,7 +138,7 @@ class BRouterEngineTest {
             if (bad.contentEquals(good)) return@repeat
             file.writeBytes(bad)
             if (engine.check(file) == null) unnoticed++
-            try { route(a, c, "road") } catch (e: Exception) { /* fine: RoutingService turns it into a message */ }
+            try { route(a, c, RouteProfile.ROAD) } catch (e: Exception) { /* fine: RoutingService turns it into a message */ }
         }
         assertTrue(unnoticed < 20, "$unnoticed damaged files passed the check")
     }

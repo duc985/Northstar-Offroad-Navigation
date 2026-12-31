@@ -145,10 +145,15 @@ BRouter/GraphHopper, eigener JSON-Leser in `core/json/`), Ablauf in `app/…/rou
 wählt Offline oder Online immer selbst – nie automatisch umschalten. Die Route wird als `Northstar route.gpx` in die
 Trackliste geschrieben und wie ein Track verfolgt; abseits der Route wird mit demselben Router neu berechnet.
 "Start" auf einem Track routet zum Trackanfang und übergibt dort an den Track (`RouteNavigator.TrackRef`); eine
-laufende Navigation wird in den Prefs "routing" gemerkt und nach einem App-Neustart neu berechnet. Endet die Route (Ankunft, `RouteNavigator.stop()`, weiter zu einem Track), verschwindet auch ihr Ziel (Pin und Karte). Als angekommen gilt auch, wer 20 s höchstens 60 m neben dem Ziel steht (core `route/ParkedThere.kt`). "Avoid motorways"/"Avoid toll roads"
-stehen im Profil-Menü (`ProfileButton`, Prefs "routing"), Logik in core `route/RouteAvoid.kt`: BRouter bekommt die
-Schalter `avoid_motorways`/`avoid_toll` im Profiltext gesetzt (beide .brf deklarieren sie), GraphHopper ein Custom Model per
+laufende Navigation wird in den Prefs "routing" gemerkt und nach einem App-Neustart neu berechnet. Endet die Route (Ankunft, `RouteNavigator.stop()`, weiter zu einem Track), verschwindet auch ihr Ziel (Pin und Karte). Als angekommen gilt auch, wer 20 s höchstens 60 m neben dem Ziel steht (core `route/ParkedThere.kt`). "Avoid motorways"/"Avoid toll roads"/
+"Avoid bad ways" (`smoothness` ab very_bad) stehen im Profil-Menü (`ProfileButton`, Prefs "routing") und hinter den drei Punkten der Fahrt-Box
+(`screen/RouteOptions.kt`, "Update route" rechnet die laufende Route neu), Logik in core `route/RouteAvoid.kt`: BRouter bekommt die
+Schalter `avoid_motorways`/`avoid_toll`/`avoid_bad_ways` im Profiltext gesetzt (beide .brf deklarieren sie), GraphHopper ein Custom Model per
 POST (`ch.disable`). Vermeiden = starke Strafe (Faktor ~10 bzw. Priorität 0.01), nie Verbot – sonst gäbe es oft keine Route.
+Profile: Road, Offroad light/medium/hard (`RouteProfile`; medium heißt gespeichert weiter `OFFROAD`) = eine .brf mit `offroad_level` 1–3; online gibt es nur ein Offroad.
+"Road blocked" (`routing/RoadBlocked.kt`, Logik core `route/RoadBlock.kt`): die nächsten 100 m/500 m/2 km als Kreise (`RouteAvoid.blocked`, BRouter `nogos`), der Umweg wird erst
+gezeigt, "Take detour" übernimmt ihn. Auf einem Track führt er hinter die Sperrung und übergibt dort an den Track. Gilt nur für diese Navigation (auch nach einem Neustart);
+wer selbst durch die gesperrte Stelle fährt, hebt sie auf (core `RoadBlock.Ridden`; nur bis zur Absperrung vorrollen nicht, dann fehlen allein dem Router die Kreise um das Motorrad: `clearOf`), und auf einem Track gilt der dann nach 100 m wieder als erreicht (`RoadBlocked.rejoinedAt`).
 
 Remote im Emulator testen (Kabel-Weg): `adb shell am broadcast -a com.thorkracing.wireddevices.keypress --ei key_press 136`
 und danach `--ei key_release 136` (19–22 Joystick, 66 A, 111 B, 136/137 Wippe). Bluetooth-Weg: `adb shell input keyevent 22`.

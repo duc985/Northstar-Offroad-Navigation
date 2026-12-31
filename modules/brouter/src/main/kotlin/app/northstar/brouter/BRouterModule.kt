@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import app.northstar.core.GeoPoint
 import app.northstar.core.route.BRouterFormat
 import app.northstar.core.route.BRouterProfiles
+import app.northstar.core.route.RoadBlock
 import app.northstar.core.route.Route
 import app.northstar.core.route.RouteAvoid
 import app.northstar.core.route.RouteProfile
@@ -46,7 +47,7 @@ object BRouterModule : NorthstarModule() {
         override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route {
             val c = context; val f = files
             if (c == null || f == null) throw RoutingException("Offline routing is not ready – try again")
-            val answer = RoutingClient.route(c, from, to, BRouterProfiles.apply(profileText(c, profile), avoid), headingDeg)
+            val answer = RoutingClient.route(c, from, to, BRouterProfiles.apply(profileText(c, profile), profile, avoid), headingDeg, RoadBlock.nogos(avoid.blocked))
             answer.error?.let { error ->
                 val missing = BRouterFormat.missingTile(error) ?: throw BRouterFormat.error(error)
                 // BRouter names only the first one it misses: the others on the way are needed in any case
@@ -58,10 +59,7 @@ object BRouterModule : NorthstarModule() {
         override fun cancel() = RoutingClient.cancel()
     }
 
-    private fun profileText(c: Context, p: RouteProfile): String {
-        val file = when (p) { RouteProfile.ROAD -> "northstar-road.brf"; RouteProfile.OFFROAD -> "northstar-offroad.brf" }
-        return c.assets.open("brouter/$file").bufferedReader().use { it.readText() }
-    }
+    private fun profileText(c: Context, p: RouteProfile): String = c.assets.open("brouter/${BRouterProfiles.file(p)}").bufferedReader().use { it.readText() }
 
     /** Never shown: always on, nothing to set up. */
     @Composable

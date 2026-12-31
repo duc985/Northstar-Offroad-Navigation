@@ -50,11 +50,11 @@ import app.northstar.fuel.FuelTrip
 import app.northstar.screen.TrackAhead
 import app.northstar.screen.zoneColor
 
-// Parts of the trip box: arrival, time and way still to go, the tank, the next fuel station, "save this place" and "End".
+// Parts of the trip box: arrival, time and way still to go, the tank, the next fuel station, "save this place", "End" and the route options.
 // On the map it is the card at the right (NavPanel), on the dashboards the one on the small map or a tile (screen/TrackAhead.kt).
 
-/** What the two buttons of the trip box do. */
-internal class TripActions(val savePlace: () -> Unit, /** Asks first. */ val end: () -> Unit)
+/** What the buttons of the trip box do. */
+internal class TripActions(val savePlace: () -> Unit, /** Asks first. */ val end: () -> Unit, /** "Road blocked", profile and what to avoid. */ val options: () -> Unit)
 
 /** Arrival on the left, the way still to go on the right; without the arrival "left" says what the figure is. */
 @Composable
@@ -173,7 +173,7 @@ internal fun WaysBackKey(onClick: () -> Unit) = Row(Modifier.fillMaxWidth().padd
     }
 }
 
-/** "Save this place" and "End". */
+/** "Save this place", "End" and the three dots for the route options. */
 @Composable
 internal fun TripKeys(actions: TripActions, modifier: Modifier = Modifier, height: Dp = 48.dp, pin: Modifier = Modifier) = Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     TripKey("Save this place", height, pin.weight(1f), actions.savePlace) { focused ->
@@ -185,6 +185,9 @@ internal fun TripKeys(actions: TripActions, modifier: Modifier = Modifier, heigh
     }
     TripKey("End", height, Modifier.weight(1f), actions.end) { focused ->
         Text("End", color = if (focused) FocusInk else Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+    }
+    TripKey("Route options", height, Modifier.weight(1f), actions.options) { focused ->
+        Icon(NorthstarIcons.More, null, Modifier.size(30.dp), tint = if (focused) FocusInk else accentColors.ink)
     }
 }
 

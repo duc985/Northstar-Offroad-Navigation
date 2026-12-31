@@ -274,7 +274,8 @@ class RemoteFrameDeviceTest {
             pause(1_500)
             push(RIGHT); push(LEFT); assertFramed("Map")
             assertTrue("the trip box is instead of the card", !shown("Remove destination"))
-            reach(UP, "End") { it == "End" }
+            reach(UP, "the trip box") { it in setOf("Save this place", "End", "Route options") }
+            reach(LEFT, "End") { it == "End" }
             push(A); waitUntil("the question") { shown("End now") }
             pause(1_000) // the question's window takes the keys a moment after it is drawn
             push(DOWN); push(DOWN); reach(RIGHT, "End now") { it == "End now" }
@@ -331,6 +332,8 @@ class RemoteFrameDeviceTest {
         val gps = DemoRide(context).apply { ride(line, 300.0) }
         val thread = gps.start()
         try {
+            // Riding, the map would go back to the position after 30 s: on a slow emulator in the middle of the test
+            Settings(context).crosshairSeconds = 0; restart()
             waitUntil("a position") { LocationHub.state.value != null }
             instrumentation.runOnMainSync { Destination.set(NamedPlace("Somewhere", "Map point", line.last().lat, line.last().lon)) }
             waitUntil("the destination") { shown("Remove destination") }
@@ -346,9 +349,11 @@ class RemoteFrameDeviceTest {
             assertTrue("$seen", seen.none { it == null || "Menu for this point" in it })
             assertTrue("the way back is reached: $seen", seen.any { "Back to my position" in it.orEmpty() })
             push(B); waitUntil("the frame is gone") { framed() == null }
+            assertTrue("the crosshair is still there", shown("Menu for this point"))
             push(A); waitUntil("the point menu") { shown("Navigate here") }
         } finally {
             instrumentation.runOnMainSync { Destination.set(null) }
+            Settings(context).crosshairSeconds = 10
             gps.stop(); thread.join(3_000)
         }
     }
@@ -503,9 +508,23 @@ class RemoteFrameDeviceTest {
             push(RIGHT); assertFramed("End")
             push(A); waitUntil("the question") { shown("End now") }
             pause(500); push(B); waitUntil("the question is closed") { !shown("End now") }
+            // The three dots: down through the options, and on to the window of "Road blocked"
+            pause(500); push(RIGHT); assertFramed("Route options")
+            push(A); waitUntil("the options") { shown("Toll roads") }
+            pause(1_000)
+            reach(DOWN, "the profiles") { it == "Road" || it.startsWith("Offroad") } // one row: the nearest one below
+            reach(RIGHT, "Offroad hard") { it == "Offroad hard" }
+            push(A); waitUntil("the profile") { RouteNavigator.profile.value == RouteProfile.OFFROAD_HARD }
+            reach(DOWN, "what to avoid") { it.contains("Bad ways") || it.contains("Toll roads") || it.contains("Motorways") }
+            reach(DOWN, "Update route") { it == "Update route" }
+            reach(UP, "Road blocked") { it.startsWith("Road blocked") }
+            push(A); waitUntil("the way round") { shown("Keep route") }
+            pause(1_000)
+            reach(DOWN, "Keep route") { it == "Keep route" }
+            push(A); waitUntil("the window is closed") { !shown("Keep route") }
             down(A); pause(1_200); up(A); waitUntil("the frame is gone") { framed() == null }
         } finally {
-            instrumentation.runOnMainSync { RouteNavigator.stop(); Destination.set(null) }
+            instrumentation.runOnMainSync { RouteNavigator.setProfile(RouteProfile.ROAD); RouteNavigator.stop(); Destination.set(null) }
             gps.stop(); thread.join(3_000)
         }
     }
