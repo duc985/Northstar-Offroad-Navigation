@@ -18,7 +18,7 @@ class GoProTalk(private val link: GoProLink, need: TalkNeeds) : CameraTalk {
     override val untried: String? get() = session.state.info?.takeIf { it.modelNumber !in TRIED }?.let { it.model.ifBlank { "GoPro" } }
 
     /** Never a question on the camera: pairing happens before, in Bluetooth itself. */
-    override fun handshake(mayAsk: Boolean): Boolean = session.hello() && session.state.recording != null
+    override fun handshake(mayAsk: Boolean): Boolean = session.hello(HELLO_MS) && session.state.recording != null
 
     override fun queryStatus(): CaptureStatus? = if (session.recordingNow() == null) null else status
 
@@ -46,6 +46,8 @@ class GoProTalk(private val link: GoProLink, need: TalkNeeds) : CameraTalk {
     override fun resume() = session.resume()
 
     companion object {
+        /** It answered within a second after waking up; the keeper connects anew three times before it says "restart camera". */
+        private const val HELLO_MS = 15_000L
         /** Model numbers that have worked with a real camera: 51 = GoPro MAX. Anything else gets a note on its card. */
         val TRIED = setOf(51L)
     }

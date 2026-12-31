@@ -192,10 +192,11 @@ private fun SearchCard(host: ModuleHost, paired: List<PairedCamera>, onClose: ()
             }
         }
         problem?.let { Hint(it) }
-        if (!running && problem == null && found.isEmpty()) Hint("No camera found. Switch it on, close the Insta360 or GoPro app on every phone nearby and search again. $PAIR_GOPRO")
-        else if (running && found.isEmpty()) Hint("The camera must be switched on and not connected to its maker’s app. $PAIR_GOPRO")
+        if (!running && problem == null && found.isEmpty()) Hint("No camera found. Switch it on, close the Insta360 or GoPro app on every phone nearby and search again.")
+        else if (running && found.isEmpty()) Hint("The camera must be switched on and not connected to its maker’s app.")
+        // Also with another camera in the list: a GoPro missing there has its own reason
+        if (problem == null && found.none { it.maker == CameraMaker.GOPRO }) Hint("A GoPro must be in pairing mode the first time (in its connection menu).")
     }
 }
 
 private const val SEARCH_MS = 20_000L
-private const val PAIR_GOPRO = "A GoPro must also be in pairing mode the first time (in its connection menu)."

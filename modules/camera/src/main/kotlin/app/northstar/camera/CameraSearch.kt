@@ -15,10 +15,11 @@ import kotlinx.coroutines.delay
 /** A camera nearby that is switched on. */
 internal data class FoundCamera(val name: String, val address: String, val maker: CameraMaker)
 
-/** Looks for switched-on cameras for [ms] and reports every new one on the main thread; the result is a problem or null. */
+/** Looks for switched-on cameras for [ms] and reports every new one on the main thread, where it also has to be called; the result is a problem or null. */
 @SuppressLint("MissingPermission") // asked for by the page first
 internal suspend fun searchCameras(context: Context, ms: Long, onFound: (FoundCamera) -> Unit): String? {
-    val scanner = context.getSystemService(BluetoothManager::class.java)?.adapter?.takeIf { it.isEnabled }?.bluetoothLeScanner ?: return "Switch Bluetooth on first."
+    val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter?.takeIf { it.isEnabled }
+    val scanner = adapter?.bluetoothLeScanner ?: return "Switch Bluetooth on first."
     val main = Handler(Looper.getMainLooper())
     val seen = HashSet<String>()
     var problem: String? = null
@@ -31,6 +32,11 @@ internal suspend fun searchCameras(context: Context, ms: Long, onFound: (FoundCa
         override fun onScanFailed(errorCode: Int) { problem = "The Bluetooth search failed (error $errorCode)." }
     }
     return try {
+        // A GoPro this device is paired with already (e.g. by the test app) needs no pairing mode and may be asleep
+        for (d in adapter.bondedDevices.orEmpty()) {
+            val name = d.name?.trim()?.takeIf { it.startsWith("GoPro", ignoreCase = true) } ?: continue
+            if (seen.add(d.address)) onFound(FoundCamera(name.take(60), d.address, CameraMaker.GOPRO))
+        }
         scanner.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), cb)
         delay(ms)
         problem

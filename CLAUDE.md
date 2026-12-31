@@ -122,7 +122,7 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     (MeshFuzzTest). Mit echtem Node ungetestet (Testgerät: Elecrow ThinkNode M1, 868 MHz, ab Januar 2027).
 :modules:camera     Insta360- und GoPro-Kameras per Bluetooth LE starten/stoppen (Insta360: inoffizielles Protokoll, erprobt nur mit Ace Pro 2; GoPro: "Open GoPro",
                     Test-App erprobt mit GoPro Max; X5, HERO und zwei Kameras offen). Ein "Add camera" für alle: Hersteller = `CameraMaker` in core
-                    `camera/PairedCamera.kt` (GoPro nur am Dienst FEA6, nie am Namen). Der Ablauf kennt nur `CameraTalk` (core `camera/CameraTalk.kt`: Insta360 =
+                    `camera/PairedCamera.kt` (GoPro am Dienst FEA6; am Namen nur, wenn schon mit Android gekoppelt). Der Ablauf kennt nur `CameraTalk` (core `camera/CameraTalk.kt`: Insta360 =
                     `CameraSession`, GoPro = `gopro/GoProTalk.kt`; ungetestete GoPro-Modelle nennt die Karte, Liste `TRIED`). GoPro braucht die Android-Kopplung und kein
                     Wecksignal, jede Verbindung weckt sie (`GoProRadio.kt`/`GoProBleLink.kt`); während der Aufnahme meldet sie immer "busy".
                     Ablauf je Kamera in core `camera/CameraKeeper.kt` auf eigenem Thread (wecken, verbinden, starten, freigeben; startet nie wegen einer
