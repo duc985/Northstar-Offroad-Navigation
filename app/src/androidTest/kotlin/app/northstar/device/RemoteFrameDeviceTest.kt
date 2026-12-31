@@ -274,7 +274,8 @@ class RemoteFrameDeviceTest {
             pause(1_500)
             push(RIGHT); push(LEFT); assertFramed("Map")
             assertTrue("the trip box is instead of the card", !shown("Remove destination"))
-            reach(UP, "End") { it == "End" }
+            reach(UP, "the trip box") { it in setOf("Save this place", "End", "Route options") }
+            reach(LEFT, "End") { it == "End" }
             push(A); waitUntil("the question") { shown("End now") }
             pause(1_000) // the question's window takes the keys a moment after it is drawn
             push(DOWN); push(DOWN); reach(RIGHT, "End now") { it == "End now" }
@@ -327,6 +328,8 @@ class RemoteFrameDeviceTest {
         val gps = DemoRide(context).apply { ride(line, 300.0) }
         val thread = gps.start()
         try {
+            // Riding, the map would go back to the position after 30 s: on a slow emulator in the middle of the test
+            Settings(context).crosshairSeconds = 0; restart()
             waitUntil("a position") { LocationHub.state.value != null }
             instrumentation.runOnMainSync { Destination.set(NamedPlace("Somewhere", "Map point", line.last().lat, line.last().lon)) }
             waitUntil("the destination") { shown("Remove destination") }
@@ -342,9 +345,11 @@ class RemoteFrameDeviceTest {
             assertTrue("$seen", seen.none { it == null || "Menu for this point" in it })
             assertTrue("the way back is reached: $seen", seen.any { "Back to my position" in it.orEmpty() })
             push(B); waitUntil("the frame is gone") { framed() == null }
+            assertTrue("the crosshair is still there", shown("Menu for this point"))
             push(A); waitUntil("the point menu") { shown("Navigate here") }
         } finally {
             instrumentation.runOnMainSync { Destination.set(null) }
+            Settings(context).crosshairSeconds = 10
             gps.stop(); thread.join(3_000)
         }
     }
@@ -503,7 +508,7 @@ class RemoteFrameDeviceTest {
             pause(500); push(RIGHT); assertFramed("Route options")
             push(A); waitUntil("the options") { shown("Toll roads") }
             pause(1_000)
-            reach(DOWN, "Offroad light") { it == "Offroad light" || it == "Road" }
+            reach(DOWN, "the profiles") { it == "Road" || it.startsWith("Offroad") } // one row: the nearest one below
             reach(RIGHT, "Offroad hard") { it == "Offroad hard" }
             push(A); waitUntil("the profile") { RouteNavigator.profile.value == RouteProfile.OFFROAD_HARD }
             reach(DOWN, "what to avoid") { it.contains("Bad ways") || it.contains("Toll roads") || it.contains("Motorways") }
