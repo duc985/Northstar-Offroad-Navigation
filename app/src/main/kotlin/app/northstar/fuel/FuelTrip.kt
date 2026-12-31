@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import app.northstar.core.FuelGauge
 import app.northstar.core.Odometer
 import app.northstar.location.LocationHub
+import app.northstar.module.settingsPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,11 +36,11 @@ object FuelTrip {
 
     fun init(context: Context) {
         if (::prefs.isInitialized) return
-        prefs = context.getSharedPreferences("fuel", Context.MODE_PRIVATE)
+        prefs = context.settingsPrefs("fuel")
         day = prefs.getString("day", "") ?: ""
         _state.value = State(
-            tankL = prefs.getFloat("tankL", 15f).toDouble(),
-            litersPer100Km = prefs.getFloat("lPer100", 5f).toDouble(),
+            tankL = prefs.getFloat("tankL", 15f).toDouble().coerceIn(1.0, 60.0),
+            litersPer100Km = prefs.getFloat("lPer100", 5f).toDouble().coerceIn(1.0, 20.0),
             sinceRefuelKm = prefs.getFloat("sinceRefuelKm", 0f).toDouble(),
             todayKm = if (day == today()) prefs.getFloat("todayKm", 0f).toDouble() else 0.0,
         )

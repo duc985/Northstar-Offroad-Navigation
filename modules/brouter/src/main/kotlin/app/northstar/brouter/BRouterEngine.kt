@@ -21,7 +21,7 @@ internal class BRouterEngine(private val segments: File, private val work: File,
     @Volatile private var running: RoutingEngine? = null
 
     /** GeoJSON route, or [Failed] with BRouter's error text. A new request ends the one before (the rider changed their mind). */
-    fun route(from: GeoPoint, to: GeoPoint, profile: String, headingDeg: Int?, timeoutMs: Long = TIMEOUT_MS): String {
+    fun route(from: GeoPoint, to: GeoPoint, profile: String, headingDeg: Int?, /** BRouter's closed places. */ nogos: String? = null, timeoutMs: Long = TIMEOUT_MS): String {
         running?.terminate()
         return synchronized(this) {
             // Without the folder (no file was ever loaded) BRouter complains about it instead of naming the file it needs
@@ -29,9 +29,11 @@ internal class BRouterEngine(private val segments: File, private val work: File,
             val context = RoutingContext().apply { memoryclass = memoryMb; localFunction = profileFile(profile).path }
             val params = RoutingParamCollector()
             val points: List<OsmNodeNamed> = params.getWayPointList("${from.lon},${from.lat}|${to.lon},${to.lat}")
-            params.setParams(context, points, buildMap {
+            // A real map: BRouter takes "nogos" out of it
+            params.setParams(context, points, HashMap<String, String>().apply {
                 put("timode", TURN_INSTRUCTION_MODE)
                 headingDeg?.let { put("direction", it.mod(360).toString()) }
+                nogos?.let { put("nogos", it) }
             })
             val engine = RoutingEngine(null, null, segments, points, context, RoutingEngine.BROUTER_ENGINEMODE_ROUTING)
             engine.quite = true

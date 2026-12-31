@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Drawable
 import androidx.core.content.edit
+import app.northstar.module.settingsPrefs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,7 +30,7 @@ object DashApps {
     fun load(context: Context) {
         if (loaded) return
         loaded = true
-        val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null).orEmpty()
+        val saved = context.settingsPrefs(PREFS).getString(KEY, null).orEmpty()
         _favorites.value = saved.lines().mapNotNull { ComponentName.unflattenFromString(it.trim()) }
     }
 
@@ -52,7 +53,7 @@ object DashApps {
 
     private fun save(context: Context, list: List<ComponentName>) {
         _favorites.value = list
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(KEY, list.joinToString("\n") { it.flattenToString() }) }
+        context.settingsPrefs(PREFS).edit { putString(KEY, list.joinToString("\n") { it.flattenToString() }) }
     }
 
     /** All apps with a launcher icon except Northstar itself, sorted by name. */

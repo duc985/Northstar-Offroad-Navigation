@@ -54,6 +54,7 @@ internal class FolderSyncState(private val context: Context, private val tracks:
 
     /** Renames a file of the track list (and its copy in the sync folder). Returns a message for the rider. */
     suspend fun rename(entry: GpxRepository.Entry, title: String): String {
+        sync() // a newer copy in the folder isn't overwritten
         val r = withContext(Dispatchers.IO) { runCatching { folder.rename(entry, title) } }
         folders = folder.folders
         tracks.reloadAll()

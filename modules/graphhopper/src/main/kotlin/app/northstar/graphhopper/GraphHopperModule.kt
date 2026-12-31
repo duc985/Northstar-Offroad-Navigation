@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import app.northstar.module.settingsPrefs
 import app.northstar.ui.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -53,7 +54,7 @@ object GraphHopperModule : NorthstarModule() {
     override val icon = NorthstarIcons.Route
 
     private var context: Context? = null
-    private fun prefs(c: Context) = c.getSharedPreferences("graphhopper", Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = c.settingsPrefs("graphhopper")
     private fun key(): String {
         val c = context ?: throw RoutingException("Online routing is switched off")
         return prefs(c).getString(KEY_API, null)?.trim()?.takeIf { it.isNotEmpty() }
@@ -115,7 +116,7 @@ object GraphHopperModule : NorthstarModule() {
             val msg = GraphHopperFormat.errorMessage(text)
             throw RoutingException(
                 when {
-                    GraphHopperFormat.needsPaidPlan(msg) -> "GraphHopper: avoiding motorways or toll roads needs a paid plan – switch it off in the profile menu or route offline"
+                    GraphHopperFormat.needsPaidPlan(msg) -> "GraphHopper: “Avoid” and “Road blocked” need a paid plan – switch it off or route offline"
                     code == 401 -> "GraphHopper: API key not accepted"
                     code == 429 -> "GraphHopper: request limit reached (free plan: per day / per minute)"
                     else -> "GraphHopper: ${msg ?: "error $code"}"

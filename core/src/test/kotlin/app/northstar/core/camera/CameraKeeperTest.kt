@@ -65,6 +65,22 @@ class CameraKeeperTest {
     }
 
     @Test
+    fun `an error in the middle of a recording is unknown, not unreachable, and the camera is asked again`() {
+        val radio = DemoRadio(awake = true)
+        var broken = false
+        val k = CameraKeeper(radio, "test", timeScale = 0.02) { v ->
+            seen += v
+            if (v.phase == CameraPhase.RECORDING && !broken) { broken = true; throw IllegalArgumentException("broken") }
+        }
+        keeper = k
+        thread = Thread(k::run).apply { isDaemon = true; start() }
+        k.send(CameraKeeper.Command.START)
+        waitFor("recording again") { broken && phases().takeLast(2) == listOf(CameraPhase.UNKNOWN, CameraPhase.RECORDING) }
+        assertTrue(CameraPhase.UNREACHABLE !in phases(), "${phases()}")
+        assertTrue(radio.camera.recording)
+    }
+
+    @Test
     fun `stopped on the camera while the connection was lost`() {
         val radio = DemoRadio(awake = true)
         val k = start(radio)

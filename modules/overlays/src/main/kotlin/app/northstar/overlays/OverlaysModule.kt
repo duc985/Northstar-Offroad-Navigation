@@ -12,6 +12,7 @@ import app.northstar.module.ModuleCredits
 import app.northstar.module.ModuleHost
 import app.northstar.module.NorthstarModule
 import app.northstar.module.TrackOverlay
+import app.northstar.module.settingsPrefs
 import app.northstar.ui.NorthstarIcons
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -84,7 +85,7 @@ object OverlaysModule : NorthstarModule() {
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
-    private fun prefs(c: Context) = c.getSharedPreferences("overlays", Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = c.settingsPrefs("overlays")
 
     override fun onEnable(host: ModuleHost) {
         this.host = host

@@ -26,28 +26,30 @@ class RouteAvoidTest {
 
     @Test
     fun `both BRouter profiles carry the avoid switches and use them`() {
-        for (name in listOf("northstar-road.brf", "northstar-offroad.brf")) {
+        for (kind in listOf(RouteProfile.ROAD, RouteProfile.OFFROAD)) {
+            val name = BRouterProfiles.file(kind)
             val text = File(profileDir, name).readText()
-            assertEquals(text, BRouterProfiles.apply(text, RouteAvoid.NONE), name)
-            val on = BRouterProfiles.apply(text, RouteAvoid(motorways = true, tolls = true))
+            assertEquals(text, BRouterProfiles.apply(text, kind, RouteAvoid.NONE), name)
+            val on = BRouterProfiles.apply(text, kind, RouteAvoid(motorways = true, tolls = true, badWays = true))
+            assertTrue("assign avoid_bad_ways = true" in on, name)
             assertTrue("assign avoid_motorways = true" in on && "assign avoid_toll = true" in on, name)
             assertTrue(BRouterProfiles.MOTORWAYS_OFF !in on && BRouterProfiles.TOLLS_OFF !in on, name)
             // the switches are read in the way costs and at toll booths
             assertTrue("and avoid_motorways highway=motorway" in text && "and avoid_toll and toll=yes" in text, name)
-            assertTrue("barrier=toll_booth" in text && "assign costfactor = add basecost avoidcost" in text, name)
+            assertTrue("barrier=toll_booth" in text && "assign costfactor = add roughcost add basecost avoidcost" in text, name)
         }
     }
 
     @Test
     fun `only the chosen switch is set`() {
         val text = File(profileDir, "northstar-road.brf").readText()
-        val tolls = BRouterProfiles.apply(text, RouteAvoid(tolls = true))
+        val tolls = BRouterProfiles.apply(text, RouteProfile.ROAD, RouteAvoid(tolls = true))
         assertTrue(BRouterProfiles.MOTORWAYS_OFF in tolls && "assign avoid_toll = true" in tolls)
     }
 
     @Test
     fun `a profile without switches is refused`() {
-        assertFailsWith<IllegalArgumentException> { BRouterProfiles.apply("---context:global\n", RouteAvoid(motorways = true)) }
+        assertFailsWith<IllegalArgumentException> { BRouterProfiles.apply("---context:global\n", RouteProfile.ROAD, RouteAvoid(motorways = true)) }
     }
 
     @Test
@@ -67,5 +69,18 @@ class RouteAvoidTest {
         val body = Json.parse(GraphHopperRequest.routeBody(a, b, RouteProfile.OFFROAD, RouteAvoid(tolls = true)))
         assertEquals("bike", body.str("profile"))
         assertEquals(listOf("toll == ALL"), body.obj("custom_model").arr("priority").orEmpty().map { it.str("if") })
+    }
+
+    @Test
+    fun `GraphHopper body with bad ways and a blocked road`() {
+        val blocked = List(70) { GeoPoint(51.0 + it * 0.0003, 5.0) }
+        val model = Json.parse(GraphHopperRequest.routeBody(a, b, RouteProfile.OFFROAD_HARD, RouteAvoid(badWays = true, blocked = blocked))).obj("custom_model")
+        val rules = model.arr("priority").orEmpty().map { it.str("if")!! }
+        val areas = model.obj("areas").arr("features").orEmpty()
+        assertTrue("smoothness == HORRIBLE" in rules.first())
+        assertTrue(areas.size in 5..10, "${areas.size} areas")
+        assertEquals(areas.map { "in_" + it.str("id") }, rules.drop(1))
+        val ring = areas.first().obj("geometry").arr("coordinates")!!.first() as List<*>
+        assertEquals(ring.first(), ring.last(), "a closed ring")
     }
 }
