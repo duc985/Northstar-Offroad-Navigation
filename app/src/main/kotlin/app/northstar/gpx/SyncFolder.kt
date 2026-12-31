@@ -10,6 +10,7 @@ import app.northstar.core.gpx.FolderSyncPlan
 import app.northstar.core.gpx.FolderSyncPlan.Action
 import app.northstar.core.gpx.GpxFolders
 import app.northstar.core.gpx.GpxParser
+import app.northstar.core.gpx.GpxText
 import app.northstar.core.gpx.PoiFile
 import app.northstar.core.gpx.Waypoint
 import java.io.File
@@ -95,7 +96,7 @@ class SyncFolder(private val context: Context, private val repo: GpxRepository) 
                         added++
                     }
                     is Action.Update -> {
-                        fetch(tree, docs.getValue(action.remote.path)) { tmp -> tmp.copyTo(File(dir, action.localName), overwrite = true) }
+                        fetch(tree, docs.getValue(action.remote.path)) { tmp -> putInList(tmp, File(dir, action.localName)) }
                         repo.restoreParts(action.localName)
                         synced[action.remote.path] = FolderSyncPlan.Synced(action.remote.path, action.remote.stamp, action.localName)
                         updated++
@@ -181,11 +182,11 @@ class SyncFolder(private val context: Context, private val repo: GpxRepository) 
 
     /**
      * Rewrites a file of the track list and, if it came from the sync folder, its copy there. Returns false if only
-     * the folder's copy couldn't be written. Text that isn't UTF-8 is refused rather than damaged.
+     * the folder's copy couldn't be written. Text that doesn't fit its encoding is refused rather than damaged ([GpxText]).
      */
     private fun editFile(localName: String, edit: (String) -> String): Boolean = synchronized(LOCK) {
         val local = File(repo.folder, localName)
-        writeLocal(local, edit(Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(local.readBytes())).toString()))
+        writeLocal(local, edit(GpxText.decode(local.readBytes())))
         val synced = prefs.getStringSet(KEY_SYNCED, emptySet()).orEmpty().mapNotNull(FolderSyncPlan::decode).associateBy { it.path }.toMutableMap()
         val path = synced.values.firstOrNull { it.localName == localName }?.path ?: return true // not from the folder
         val ok = runCatching {
@@ -222,12 +223,11 @@ class SyncFolder(private val context: Context, private val repo: GpxRepository) 
         val path = "$POI/${PoiFile.FILE_NAME}"
         val local = File(repo.folder, synced[path]?.localName ?: PoiFile.FILE_NAME)
         // Deleted here but still in the folder: build on the folder's copy, never overwrite it with one POI
-        val before = local.takeIf { it.exists() }?.readText(Charsets.UTF_8) ?: runCatching {
-            val tree = tree!!; val dirId = subDir(tree, baseId!!, POI)
-            children(tree, dirId).firstOrNull { it.name == PoiFile.FILE_NAME }?.let { doc ->
-                fetch(tree, doc.id) { it.readText(Charsets.UTF_8) }
-            }
-        }.getOrNull()
+        // (it is there, but can't be read: no POI rather than all others lost)
+        val before = if (local.exists()) GpxText.decode(local.readBytes()) else {
+            val doc = runCatching { children(tree!!, subDir(tree!!, baseId!!, POI)).firstOrNull { it.name == PoiFile.FILE_NAME } }.getOrNull()
+            doc?.let { d -> fetch(tree!!, d.id) { GpxText.decode(it.readBytes()) } }
+        }
         writeLocal(local, edit(before))
         val tree = tree ?: return true
         val base = baseId ?: return true
@@ -301,8 +301,19 @@ class SyncFolder(private val context: Context, private val repo: GpxRepository) 
         val base = GpxImporter.baseName(path.substringAfterLast('/'))
         var target = File(dir, "$base.gpx"); var n = 2
         while (target.exists()) target = File(dir, "$base (${n++}).gpx")
-        tmp.copyTo(target)
+        putInList(tmp, target)
         return target.name
+    }
+
+    /** In one step: with a full storage or the app closed meanwhile the list never holds half a file. */
+    private fun putInList(tmp: File, target: File) {
+        val part = File(repo.folder, ".sync.tmp")
+        try {
+            tmp.copyTo(part, overwrite = true)
+            check(part.renameTo(target)) { "cannot write ${target.name}" }
+        } finally {
+            part.delete()
+        }
     }
 
     /**

@@ -18,4 +18,12 @@ class SettingsBackupTest {
         assertEquals(0, SettingsBackup.apply(mapOf("tracks" to mapOf("followed" to "b.gpx"))) { tracks })
         assertEquals(mapOf<String, Any?>("followed" to "a.gpx"), tracks.all.toMap())
     }
+
+    @Test
+    fun `a navigation under way neither comes from the file nor ends by it`() {
+        val routing = FakePrefs().apply { edit().putString("dest_name", "Now").putString("provider", "brouter").putString("profile", "ROAD").apply() }
+        val file = mapOf("dest_name" to "Then", "dest_lat" to "46.0", "profile" to "OFFROAD", "avoid_tolls" to true)
+        assertEquals(2, SettingsBackup.apply(mapOf("routing" to file)) { routing })
+        assertEquals(mapOf<String, Any?>("dest_name" to "Now", "provider" to "brouter", "profile" to "OFFROAD", "avoid_tolls" to true), routing.all.toMap())
+    }
 }

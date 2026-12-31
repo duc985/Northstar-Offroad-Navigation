@@ -18,8 +18,8 @@ import org.json.JSONObject
 object SettingsBackup {
     const val FILE_NAME = "northstar-settings.json"
     private val PREFS = listOf("ui", "graphhopper", "routing", "fuel", "trips", "modules", "remote", "group", "camera", "publiclands", "overlays", "dashApps", "tracks")
-    /** Files that also hold other things than settings: only these keys (the followed and hidden tracks stay out). */
-    private val ONLY = mapOf("tracks" to setOf("sort_by_date"))
+    /** Files that also hold other things than settings: only these keys (the followed and hidden tracks and the navigation under way with its destination stay out). */
+    private val ONLY = mapOf("tracks" to setOf("sort_by_date"), "routing" to setOf("profile", "avoid_motorways", "avoid_tolls", "avoid_bad_ways"))
     private fun wanted(name: String, key: String) = ONLY[name]?.contains(key) ?: true
     private const val MAX_BYTES = 256 * 1024
 
