@@ -1,5 +1,7 @@
 package app.northstar.ui
 
+import app.northstar.screen.LocalRemoteFrame
+import androidx.compose.ui.focus.focusRequester
 import app.northstar.core.nav.isStation
 import app.northstar.core.gpx.Waypoint
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,7 +10,6 @@ import app.northstar.core.units
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,18 +35,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.northstar.core.nav.FuelStation
 import app.northstar.core.nav.NavState
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
+import app.northstar.core.nav.NearestFuel
 import app.northstar.core.nav.ObstacleKind
 import app.northstar.map.TracksLayer
 import app.northstar.screen.TrackAhead
 
 /**
- * Navigation data for the active track: remaining distance (by surface) and offset, arrival, next waypoint, next fuel
- * station, next obstacle and remaining climb; when off track a red warning with an arrow to the track.
+ * The trip box of the followed track or route: arrival, time and way still to go, the tank, the unpaved part, next obstacle,
+ * waypoint and fuel station, "save this place" and "End"; when off track a red warning with an arrow to the track.
  * [screenUpDeg] is read in the draw phase only, so the arrow follows the map rotation without
  * recomposing the screen every frame.
  */
@@ -55,14 +51,18 @@ internal fun NavPanel(
     nav: NavState, screenUpDeg: () -> Float, modifier: Modifier = Modifier, minWidth: Dp = 0.dp,
     /** Off track: a tap on the red warning routes back to the track (riding aid); null = not offered. */
     onBackToTrack: (() -> Unit)? = null,
-    /** Unpaved and paved still to come, arrival (not off the track: there the way back counts), as far as chosen in [lines]. */
+    /** What is still to come (not off the track: there the way back counts), as far as chosen in [lines]. */
     ahead: TrackAhead? = null, lines: AheadLines = AheadLines(bar = true, surface = true, arrival = true),
-    /** A tap on the arrival shows the time left and back. */
-    onTime: (() -> Unit)? = null,
+    /** The destination of a route. */
+    place: String? = null, actions: TripActions? = null,
+    /** On the way to a fuel station: opens the ways back to the track left for it. */
+    onWaysBack: (() -> Unit)? = null,
     /** Color of the distance to the next fuel (what is left of the range there); null = it has a card of its own below this one. */
     fuelColor: Color? = Color.White,
     /** A tap on the next fuel station opens it (not off the track: there the whole card leads back). */
     onFuel: ((FuelStation) -> Unit)? = null,
+    /** A station clearly nearer than the next one on the track: takes its place, only one is shown (off the track it has a card of its own). */
+    nearby: NearestFuel? = null,
 ) {
     val match = nav.match ?: return
     val off = match.offTrack
@@ -86,15 +86,11 @@ internal fun NavPanel(
             Text("to track", color = fg, fontSize = 14.sp)
             if (onBackToTrack != null) Text("Back to track ›", color = fg, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
         } else {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val room = maxWidth - 40.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("left", color = muted, fontSize = 14.sp, maxLines = 1, softWrap = false)
-                    FitText(units.longDistance(match.remainingM), fg, MapNumber.copy(fontSize = 34.sp), room)
-                }
-            }
+            ArrivalRow(ahead?.arrival?.takeIf { lines.arrival }, match.remainingM)
+            TimeAndTank(ahead?.timeText?.takeIf { lines.arrival })
+            if (place != null) Text(place, color = muted, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
             if (match.distanceToTrackM >= 20) Text("${distance(match.distanceToTrackM)} off", color = muted, fontSize = 14.sp)
-            ahead?.let { SurfaceLeft(it, lines, onTime) }
+            ahead?.let { if (lines.bar) WayBar(it); if (lines.surface) UnpavedLeft(it) }
         }
         nav.nextObstacle?.let { o ->
             val (label, color) = when (o.item.kind) {
@@ -104,19 +100,16 @@ internal fun NavPanel(
             }
             PairRow(label, distance(o.distanceM), fg, firstColor = if (off) fg else color)
         }
-        // A waypoint at the station itself ("… GAS") would only say the same twice; it lends an unnamed station its name
+        // A waypoint at the station itself ("… GAS") would only say the same twice
         val atStation = nav.nextWaypoint?.takeIf { w -> nav.nextFuel?.let { w.waypoint.isStation(it.item) } == true }
         nav.nextWaypoint?.takeIf { atStation == null }?.let { w ->
             PairRow(TracksLayer.cleanName(w.waypoint.name).ifEmpty { "Waypoint" }, units.longDistance(w.distanceM), fg)
         }
-        nav.nextFuel?.takeIf { fuelColor != null }?.let { f ->
-            val detour = if (f.offsetM >= 100) " +${units.longDistance(f.offsetM)}" else ""
-            val name = f.item.name ?: atStation?.let { TracksLayer.cleanName(it.waypoint.name).takeIf(String::isNotEmpty) } ?: "Fuel station"
-            PairRow("⛽ $name", "${units.longDistance(f.distanceM)}$detour", fg, secondColor = if (off) fg else fuelColor ?: fg, onClick = onFuel?.takeIf { !off }?.let { open -> { open(f.item) } })
-        }
-        nav.climb?.takeIf { it.upM >= 10 || it.downM >= 10 }?.let { c ->
-            PairRow("↑ ${units.heightText(c.upM)}", "↓ ${units.heightText(c.downM)}", fg, bold = false)
-        }
+        if (nearby != null) { if (!off) NearbyStationRow(nearby, screenUpDeg, onFuel?.let { open -> { open(nearby.station) } }) }
+        else nav.nextFuel?.takeIf { fuelColor != null }?.let { f -> StationRow(f, if (off) fg else fuelColor ?: fg, onFuel?.takeIf { !off }?.let { open -> { open(f.item) } }) }
+        if (onWaysBack != null) WaysBackKey(onWaysBack)
+        // Off the track too: that is when a rider gives it up
+        if (actions != null) TripKeys(actions, Modifier.padding(top = 4.dp, bottom = 4.dp), pin = Modifier.focusRequester(LocalRemoteFrame.current.pin))
     }
 }
 
@@ -125,19 +118,17 @@ internal fun NavPanel(
  * (a name) gets up to two lines of its own and [second] the next one: the distance is never cut, a name hardly ever.
  */
 @Composable
-private fun PairRow(first: String, second: String, color: Color, bold: Boolean = true, firstColor: Color = color, secondColor: Color = color, onClick: (() -> Unit)? = null) {
+private fun PairRow(first: String, second: String, color: Color, firstColor: Color = color) {
     Layout(
         {
             Text(first, color = firstColor, fontSize = 14.sp, lineHeight = 17.sp, fontWeight = if (firstColor != color) FontWeight.Bold else null, maxLines = 2, overflow = TextOverflow.Ellipsis)
             // Wider than the whole card (detour with a large system font): smaller, never cut
             BasicText(
-                second, style = LocalTextStyle.current.merge(TextStyle(color = secondColor, lineHeight = 18.sp, fontWeight = if (bold) FontWeight.Bold else null)),
+                second, style = LocalTextStyle.current.merge(TextStyle(color = color, lineHeight = 18.sp, fontWeight = FontWeight.Bold)),
                 maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 15.sp, stepSize = 0.5.sp),
             )
         },
-        // To tap it with gloves it is higher than its text
-        if (onClick != null) Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).wrapContentHeight()
-        else Modifier.fillMaxWidth().padding(top = 4.dp),
+        Modifier.fillMaxWidth().padding(top = 4.dp),
     ) { (name, value), size ->
         val gap = 8.dp.roundToPx()
         val loose = size.copy(minWidth = 0, minHeight = 0)

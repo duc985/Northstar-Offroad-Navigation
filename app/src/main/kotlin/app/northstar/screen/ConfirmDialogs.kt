@@ -33,7 +33,7 @@ internal fun ReverseDialog(tracks: TrackController, onFollow: (key: String?, rev
     }
 }
 
-/** "Stop following" on the GPX page asks like the track info on the map. */
+/** "Stop following" on the GPX page and "End" in the trip box ask like the track info on the map. */
 @Composable
 internal fun StopDialog(tracks: TrackController, onStop: () -> Unit, onDismiss: () -> Unit) {
     val key = remember { tracks.activeKey }
@@ -41,9 +41,10 @@ internal fun StopDialog(tracks: TrackController, onStop: () -> Unit, onDismiss: 
     val stale = key == null || tracks.activeKey != key
     LaunchedEffect(stale) { if (stale) onDismiss() }
     if (stale) return
-    ToolDialog("Stop following?", onDismiss, maxWidth = 520.dp) {
-        ToolHint("You are following this track. Northstar will no longer guide you.")
-        Answers("Keep following", onDismiss, "Stop now", NorthstarColors.Danger, NorthstarColors.Night) { onDismiss(); onStop() }
+    val route = key == RouteNavigator.KEY
+    ToolDialog(if (route) "End navigation?" else "Stop following?", onDismiss, maxWidth = 520.dp) {
+        ToolHint(if (route) "You are on the way to your destination. Northstar will no longer guide you." else "You are following this track. Northstar will no longer guide you.")
+        Answers(if (route) "Keep going" else "Keep following", onDismiss, if (route) "End now" else "Stop now", NorthstarColors.Danger, NorthstarColors.Night) { onDismiss(); onStop() }
     }
 }
 

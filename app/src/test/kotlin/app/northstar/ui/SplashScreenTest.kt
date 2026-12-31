@@ -2,7 +2,6 @@ package app.northstar.ui
 
 import androidx.compose.ui.graphics.toArgb
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
@@ -17,10 +16,9 @@ class SplashScreenTest {
     }
 
     @Test
-    fun `the contour lines fade out into that background`() {
-        val stops = Regex("""<item android:offset="[\d.]+" android:color="#\w{2}(\w{6})"""").findAll(File("src/main/res/drawable/splash_icon.xml").readText())
-            .map { it.groupValues[1] }.toList()
-        assertTrue(stops.isNotEmpty())
-        assertEquals(setOf(night), stops.toSet())
+    fun `the near mountains hide the far ones in that background`() {
+        val picture = File("src/main/res/drawable/splash_icon.xml").readText()
+        val fill = Regex("""the near range hides the far one -->\s*<path android:fillColor="#(\w{6})"""").find(picture)
+        assertEquals(night, fill?.groupValues?.get(1))
     }
 }

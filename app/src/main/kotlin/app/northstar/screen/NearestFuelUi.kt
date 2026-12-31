@@ -38,9 +38,11 @@ import app.northstar.core.units
 import app.northstar.fuel.FuelStations
 import app.northstar.fuel.FuelTrip
 import app.northstar.map.NorthstarMap
+import app.northstar.routing.RouteNavigator
 import app.northstar.ui.DirectionArrow
 import app.northstar.ui.MapNumber
 import app.northstar.ui.NorthstarColors
+import app.northstar.ui.StationSign
 import app.northstar.ui.mapCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -48,7 +50,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 
 // "Fuel nearby" (riding aid): on the map as a card and on the dashboard in the fuel panel. With a followed track
-// the next station along it comes first (NavState.nextFuel), and this one only shows as well where it is clearly nearer.
+// or route the next station along it is shown (NavState.nextFuel), and this one in its place where it is clearly nearer:
+// never both, two stations side by side only raise the question which one counts.
 
 /** The nearest station from the installed maps while [on]; null = none within reach, not read yet or no position. */
 @Composable
@@ -75,6 +78,14 @@ internal fun besideTrack(nearest: NearestFuel?, nav: NavState?, followsTrack: Bo
         .also { shown[0] = it != null }
 }
 
+/** The fuel station the followed route leads to; null = no route, or to another kind of place. */
+@Composable
+internal fun rememberFuelGoal(tracks: TrackController): FuelStation? {
+    val route by RouteNavigator.active.collectAsState()
+    val goal = route?.destination?.takeIf { tracks.activeKey == RouteNavigator.KEY && it.kind == SearchCategory.FUEL.kind }
+    return remember(goal) { goal?.let { FuelStation(it.lat, it.lon, it.name) } }
+}
+
 /** For the info dialog with "Navigate here", as for a tap on the station's symbol. */
 internal fun FuelStation.asPlace() = NamedPlace(name ?: SearchCategory.FUEL.label, SearchCategory.FUEL.kind, lat, lon)
 
@@ -86,11 +97,11 @@ internal fun fuelColor(level: FuelLevel?): Color = when (level) {
 }
 
 /**
- * On the map at the top right, below the card of a followed track: arrow, straight distance (green/amber/red = range) and name.
- * [named]: says "fuel nearby", as the card above has the station on the track.
+ * On the map at the top right, below the card of a followed track: arrow, straight distance (green/amber/red = range), the
+ * sign of a station and its name. The arrow tells it from the next station on the track, which has none.
  */
 @Composable
-internal fun NearestFuelCard(fuel: NearestFuel, screenUpDeg: () -> Float, modifier: Modifier, named: Boolean = false, onClick: () -> Unit) {
+internal fun NearestFuelCard(fuel: NearestFuel, screenUpDeg: () -> Float, modifier: Modifier, onClick: () -> Unit) {
     val trip by FuelTrip.state.collectAsState()
     Column(
         modifier.mapCard().clickable(role = Role.Button, onClickLabel = "Fuel nearby", onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
@@ -100,7 +111,10 @@ internal fun NearestFuelCard(fuel: NearestFuel, screenUpDeg: () -> Float, modifi
             DirectionArrow({ (fuel.bearingDeg - screenUpDeg()).toFloat() }, Color.White, Modifier.size(28.dp))
             Text(units.shortDistance(fuel.distanceM), color = fuelColor(fuel.level(trip.gauge.rangeKm)), fontSize = 26.sp, style = MapNumber, maxLines = 1)
         }
-        if (named) Text("fuel nearby", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, maxLines = 1)
-        Text("⛽ ${fuel.station.name ?: "Fuel station"}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 17.sp, textAlign = TextAlign.End, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val color = fuelColor(fuel.level(trip.gauge.rangeKm))
+            StationSign(if (color == Color.White) NorthstarColors.Trail else color)
+            fuel.station.name?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 17.sp, textAlign = TextAlign.End, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+        }
     }
 }

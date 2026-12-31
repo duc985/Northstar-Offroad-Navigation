@@ -41,7 +41,6 @@ import app.northstar.core.nav.NearestFuel
 import app.northstar.core.nav.TrackMatch
 import app.northstar.core.units
 import app.northstar.fuel.FuelTrip
-import app.northstar.fuel.TripMeters
 import app.northstar.obd.ObdHub
 import app.northstar.obd.ObdLink
 import app.northstar.settings.Settings
@@ -50,7 +49,7 @@ import app.northstar.ui.MapNumber
 import app.northstar.ui.NorthstarColors
 import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.SettingsSection
-import app.northstar.ui.SurfaceLeft
+import app.northstar.ui.TripActions
 import app.northstar.ui.depth
 import kotlin.math.roundToInt
 
@@ -66,6 +65,7 @@ internal class UprightData(
     val screenUpDeg: () -> Float, val onSettings: (SettingsSection?) -> Unit, val onFuel: (FuelStation) -> Unit, val onBackToTrack: (() -> Unit)?,
     /** The next fuel on the track against the range. */
     val fuelAhead: FuelAhead?,
+    val trip: TripActions,
 ) {
     val match: TrackMatch? = nav?.match?.takeIf { tracks.activeKey != null }
     /** Arrival ↔ time left. */
@@ -149,29 +149,23 @@ private fun RidePage(data: UprightData, narrow: Boolean, modifier: Modifier) {
 @Composable
 private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
     val trip by FuelTrip.state.collectAsState()
-    val trips by TripMeters.state.collectAsState()
+    val marks = rememberTripMarks()
     val g = trip.gauge
     val tank = "${units.volume(g.tankL, if (units.gallons) 1 else 0)} · ${units.consumption(g.litersPer100Km)}"
     val ahead = data.fuelAhead
-    // [NextFuel] shows the nearest station then
-    val onTrackToo = data.nearestFuel != null && data.match != null
     val gear: @Composable () -> Unit = { GearButton("Tank and consumption", Modifier.notFramed()) { data.onSettings(SettingsSection.FUEL) } }
     Column(modifier.panel().padding(if (narrow) 10.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(if (narrow) 6.dp else 8.dp)) {
         if (narrow) {
             Tank(data, narrow = true, Modifier.fillMaxWidth())
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TripRow(1, trips.trip1Km, Modifier.weight(1f).fillMaxHeight(), stacked = true)
-                TripRow(2, trips.trip2Km, Modifier.weight(1f).fillMaxHeight(), stacked = true)
-            }
+            TripTiles(marks, Modifier.fillMaxWidth().weight(1f))
             NextFuel(data, Modifier.fillMaxWidth().height(46.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Figure("Today", units.distance(trip.todayKm * 1000, 1), Modifier.weight(1f))
                 Figure("Since fill-up", units.distance(trip.sinceRefuelKm * 1000, 1), Modifier.weight(1f))
-                if (onTrackToo) Figure("Fuel on track", onTrackFigure(data, ahead?.marginKm), Modifier.weight(1f).then(data.nav?.nextFuel?.let { f -> Modifier.clip(BOX_SHAPE).clickable(role = Role.Button) { data.onFuel(f.item) } } ?: Modifier), fuelColor(ahead?.level))
-                else Figure("Tank", tank.substringBefore(" ·"), Modifier.weight(1f))
+                Figure("Tank", tank.substringBefore(" ·"), Modifier.weight(1f))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FuelReset(Modifier.weight(1f), 48.dp, short = true)
+                FuelReset(Modifier.weight(1f), marks, 48.dp, short = true)
                 gear()
             }
         } else {
@@ -184,10 +178,7 @@ private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
                     Tank(data, narrow = false, Modifier.fillMaxWidth().weight(1f))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TripRow(1, trips.trip1Km, Modifier.weight(1f).fillMaxHeight(), stacked = true)
-                        TripRow(2, trips.trip2Km, Modifier.weight(1f).fillMaxHeight(), stacked = true)
-                    }
+                    TripTiles(marks, Modifier.weight(1f))
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Figure("Today", units.distance(trip.todayKm * 1000, 1), Modifier.weight(1f).fillMaxHeight().padding(horizontal = 10.dp))
                         Figure("Since fill-up", units.distance(trip.sinceRefuelKm * 1000, 1), Modifier.weight(1f).fillMaxHeight().padding(horizontal = 10.dp))
@@ -196,20 +187,14 @@ private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
             }
             NextFuel(data, Modifier.fillMaxWidth().height(46.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FuelReset(Modifier.weight(1f), short = true)
+                FuelReset(Modifier.weight(1f), marks, short = true)
                 Column(Modifier.weight(1f)) {
-                    if (onTrackToo) FuelOnTrackRow(data.nav, data.match, ahead, Modifier.heightIn(min = 44.dp).padding(ROW_BUTTON_SIDE), data.onFuel, Modifier.rowButton().clip(RoundedCornerShape(8.dp)))
                     TrackEndRow(data.nav, data.match, data.tracks, data.settings.timeLeft, Modifier.fillMaxWidth(), data::changeTime)
                 }
             }
         }
     }
 }
-
-/** The next station on the track without its name; none: how far the range goes beyond the track's end. */
-private fun onTrackFigure(data: UprightData, marginKm: Double?): String =
-    data.nav?.nextFuel?.let { units.distance(it.distanceM, 1) }
-        ?: marginKm?.let { "none, ${if (it >= 0) "+" else "−"}${units.fromKm(kotlin.math.abs(it)).roundToInt()}" } ?: "–"
 
 /** Gauge, fuel left and range. [narrow]: the range beside the gauge. */
 @Composable
@@ -241,14 +226,13 @@ private fun Tank(data: UprightData, narrow: Boolean, modifier: Modifier) {
     }
 }
 
-/** What is left of the followed track by surface, and the arrival or the time left (a tap changes it). */
+/** The trip box: arrival, time and way still to go, the bar, unpaved ways, "save this place" and "End". */
 @Composable
 private fun Left(data: UprightData, modifier: Modifier) {
     val ahead = trackAhead(data.nav, data.tracks)
-    val tap = if (ahead == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = END_LABEL, onClick = data::changeTime)
-    Column(modifier.box().then(tap).padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.Center) {
+    Column(modifier.box().padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.Center) {
         if (ahead == null) Text("No track followed", color = NorthstarColors.Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        else SurfaceLeft(ahead, data.settings.timeLeft)
+        else TripTile(ahead, data.trip, Modifier.fillMaxSize())
     }
 }
 

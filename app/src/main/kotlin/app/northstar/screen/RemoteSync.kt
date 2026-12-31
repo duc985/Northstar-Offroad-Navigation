@@ -204,11 +204,15 @@ private class FrameKeys(private val activity: Activity, private val frame: Remot
     /** The first arrow key after a touch makes Android frame some button by itself. Nobody asked for it: the key means the map, or the first step. */
     fun dropAndroidsFrame() { if (frame.dashboard.framed && !ours) hide() }
 
+    /** Menu mode on the map alone and no button framed yet, or the framed one is gone ("End"). */
+    private fun startsOnMap(popup: Boolean) = menuMode && !popup && frame.area == null && !frame.dashboard.framed
+
     /** One step; where no button is framed yet, the first step only shows the frame. */
     fun step(button: RemoteButton, popup: Boolean) {
         lastKey = SystemClock.uptimeMillis(); ours = true
         val area = frame.area.takeIf { !popup }
         if (area != null && !area.framed) { leaveTouchMode(frontWindow(activity)); frame.show(); return }
+        if (startsOnMap(popup)) { leaveTouchMode(frontWindow(activity)); frame.showOnMap(); return }
         area?.pastEnd = false
         when (button) {
             RemoteButton.UP -> sendKey(activity, KeyEvent.KEYCODE_DPAD_UP)
@@ -246,7 +250,7 @@ private class FrameKeys(private val activity: Activity, private val frame: Remot
     /** Presses the framed button; none framed (its page has changed): shows the frame first. */
     fun press(popup: Boolean) {
         lastKey = SystemClock.uptimeMillis()
-        if (!popup && frame.area?.framed == false) step(RemoteButton.DOWN, popup = false) else sendKey(activity, KeyEvent.KEYCODE_DPAD_CENTER)
+        if (!popup && frame.area?.framed == false || startsOnMap(popup)) step(RemoteButton.DOWN, popup = false) else sendKey(activity, KeyEvent.KEYCODE_DPAD_CENTER)
     }
 }
 

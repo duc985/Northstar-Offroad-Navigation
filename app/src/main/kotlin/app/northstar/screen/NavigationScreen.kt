@@ -1,5 +1,6 @@
 package app.northstar.screen
 
+import app.northstar.core.nav.toStation
 import android.app.Activity
 import android.net.Uri
 import android.util.Log
@@ -29,7 +30,6 @@ import app.northstar.map.OverviewMap
 import app.northstar.map.MapLook
 import app.northstar.map.MapStorage
 import app.northstar.map.Terrain
-import app.northstar.map.MapTheme
 import app.northstar.map.ThemeLoader
 import app.northstar.module.StatusChip
 import app.northstar.module.storageReady
@@ -111,7 +111,10 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     val menu = rememberMenuState()
     val state by LocationHub.state.collectAsState()
     // Another track was just chosen: nothing measured on the one before
-    val nav = remember(state, tracks.activeTrack, tracks.activeReversed) { state?.on(tracks.activeTrack, tracks.activeReversed) }
+    val fuelGoal = rememberFuelGoal(tracks)
+    val nav = remember(state, tracks.activeTrack, tracks.activeReversed, fuelGoal) {
+        state?.on(tracks.activeTrack, tracks.activeReversed)?.let { s -> fuelGoal?.let(s::toStation) ?: s }
+    }
     val simulating by LocationHub.simulating.collectAsState()
     /** Track whose "Start" was tapped: the start dialog is open. */
     var startKey by remember { mutableStateOf<String?>(null) }
@@ -161,6 +164,7 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
                 onFuel = { dialogs.place = it.asPlace() },
                 onWaysBack = { dialogs.waysBack = true },
                 onForgetWay = { dialogs.forgetWay = true },
+                onWaypoint = markWaypoint,
             )
             MapDialogsHost(
                 dialogs, map, dock, nav, tracks, camera, onOpenModule = { menu.showModule(it) }, savePoi = savePoi,
