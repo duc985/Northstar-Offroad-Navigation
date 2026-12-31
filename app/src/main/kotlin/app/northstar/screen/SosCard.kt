@@ -6,7 +6,6 @@ import android.location.LocationManager
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -43,22 +42,23 @@ import app.northstar.core.units
 import app.northstar.core.nav.LastFix
 import app.northstar.location.LastPosition
 import app.northstar.ui.Button
+import app.northstar.ui.NorthstarColors
 import app.northstar.ui.NorthstarIcons
 import kotlinx.coroutines.delay
 
 /**
  * Emergency card: the own position huge and readable – decimal degrees, degrees/minutes/seconds and Plus Code – to
  * guide a rescue service. Works offline. Without a current GPS fix it shows the last position the GPS measured
- * ([LastPosition]), marked as such and with its age; if there is none, it says so. "Share position" sends it as text ([EmergencyMessage]) with any app; a tap anywhere else
- * closes the card.
+ * ([LastPosition]), marked as such and with its age; if there is none, it says so. "Share position" sends it as text ([EmergencyMessage]) with any app. Only "Close" (or Back)
+ * closes the card: a tap beside a button, by a glove or a drop of rain, must not take the position away while it is read out.
  */
 @Composable
 internal fun SosCard(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val at by produceState(SosPosition.now()) { while (true) { delay(500); value = SosPosition.now() } }
     val fix = at.fix
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).clickable(onClick = onDismiss).safeDrawingPadding().padding(20.dp)) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding().padding(20.dp)) {
             val wide = maxWidth >= 600.dp
             // A Plus Code must not break on a phone held upright, nor hide below the edge of one held across
             val scale = if (wide && maxHeight >= 440.dp) 1f else 0.75f
@@ -105,10 +105,14 @@ internal fun SosCard(onDismiss: () -> Unit) {
                 }
                 if (wide) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     share()
-                    Column(Modifier.weight(1f, fill = false)) { Numbers() }
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Numbers() }
+                    CloseButton(onDismiss)
                 } else {
                     Numbers()
-                    share()
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        share()
+                        CloseButton(onDismiss, short = fix != null)
+                    }
                 }
             }
         }
@@ -116,9 +120,20 @@ internal fun SosCard(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun Numbers() {
-    Text(EmergencyMessage.NUMBERS, color = Color.White, fontSize = 18.sp, textAlign = TextAlign.Center)
-    Small("Tap to close")
+private fun Numbers() = Text(EmergencyMessage.NUMBERS, color = Color.White, fontSize = 18.sp, textAlign = TextAlign.Center)
+
+/** [short]: only the symbol, beside "Share position" on a phone held upright. */
+@Composable
+private fun CloseButton(onClick: () -> Unit, short: Boolean = false) = Button(
+    onClick = onClick,
+    modifier = Modifier.heightIn(min = 72.dp),
+    colors = ButtonDefaults.buttonColors(containerColor = NorthstarColors.Raised, contentColor = Color.White),
+) {
+    Icon(NorthstarIcons.Close, "Close".takeIf { short }, Modifier.size(32.dp))
+    if (!short) {
+        Spacer(Modifier.width(12.dp))
+        Text("Close", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    }
 }
 
 @Composable
