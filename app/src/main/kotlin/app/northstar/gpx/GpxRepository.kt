@@ -8,6 +8,7 @@ import app.northstar.core.gpx.GpxFile
 import app.northstar.core.gpx.GpxParser
 import app.northstar.core.gpx.GpxPart
 import app.northstar.core.gpx.GpxRename
+import app.northstar.core.gpx.GpxText
 import app.northstar.core.gpx.TrackColors
 import app.northstar.routing.TrackDetour
 import java.io.File
@@ -123,7 +124,7 @@ class GpxRepository(private val context: Context) {
      * folder). Visibility, colors and the followed track move with it. Returns the new file.
      */
     fun rename(entry: Entry, title: String): File {
-        val text = entry.file.readText(Charsets.UTF_8)
+        val text = GpxText.decode(entry.file.readBytes())
         val renamed = GpxRename.rename(text, title)
         renamed.byteInputStream(Charsets.UTF_8).use { GpxParser.parse(it, title) } // still valid
         val base = GpxImporter.baseName("$title.gpx")

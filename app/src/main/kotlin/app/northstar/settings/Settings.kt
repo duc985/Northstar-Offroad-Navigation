@@ -7,6 +7,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import app.northstar.core.obd.CoolantWarning
 import app.northstar.core.search.MapPoiCategory
+import app.northstar.module.settingsPrefs
 import app.northstar.ui.NorthstarAccent
 import app.northstar.ui.UiStyle
 import kotlin.reflect.KProperty
@@ -16,12 +17,12 @@ enum class NightMode { OFF, ON, AUTO }
 
 /** User settings, persisted in SharedPreferences and observable from Compose. Switches default to off, except the riding aids. */
 class Settings(context: Context) {
-    private val prefs = context.getSharedPreferences("ui", Context.MODE_PRIVATE)
+    private val prefs = context.settingsPrefs("ui")
 
     /** Size of everything on the map (roads, symbols, labels), like DMD2 "Map Scale". Needs a map reload. */
-    var mapScale by pref(prefs.getFloat("mapScale", 1.0f)) { putFloat("mapScale", it) }
+    var mapScale by pref(prefs.getFloat("mapScale", 1.0f).coerceIn(0.5f, 3f)) { putFloat("mapScale", it) }
     /** Text size of map labels on top of [mapScale]. Needs a map reload. */
-    var labelScale by pref(prefs.getFloat("labelScale", 1.0f)) { putFloat("labelScale", it) }
+    var labelScale by pref(prefs.getFloat("labelScale", 1.0f).coerceIn(0.5f, 3f)) { putFloat("labelScale", it) }
     var highContrast by pref(prefs.getBoolean("highContrast", false)) { putBoolean("highContrast", it) }
     var nightMode by pref(NightMode.entries.getOrElse(prefs.getInt("nightMode", if (prefs.getBoolean("night", false)) 1 else 0)) { NightMode.OFF }) { putInt("nightMode", it.ordinal) }
     /** Map theme ([app.northstar.map.MapTheme] name or "file:<zip>" of an imported one); changing it reloads the map. */

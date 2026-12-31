@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import app.northstar.module.settingsPrefs
 import app.northstar.ui.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -53,7 +54,7 @@ object GraphHopperModule : NorthstarModule() {
     override val icon = NorthstarIcons.Route
 
     private var context: Context? = null
-    private fun prefs(c: Context) = c.getSharedPreferences("graphhopper", Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = c.settingsPrefs("graphhopper")
     private fun key(): String {
         val c = context ?: throw RoutingException("Online routing is switched off")
         return prefs(c).getString(KEY_API, null)?.trim()?.takeIf { it.isNotEmpty() }

@@ -10,6 +10,7 @@ import app.northstar.core.publiclands.PublicLandTiles
 import app.northstar.module.ModuleHost
 import app.northstar.module.NorthstarModule
 import app.northstar.module.MapOverlay
+import app.northstar.module.settingsPrefs
 import app.northstar.ui.NorthstarIcons
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.CoroutineScope
@@ -59,7 +60,7 @@ object PublicLandsModule : NorthstarModule() {
     /** Counts additions and deletions of tiles (the page re-reads the disk usage). */
     val changes: StateFlow<Int> = _changes.asStateFlow()
 
-    private fun prefs(c: Context): SharedPreferences = c.getSharedPreferences("publiclands", Context.MODE_PRIVATE)
+    private fun prefs(c: Context): SharedPreferences = c.settingsPrefs("publiclands")
 
     override fun onEnable(host: ModuleHost) {
         this.host = host

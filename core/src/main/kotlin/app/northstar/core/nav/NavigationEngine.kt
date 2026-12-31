@@ -103,12 +103,12 @@ data class NavState(
             match = null, nextCurve = null, nextWaypoint = null, wrongDirection = false, reversed = reversed, hints = null, roundabouts = emptyList(), nextFuel = null,
             fuelKnown = false, nextObstacle = null, surface = null, climb = null, nearEnd = false, finished = null, nextRoundabout = null, track = track,
         )
-
-    /** The list of tracks is read again after every change of a file: the same track is another object then. */
-    private fun isSameWay(a: Track?, b: Track?): Boolean = a === b ||
-        a != null && b != null && a.points.size == b.points.size && a.lengthMeters == b.lengthMeters &&
-        a.points.firstOrNull() == b.points.firstOrNull() && a.points.lastOrNull() == b.points.lastOrNull()
 }
+
+/** The list of tracks is read again after every change of a file: the same track is another object then. */
+private fun isSameWay(a: Track?, b: Track?): Boolean = a === b ||
+    a != null && b != null && a.points.size == b.points.size && a.lengthMeters == b.lengthMeters &&
+    a.points.firstOrNull() == b.points.firstOrNull() && a.points.lastOrNull() == b.points.lastOrNull()
 
 /**
  * Everything that depends on the followed track and its direction. Building it is the expensive part
@@ -183,12 +183,15 @@ class NavigationEngine {
      */
     fun setTrack(setup: TrackSetup) {
         if (setup.track === track && setup.reversed == reversed) return
+        // Its file was changed (renamed, a POI edited): the ride goes on where it is, not where it was joined before
+        val along = matcher?.alongM?.takeIf { setup.track != null && setup.reversed == reversed && isSameWay(setup.track, track) }
         if (setup.track !== track) { fuelIndex = null; surface = null; elevation = null; roundCurves = null }
         track = setup.track
         reversed = setup.reversed
         matcher = setup.matcher
         curves = setup.curves
         waypointIndex = setup.waypointIndex
+        if (along != null) { matcher?.resumeAt(along); return }
         progress.clear(); wrongDirection = false
         // Another track or direction: the map turns to it, standing too. The end of following leaves the map as it is
         if (track != null) standstill.reset()

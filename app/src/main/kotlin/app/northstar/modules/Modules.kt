@@ -29,6 +29,7 @@ import app.northstar.module.ReplayStep
 import app.northstar.module.StatusChip
 import app.northstar.module.DeviceLink
 import app.northstar.autostart.AutostartModule
+import app.northstar.module.settingsPrefs
 import app.northstar.recording.RecordingModule
 import app.northstar.ridelog.RideLogModule
 import java.io.File
@@ -63,7 +64,7 @@ object Modules : ModuleRegistry(listOf(RecordingModule, app.northstar.brouter.BR
     /** At app start: switch on what was on. */
     fun init(app: Application) {
         host = AppHost(app)
-        start(app.getSharedPreferences("modules", Context.MODE_PRIVATE), host)
+        start(app.settingsPrefs("modules"), host)
     }
 }
 
