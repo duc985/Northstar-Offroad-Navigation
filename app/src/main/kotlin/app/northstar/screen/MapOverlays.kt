@@ -397,7 +397,7 @@ internal fun MapOverlays(
         }
 
         Dock(
-            dock, camera, map, settings, buttonSize,
+            dock, camera, map, settings, buttonSize, tracksOnMap(tracks),
             onMenu = { onMenuAt(app.northstar.ui.MenuPage.TRACKS) }, onSearch = { searching = true }, onLayers = { choosingTheme = true },
             onBack = dockBack, onSettings = dockSettings, moduleButtons = moduleButtons,
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -525,6 +525,8 @@ private fun SpeedCard(nav: NavState?, gps: GpsStatus) {
 @Composable
 private fun Dock(
     dock: DockState, camera: MapCamera, map: NorthstarMap, settings: Settings, buttonSize: Dp,
+    /** A track is visible or followed ([tracksOnMap]). */
+    tracksShown: Boolean,
     onMenu: () -> Unit, onSearch: () -> Unit, onLayers: () -> Unit, modifier: Modifier,
     /** "Map" view of the dashboard, or dashboard turned off: back to the dashboard, leftmost. */
     onBack: (() -> Unit)? = null,
@@ -568,7 +570,11 @@ private fun Dock(
                 onBack?.let { back -> DockButton(NorthstarIcons.Back, "Back to dashboard", buttonSize, raised, onClick = back) }
                 onSettings?.let { open -> DockButton(NorthstarIcons.Settings, "Settings", buttonSize, raised, onClick = open) }
                 // GPX/POI manager (opens the menu's GPX page), search, map theme – then the map controls
-                DockButton(NorthstarIcons.Route, "GPX tracks and POIs", buttonSize, MaterialTheme.colorScheme.primary, iconColor = MaterialTheme.colorScheme.onPrimary, onClick = onMenu)
+                // Filled with the accent color only while a track is on the map
+                DockButton(
+                    NorthstarIcons.Route, "GPX tracks and POIs", buttonSize, if (tracksShown) MaterialTheme.colorScheme.primary else raised,
+                    iconColor = if (tracksShown) MaterialTheme.colorScheme.onPrimary else Color.White, onClick = onMenu,
+                )
                 DockButton(NorthstarIcons.Search, "Search place", buttonSize, raised) { dock.show(); onSearch() }
                 DockButton(NorthstarIcons.Layers, "Map theme", buttonSize, raised) { dock.show(); onLayers() }
                 for ((module, button) in moduleButtons) {

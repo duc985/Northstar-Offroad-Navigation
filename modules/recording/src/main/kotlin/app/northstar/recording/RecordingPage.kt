@@ -1,5 +1,6 @@
 package app.northstar.recording
 
+import android.content.Context
 import androidx.compose.ui.focus.focusRequester
 import app.northstar.ui.rememberQuestionFrame
 import android.widget.Toast
@@ -141,7 +142,7 @@ internal fun RecordingPage(host: ModuleHost) {
     }
     val saveAs = rememberSaveAs("application/gpx+xml")
     val actions = RowActions(
-        share = { f -> shareFile(context, f, "${context.packageName}.files", "application/gpx+xml", "Share recording") },
+        share = { f -> shareRecording(context, f) },
         save = saveAs,
         addAsTrack = { f ->
             scope.launch {
@@ -185,6 +186,10 @@ private class RowActions(
     val delete: (File) -> Unit,
     val rename: (File, String) -> Unit,
 )
+
+/** Hands a recording to another app or device (Quick Share, messenger, email). */
+internal fun shareRecording(context: Context, file: File) =
+    shareFile(context, file, "${context.packageName}.files", "application/gpx+xml", "Share recording")
 
 @Composable
 private fun RecordingRow(r: RecordingFile, actions: RowActions) {

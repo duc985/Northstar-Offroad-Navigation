@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,6 +73,7 @@ import app.northstar.core.gpx.NaturalOrder
 import app.northstar.core.gpx.PoiVisibility
 import app.northstar.core.gpx.Track
 import app.northstar.gpx.GpxRepository
+import app.northstar.gpx.shareTrack
 import kotlin.math.cos
 import kotlin.math.max
 
@@ -316,7 +318,7 @@ private fun FileCard(entry: GpxRepository.Entry, hidden: Set<String>, activeKey:
                     Icon(NorthstarIcons.Chevron, if (open) "Collapse" else "Expand", Modifier.rotate(turn))
                 }
             } else {
-                InfoButton(tracks[0], keys[0], keys[0] in hidden, actions, entry)
+                InfoButton(tracks[0], keys[0], keys[0] in hidden, actions, entry, rename = true)
                 actions.onSimulate?.let { simulate ->
                     IconButton(onClick = { simulate(tracks[0]) }) { Icon(NorthstarIcons.Play, "Simulate ride (test)") }
                 }
@@ -335,7 +337,7 @@ private fun FileCard(entry: GpxRepository.Entry, hidden: Set<String>, activeKey:
                             .padding(start = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        for (i in matching ?: tracks.indices) TrackRow(tracks[i], keys[i], hidden, keys[i] == activeKey, actions)
+                        for (i in matching ?: tracks.indices) TrackRow(entry, tracks[i], keys[i], hidden, keys[i] == activeKey, actions)
                     }
                 }
             }
@@ -345,7 +347,7 @@ private fun FileCard(entry: GpxRepository.Entry, hidden: Set<String>, activeKey:
 
 /** One track of a file with several tracks. */
 @Composable
-private fun TrackRow(track: Track, key: String, hidden: Set<String>, isActive: Boolean, actions: TrackActions) {
+private fun TrackRow(entry: GpxRepository.Entry, track: Track, key: String, hidden: Set<String>, isActive: Boolean, actions: TrackActions) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.035f))
             .padding(end = 8.dp),
@@ -365,7 +367,7 @@ private fun TrackRow(track: Track, key: String, hidden: Set<String>, isActive: B
                 maxLines = 1, modifier = Modifier.padding(start = 8.dp, end = 4.dp),
             )
         }
-        InfoButton(track, key, key in hidden, actions)
+        InfoButton(track, key, key in hidden, actions, entry)
         actions.onSimulate?.let { simulate ->
             IconButton(onClick = { simulate(track) }) { Icon(NorthstarIcons.Play, "Simulate ride (test)") }
         }
@@ -373,16 +375,18 @@ private fun TrackRow(track: Track, key: String, hidden: Set<String>, isActive: B
     }
 }
 
-/** ⓘ of a track: opens its figures (surface, climb, fuel, obstacles) and its color as a popup. */
+/** ⓘ of a track: opens its figures (surface, climb, fuel, obstacles) and its color as a popup; [rename]: with the pencil for its file. */
 @Composable
-private fun InfoButton(track: Track, key: String, hidden: Boolean, actions: TrackActions, entry: GpxRepository.Entry? = null) {
+private fun InfoButton(track: Track, key: String, hidden: Boolean, actions: TrackActions, entry: GpxRepository.Entry, rename: Boolean = false) {
+    val context = LocalContext.current
     var open by remember(track) { mutableStateOf(false) }
     IconButton(onClick = { open = true }) { Icon(NorthstarIcons.Info, "Track info") }
-    val rename = actions.onRename
+    val onRename = actions.onRename.takeIf { rename }
     if (open) TrackInfoDialog(
         track, actions.onInfo, actions.colors[key] ?: 0, { actions.onColor(key, it) },
         onShow = { open = false; if (hidden) actions.onToggle(listOf(key), true); actions.onZoomTo(track.boundingBox) },
-        title = entry?.title, onRename = if (entry != null && rename != null) ({ rename(entry, it) }) else null,
+        onShare = { shareTrack(context, entry.file) },
+        title = entry.title.takeIf { rename }, onRename = onRename?.let { r -> { r(entry, it) } },
     ) { open = false }
 }
 

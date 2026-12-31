@@ -2,27 +2,22 @@ package app.northstar.recording
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import app.northstar.core.gpx.RecordingStats
@@ -31,6 +26,7 @@ import app.northstar.ui.FigureLabel
 import app.northstar.ui.FigureNote
 import app.northstar.ui.FigureValue
 import app.northstar.ui.Hint
+import app.northstar.ui.InfoHeader
 import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.RenameDialog
 import app.northstar.ui.RoundButton
@@ -44,9 +40,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** ⓘ of a finished recording: when, how far, how long, how fast and how high; the pencil gives it a new name. */
+/** ⓘ of a finished recording: when, how far, how long, how fast and how high; "Share", and the pencil gives it a new name. */
 @Composable
 fun RecordingInfoDialog(file: File, title: String, onDismiss: () -> Unit, onRename: (String) -> Unit) {
+    val context = LocalContext.current
     var renaming by remember { mutableStateOf(false) }
     if (renaming) RenameDialog(title, { renaming = false }) { renaming = false; onDismiss(); onRename(it) }
     // A long ride takes a moment to read
@@ -55,13 +52,9 @@ fun RecordingInfoDialog(file: File, title: String, onDismiss: () -> Unit, onRena
         Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.padding(20.dp).widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val stats = read?.getOrNull()
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        period(stats)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
+                InfoHeader(title, period(stats)) {
+                    RoundButton(NorthstarIcons.Share, "Share recording") { shareRecording(context, file) }
                     RoundButton(NorthstarIcons.Edit, "Rename") { renaming = true }
-                    Spacer(Modifier.width(8.dp))
                     RoundButton(NorthstarIcons.Close, "Close", onDismiss)
                 }
                 // Header stays, the tiles scroll on a short screen
