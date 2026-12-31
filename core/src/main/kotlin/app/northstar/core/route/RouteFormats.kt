@@ -164,6 +164,8 @@ object BRouterFormat {
             "to-position not mapped" in l || "via-position not mapped" in l ->
                 "BRouter: no road near the destination for this profile (or its routing file is missing)"
             "island" in l -> "BRouter: destination is cut off from your position for this profile – try the other profile"
+            "last wpt in restricted area" in l -> "The destination is in the closed stretch"
+            "wpt in restricted area" in l -> "Your position is in the closed stretch"
             isTooFar(l) -> "Destination too far for offline routing – use Online"
             else -> "BRouter: ${t.take(200)}"
         }

@@ -66,6 +66,8 @@ object RouteNavigator {
         val avoid: RouteAvoid = RouteAvoid.NONE,
         /** Approach to a track's start: this track is followed on arrival. */
         val then: TrackRef? = null,
+        /** Round a closed road on that track: where the rider left it ([RoadBlocked.rejoinedAt]). */
+        val leftAtM: Double? = null,
     ) {
         val guidance = RouteGuidance(route)
         val goal = RouteGoal(destination, then)
@@ -302,7 +304,7 @@ object RouteNavigator {
     private fun compute(
         provider: RouteProvider, destination: NamedPlace, profile: RouteProfile, from: GeoPoint, heading: Double?,
         reroute: Boolean, then: TrackRef?, /** The track the rider leaves for this route. */ leaving: TrackDetour.Left? = null,
-        /** Road found closed on this navigation. */ blocked: List<GeoPoint> = emptyList(),
+        /** Road found closed on this navigation. */ blocked: List<GeoPoint> = emptyList(), leftAtM: Double? = null,
     ) {
         job?.cancel()
         readyWithFix = null
@@ -319,7 +321,7 @@ object RouteNavigator {
             try {
                 wayBackCheck.stop()
                 val route = runRouter { provider.route(from, GeoPoint(destination.lat, destination.lon), profile, heading, avoid) }
-                take(Active(destination, provider, profile, route, avoid, then), leaving)
+                take(Active(destination, provider, profile, route, avoid, then, leftAtM), leaving)
             } catch (e: RoutingException) {
                 if (e.missingFiles.isNotEmpty() && !reroute) waiting = WaitingRoute(provider.label, RouteGoal(destination, then), e.missingFiles, repo?.activeKey)
                 if (!reroute || waiting == null) {
@@ -364,7 +366,7 @@ object RouteNavigator {
         leaving?.let { TrackDetour.begin(it, a.provider.label) }
         a.then?.let(::leaveStation)
         _active.value = a
-        Saved(a.destination, a.provider.label, a.profile, a.then, a.avoid.blocked).write(prefs())
+        Saved(a.destination, a.provider.label, a.profile, a.then, a.avoid.blocked, a.leftAtM).write(prefs())
         _follow.value = FollowRequest(KEY, ++requests)
     }
 
@@ -408,7 +410,7 @@ object RouteNavigator {
         val fix = currentFix()
         if (fix == null) { _messages.tryEmit("No GPS right now – try again when there is a position"); return }
         val here = GeoPoint(fix.lat, fix.lon)
-        compute(a.provider, a.destination, _profile.value, here, fix.bearingDeg, reroute = true, a.then, blocked = RoadBlock.remaining(a.avoid.blocked, here))
+        compute(a.provider, a.destination, _profile.value, here, fix.bearingDeg, reroute = true, a.then, blocked = RoadBlocked.stillClosed(a, here), leftAtM = a.leftAtM)
     }
 
     /** Every navigation result: arrived? off the route long enough to compute it again? */
@@ -425,7 +427,8 @@ object RouteNavigator {
         val a = _active.value ?: return
         if (!following(a) || _busy.value != null && !rerouting) return
         // Also while the route is computed again: just then the rider has left it
-        TrackDetour.rejoinedAt(a, s)?.let { trackReached(a, a.then!!.copy(alongM = it)); return }
+        RoadBlocked.onNavigation(a, s)
+        (TrackDetour.rejoinedAt(a, s) ?: RoadBlocked.rejoinedAt(a, s))?.let { trackReached(a, a.then!!.copy(alongM = it)); return }
         if (_busy.value != null) return
         val m = s.match ?: return
         if (m.remainingM < ARRIVED_M || a.then == null && isAtFuel(a.destination, s)) {
@@ -506,7 +509,7 @@ object RouteNavigator {
     /** Off the route: the same navigation from here. */
     internal fun recalculate(a: Active, s: NavState) {
         val here = GeoPoint(s.fix.lat, s.fix.lon)
-        compute(a.provider, a.destination, a.profile, here, s.fix.bearingDeg, reroute = true, a.then, blocked = RoadBlock.remaining(a.avoid.blocked, here))
+        compute(a.provider, a.destination, a.profile, here, s.fix.bearingDeg, reroute = true, a.then, blocked = RoadBlocked.stillClosed(a, here), leftAtM = a.leftAtM)
     }
 
     /** True while the engine follows this route (the screen may not have swapped in a new one yet). */
@@ -522,22 +525,22 @@ object RouteNavigator {
         if (r.then == null && isAtFuel(r.destination, s)) { arrived(r.destination); return }
         val provider = provider(r.provider)
         if (provider == null) { stop(); return }
-        compute(provider, r.destination, r.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, r.then, blocked = RoadBlock.remaining(r.blocked, GeoPoint(s.fix.lat, s.fix.lon)))
+        compute(provider, r.destination, r.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, r.then, blocked = RoadBlock.remaining(r.blocked, GeoPoint(s.fix.lat, s.fix.lon)), leftAtM = r.leftAtM)
     }
 
     /** What is needed to continue a navigation after a restart (the route itself is computed again). */
-    private class Saved(val destination: NamedPlace, val provider: String, val profile: RouteProfile, val then: TrackRef?, val blocked: List<GeoPoint>) {
+    private class Saved(val destination: NamedPlace, val provider: String, val profile: RouteProfile, val then: TrackRef?, val blocked: List<GeoPoint>, val leftAtM: Double?) {
         fun write(p: SharedPreferences) = p.edit {
             putString("dest_name", destination.name); putString("dest_kind", destination.kind)
             putString("dest_lat", destination.lat.toString()); putString("dest_lon", destination.lon.toString())
             putString("provider", provider); putString("route_profile", profile.name)
             putString("then_key", then?.key); putBoolean("then_reversed", then?.reversed == true)
             putString("then_along", then?.alongM?.toString())
-            putString("blocked", RoadBlock.write(blocked).ifEmpty { null })
+            putString("blocked", RoadBlock.write(blocked).ifEmpty { null }); putString("left_at", leftAtM?.toString())
         }
 
         companion object {
-            private val KEYS = listOf("dest_name", "dest_kind", "dest_lat", "dest_lon", "provider", "route_profile", "then_key", "then_reversed", "then_along", "blocked")
+            private val KEYS = listOf("dest_name", "dest_kind", "dest_lat", "dest_lon", "provider", "route_profile", "then_key", "then_reversed", "then_along", "blocked", "left_at")
 
             fun read(p: SharedPreferences): Saved? {
                 val name = p.getString("dest_name", null) ?: return null
@@ -546,7 +549,7 @@ object RouteNavigator {
                 val provider = p.getString("provider", null) ?: return null
                 val profile = RouteProfile.entries.firstOrNull { it.name == p.getString("route_profile", null) } ?: return null
                 val then = p.getString("then_key", null)?.let { TrackRef(it, p.getBoolean("then_reversed", false), p.getString("then_along", null)?.toDoubleOrNull()) }
-                return Saved(NamedPlace(name, p.getString("dest_kind", null).orEmpty(), lat, lon), provider, profile, then, RoadBlock.read(p.getString("blocked", null)))
+                return Saved(NamedPlace(name, p.getString("dest_kind", null).orEmpty(), lat, lon), provider, profile, then, RoadBlock.read(p.getString("blocked", null)), p.getString("left_at", null)?.toDoubleOrNull()?.takeIf { it.isFinite() })
             }
 
             fun clear(p: SharedPreferences) = p.edit { for (k in KEYS) remove(k) }

@@ -52,6 +52,26 @@ class RoadBlockTest {
     }
 
     @Test
+    fun `the destination stays free, also when it is not at the end of the way`() {
+        val hotel = GeoPoint(10.013, -29.9999)
+        val b = RoadBlock.ahead(track, along, false, 500.0, here, hotel)
+        assertTrue(b.isNotEmpty() && b.all { distanceMeters(it, hotel) >= 30 })
+        assertTrue(b.size < RoadBlock.ahead(track, along, false, 500.0, here).size)
+    }
+
+    @Test
+    fun `ridden through is more than standing at the barrier or crossing the road`() {
+        val b = RoadBlock.ahead(track, along, false, 500.0, here)
+        fun ride(vararg at: GeoPoint, blocked: List<GeoPoint> = b) = RoadBlock.Ridden(blocked).also { r -> at.forEach(r::update) }.through
+        assertFalse(ride(here, b[0], b[0], b[1], b[0], here))
+        assertFalse(ride(GeoPoint(b[5].lat, -30.001), b[5], GeoPoint(b[5].lat, -29.999)))
+        assertTrue(ride(b[0], b[1], b[2])); assertTrue(ride(b[4], b[2]), "from the other side")
+        val far = b.map { GeoPoint(it.lat + 0.1, it.lon) }
+        assertFalse(ride(b[0], far[0], blocked = b + far), "the beginnings of two closed roads")
+        assertFalse(ride(here, blocked = emptyList()))
+    }
+
+    @Test
     fun `open again once the rider is in it`() {
         val b = RoadBlock.ahead(track, along, false, 500.0, here)
         assertEquals(b, RoadBlock.remaining(b, here))

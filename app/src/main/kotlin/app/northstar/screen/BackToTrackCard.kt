@@ -37,6 +37,7 @@ import app.northstar.core.nav.JoinPoint
 import app.northstar.core.nav.LeftTrack
 import app.northstar.core.units
 import app.northstar.modules.Modules
+import app.northstar.routing.RoadBlocked
 import app.northstar.routing.RouteNavigator
 import app.northstar.routing.TrackDetour
 import app.northstar.routing.WayBackCheck
@@ -54,6 +55,11 @@ import kotlin.math.abs
 /** Gives [TrackDetour] the track from the list (after a restart), or lets it go when it was deleted. */
 @Composable
 internal fun TrackDetourSync(tracks: TrackController) {
+    // The same for the way round a closed road
+    val active by RouteNavigator.active.collectAsState()
+    LaunchedEffect(active, tracks.entries) {
+        active?.let { a -> if (a.leftAtM != null) a.then?.let { tracks.find(it.key) }?.let { RoadBlocked.bind(a, it.second) } }
+    }
     val left by TrackDetour.state.collectAsState()
     val key = left?.track?.key ?: return
     LaunchedEffect(key, tracks.entries) {

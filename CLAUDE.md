@@ -147,7 +147,7 @@ POST (`ch.disable`). Vermeiden = starke Strafe (Faktor ~10 bzw. Priorität 0.01)
 Profile: Road, Offroad light/medium/hard (`RouteProfile`; medium heißt gespeichert weiter `OFFROAD`) = eine .brf mit `offroad_level` 1–3; online gibt es nur ein Offroad.
 "Road blocked" (`routing/RoadBlocked.kt`, Logik core `route/RoadBlock.kt`): die nächsten 100 m/500 m/2 km als Kreise (`RouteAvoid.blocked`, BRouter `nogos`), der Umweg wird erst
 gezeigt, "Take detour" übernimmt ihn. Auf einem Track führt er hinter die Sperrung und übergibt dort an den Track. Gilt nur für diese Navigation (auch nach einem Neustart);
-wer selbst durch die gesperrte Stelle fährt, hebt sie auf.
+wer selbst durch die gesperrte Stelle fährt, hebt sie auf (core `RoadBlock.Ridden`), und auf einem Track gilt der dann nach 100 m wieder als erreicht (`RoadBlocked.rejoinedAt`).
 
 Remote im Emulator testen (Kabel-Weg): `adb shell am broadcast -a com.thorkracing.wireddevices.keypress --ei key_press 136`
 und danach `--ei key_release 136` (19–22 Joystick, 66 A, 111 B, 136/137 Wippe). Bluetooth-Weg: `adb shell input keyevent 22`.

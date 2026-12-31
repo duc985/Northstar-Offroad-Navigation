@@ -3,6 +3,9 @@ package app.northstar.routing
 import android.os.SystemClock
 import app.northstar.core.GeoPoint
 import app.northstar.core.gpx.Track
+import app.northstar.core.nav.LeftTrack
+import app.northstar.core.nav.NavState
+import app.northstar.core.nav.TrackRejoin
 import app.northstar.core.nav.isCurrent
 import app.northstar.core.nav.poseAt
 import app.northstar.core.route.RoadBlock
@@ -25,7 +28,7 @@ object RoadBlocked {
     sealed interface State {
         data object Searching : State
         /** [extraM]: longer than the way that is closed; [totalM]: of the route, to the destination or back to the track. */
-        class Found internal constructor(val extraM: Double, val totalM: Double, internal val route: RouteNavigator.Active) : State
+        class Found internal constructor(val extraM: Double, val totalM: Double, internal val route: RouteNavigator.Active, /** To be left for it. */ internal val track: Track?) : State
         class None internal constructor(val reason: String) : State
     }
 
@@ -42,8 +45,8 @@ object RoadBlocked {
         if (s == null || !s.fix.isCurrent(SystemClock.elapsedRealtime())) { _state.value = State.None("No GPS right now. Try again when there is a position."); return }
         if (m == null || track == null || m.offTrack) { _state.value = State.None("You are not on the ${if (key == RouteNavigator.KEY) "route" else "track"} right now."); return }
         val here = GeoPoint(s.fix.lat, s.fix.lon)
-        val blocked = RoadBlock.ahead(track, m.alongM, reversed, stretchM, here)
         val a = RouteNavigator.active.value?.takeIf { key == RouteNavigator.KEY }
+        val blocked = RoadBlock.ahead(track, m.alongM, reversed, stretchM, here, a?.destination?.takeIf { a.then == null }?.let { GeoPoint(it.lat, it.lon) })
         val goal = if (a != null) Goal(a.destination, a.then, m.remainingM) else behind(track, m.alongM, reversed, stretchM, key, name)
         if (blocked.isEmpty() || goal == null) { _state.value = State.None("The closed stretch reaches to the end. There is no way round it."); return }
         // A road found closed before stays closed
@@ -54,7 +57,8 @@ object RoadBlocked {
             _state.value = result.fold(
                 { route ->
                     if (RoadBlock.isOn(route.points, blocked)) State.None("There is no other way.")
-                    else RouteNavigator.Active(goal.place, provider, profile, route, avoid, goal.then).let { State.Found(it.guidance.lengthM - goal.directM, it.guidance.lengthM, it) }
+                    else RouteNavigator.Active(goal.place, provider, profile, route, avoid, goal.then, if (a != null) a.leftAtM else m.alongM)
+                        .let { State.Found(it.guidance.lengthM - goal.directM, it.guidance.lengthM, it, track.takeIf { a == null }) }
                 },
                 { e -> State.None(reason(e, provider)) },
             )
@@ -79,7 +83,46 @@ object RoadBlocked {
     fun take() {
         val f = _state.value as? State.Found ?: return
         _state.value = null
+        ridden = RoadBlock.Ridden(f.route.avoid.blocked)
+        f.track?.let { way = null; bind(f.route, it) }
         RouteNavigator.accept(f.route)
+    }
+
+    // ---- on the way round ----
+
+    private class Way(val then: TrackRef, track: Track, leftAtM: Double) {
+        val left = LeftTrack(track, then.reversed, leftAtM)
+        val rejoin = TrackRejoin(then.reversed, then.alongM ?: leftAtM, leftAtM)
+    }
+
+    private var way: Way? = null
+    private var ridden = RoadBlock.Ridden(emptyList())
+
+    /** The [track] that [a] leads round a closed stretch of; after a restart it comes from the track list. */
+    internal fun bind(a: RouteNavigator.Active, track: Track) {
+        val then = a.then ?: return
+        val leftAt = a.leftAtM ?: return
+        if (way?.then != then || way?.left?.track !== track) way = Way(then, track, leftAt)
+    }
+
+    internal fun onNavigation(a: RouteNavigator.Active, s: NavState) {
+        if (ridden.blocked != a.avoid.blocked) ridden = RoadBlock.Ridden(a.avoid.blocked)
+        ridden.update(GeoPoint(s.fix.lat, s.fix.lon))
+    }
+
+    /** For a route computed again at [here]: whoever rode through it knows that the road is open. */
+    internal fun stillClosed(a: RouteNavigator.Active, here: GeoPoint): List<GeoPoint> =
+        if (ridden.through && ridden.blocked == a.avoid.blocked) emptyList() else RoadBlock.remaining(a.avoid.blocked, here)
+
+    /**
+     * On the way round, but the rider goes on along the track, through the closed stretch or behind it: where on it they are,
+     * else null. Not already where the route turns off: the barrier may be a little further on.
+     */
+    internal fun rejoinedAt(a: RouteNavigator.Active, s: NavState): Double? {
+        val w = way?.takeIf { a.leftAtM != null && it.then == a.then } ?: return null
+        val l = w.left
+        l.update(GeoPoint(s.fix.lat, s.fix.lon), s.speedMps, s.fix.accuracyM)
+        return l.alongM.takeIf { w.rejoin.update(l.alongM.takeIf { l.onTrack }, a.route, s.match?.takeIf { m -> !m.offTrack }?.doneM) }
     }
 
     /** The rider keeps the way they have, or closes the window while it is computed. */

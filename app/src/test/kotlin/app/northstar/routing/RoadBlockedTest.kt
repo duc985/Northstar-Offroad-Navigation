@@ -67,9 +67,9 @@ class RoadBlockedTest {
 
     private fun at(m: Double) = track.poseAt(m).let { GeoPoint(it.lat, it.lon) }
     private fun main(block: () -> Unit) = runBlocking { withContext(Dispatchers.Main) { block() } }
-    private fun fix(p: GeoPoint) = main {
+    private fun fix(p: GeoPoint, speedMps: Double = 0.0) = main {
         clock += 1000
-        Navigation.onFix(GpsFix(p.lat, p.lon, 0.0, null, 4.0, 1_800_000_000_000L + clock, altitudeM = null, receivedAtMs = clock))
+        Navigation.onFix(GpsFix(p.lat, p.lon, speedMps, null, 4.0, 1_800_000_000_000L + clock, altitudeM = null, receivedAtMs = clock))
     }.also { main { } }
 
     private fun waitFor(what: String, condition: () -> Boolean) = runBlocking {
@@ -149,6 +149,93 @@ class RoadBlockedTest {
             screen()
             assertEquals(KEY, repo.activeKey); assertEquals(reversed, repo.activeReversed)
         }
+    }
+
+    /** Where the track is followed again when the rider goes [from] .. [to] metres along it; null = not at all. */
+    private fun ride(from: Int, to: Int, there: (Double) -> GeoPoint = ::at): Int? =
+        (if (to >= from) from..to step 20 else from downTo to step 20).firstOrNull { m ->
+            fix(there(m.toDouble()), 10.0); fix(there(m.toDouble()), 10.0)
+            RouteNavigator.active.value == null
+        }.also { screen() }
+
+    private fun detour(reversed: Boolean = false, stretchM: Double = 500.0) {
+        main { repo.activeKey = KEY; repo.activeReversed = reversed; Navigation.setTrack(track, reversed, emptyList()) }
+        fix(at(5_000.0)); fix(at(5_000.0))
+        search(stretchM)
+        main { RoadBlocked.take() }
+        waitFor("not taken") { RouteNavigator.active.value != null }
+        screen(); fix(at(5_000.0))
+    }
+
+    @Test
+    fun `riding the way round to its end, the track goes on`() {
+        detour()
+        assertNull(ride(0, 1_000) { destination(at(5_000.0), 90.0, it) }, "to the side")
+        assertNull(ride(5_000, 5_600) { destination(at(it), 90.0, 1_000.0) }, "past the closed stretch")
+        val last = (1_000 downTo 0 step 20).firstOrNull { d ->
+            repeat(2) { fix(destination(at(5_610.0), 90.0, d.toDouble()), 10.0) }
+            RouteNavigator.active.value == null
+        }
+        assertTrue(last != null && last <= 40, "$last"); screen()
+        assertEquals(KEY, repo.activeKey)
+    }
+
+    @Test
+    fun `straight on through the closed stretch, the track is followed again`() {
+        for (reversed in listOf(false, true)) {
+            reset(); detour(reversed)
+            val m = ride(5_000, if (reversed) 3_000 else 7_000)
+            assertTrue(m != null && kotlin.math.abs(m - 5_000) in 100..140, "$m")
+            assertEquals(KEY, repo.activeKey); assertEquals(reversed, repo.activeReversed)
+            fix(at(m!!.toDouble()), 10.0)
+            assertEquals(m.toDouble(), LocationHub.state.value!!.match!!.alongM, 60.0)
+        }
+    }
+
+    @Test
+    fun `up to the barrier and back is no way through`() {
+        detour()
+        assertNull(ride(5_000, 5_080)); assertNull(ride(5_080, 4_800))
+    }
+
+    @Test
+    fun `behind the closed stretch without having been seen in it`() {
+        detour()
+        fix(at(5_020.0)); fix(at(5_020.0))
+        val m = ride(6_200, 7_000)
+        assertTrue(m != null && m <= 6_340, "$m")
+        assertEquals(KEY, repo.activeKey)
+    }
+
+    @Test
+    fun `also after a new route on the way and after a restart`() {
+        detour()
+        val before = RouteNavigator.active.value!!
+        main { RouteNavigator.recalculate(before, LocationHub.state.value!!) }
+        waitFor("not computed again") { RouteNavigator.active.value !== before && RouteNavigator.busy.value == null }
+        screen()
+        assertTrue(ride(5_000, 7_000).let { it != null && it <= 5_140 }, "computed again")
+        reset(); detour()
+        val old = RouteNavigator.active.value
+        main { RouteNavigator.init(context) }
+        waitFor("not restarted") { RouteNavigator.active.value.let { it != null && it !== old } && RouteNavigator.busy.value == null }
+        screen(); main { RoadBlocked.bind(RouteNavigator.active.value!!, track) }
+        assertTrue(ride(5_000, 7_000).let { it != null && it <= 5_140 }, "restarted")
+    }
+
+    @Test
+    fun `on a route the road is open again for whoever rides through it, also when it is computed further on`() {
+        onRoute(); search()
+        val before = RouteNavigator.active.value!!
+        main { RoadBlocked.take() }
+        waitFor("not taken") { RouteNavigator.active.value !== before }
+        screen()
+        assertNull(ride(5_000, 5_060)); val taken = RouteNavigator.active.value!!
+        main { assertEquals(taken.avoid.blocked, RoadBlocked.stillClosed(taken, at(5_000.0)), "only at the barrier") }
+        assertNull(ride(5_080, 5_900))
+        main { RouteNavigator.recalculate(taken, LocationHub.state.value!!) }
+        waitFor("not computed again") { RouteNavigator.active.value !== taken && RouteNavigator.busy.value == null }
+        assertEquals(emptyList<GeoPoint>(), router.asked!!.blocked)
     }
 
     @Test

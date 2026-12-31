@@ -29,12 +29,12 @@ object RoadBlock {
      * Centers for the next [stretchM] of [track] from [alongM] on (against its direction if [reversed]). Empty = the track ends
      * there, or the rider is all around it.
      */
-    fun ahead(track: Track, alongM: Double, reversed: Boolean, stretchM: Double, here: GeoPoint): List<GeoPoint> {
+    fun ahead(track: Track, alongM: Double, reversed: Boolean, stretchM: Double, here: GeoPoint, /** Beside the end of a route. */ destination: GeoPoint? = null): List<GeoPoint> {
         val left = if (reversed) alongM else track.lengthMeters - alongM
         val end = (if (reversed) track.points.first() else track.points.last()).toGeoPoint()
         return generateSequence(FIRST_M) { it + STEP_M }.takeWhile { it <= FIRST_M + stretchM && it < left }
             .map { m -> track.poseAt(if (reversed) alongM - m else alongM + m).let { GeoPoint(it.lat, it.lon) } }
-            .filter { distanceMeters(it, here) >= CLEAR_M && distanceMeters(it, end) >= CLEAR_M }.toList()
+            .filter { distanceMeters(it, here) >= CLEAR_M && distanceMeters(it, end) >= CLEAR_M && (destination == null || distanceMeters(it, destination) >= CLEAR_M) }.toList()
     }
 
     /** Where along [track] the rider is behind the closed stretch; null = it reaches to the end. */
@@ -45,6 +45,21 @@ object RoadBlock {
 
     /** The router found no way round: [points] still lead through the closed stretch. */
     fun isOn(points: List<TrackPoint>, blocked: List<GeoPoint>): Boolean = blocked.any { b -> (1 until points.size).any { distance(b, points[it - 1], points[it]) < RADIUS_M - 5 } }
+
+    /** Tells when the rider goes through the closed stretch: seen at two places of it, not only at the barrier or on a crossing road. */
+    class Ridden(val blocked: List<GeoPoint>) {
+        private val seen = LinkedHashSet<GeoPoint>()
+        var through = false
+            private set
+
+        fun update(here: GeoPoint) {
+            if (through) return
+            val near = blocked.filter { distanceMeters(it, here) < RADIUS_M }
+            seen += near
+            // Not one place each of two different roads
+            through = near.any { n -> seen.any { distanceMeters(it, n) in THROUGH_M..2 * THROUGH_M } }
+        }
+    }
 
     /** What is still closed for a rider at [here]: riding through it, the road is open after all. */
     fun remaining(blocked: List<GeoPoint>, here: GeoPoint): List<GeoPoint> = if (blocked.any { distanceMeters(it, here) < RADIUS_M }) emptyList() else blocked
@@ -60,6 +75,8 @@ object RoadBlock {
     /** BRouter's parameter "nogos" (lon,lat,radius|…); null for none. */
     fun nogos(blocked: List<GeoPoint>): String? = blocked.takeIf { it.isNotEmpty() }?.joinToString("|") { String.format(Locale.US, "%.6f,%.6f,%.0f", it.lon, it.lat, RADIUS_M) }
 
+    /** A little less than two steps. */
+    private const val THROUGH_M = 50.0
     private const val MAX_POINTS = 500
 
     private fun distance(p: GeoPoint, a: TrackPoint, b: TrackPoint): Double {

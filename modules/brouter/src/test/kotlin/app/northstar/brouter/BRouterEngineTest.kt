@@ -65,6 +65,12 @@ class BRouterEngineTest {
     }
 
     @Test
+    fun `a destination in the closed stretch is said in words`() {
+        val e = runCatching { route(a, c, RouteProfile.ROAD, RouteAvoid(blocked = listOf(c))) }.exceptionOrNull() as BRouterEngine.Failed
+        assertEquals("The destination is in the closed stretch", BRouterFormat.errorText(e.message!!))
+    }
+
+    @Test
     fun `a blocked road is gone round, back the way the rider came`() {
         val before = route(a, c, RouteProfile.OFFROAD)
         val here = at(600.0, 450.0)
