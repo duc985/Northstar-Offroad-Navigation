@@ -199,6 +199,36 @@ class RoadBlockedTest {
     }
 
     @Test
+    fun `computed again at the barrier, the road stays closed, also after a restart there`() {
+        onRoute(); search()
+        val before = RouteNavigator.active.value!!
+        main { RoadBlocked.take() }
+        waitFor("not taken") { RouteNavigator.active.value !== before }
+        screen(); assertNull(ride(5_000, 5_040)); fix(at(5_050.0), 2.0)
+        val taken = RouteNavigator.active.value!!
+        main { RouteNavigator.recalculate(taken, LocationHub.state.value!!) }
+        waitFor("not computed again") { RouteNavigator.active.value !== taken && RouteNavigator.busy.value == null }
+        fun checkClosed(what: String) {
+            assertEquals(taken.avoid.blocked, RouteNavigator.active.value!!.avoid.blocked, what)
+            val asked = router.asked!!.blocked
+            assertTrue(asked.size >= taken.avoid.blocked.size - 2 && asked.none { distanceMeters(it, at(5_050.0)) < 30 }, "$what: a way out, the rest closed")
+        }
+        checkClosed("computed again"); screen()
+        main { RouteNavigator.restore(context) }; fix(at(5_050.0))
+        waitFor("not restarted") { RouteNavigator.active.value != null && RouteNavigator.busy.value == null }
+        assertEquals(taken.avoid.blocked.size, RouteNavigator.active.value!!.avoid.blocked.size)
+    }
+
+    @Test
+    fun `not before the route is there again after a restart`() {
+        onRoute()
+        main { RouteNavigator.restore(context) }
+        search()
+        assertTrue(RoadBlocked.state.value is RoadBlocked.State.None)
+        assertNull(RouteNavigator.active.value)
+    }
+
+    @Test
     fun `behind the closed stretch without having been seen in it`() {
         detour()
         fix(at(5_020.0)); fix(at(5_020.0))
@@ -231,7 +261,7 @@ class RoadBlockedTest {
         waitFor("not taken") { RouteNavigator.active.value !== before }
         screen()
         assertNull(ride(5_000, 5_060)); val taken = RouteNavigator.active.value!!
-        main { assertEquals(taken.avoid.blocked, RoadBlocked.stillClosed(taken, at(5_000.0)), "only at the barrier") }
+        main { assertEquals(taken.avoid.blocked, RoadBlocked.stillClosed(taken), "only at the barrier") }
         assertNull(ride(5_080, 5_900))
         main { RouteNavigator.recalculate(taken, LocationHub.state.value!!) }
         waitFor("not computed again") { RouteNavigator.active.value !== taken && RouteNavigator.busy.value == null }

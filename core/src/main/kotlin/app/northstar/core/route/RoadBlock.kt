@@ -61,8 +61,18 @@ object RoadBlock {
         }
     }
 
-    /** What is still closed for a rider at [here]: riding through it, the road is open after all. */
-    fun remaining(blocked: List<GeoPoint>, here: GeoPoint): List<GeoPoint> = if (blocked.any { distanceMeters(it, here) < RADIUS_M }) emptyList() else blocked
+    /** For the router: without the circles around a rider who rolled up to the barrier, else there would be no way out. The rest stays closed. */
+    fun clearOf(blocked: List<GeoPoint>, here: GeoPoint): List<GeoPoint> = blocked.filter { distanceMeters(it, here) >= CLEAR_M }
+
+    /**
+     * What is still closed after a restart, when nobody knows how the rider came to [here] ([Ridden]): with the closed stretch
+     * before and behind them they rode into it, and the road is open after all.
+     */
+    fun afterRestart(blocked: List<GeoPoint>, here: GeoPoint): List<GeoPoint> {
+        val at = blocked.indices.filter { distanceMeters(blocked[it], here) < RADIUS_M }
+        fun near(i: Int, n: Int) = blocked.getOrNull(n)?.let { distanceMeters(it, blocked[i]) in THROUGH_M..2 * THROUGH_M } == true
+        return if (at.any { near(it, it - 2) && near(it, it + 2) }) emptyList() else blocked
+    }
 
     /** As text for the settings and back; what can't be read is left out. */
     fun write(blocked: List<GeoPoint>): String = blocked.joinToString(";") { String.format(Locale.US, "%.6f,%.6f", it.lat, it.lon) }

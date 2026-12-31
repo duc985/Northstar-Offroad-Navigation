@@ -338,7 +338,7 @@ object RouteNavigator {
         job = scope.launch {
             try {
                 wayBackCheck.stop()
-                val route = runRouter { provider.route(from, GeoPoint(destination.lat, destination.lon), profile, heading, avoid) }
+                val route = runRouter { provider.route(from, GeoPoint(destination.lat, destination.lon), profile, heading, avoid.copy(blocked = RoadBlock.clearOf(avoid.blocked, from))) }
                 if (!reroute) parked = ParkedThere()
                 take(Active(destination, provider, profile, route, avoid, then, leftAtM), leaving)
             } catch (e: RoutingException) {
@@ -405,7 +405,7 @@ object RouteNavigator {
         job = scope.launch {
             val result = try {
                 wayBackCheck.stop()
-                Result.success(runRouter { provider.route(from, GeoPoint(to.lat, to.lon), profile, heading, avoid) })
+                Result.success(runRouter { provider.route(from, GeoPoint(to.lat, to.lon), profile, heading, avoid.copy(blocked = RoadBlock.clearOf(avoid.blocked, from))) })
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -433,7 +433,7 @@ object RouteNavigator {
         val fix = currentFix()
         if (fix == null) { _messages.tryEmit("No GPS right now – try again when there is a position"); return }
         val here = GeoPoint(fix.lat, fix.lon)
-        compute(a.provider, a.destination, _profile.value, here, fix.bearingDeg, reroute = true, a.then, blocked = RoadBlocked.stillClosed(a, here), leftAtM = a.leftAtM)
+        compute(a.provider, a.destination, _profile.value, here, fix.bearingDeg, reroute = true, a.then, blocked = RoadBlocked.stillClosed(a), leftAtM = a.leftAtM)
     }
 
     /** Every navigation result: arrived? off the route long enough to compute it again? */
@@ -531,7 +531,7 @@ object RouteNavigator {
     /** Off the route: the same navigation from here. */
     internal fun recalculate(a: Active, s: NavState) {
         val here = GeoPoint(s.fix.lat, s.fix.lon)
-        compute(a.provider, a.destination, a.profile, here, s.fix.bearingDeg, reroute = true, a.then, blocked = RoadBlocked.stillClosed(a, here), leftAtM = a.leftAtM)
+        compute(a.provider, a.destination, a.profile, here, s.fix.bearingDeg, reroute = true, a.then, blocked = RoadBlocked.stillClosed(a), leftAtM = a.leftAtM)
     }
 
     /** True while the engine follows this route (the screen may not have swapped in a new one yet). */
@@ -550,7 +550,7 @@ object RouteNavigator {
         val provider = provider(r.provider)
         // Its destination stays: the rider can pick another router there
         if (provider == null) { endRoute(); return }
-        compute(provider, r.destination, r.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, r.then, blocked = RoadBlock.remaining(r.blocked, GeoPoint(s.fix.lat, s.fix.lon)), leftAtM = r.leftAtM)
+        compute(provider, r.destination, r.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, r.then, blocked = RoadBlock.afterRestart(r.blocked, GeoPoint(s.fix.lat, s.fix.lon)), leftAtM = r.leftAtM)
     }
 
     /** What is needed to continue a navigation after a restart (the route itself is computed again). */

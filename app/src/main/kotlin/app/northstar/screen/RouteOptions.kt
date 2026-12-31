@@ -138,17 +138,18 @@ internal fun RoadBlockedDialog(tracks: TrackController, onDismiss: () -> Unit) {
     val onRoute = key == RouteNavigator.KEY
     // The router of the route goes on; for a track the rider picks one, unless there is only one
     val routers = enabled.mapNotNull { it.routeProvider }.sortedBy { it.online }
-    var picked by remember { mutableStateOf<RouteProvider?>(if (onRoute) active?.provider else routers.singleOrNull()) }
+    var picked by remember { mutableStateOf(routers.singleOrNull()) }
+    val provider: RouteProvider? = if (onRoute) active?.provider else picked
     var stretch by rememberSaveable { mutableIntStateOf(1) }
     val name = tracks.activeTrack?.name.orEmpty()
-    LaunchedEffect(picked, stretch) { picked?.let { RoadBlocked.search(it, key, name, STRETCHES_M[stretch]) } }
+    LaunchedEffect(provider, stretch) { provider?.let { RoadBlocked.search(it, key, name, STRETCHES_M[stretch]) } }
     ToolDialog("Road blocked", onDismiss) {
         ToolHint("How far is the road ahead closed?")
         ChoiceChips(STRETCHES_M.map(units::shortDistance), { it == stretch }, CHIP) { stretch = it }
         if (!onRoute && routers.size > 1) ChoiceChips(routers.map { it.label }, { routers[it] == picked }, CHIP) { picked = routers[it] }
         val found = state as? RoadBlocked.State.Found
         when (val s = state) {
-            null -> if (picked == null) ToolHint("Choose Offline or Online to find a way round.")
+            null -> if (provider == null) ToolHint(if (onRoute) "The route is not ready yet." else "Choose Offline or Online to find a way round.")
             RoadBlocked.State.Searching -> Result("Finding a way round …", null)
             is RoadBlocked.State.None -> Result("No way round", s.reason)
             is RoadBlocked.State.Found -> Result(

@@ -46,6 +46,8 @@ object RoadBlocked {
         if (m == null || track == null || m.offTrack) { _state.value = State.None("You are not on the ${if (key == RouteNavigator.KEY) "route" else "track"} right now."); return }
         val here = GeoPoint(s.fix.lat, s.fix.lon)
         val a = RouteNavigator.active.value?.takeIf { key == RouteNavigator.KEY }
+        // After a restart, until the route is there again
+        if (a == null && key == RouteNavigator.KEY) { _state.value = State.None("The route is not ready yet. Try again in a moment."); return }
         val blocked = RoadBlock.ahead(track, m.alongM, reversed, stretchM, here, a?.destination?.takeIf { a.then == null }?.let { GeoPoint(it.lat, it.lon) })
         val goal = if (a != null) Goal(a.destination, a.then, m.remainingM) else behind(track, m.alongM, reversed, stretchM, key, name)
         if (blocked.isEmpty() || goal == null) { _state.value = State.None("The closed stretch reaches to the end. There is no way round it."); return }
@@ -110,9 +112,9 @@ object RoadBlocked {
         ridden.update(GeoPoint(s.fix.lat, s.fix.lon))
     }
 
-    /** For a route computed again at [here]: whoever rode through it knows that the road is open. */
-    internal fun stillClosed(a: RouteNavigator.Active, here: GeoPoint): List<GeoPoint> =
-        if (ridden.through && ridden.blocked == a.avoid.blocked) emptyList() else RoadBlock.remaining(a.avoid.blocked, here)
+    /** For a route computed again: whoever rode through it knows that the road is open. */
+    internal fun stillClosed(a: RouteNavigator.Active): List<GeoPoint> =
+        if (ridden.through && ridden.blocked == a.avoid.blocked) emptyList() else a.avoid.blocked
 
     /**
      * On the way round, but the rider goes on along the track, through the closed stretch or behind it: where on it they are,

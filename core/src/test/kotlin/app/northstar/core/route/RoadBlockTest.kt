@@ -72,10 +72,12 @@ class RoadBlockTest {
     }
 
     @Test
-    fun `open again once the rider is in it`() {
+    fun `rolled up to the barrier only the circles around the rider go, after a restart in the middle all of them`() {
         val b = RoadBlock.ahead(track, along, false, 500.0, here)
-        assertEquals(b, RoadBlock.remaining(b, here))
-        assertEquals(emptyList(), RoadBlock.remaining(b, b[3]))
+        assertEquals(b, RoadBlock.clearOf(b, here))
+        assertTrue(RoadBlock.clearOf(b, b[0]).let { it.size in b.size - 2..b.size - 1 && b.drop(2).all(it::contains) })
+        for (at in listOf(here, b[0], b[1], b.last())) assertEquals(b, RoadBlock.afterRestart(b, at))
+        assertEquals(emptyList(), RoadBlock.afterRestart(b, b[3]))
     }
 
     @Test
