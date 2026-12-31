@@ -499,9 +499,23 @@ class RemoteFrameDeviceTest {
             push(RIGHT); assertFramed("End")
             push(A); waitUntil("the question") { shown("End now") }
             pause(500); push(B); waitUntil("the question is closed") { !shown("End now") }
+            // The three dots: down through the options, and on to the window of "Road blocked"
+            pause(500); push(RIGHT); assertFramed("Route options")
+            push(A); waitUntil("the options") { shown("Toll roads") }
+            pause(1_000)
+            reach(DOWN, "Offroad light") { it == "Offroad light" || it == "Road" }
+            reach(RIGHT, "Offroad hard") { it == "Offroad hard" }
+            push(A); waitUntil("the profile") { RouteNavigator.profile.value == RouteProfile.OFFROAD_HARD }
+            reach(DOWN, "what to avoid") { it.contains("Bad ways") || it.contains("Toll roads") || it.contains("Motorways") }
+            reach(DOWN, "Update route") { it == "Update route" }
+            reach(UP, "Road blocked") { it.startsWith("Road blocked") }
+            push(A); waitUntil("the way round") { shown("Keep route") }
+            pause(1_000)
+            reach(DOWN, "Keep route") { it == "Keep route" }
+            push(A); waitUntil("the window is closed") { !shown("Keep route") }
             down(A); pause(1_200); up(A); waitUntil("the frame is gone") { framed() == null }
         } finally {
-            instrumentation.runOnMainSync { RouteNavigator.stop(); Destination.set(null) }
+            instrumentation.runOnMainSync { RouteNavigator.setProfile(RouteProfile.ROAD); RouteNavigator.stop(); Destination.set(null) }
             gps.stop(); thread.join(3_000)
         }
     }

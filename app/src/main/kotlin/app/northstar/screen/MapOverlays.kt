@@ -196,11 +196,14 @@ internal fun MapOverlays(
     var backToTrack by rememberSaveable { mutableStateOf(false) }
     // "End" in the trip box asks first
     var ending by rememberSaveable { mutableStateOf(false) }
-    val trip = TripActions(savePlace = onWaypoint, end = { ending = true })
+    // The three dots in the trip box, and "Road blocked" from there
+    var routeOptions by rememberSaveable { mutableStateOf(false) }
+    var roadBlocked by rememberSaveable { mutableStateOf(false) }
+    val trip = TripActions(savePlace = onWaypoint, end = { ending = true }, options = { routeOptions = true })
     // Destination (search result): pin on the map and a card with its distance
     val destination by app.northstar.search.Destination.place.collectAsState()
     // The map doesn't jump back to the position behind an open dialog
-    SideEffect { camera.dialogOpen = pointOpen || searching || choosingTheme || backToTrack || ending }
+    SideEffect { camera.dialogOpen = pointOpen || searching || choosingTheme || backToTrack || ending || routeOptions || roadBlocked }
     LaunchedEffect(destination, map) { map.setDestination(destination) }
     // Route choice (profile, offline/online) below the destination card: opens for a newly chosen destination or a tap
     // on the card, closes once a route is followed or after a while untouched – the card itself stays until ✕
@@ -488,6 +491,8 @@ internal fun MapOverlays(
         nearestFuel = nearestFuel, onFuel = onFuel, fuelAhead = fuelAhead, notice = notice, timeLeft = settings.timeLeft, onTime = changeTime, tripBox = settings.aheadCard && nav?.match != null && tracks.activeKey != null,
     )
     if (ending) StopDialog(tracks, { if (routeActive != null) app.northstar.routing.RouteNavigator.stop() else onFollow(null, false) }) { ending = false }
+    if (routeOptions) RouteOptionsDialog(tracks, onBlocked = { routeOptions = false; roadBlocked = true }) { routeOptions = false }
+    if (roadBlocked) RoadBlockedDialog(tracks) { roadBlocked = false }
     if (searching) SearchDialog(map, camera, nav?.fix?.let { org.mapsforge.core.model.LatLong(it.lat, it.lon) }) { searching = false }
     if (choosingTheme) ThemeDialog(settings, onReload) { choosingTheme = false }
     if (backToTrack) BackToTrackDialog(tracks, onOpenModule) { backToTrack = false }

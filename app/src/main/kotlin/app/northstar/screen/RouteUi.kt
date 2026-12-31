@@ -150,8 +150,8 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
 }
 
 /**
- * The routing profile by its name; a tap lists the other profiles to choose from and the switches "Avoid motorways"
- * and "Avoid toll roads" (they stay open to set both; the choice is shown under the button).
+ * The routing profile by its name; a tap lists the other profiles to choose from and the switches "Avoid motorways",
+ * "Avoid toll roads" and "Avoid bad ways" (they stay open to set several; the choice is shown under the button).
  */
 @Composable
 internal fun ProfileButton() {
@@ -175,6 +175,7 @@ internal fun ProfileButton() {
             }
             AvoidItem("Avoid motorways", avoid.motorways) { RouteNavigator.setAvoid(avoid.copy(motorways = it)) }
             AvoidItem("Avoid toll roads", avoid.tolls) { RouteNavigator.setAvoid(avoid.copy(tolls = it)) }
+            AvoidItem("Avoid bad ways", avoid.badWays) { RouteNavigator.setAvoid(avoid.copy(badWays = it)) }
         }
     }
 }

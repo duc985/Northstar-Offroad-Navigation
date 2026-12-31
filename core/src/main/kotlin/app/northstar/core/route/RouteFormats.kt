@@ -38,10 +38,10 @@ internal fun readLonLat(coords: List<*>?): List<TrackPoint> {
 
 /** Answers of the GraphHopper Directions API (route and geocode). */
 object GraphHopperFormat {
-    /** GraphHopper profile for a [RouteProfile] – the free plan has car, bike and foot only. */
+    /** GraphHopper profile for a [RouteProfile] – the free plan has car, bike and foot only, so all offroad levels are one here. */
     fun profile(p: RouteProfile) = when (p) {
         RouteProfile.ROAD -> "car"
-        RouteProfile.OFFROAD -> "bike"
+        RouteProfile.OFFROAD_LIGHT, RouteProfile.OFFROAD, RouteProfile.OFFROAD_HARD -> "bike"
     }
 
     /** Route from a `/route` answer with `points_encoded=false` and instructions. */
