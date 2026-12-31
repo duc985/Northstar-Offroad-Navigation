@@ -306,6 +306,7 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
     /** Night and high-contrast color filters ([applyMapLook]). */
     fun setLook(night: Boolean, highContrast: Boolean) {
         tracks.night = night
+        positionLayer.night = night
         view.applyMapLook(night, highContrast)
     }
 

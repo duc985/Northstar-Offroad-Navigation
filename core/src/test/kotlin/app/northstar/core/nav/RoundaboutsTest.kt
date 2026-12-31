@@ -98,25 +98,31 @@ class RoundaboutsTest {
         for (reversed in listOf(false, true)) {
             val e = NavigationEngine(); e.setTrack(t, reversed, emptyList())
             e.setTrackData(t, emptyList(), TrackSurface(t, first + second, emptyList(), RoundaboutFinder.find(first + second)), null)
-            val seen = ArrayList<String>()
+            val seen = ArrayList<String>(); val pairs = ArrayList<String>()
+            fun name(h: Hint?) = when (h) { is RoundaboutHint -> "exit ${h.exit}"; is CurveHint -> if (h.curve.isLeft) "left" else "right"; else -> "-" }
             for (i in 2..(t.lengthMeters / 5).toInt() - 4) {
                 val s = t.poseAt(if (reversed) t.lengthMeters - i * 5.0 else i * 5.0).let { e.update(GpsFix(it.lat, it.lon, 10.0, null, 4.0, i * 1000L, false, 10.0, i * 1000L)) }
                 val now = if (s.nextRoundabout?.isFirst(s.nextCurve) == true) "exit ${s.nextRoundabout.pass.exit}" else s.nextCurve?.let { if (it.curve.isLeft) "left" else "right" } ?: continue
                 if (seen.lastOrNull() != now) seen += now
+                s.hints?.let { "${name(it.next)} > ${name(it.then)}" }?.takeIf { pairs.lastOrNull() != it }?.let(pairs::add)
             }
+            // The second hint is always the one that becomes the first next
+            assertEquals(seen.zipWithNext { a, b -> "$a > $b" } + "${seen.last()} > -", pairs, "reversed=$reversed")
             assertEquals(if (reversed) listOf("exit 1", "left", "right", "left", "exit 1") else listOf("exit 2", "right", "left", "right", "exit 2"), seen, "reversed=$reversed")
         }
     }
 
-    @Test fun `shown from 200 m on, from 300 m when fast, and stays when braking`() {
-        val pass = passes(track(180.0, 0.0), cross.map { road(it) } + ring()).single(); val other = passes(track(180.0, 90.0), cross.map { road(it) } + ring()).single()
-        fun RoundaboutNotice.at(m: Double, kmh: Double, p: RoundaboutPass = pass) = update(RoundaboutAhead(p, m), kmh / 3.6)!!.announced
-        val slow = RoundaboutNotice()
-        assertEquals(listOf(false, false, true, true), listOf(slow.at(300.0, 50.0), slow.at(201.0, 70.0), slow.at(200.0, 70.0), slow.at(0.0, 20.0)))
-        val fast = RoundaboutNotice()
-        assertEquals(listOf(false, true, true, true), listOf(fast.at(301.0, 100.0), fast.at(295.0, 100.0), fast.at(260.0, 60.0), fast.at(205.0, 40.0)))
-        assertEquals(false, fast.at(250.0, 60.0, other)) // the next one starts anew
-        assertEquals(null, fast.update(null, 10.0))
+    @Test fun `a roundabout far ahead is the next hint, not the turn behind it`() {
+        // 900 m straight on to the ring, out to the west and 150 m on a turn to the left
+        val t = Track("t", listOf(0.0 to -900.0, 0.0 to -15.0, 10.6 to -10.6, 15.0 to 0.0, 10.6 to 10.6, 0.0 to 15.0, -10.6 to 10.6, -15.0 to 0.0, -170.0 to 0.0, -170.0 to -200.0).map { pt(it.first, it.second) })
+        val ways = cross.map { road(it) } + ring()
+        val e = NavigationEngine(); e.setTrack(t, false, emptyList())
+        e.setTrackData(t, emptyList(), TrackSurface(t, ways, emptyList(), RoundaboutFinder.find(ways)), null)
+        for (i in 2..17) {
+            val h = t.poseAt(i * 50.0).let { e.update(GpsFix(it.lat, it.lon, 14.0, 0.0, 4.0, i * 4000L, false, 10.0, i * 4000L)) }.hints
+            assertEquals(3, (h?.next as? RoundaboutHint)?.exit, "at ${i * 50} m: $h"); assertEquals(885.0 - i * 50, h!!.next.distanceM, 15.0)
+            assertTrue((h.then as? CurveHint)?.curve?.isLeft == true, "at ${i * 50} m: $h")
+        }
     }
 
     @Test fun `a track a few metres beside the map or straight across still counts`() {

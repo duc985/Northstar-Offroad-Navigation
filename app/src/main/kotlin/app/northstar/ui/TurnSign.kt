@@ -1,15 +1,11 @@
 package app.northstar.ui
 
-import app.northstar.core.units
-import app.northstar.core.nav.CurveDetector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -19,34 +15,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.northstar.core.route.Maneuver
-import app.northstar.core.route.StepAhead
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Next turn of the route: big arrow, distance, the road taken there (no sound – Northstar is read, not heard). */
-@Composable
-fun TurnCard(next: StepAhead, modifier: Modifier = Modifier) {
-    val s = next.step
-    val text = when (s.maneuver) {
-        Maneuver.ARRIVE -> "destination"
-        Maneuver.ROUNDABOUT -> listOfNotNull(s.exit?.let { "exit $it" } ?: "roundabout", s.street).joinToString(" · ")
-        else -> s.street ?: maneuverLabel(s.maneuver)
-    }
-    Column(modifier.mapCard().padding(8.dp)) {
-        SignRow(curveDistance(next.distanceM)) { TurnSign(s.maneuver, it) }
-        Text(text, color = NorthstarColors.Muted, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-        val after = next.after; val m = next.afterM
-        if (after != null && m != null && m <= CurveDetector.SOON_M) ThenRow(units.shortDistance(m), Modifier.padding(top = 6.dp)) { TurnSign(after.maneuver, it) }
-    }
-}
-
 /** Dark arrow on a yellow field: always yellow, a turn has no severity as a curve has. */
 @Composable
-private fun TurnSign(m: Maneuver, size: Dp) =
+internal fun TurnSign(m: Maneuver, size: Dp) =
     ManeuverIcon(m, NorthstarColors.OnSignal, Modifier.size(size).background(NorthstarColors.Attention, RoundedCornerShape(percent = 20)).padding(size * 0.05f))
 
 fun maneuverLabel(m: Maneuver) = when (m) {
@@ -92,13 +67,14 @@ fun ManeuverIcon(m: Maneuver, color: Color, modifier: Modifier) {
             }
             else -> {
                 val a = Math.toRadians(m.angleDeg ?: 0.0)
-                val mid = Offset(cx, size.height * 0.55f)
-                val len = w * 0.36f
-                // Direction on screen: 0 = up, positive = to the right
-                val end = Offset(mid.x + (len * sin(a)).toFloat(), mid.y - (len * cos(a)).toFloat())
-                val path = Path().apply { moveTo(bottom.x, bottom.y); lineTo(mid.x, mid.y); lineTo(end.x, end.y) }
-                drawPath(path, color, style = stroke)
-                arrowHead(end, kotlin.math.atan2((end.y - mid.y).toDouble(), (end.x - mid.x).toDouble()), w, color)
+                // The way in from below, then the new direction (0 = up, positive = to the right); all of it in the middle of the field
+                val dx = sin(a).toFloat(); val dy = -cos(a).toFloat()
+                val stem = 0.38f; val leg = 0.33f; val tip = leg + 0.2f
+                val left = minOf(0f, dx * tip); val right = maxOf(0f, dx * tip); val top = minOf(0f, dy * tip); val low = maxOf(stem, dy * tip)
+                val mid = Offset(center.x - (left + right) / 2 * w, center.y - (top + low) / 2 * w)
+                val end = Offset(mid.x + dx * leg * w, mid.y + dy * leg * w)
+                drawPath(Path().apply { moveTo(mid.x, mid.y + stem * w); lineTo(mid.x, mid.y); lineTo(end.x, end.y) }, color, style = stroke)
+                arrowHead(end, kotlin.math.atan2(dy.toDouble(), dx.toDouble()), w, color)
             }
         }
     }

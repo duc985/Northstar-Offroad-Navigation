@@ -46,24 +46,10 @@ class RoundaboutPass(
     val roundabout: Roundabout, val startM: Double, val endM: Double, val exit: Int?, val enterDeg: Double, val leaveDeg: Double,
 )
 
-/** The next roundabout: [distanceM] to it, 0 while riding around. [announced]: near enough to be shown ([RoundaboutNotice]). */
-class RoundaboutAhead(val pass: RoundaboutPass, val distanceM: Double, val announced: Boolean = false) {
+/** The next roundabout: [distanceM] to it, 0 while riding around. */
+class RoundaboutAhead(val pass: RoundaboutPass, val distanceM: Double) {
     /** Comes before [curve]: a turn on the way to the roundabout is never hidden by it, however near both are. */
-    fun isFirst(curve: CurveAhead?): Boolean = announced && (curve == null || curve.curve.startM > pass.startM)
-}
-
-/** When a roundabout is shown: from 200 m before it on, from 300 m above 70 km/h. Once shown it stays, also when braking. */
-class RoundaboutNotice {
-    private var shown: RoundaboutPass? = null
-
-    fun update(next: RoundaboutAhead?, speedMps: Double): RoundaboutAhead? {
-        val near = next != null && next.distanceM <= if (speedMps > FAST_MPS) FAR_M else NEAR_M
-        // Beyond both limits again (the ride jumped back): from the start
-        shown = next?.pass?.takeIf { near || it === shown && next.distanceM <= FAR_M }
-        return next?.let { RoundaboutAhead(it.pass, it.distanceM, announced = shown != null) }
-    }
-
-    private companion object { const val NEAR_M = 200.0; const val FAR_M = 300.0; const val FAST_MPS = 70 / 3.6 }
+    fun isFirst(curve: CurveAhead?): Boolean = curve == null || curve.curve.startM > pass.startM
 }
 
 /** Finds roundabouts in the ways of the offline map. */

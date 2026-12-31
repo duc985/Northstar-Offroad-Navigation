@@ -4,7 +4,6 @@ import app.northstar.core.GeoPoint
 import app.northstar.core.angleDiff
 import app.northstar.core.bearingDegrees
 import app.northstar.core.destination
-import app.northstar.core.distanceMeters
 import app.northstar.core.normalizeDegrees
 import app.northstar.core.gpx.Track
 import app.northstar.core.gpx.Waypoint
@@ -67,8 +66,10 @@ data class NavState(
     val nextWaypoint: WaypointAhead?,
     val wrongDirection: Boolean,
     val reversed: Boolean,
-    /** The curve right after [nextCurve], its distance counted from there; null if it doesn't come soon. */
-    val afterCurve: CurveAhead? = null,
+    /** The next curve or roundabout of the track and the one after it (on a route of its own the turns count: `RouteGuidance.hints`). */
+    val hints: Hints? = null,
+    /** All roundabouts on the track in travel direction (from the offline map). */
+    val roundabouts: List<RoundaboutPass> = emptyList(),
     /** Next fuel station within reach of the track ahead (distance along the track + detour). */
     val nextFuel: Ahead<FuelStation>? = null,
     /** The map was searched for stations along the followed track: without [nextFuel] there is none ahead (else: not known yet). */
@@ -99,7 +100,7 @@ data class NavState(
     fun on(track: Track?, reversed: Boolean): NavState =
         if (isSameWay(track, this.track) && (track == null || reversed == this.reversed)) this
         else copy(
-            match = null, nextCurve = null, nextWaypoint = null, wrongDirection = false, reversed = reversed, afterCurve = null, nextFuel = null,
+            match = null, nextCurve = null, nextWaypoint = null, wrongDirection = false, reversed = reversed, hints = null, roundabouts = emptyList(), nextFuel = null,
             fuelKnown = false, nextObstacle = null, surface = null, climb = null, nearEnd = false, finished = null, nextRoundabout = null, track = track,
         )
 
@@ -168,7 +169,6 @@ class NavigationEngine {
     /** Position and heading shown while standing. */
     private val standstill = Standstill()
     private val finish = TrackFinish()
-    private val roundaboutNotice = RoundaboutNotice()
 
     // Wrong direction: progress along the track (in travel direction) over recent on-track fixes
     private val progress = ArrayDeque<Double>()
@@ -301,11 +301,11 @@ class NavigationEngine {
 
         val onTrack = match != null && !match.offTrack && !wrongDirection
         val rounds = surface?.roundabouts(reversed)
-        val nextRoundabout = roundaboutNotice.update(if (onTrack) rounds?.nextAhead(match.doneM) else null, speed)
+        val nextRoundabout = if (onTrack) rounds?.nextAhead(match.doneM) else null
         val curves = roundCurves?.let { if (reversed) it.second else it.first } ?: curves
         val nextCurve = if (onTrack) curves?.nextCurve(match.doneM)?.let { CurveAhead(it, (it.startM - match.doneM).coerceAtLeast(0.0)) } else null
-        // A roundabout in between comes first: no "then" across it
-        val afterCurve = nextCurve?.let { curves?.soonAfter(it.curve, match!!.doneM) }?.takeIf { a -> nextRoundabout == null || nextRoundabout.pass.startM > a.curve.startM }
+        val passes = rounds?.passes.orEmpty()
+        val hints = if (onTrack) Hints.onTrack(match.doneM, nextCurve, nextRoundabout, curves?.curves.orEmpty(), passes) else null
         val nextWaypoint = if (match != null) waypointIndex?.nextAhead(match.alongM, reversed) else null
         val nextFuel = if (match != null) fuelIndex?.nextAhead(match.alongM, reversed, minAheadM = 0.0) else null
         val nextObstacle = if (onTrack) surface?.obstacles?.nextAhead(match.alongM, reversed, minAheadM = 0.0)?.takeIf { it.distanceM <= OBSTACLE_RANGE_M } else null
@@ -317,7 +317,7 @@ class NavigationEngine {
 
         return NavState(
             fix = fix, speedMps = speed, display = display, predicted = predicted, snapped = snapped,
-            autoZoom = zoom, match = match, nextCurve = nextCurve, afterCurve = afterCurve, nextWaypoint = nextWaypoint,
+            autoZoom = zoom, match = match, nextCurve = nextCurve, hints = hints, roundabouts = if (match != null) passes else emptyList(), nextWaypoint = nextWaypoint,
             wrongDirection = wrongDirection, reversed = reversed,
             nextFuel = nextFuel, fuelKnown = match != null && fuelIndex != null, nextObstacle = nextObstacle, surface = surfaceNow, climb = climb, nearEnd = nearEnd,
             fixIntervalS = interval, altitudeM = altitude, finished = if (finished) FinishedTrack(t, reversed) else null, nextRoundabout = nextRoundabout,

@@ -61,10 +61,20 @@ class Track(
 
     val lengthMeters: Double get() = cumulativeMeters.last()
     val boundingBox: BoundingBox = BoundingBox.of(points)!!
+
+    /** The same way with the same name and color: read again from an unchanged file. */
+    fun isSameAs(other: Track): Boolean =
+        this === other || name == other.name && hasOwnName == other.hasOwnName && color == other.color && points == other.points
 }
 
 data class GpxFile(val name: String?, val tracks: List<Track>, val waypoints: List<Waypoint>) {
     val boundingBox: BoundingBox?
         get() = (tracks.map { it.boundingBox } + listOfNotNull(BoundingBox.of(waypoints.map { TrackPoint(it.lat, it.lon) })))
             .reduceOrNull(BoundingBox::union)
+
+    /**
+     * This file read again after [before]: tracks that haven't changed stay the same objects, so whoever follows or draws one
+     * doesn't start over (map data, progress).
+     */
+    fun keeping(before: GpxFile): GpxFile = copy(tracks = tracks.mapIndexed { i, t -> before.tracks.getOrNull(i)?.takeIf(t::isSameAs) ?: t })
 }

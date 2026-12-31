@@ -33,6 +33,10 @@ class TracksLayerTest {
         assertEquals(3, TracksLayer.Item("a#0", track, 1, ownColor = 3).shownColor(2))
         assertEquals(2, TracksLayer.Item("a#0", track, 1).shownColor(2))
         assertEquals(1, TracksLayer.Item("a#0", track, 1).shownColor(null))
+        // Followed it turns blue, unless the rider chose a color
+        assertEquals(TracksLayer.FOLLOWED, TracksLayer.Item("a#0", track, 1).followedColor(null))
+        assertEquals(2, TracksLayer.Item("a#0", track, 1).followedColor(2))
+        assertEquals(3, TracksLayer.Item("a#0", track, 1, ownColor = 3).followedColor(2))
     }
 
     @Test
@@ -64,6 +68,25 @@ class TracksLayerTest {
 
         layer.setTracks(listOf(a, b), "b#0", reversed = true, waypoints = emptyList())
         assertEquals(0, layer.obstacleCount)
+    }
+
+    @Test
+    fun `what is ridden stays gray when a waypoint is saved or a color chosen, not on another way`() {
+        val a = TracksLayer.Item("a#0", app.northstar.testing.straightTrack(), 1)
+        val b = TracksLayer.Item("b#0", app.northstar.testing.straightTrack(), 2)
+        val layer = TracksLayer(1f)
+        layer.setTracks(listOf(a, b), "a#0", reversed = false, waypoints = emptyList())
+        layer.setProgress(400.0)
+
+        layer.setTracks(listOf(TracksLayer.Item("a#0", a.track, 1, ownColor = 5), b), "a#0", reversed = false, waypoints = emptyList())
+        assertEquals(400.0, layer.activeAlong)
+
+        layer.setTracks(listOf(a, b), "a#0", reversed = true, waypoints = emptyList())
+        assertEquals(null, layer.activeAlong)
+
+        layer.setProgress(400.0)
+        layer.setTracks(listOf(a, b), "b#0", reversed = true, waypoints = emptyList())
+        assertEquals(null, layer.activeAlong)
     }
 
     @Test
