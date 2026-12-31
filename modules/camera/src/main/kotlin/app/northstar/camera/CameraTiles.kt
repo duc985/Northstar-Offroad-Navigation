@@ -56,10 +56,12 @@ private val TileCorner = 16.dp
 private val TileWidth = 180.dp
 internal const val LOW_BATTERY = 20
 
-/** A tile per camera; nothing at all without a camera or with "Show on map" off. */
+/** A tile per camera that is not hidden ([CameraHub.hidden]); nothing at all without one or with "Show on map" off. */
 @Composable
 internal fun CameraTiles(sideBySide: Boolean, modifier: Modifier) {
-    val cameras by CameraHub.cameras.collectAsState()
+    val all by CameraHub.cameras.collectAsState()
+    val hidden by CameraHub.hidden.collectAsState()
+    val cameras = all.filter { it.address !in hidden }
     val views by CameraHub.views.collectAsState()
     val shown by CameraHub.onMap.collectAsState()
     if (!shown || cameras.isEmpty()) return
