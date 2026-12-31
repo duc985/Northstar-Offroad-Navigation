@@ -193,6 +193,10 @@ class CameraKeeper(
         if (c != null) nextKeep = clock() + scaled(60_000)
         val calledOff = problem == null && commands.peek().let { it == Command.STOP || it == Command.START }
         when {
+            // It went wrong in the middle of a recording, which probably goes on
+            problem != null && (view.phase == CameraPhase.STARTING || view.phase == CameraPhase.RECORDING || view.phase == CameraPhase.STOPPING) -> {
+                show(CameraPhase.UNKNOWN, problem); looks = 0; nextLook = clock() + scaled(10_000)
+            }
             c == null && view.phase == CameraPhase.UNKNOWN -> { looks++; nextLook = clock() + scaled(minOf(120_000L, 5_000L shl looks.coerceAtMost(5))) }
             c == null -> { keepMisses++; nextKeep = clock() + scaled(minOf(600_000L, 30_000L shl keepMisses.coerceAtMost(5))) }
             // Stopping failed: it may still record

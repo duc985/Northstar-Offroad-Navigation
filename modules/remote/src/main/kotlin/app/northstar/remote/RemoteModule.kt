@@ -30,6 +30,7 @@ import app.northstar.module.NorthstarModule
 import app.northstar.module.ModuleHost
 import app.northstar.module.StatusChip
 import app.northstar.module.DeviceLink
+import app.northstar.module.settingsPrefs
 import app.northstar.ui.Hint
 import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.SectionTitle
@@ -124,7 +125,7 @@ object RemoteModule : NorthstarModule() {
         host?.context?.let { prefs(it).edit { putString(keysPref(), map.store()) } }
     }
 
-    private fun prefs(context: Context) = context.getSharedPreferences("remote", Context.MODE_PRIVATE)
+    private fun prefs(context: Context) = context.settingsPrefs("remote")
     private const val PREF_KEYS = "keys"
     private const val PREF_WHEEL = "wheel"
     private const val PREF_WHEEL_KEYS = "wheelKeys"

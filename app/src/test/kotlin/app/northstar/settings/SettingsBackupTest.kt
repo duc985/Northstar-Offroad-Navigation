@@ -1,5 +1,8 @@
 package app.northstar.settings
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
 import app.northstar.testing.FakePrefs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,5 +28,21 @@ class SettingsBackupTest {
         val file = mapOf("dest_name" to "Then", "dest_lat" to "46.0", "profile" to "OFFROAD", "avoid_tolls" to true)
         assertEquals(2, SettingsBackup.apply(mapOf("routing" to file)) { routing })
         assertEquals(mapOf<String, Any?>("dest_name" to "Now", "provider" to "brouter", "profile" to "OFFROAD", "avoid_tolls" to true), routing.all.toMap())
+    }
+
+    @Test
+    fun `values of the wrong kind in a damaged file count as not set`() {
+        val prefs = HashMap<String, FakePrefs>()
+        val context = object : ContextWrapper(null) {
+            override fun getSharedPreferences(name: String, mode: Int): SharedPreferences = prefs.getOrPut(name) { FakePrefs() }
+        }
+        val bad = mapOf(
+            "ui" to mapOf("hidePois" to "yes", "mapScale" to 0f, "labelScale" to Float.NaN, "nightMode" to true, "mapPoiCategories" to 3, "accentName" to 1L, "autoZoom" to true),
+            "tracks" to mapOf("sort_by_date" to "yes"), "routing" to mapOf("profile" to 1, "avoid_tolls" to "no"),
+        )
+        SettingsBackup.apply(bad) { context.getSharedPreferences(it, Context.MODE_PRIVATE) }
+        val s = Settings(context)
+        assertEquals(listOf<Any>(false, 0.5f, 1f, NightMode.OFF, true), listOf(s.hidePois, s.mapScale, s.labelScale, s.nightMode, s.autoZoom))
+        assertEquals(emptyMap<String, Any?>(), prefs.getValue("tracks").all.toMap() + prefs.getValue("routing").all.toMap())
     }
 }

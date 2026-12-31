@@ -29,6 +29,7 @@ import app.northstar.core.mesh.forRadio
 import app.northstar.core.nav.GpsFix
 import app.northstar.core.nav.LastFix
 import app.northstar.core.destination
+import app.northstar.module.settingsPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -105,7 +106,7 @@ internal object GroupHub {
 
     fun start(context: Context) {
         appContext = context.applicationContext
-        prefs = context.getSharedPreferences("group", Context.MODE_PRIVATE)
+        prefs = context.settingsPrefs("group")
         _members.value = GroupMembers.decode(prefs.getString(KEY_MEMBERS, null))
         _onlyGroup.value = prefs.getBoolean(KEY_ONLY_GROUP, false)
         _hidden.value = prefs.getBoolean(KEY_HIDDEN, false)
