@@ -130,6 +130,8 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     Gezeigt in Settings › Camera (ui/CameraSection.kt)
 :cameratest         eigene kleine App in `tools/cameratest/` (nicht Teil von Northstar): prüft Insta360 X5/Ace Pro 2 per Bluetooth LE (Start/Stop,
                     Status, Akku) mit Bericht zum Zurückschicken; Protokoll und Ablauf in core `camera/` (inoffiziell, Quellen im README dort)
+:goprotest          ebenso für GoPro (HERO9 bis HERO13, gedacht für die HERO13) in `tools/goprotest/`: koppeln, Start/Stop, wecken, Bericht; Protokoll und
+                    Ablauf in core `gopro/` nach der offiziellen Schnittstelle "Open GoPro" (Quellen im README dort). Mit echter Kamera ungetestet
 ```
 
 Routing zum Ziel: Logik in `core/…/core/route/` (Route, Maneuver, RouteGuidance, RerouteGate, Antwort-Formate von
