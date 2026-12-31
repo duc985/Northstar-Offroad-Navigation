@@ -19,6 +19,7 @@ assign uphillcutoff = 0
 # Rider's choice ("Avoid motorways", "Avoid toll roads" at Navigate): Northstar sets these to true before sending
 assign avoid_motorways = false
 assign avoid_toll = false
+assign avoid_bad_ways = false
 
 ---context:way
 
@@ -92,7 +93,14 @@ assign basecost =
 assign avoidcost = add ( if and avoid_motorways highway=motorway|motorway_link then 10 else 0 )
                        ( if and avoid_toll and toll=yes not toll:motorcycle=no then 10 else 0 )
 
-assign costfactor = add basecost avoidcost
+# How rough a way is, as mapped ("smoothness"; most ways have no such tag). "impassable" is for no motorcycle at all.
+assign roughcost =
+       switch smoothness=impassable 20
+       switch smoothness=horrible|very_horrible ( if avoid_bad_ways then 10 else 0 )
+       switch smoothness=very_bad ( if avoid_bad_ways then 4 else 0 )
+       0
+
+assign costfactor = add roughcost add basecost avoidcost
 
 assign maxspeed =
        switch highway=motorway|motorway_link 120

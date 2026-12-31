@@ -7,8 +7,14 @@ import app.northstar.core.gpx.TrackPoint
 enum class RouteProfile(val label: String) {
     /** Motorcycle on paved roads, small roads preferred over motorways. */
     ROAD("Road"),
-    /** Tracks and unpaved roads preferred (where motor vehicles may go). */
-    OFFROAD("Offroad"),
+    /** Firm gravel and farm tracks, no soft or rough ones. */
+    OFFROAD_LIGHT("Offroad light"),
+    /** Tracks and unpaved roads preferred (where motor vehicles may go). Its name is stored on devices from before there were levels. */
+    OFFROAD("Offroad medium"),
+    /** Looks for the soft and rough tracks too. */
+    OFFROAD_HARD("Offroad hard");
+
+    val offroad: Boolean get() = this != ROAD
 }
 
 /** What to do at a route step. Left/right as seen in travel direction. */

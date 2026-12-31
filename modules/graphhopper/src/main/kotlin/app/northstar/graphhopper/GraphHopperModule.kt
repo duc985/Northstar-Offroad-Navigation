@@ -116,7 +116,7 @@ object GraphHopperModule : NorthstarModule() {
             val msg = GraphHopperFormat.errorMessage(text)
             throw RoutingException(
                 when {
-                    GraphHopperFormat.needsPaidPlan(msg) -> "GraphHopper: avoiding motorways or toll roads needs a paid plan – switch it off in the profile menu or route offline"
+                    GraphHopperFormat.needsPaidPlan(msg) -> "GraphHopper: “Avoid” and “Road blocked” need a paid plan – switch it off or route offline"
                     code == 401 -> "GraphHopper: API key not accepted"
                     code == 429 -> "GraphHopper: request limit reached (free plan: per day / per minute)"
                     else -> "GraphHopper: ${msg ?: "error $code"}"

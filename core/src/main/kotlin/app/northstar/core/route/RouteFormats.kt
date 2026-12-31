@@ -38,10 +38,10 @@ internal fun readLonLat(coords: List<*>?): List<TrackPoint> {
 
 /** Answers of the GraphHopper Directions API (route and geocode). */
 object GraphHopperFormat {
-    /** GraphHopper profile for a [RouteProfile] – the free plan has car, bike and foot only. */
+    /** GraphHopper profile for a [RouteProfile] – the free plan has car, bike and foot only, so all offroad levels are one here. */
     fun profile(p: RouteProfile) = when (p) {
         RouteProfile.ROAD -> "car"
-        RouteProfile.OFFROAD -> "bike"
+        RouteProfile.OFFROAD_LIGHT, RouteProfile.OFFROAD, RouteProfile.OFFROAD_HARD -> "bike"
     }
 
     /** Route from a `/route` answer with `points_encoded=false` and instructions. */
@@ -164,6 +164,8 @@ object BRouterFormat {
             "to-position not mapped" in l || "via-position not mapped" in l ->
                 "BRouter: no road near the destination for this profile (or its routing file is missing)"
             "island" in l -> "BRouter: destination is cut off from your position for this profile – try the other profile"
+            "last wpt in restricted area" in l -> "The destination is in the closed stretch"
+            "wpt in restricted area" in l -> "Your position is in the closed stretch"
             isTooFar(l) -> "Destination too far for offline routing – use Online"
             else -> "BRouter: ${t.take(200)}"
         }
