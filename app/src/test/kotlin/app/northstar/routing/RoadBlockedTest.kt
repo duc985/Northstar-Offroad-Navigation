@@ -217,7 +217,7 @@ class RoadBlockedTest {
         assertTrue(ride(5_000, 7_000).let { it != null && it <= 5_140 }, "computed again")
         reset(); detour()
         val old = RouteNavigator.active.value
-        main { RouteNavigator.init(context) }
+        main { RouteNavigator.restore(context) }; fix(at(5_000.0))
         waitFor("not restarted") { RouteNavigator.active.value.let { it != null && it !== old } && RouteNavigator.busy.value == null }
         screen(); main { RoadBlocked.bind(RouteNavigator.active.value!!, track) }
         assertTrue(ride(5_000, 7_000).let { it != null && it <= 5_140 }, "restarted")
@@ -281,6 +281,51 @@ class RoadBlockedTest {
         main { RouteNavigator.update() }
         waitFor("not updated") { RouteNavigator.active.value!!.profile == RouteProfile.OFFROAD_HARD && RouteNavigator.busy.value == null }
         assertTrue(router.asked!!.badWays); assertFalse(router.asked!!.motorways)
+    }
+
+    @Test
+    fun `the destination stays with a new route to it, by Update route or by a detour, and goes with the end of that one`() {
+        onRoute()
+        val before = RouteNavigator.active.value!!
+        main { RouteNavigator.setProfile(RouteProfile.OFFROAD_LIGHT); RouteNavigator.update() }
+        waitFor("not updated") { RouteNavigator.active.value.let { it != null && it !== before } && RouteNavigator.busy.value == null }
+        screen(); assertEquals(goal, Destination.place.value, "updated")
+        fix(at(5_000.0)); fix(at(5_000.0))
+        val updated = RouteNavigator.active.value!!
+        search()
+        assertEquals(goal, Destination.place.value, "only shown")
+        main { RoadBlocked.take() }
+        waitFor("not taken") { RouteNavigator.active.value !== updated }
+        screen(); assertEquals(goal, Destination.place.value, "detour taken")
+        assertEquals(RouteNavigator.KEY, repo.activeKey)
+        main { RouteNavigator.stop() }; screen()
+        assertNull(Destination.place.value, "ended"); assertNull(repo.activeKey)
+    }
+
+    @Test
+    fun `arrived over a detour, the destination goes`() {
+        onRoute(); search()
+        val before = RouteNavigator.active.value
+        main { RoadBlocked.take() }
+        waitFor("not taken") { RouteNavigator.active.value !== before }
+        screen()
+        fix(at(14_990.0)); fix(at(14_995.0))
+        waitFor("not arrived") { RouteNavigator.active.value == null }
+        assertNull(Destination.place.value)
+    }
+
+    @Test
+    fun `restarted with a closed road, the destination and the closed road stay`() {
+        onRoute(); search()
+        val before = RouteNavigator.active.value
+        main { RoadBlocked.take() }
+        waitFor("not taken") { RouteNavigator.active.value !== before }
+        screen()
+        val closed = RouteNavigator.active.value!!.avoid.blocked
+        main { RouteNavigator.restore(context) }
+        fix(at(5_000.0))
+        waitFor("not continued") { RouteNavigator.active.value != null && RouteNavigator.busy.value == null }
+        assertEquals(goal, Destination.place.value); assertEquals(closed.size, RouteNavigator.active.value!!.avoid.blocked.size)
     }
 
     private companion object {

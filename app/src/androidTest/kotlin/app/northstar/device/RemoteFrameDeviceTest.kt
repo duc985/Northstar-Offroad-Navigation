@@ -280,6 +280,10 @@ class RemoteFrameDeviceTest {
             pause(1_000) // the question's window takes the keys a moment after it is drawn
             push(DOWN); push(DOWN); reach(RIGHT, "End now") { it == "End now" }
             push(A); waitUntil("the navigation has ended") { RouteNavigator.active.value == null }
+            waitUntil("its card is gone too") { !shown("Somewhere") }
+            // Chosen again, without a route: its cross
+            instrumentation.runOnMainSync { Destination.set(goal) }
+            waitUntil("the card") { shown("Somewhere") }
             pause(500)
             reach(UP, "the destination again") { it.contains("Somewhere") }
             push(RIGHT); assertFramed("Remove destination"); assertTrue("no frame to see", drawn())
