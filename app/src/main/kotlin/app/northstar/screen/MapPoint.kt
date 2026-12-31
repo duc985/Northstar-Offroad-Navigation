@@ -91,7 +91,7 @@ internal fun MapPointDialog(
     val off = point?.distanceToTrackM
     val along = if (point == null || curAlong == null) null else if (reversed) curAlong - point.alongM else point.alongM - curAlong
     var name by remember(ll) { mutableStateOf(poiName()) }
-    val place = { NamedPlace(name.trim().ifEmpty { poiName() }, "Map point", ll.latitude, ll.longitude) }
+    val place = { NamedPlace(name.trim().ifEmpty { poiName() }, MAP_POINT, ll.latitude, ll.longitude) }
 
     ToolDialog("This point", onDismiss) {
         val facts = listOfNotNull(
@@ -116,3 +116,6 @@ internal fun MapPointDialog(
         }
     }
 }
+
+/** Kind of a destination that is just a point on the map. */
+internal const val MAP_POINT = "Map point"
