@@ -33,15 +33,25 @@ class DemoGoPro(
     @Volatile var keepAlives = 0
         private set
     private val assemblers = GoProChannel.entries.associateWith { GoProAssembler() }
-    private val began = System.nanoTime()
+    private var began = System.nanoTime()
     private val age get() = (System.nanoTime() - began) / 1_000_000
     private val cardReady get() = age >= cardMs
     private var since = 0L
     private var controlled = false
-    private var registered = false
+    @Volatile private var registered = false
 
-    init {
+    init { readCard() }
+
+    private fun readCard() {
         if (cardMs > 0) Thread { Thread.sleep(cardMs + 20); if (registered && reports) report(GoProStatus.CARD) }.apply { isDaemon = true }.start()
+    }
+
+    /** A new connection: nothing is registered any more, and unless it records the camera was asleep and reads its card anew. */
+    fun connected() {
+        incoming.clear()
+        registered = false
+        up = true
+        if (!recording) { began = System.nanoTime(); readCard() }
     }
 
     private fun report(s: GoProStatus) = answer(GoProChannel.QUERY, byteArrayOf(GoProProtocol.STATUS_CHANGED.toByte(), 0) + value(s))
@@ -75,7 +85,7 @@ class DemoGoPro(
             }
             id == 0xF1 && max -> answer(channel, byteArrayOf(m[0], 2))
             id == 0xF1 -> { controlled = m[3].toInt() == 2; answer(channel, byteArrayOf(m[0], 0xE9.toByte(), 0x08, 0x01)) }
-            id == GoProProtocol.HARDWARE_INFO -> answer(channel, byteArrayOf(m[0], 0) + INFO)
+            id == GoProProtocol.HARDWARE_INFO -> answer(channel, byteArrayOf(m[0], 0, 4, 0, 0, 0, if (max) 51 else 99) + REST)
             id == GoProProtocol.SET_SHUTTER -> {
                 val on = m[2].toInt() == 1
                 if (on && !cardReady) { answer(channel, byteArrayOf(m[0], 2)); return }
@@ -93,6 +103,8 @@ class DemoGoPro(
         val (v, length) = when (s) {
             GoProStatus.RECORDING -> (if (recording) 1L else 0L) to 1
             GoProStatus.SECONDS -> (if (recording) (System.currentTimeMillis() - since) / 1000 else 0L) to 4
+            // Like the GoPro Max: busy as long as it records
+            GoProStatus.BUSY -> (if (recording) 1L else 0L) to 1
             GoProStatus.CARD -> (if (cardReady) card.toLong() else 0xFF) to 1
             GoProStatus.SECONDS_LEFT -> 7200L to 4
             GoProStatus.BATTERY -> 78L to 1
@@ -107,7 +119,7 @@ class DemoGoPro(
 
     private companion object {
         fun field(s: String) = byteArrayOf(s.length.toByte()) + s.encodeToByteArray()
-        /** Invented serial number and WiFi name; the model number is made up too. */
-        val INFO = byteArrayOf(4, 0, 0, 0, 99) + field("DEMO Black") + field("0x05") + field("H00.01.02.03.04") + field("C0000000000000") + field("GP00000000") + field("000000000000")
+        /** Invented serial number and WiFi name. */
+        val REST = field("DEMO Black") + field("0x05") + field("H00.01.02.03.04") + field("C0000000000000") + field("GP00000000") + field("000000000000")
     }
 }

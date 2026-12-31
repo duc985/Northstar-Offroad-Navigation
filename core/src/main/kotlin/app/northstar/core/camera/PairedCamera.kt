@@ -1,6 +1,21 @@
 package app.northstar.core.camera
 
-/** A camera the rider has paired. [name] is what it calls itself: its end is needed to wake it. */
+/** Who made a camera: decides how Northstar talks to it. */
+enum class CameraMaker(val label: String) {
+    INSTA360("Insta360"), GOPRO("GoPro");
+
+    companion object {
+        /** By what a camera sends into the air; null = no camera Northstar can talk to. [goProService]: it announces GoPro's service FEA6. */
+        fun of(name: String, goProService: Boolean): CameraMaker? = when {
+            // Not by the name: a second device next to a GoPro Max called itself "GoPro Cam" and was none
+            goProService -> GOPRO
+            PairedCamera.looksLikeInsta360(name) -> INSTA360
+            else -> null
+        }
+    }
+}
+
+/** A camera the rider has paired. [name] is what it calls itself: the end of it is needed to wake an Insta360. */
 data class PairedCamera(
     val name: String,
     val address: String,
@@ -9,22 +24,24 @@ data class PairedCamera(
     /** Started and stopped with the button of the remote. */
     val withRemote: Boolean = true,
     val battery: Int? = null,
+    val maker: CameraMaker = CameraMaker.INSTA360,
 ) {
     companion object {
         const val MAX = 4
         const val MAX_LABEL = 24
 
-        /** One line per camera, fields separated by tabs. */
+        /** One line per camera, fields separated by tabs. The maker comes last and only if it is not Insta360: so older versions still read those. */
         fun store(cameras: List<PairedCamera>): String = cameras.joinToString("\n") {
-            listOf(clean(it.name), it.address, clean(it.label), if (it.withRemote) "1" else "0", it.battery?.toString().orEmpty()).joinToString("\t")
+            listOf(clean(it.name), it.address, clean(it.label), if (it.withRemote) "1" else "0", it.battery?.toString().orEmpty(), it.maker.name).dropLast(if (it.maker == CameraMaker.INSTA360) 1 else 0).joinToString("\t")
         }
 
         /** From the settings or a settings file (untrusted): lines that make no sense are left out. */
         fun parse(text: String?): List<PairedCamera> = text.orEmpty().take(4_000).lines().mapNotNull { line ->
             val f = line.split('\t')
-            if (f.size != 5 || !ADDRESS.matches(f[1])) return@mapNotNull null
+            if (f.size !in 5..6 || !ADDRESS.matches(f[1])) return@mapNotNull null
+            val maker = if (f.size == 5) CameraMaker.INSTA360 else CameraMaker.entries.find { it.name == f[5] } ?: return@mapNotNull null
             val name = clean(f[0]).ifEmpty { return@mapNotNull null }
-            PairedCamera(name, f[1], clean(f[2]).take(MAX_LABEL).ifEmpty { labelFor(name) }, f[3] == "1", f[4].toIntOrNull()?.takeIf { it in 0..100 })
+            PairedCamera(name, f[1], clean(f[2]).take(MAX_LABEL).ifEmpty { labelFor(name) }, f[3] == "1", f[4].toIntOrNull()?.takeIf { it in 0..100 }, maker)
         }.distinctBy { it.address }.take(MAX)
 
         /** "Ace Pro 2 ABC123" → "Ace Pro 2": without the end of the serial number. */
@@ -34,7 +51,7 @@ data class PairedCamera(
         }
 
         /** Insta360 cameras by the names they send. */
-        fun looksLikeCamera(name: String): Boolean = NAMES.any { name.startsWith(it, ignoreCase = true) } || "insta360" in name.lowercase()
+        fun looksLikeInsta360(name: String): Boolean = NAMES.any { name.startsWith(it, ignoreCase = true) } || "insta360" in name.lowercase()
 
         private fun clean(s: String) = s.filter { !it.isISOControl() }.trim().take(60)
         private val ADDRESS = Regex("(?:[0-9A-F]{2}:){5}[0-9A-F]{2}")

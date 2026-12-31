@@ -22,7 +22,7 @@ code and shows nothing.
 :modules:graphhopper online routing and address search via the GraphHopper Directions API (own API key)
 :modules:publiclands US public lands: USFS Motor Vehicle Use Map and BLM Surface Management as semi-transparent
                     tile overlays (mapOverlay), downloaded for the visible map area on request, drawn from the device
-:modules:camera     camera control: starts and stops Insta360 cameras over Bluetooth LE from a tile on the map or the remote; one
+:modules:camera     camera control: starts and stops Insta360 and GoPro cameras over Bluetooth LE from a tile on the map or the remote; one
                     thread per camera (core camera/CameraKeeper). Its page is shown as Settings > Camera
 :modules:overlays   "UK byways": region overlays from MBTiles packs, downloaded per region from the public repository
                     northstar-overlays; packs and their manifest come from tools/overlays/build_pack.py, checked by core

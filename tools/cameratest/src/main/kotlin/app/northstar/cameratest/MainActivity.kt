@@ -78,7 +78,7 @@ private fun Screen() {
             if (Cameras.allowed(context)) Cameras.scan(context) else ask.launch(Cameras.permissions)
         }
         Cameras.message?.let { Text(it, color = YELLOW) }
-        val list = Cameras.found.filter { Cameras.showAll || Cameras.looksLikeCamera(it.name) }.sortedByDescending { it.rssi }
+        val list = Cameras.found.filter { Cameras.showAll || Cameras.looksLikeInsta360(it.name) }.sortedByDescending { it.rssi }
         for (f in list) OutlinedButton({ Cameras.connect(context, f) }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Connect  ${f.name}") }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton({ Cameras.showAll = !Cameras.showAll }) { Text(if (Cameras.showAll) "Show cameras only" else "Camera missing? Show all devices") }

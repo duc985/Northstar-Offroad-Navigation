@@ -24,6 +24,8 @@ data class GoProState(
     val prompt: String? = null,
     /** False = the camera refuses the signal that shall keep it awake (seen with a GoPro Max); null = no answer yet. */
     val keepAliveOk: Boolean? = null,
+    /** Start of the running recording ([System.nanoTime]); null = not recording. */
+    val beganNs: Long? = null,
 ) {
     val recording: Boolean? get() = values[GoProStatus.RECORDING]?.let { it != 0L }
     val battery: Int? get() = values[GoProStatus.BATTERY]?.toInt()?.takeIf { it in 0..100 }
@@ -103,7 +105,8 @@ class GoProSession(
         if (!finished) finished = finishPairing(3_000)
         if (!finished) log("the camera did not confirm the end of pairing")
         readStatus(register = true)
-        if (!waitUntil(15_000) { !state.busy }) log("the camera still says it is busy")
+        // While recording it says "busy" all the time (seen with a GoPro Max): no reason to wait, somebody may want to stop it
+        if (!waitUntil(15_000) { !state.busy || state.recording == true }) log("the camera still says it is busy")
         return alive()
     }
 
@@ -130,7 +133,7 @@ class GoProSession(
     }
 
     /** Asked now, not remembered; null = no answer. */
-    private fun recordingNow(): Boolean? {
+    fun recordingNow(): Boolean? {
         val a = request(GoProChannel.QUERY, GoProProtocol.getStatus(listOf(GoProStatus.RECORDING, GoProStatus.SECONDS)), 2_000) ?: return null
         val v = GoProProtocol.statusValues(a.body)
         take(a.body)
@@ -344,7 +347,19 @@ class GoProSession(
         else { if (answers.size > 50) answers.clear(); answers[p.channel to key] = a }
     }
 
-    private fun take(body: ByteArray) { state = state.copy(values = state.values + GoProProtocol.statusValues(body)) }
+    private fun take(body: ByteArray) {
+        val news = GoProProtocol.statusValues(body)
+        val now = System.nanoTime()
+        val recording = news[GoProStatus.RECORDING]?.let { it != 0L } ?: state.recording
+        val seconds = news[GoProStatus.SECONDS] ?: 0
+        // A start is reported without the time: the old value is still that of the recording before
+        val began = when {
+            recording != true -> null
+            seconds > 0 -> now - seconds * 1_000_000_000
+            else -> state.beganNs ?: now
+        }
+        state = state.copy(values = state.values + news, beganNs = began)
+    }
 
     companion object {
         /** "Best practice" according to GoPro. */

@@ -115,12 +115,12 @@ class CameraKeeperTest {
     fun `Bluetooth switched off or a camera that shows itself is not away`() {
         val off = object : CameraRadio {
             override fun find(wake: Boolean, ms: Long, wanted: () -> Boolean): Boolean = error("Bluetooth is off")
-            override fun open(): CameraLink? = null
+            override fun open(need: TalkNeeds): CameraTalk? = null
             override fun close() = Unit
         }
         val near = object : CameraRadio {
             override fun find(wake: Boolean, ms: Long, wanted: () -> Boolean) = true
-            override fun open(): CameraLink? = null
+            override fun open(need: TalkNeeds): CameraTalk? = null
             override fun close() = Unit
         }
         for (radio in listOf(off, near)) {
@@ -239,7 +239,7 @@ class CameraKeeperTest {
     fun `errors of Bluetooth end up on the tile, not in the app`() {
         val k = start(object : CameraRadio {
             override fun find(wake: Boolean, ms: Long, wanted: () -> Boolean) = error("Bluetooth is off")
-            override fun open(): CameraLink? = null
+            override fun open(need: TalkNeeds): CameraTalk? = null
             override fun close() = throw SecurityException("no permission")
         })
         k.send(CameraKeeper.Command.START)
@@ -275,6 +275,11 @@ class CameraKeeperTest {
         assertEquals(listOf(a, b), PairedCamera.parse(PairedCamera.store(listOf(a, b))))
         assertEquals("Hel met", PairedCamera.parse(PairedCamera.store(listOf(a.copy(label = "Hel met\n")))).single().label)
         assertEquals("Ace Pro 2", PairedCamera.labelFor("Ace Pro 2 ABC123")); assertEquals("X5", PairedCamera.labelFor("X5"))
+        val g = PairedCamera("GoPro 1234", "AA:BB:CC:DD:EE:03", "GoPro", true, 60, CameraMaker.GOPRO)
+        assertEquals(listOf(a, g), PairedCamera.parse(PairedCamera.store(listOf(a, g))))
+        assertEquals(5, PairedCamera.store(listOf(a)).split('\t').size, "older versions still read an Insta360")
+        assertTrue(PairedCamera.parse(PairedCamera.store(listOf(g)).replace("GOPRO", "ACME")).isEmpty(), "no guessing how to talk to it")
+        assertEquals("GoPro", PairedCamera.labelFor("GoPro 1234"))
         assertTrue(PairedCamera.parse(null).isEmpty())
         assertTrue(PairedCamera.parse("a\tb\tc\t1\t5").isEmpty())
         val rnd = Random(7)
@@ -283,6 +288,16 @@ class CameraKeeperTest {
             val parsed = PairedCamera.parse(if (it % 2 == 0) t else PairedCamera.store(listOf(a, b)).replaceRange(5, 9, t))
             assertTrue(parsed.size <= PairedCamera.MAX); assertEquals(parsed, PairedCamera.parse(PairedCamera.store(parsed)))
         }
+    }
+
+    @Test
+    fun `the search tells who made a camera`() {
+        assertEquals(CameraMaker.GOPRO, CameraMaker.of("GoPro 1234", goProService = true))
+        assertEquals(CameraMaker.GOPRO, CameraMaker.of("Helmet", goProService = true), "renamed")
+        assertNull(CameraMaker.of("GoPro Cam", goProService = false))
+        assertEquals(CameraMaker.INSTA360, CameraMaker.of("GO 3S ABC123", goProService = false))
+        assertEquals(CameraMaker.INSTA360, CameraMaker.of("Ace Pro 2 ABC123", goProService = false))
+        assertNull(CameraMaker.of("Headphones", goProService = false))
     }
 
     @Test

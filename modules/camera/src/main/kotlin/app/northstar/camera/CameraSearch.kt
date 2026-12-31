@@ -8,11 +8,12 @@ import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import app.northstar.core.camera.PairedCamera
+import android.os.ParcelUuid
+import app.northstar.core.camera.CameraMaker
 import kotlinx.coroutines.delay
 
 /** A camera nearby that is switched on. */
-internal data class FoundCamera(val name: String, val address: String)
+internal data class FoundCamera(val name: String, val address: String, val maker: CameraMaker)
 
 /** Looks for switched-on cameras for [ms] and reports every new one on the main thread; the result is a problem or null. */
 @SuppressLint("MissingPermission") // asked for by the page first
@@ -23,8 +24,9 @@ internal suspend fun searchCameras(context: Context, ms: Long, onFound: (FoundCa
     var problem: String? = null
     val cb = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
-            val name = result.scanRecord?.deviceName ?: runCatching { result.device.name }.getOrNull() ?: return
-            if (PairedCamera.looksLikeCamera(name)) main.post { if (seen.add(result.device.address)) onFound(FoundCamera(name.take(60), result.device.address)) }
+            val name = (result.scanRecord?.deviceName ?: runCatching { result.device.name }.getOrNull()).orEmpty().trim()
+            val maker = CameraMaker.of(name, goProService = result.scanRecord?.serviceUuids?.contains(GOPRO_SERVICE) == true) ?: return
+            main.post { if (seen.add(result.device.address)) onFound(FoundCamera(name.take(60).ifEmpty { maker.label }, result.device.address, maker)) }
         }
         override fun onScanFailed(errorCode: Int) { problem = "The Bluetooth search failed (error $errorCode)." }
     }
@@ -38,3 +40,5 @@ internal suspend fun searchCameras(context: Context, ms: Long, onFound: (FoundCa
         runCatching { scanner.stopScan(cb) }
     }
 }
+
+private val GOPRO_SERVICE = ParcelUuid(GoProBleLink.SERVICE)
