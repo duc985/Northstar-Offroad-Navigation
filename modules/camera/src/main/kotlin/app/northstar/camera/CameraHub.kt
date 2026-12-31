@@ -48,6 +48,10 @@ internal object CameraHub {
     private val _views = MutableStateFlow<Map<String, CameraView>>(emptyMap())
     /** What is known about each camera, by address. */
     val views: StateFlow<Map<String, CameraView>> = _views
+    private val _hidden = MutableStateFlow<Set<String>>(emptySet())
+    /** Cameras without a tile on the map for now: they were not there when the rider wanted to start them ([CameraView.away]). */
+    val hidden: StateFlow<Set<String>> = _hidden
+    private val hiding = HashMap<String, Runnable>()
     private val _note = MutableStateFlow<MapNote?>(null)
     val note: StateFlow<MapNote?> = _note
 
@@ -77,6 +81,8 @@ internal object CameraHub {
         for (r in running.values) r.keeper.close()
         running.clear()
         _views.value = emptyMap()
+        for (h in hiding.values) main.removeCallbacks(h)
+        hiding.clear(); _hidden.value = emptySet()
         context = null
     }
 
@@ -102,8 +108,22 @@ internal object CameraHub {
             _views.update { it + (address to v.copy(battery = v.battery ?: old?.battery)) }
             if (v.battery != null && v.battery != old?.battery) change(address) { it.copy(battery = v.battery) }
             if (old?.phase?.recording != v.phase.recording) saveRecording()
+            if (!v.away) showTile(address) else if (old?.away != true) hideTile(address)
             report(address)
         }
+    }
+
+    /** "not reachable" stays for a moment first, so that the rider sees why the tile goes. */
+    private fun hideTile(address: String) {
+        val h = Runnable { hiding.remove(address); _hidden.update { it + address } }
+        hiding.put(address, h)?.let(main::removeCallbacks)
+        main.postDelayed(h, SHOW_AWAY_MS)
+    }
+
+    /** The tile is back at once, or stays. */
+    fun showTile(address: String) {
+        hiding.remove(address)?.let(main::removeCallbacks)
+        _hidden.update { it - address }
     }
 
     // ---- settings ----
@@ -134,6 +154,7 @@ internal object CameraHub {
     fun remove(address: String) {
         running.remove(address)?.keeper?.close()
         _views.update { it - address }
+        showTile(address)
         saveCameras(_cameras.value.filter { it.address != address })
         saveRecording()
     }
@@ -248,12 +269,14 @@ internal object CameraHub {
 
     fun allowed(c: Context) = permissions.all { c.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
-    /** Imitated cameras for the debug build: one that sleeps first, one that never answers. */
-    val DEMOS = listOf("Demo Cam ABC123" to "00:00:00:00:00:01", "Silent Cam ABC124" to "00:00:00:00:00:02")
+    /** Imitated cameras for the debug build: one that sleeps first, one that never answers, one that is not there. */
+    val DEMOS = listOf("Demo Cam ABC123" to "00:00:00:00:00:01", "Silent Cam ABC124" to "00:00:00:00:00:02", "Far Cam ABC125" to "00:00:00:00:00:03")
     private val demos: Map<String, () -> CameraRadio> = mapOf(
         DEMOS[0].second to { DemoRadio() },
         DEMOS[1].second to { DemoRadio(DemoCamera(needsPermission = true, confirms = false), awake = true) },
+        DEMOS[2].second to { DemoRadio(inReach = false) },
     )
 
+    private const val SHOW_AWAY_MS = 10_000L
     private const val TAG = "Camera"
 }

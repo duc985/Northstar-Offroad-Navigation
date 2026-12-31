@@ -63,6 +63,7 @@ internal fun CameraPage(host: ModuleHost) {
     val cameras by CameraHub.cameras.collectAsState()
     val views by CameraHub.views.collectAsState()
     val onMap by CameraHub.onMap.collectAsState()
+    val hidden by CameraHub.hidden.collectAsState()
     val keep by CameraHub.keepReady.collectAsState()
     val button by CameraHub.button.collectAsState()
     var permitted by remember { mutableStateOf(CameraHub.allowed(context)) }
@@ -79,7 +80,7 @@ internal fun CameraPage(host: ModuleHost) {
             }
         }
         val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 700.dp
-        TileGrid(cameras, columns = if (wide) 2 else 1) { c, m -> Box(m) { CameraCard(c, views[c.address] ?: CameraView()) } }
+        TileGrid(cameras, columns = if (wide) 2 else 1) { c, m -> Box(m) { CameraCard(c, views[c.address] ?: CameraView(), hidden = onMap && c.address in hidden) } }
         if (searching) SearchCard(host, cameras) { searching = false }
         else if (cameras.size < PairedCamera.MAX) FilledTonalButton(
             onClick = { if (permitted) searching = true else ask.launch(CameraHub.permissions) },
@@ -109,7 +110,7 @@ internal fun CameraPage(host: ModuleHost) {
 }
 
 @Composable
-private fun CameraCard(c: PairedCamera, v: CameraView) {
+private fun CameraCard(c: PairedCamera, v: CameraView, hidden: Boolean) {
     var renaming by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     if (renaming) RenameDialog(c.label, { renaming = false }) { renaming = false; CameraHub.rename(c.address, it) }
@@ -135,6 +136,10 @@ private fun CameraCard(c: PairedCamera, v: CameraView) {
             IconButton(onClick = { removing = true }) { Icon(NorthstarIcons.Delete, "Remove camera") }
         }
         v.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NorthstarColors.Warn, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
+        if (hidden) Row(Modifier.padding(start = 16.dp, end = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Hidden on the map, the last start did not find it.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            TextButton(onClick = { CameraHub.showTile(c.address) }) { Text("Show") }
+        }
         Divider()
         ToggleRow("Start with remote", "", c.withRemote) { CameraHub.setWithRemote(c.address, it) }
     }

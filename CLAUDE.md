@@ -125,7 +125,8 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     core `camera/PairedCamera.kt`, Bluetooth in `BleRadio.kt`/`BleLink.kt`, Zustand und Einstellungen in `CameraHub.kt` (Prefs "camera" im
                     Backup, "cameraState" nicht). Kachel je Kamera über `MapTiles`, kurze Meldung über `mapNote`, Remote über `onRemotePress`
                     (A zweimal, wenn die Karte folgt und kein Knopf gerahmt ist, oder B halten, dann kein Wegpunkt). "Keep camera ready" hält die Verbindung
-                    nur während der Fahrt (bis 5 min nach dem letzten Meter). Debug-Build: "Demo Cam" und "Silent Cam" unter "Add camera".
+                    nur während der Fahrt (bis 5 min nach dem letzten Meter). Bei einem Startversuch nicht gefunden (`CameraView.away`): Kachel geht nach 10 s weg (`CameraHub.hidden`),
+                    nie nach einer Verbindung, die während der Aufnahme verloren ging. Debug-Build: "Demo Cam", "Silent Cam" und "Far Cam" unter "Add camera".
                     Gezeigt in Settings › Camera (ui/CameraSection.kt)
 :cameratest         eigene kleine App in `tools/cameratest/` (nicht Teil von Northstar): prüft Insta360 X5/Ace Pro 2 per Bluetooth LE (Start/Stop,
                     Status, Akku) mit Bericht zum Zurückschicken; Protokoll und Ablauf in core `camera/` (inoffiziell, Quellen im README dort)
@@ -222,6 +223,8 @@ von selbst (core `nav/TrackFinish.kt`, `screen/TrackFinishSync.kt`), die nächst
 Dashboard ausgeschaltet, Querformat (`mapOnly` in `screen/MapOverlays.kt`): nur Karte, keine Knopfleiste. Der Dock (Tipp auf die Karte) ist der
 einzige Weg zurück und hat dort zusätzlich "Back to dashboard" (schaltet die Einstellung wieder ein, nur wo das Dashboard Platz hat)
 und "Settings"; er erscheint von selbst, sobald das Menü geschlossen ist.
+GPX-Knopf im Dock: nur in der Akzentfarbe gefüllt, solange ein Track auf der Karte liegt (sichtbar, verfolgt oder für die Tankstelle verlassen); dieselbe Regel
+wie beim Zeichnen: `screen/TracksOnMap.kt`.
 
 Farben: Petrol dunkel (`NorthstarColors`: Night, Tile, Raised, `Inset` = in eine Kachel eingelassenes Feld), Symbole der Knöpfe immer in der
 Akzentfarbe (`accentColors.ink`), nie jede in einer eigenen. Ein Knopf hat drei Gesichter (module-api `ui/ButtonFace.kt`, `Modifier.buttonFace`):
@@ -307,6 +310,10 @@ die Aufnahme lässt sie aus, und `nav/AltitudeFilter.kt` hält unplausible Höhe
 Nach einem Trackwechsel gilt der letzte `NavState` noch für den vorigen Track: in der Oberfläche immer `NavState.on(track, reversed)` lesen (macht `NavigationScreen`).
 Standort in Android erst nach dem Start eingeschaltet: Android 16 bedient eine Anfrage von vorher nie (`dumpsys location`: `{na} … (inactive)`), Android 14 schon.
 `location/GpsRenewal.kt` fragt deshalb nach dem Einschalten neu an.
+
+GPX-Dateien von und zu anderen Apps und Geräten (Quick Share): Android kennt keinen Typ für `.gpx` und meldet sie als `application/octet-stream` oder XML,
+deshalb stehen diese Typen im Manifest bei VIEW und SEND (nicht BROWSABLE). Welche Datei importiert wird: `gpx/IncomingFile.kt`. Teilen über "Share GPX file"
+in der Track-Info (`gpx/TrackShare.kt`, immer die ganze Datei) und in der Info einer Aufnahme; Test `ShareDeviceTest`.
 
 Adresse eines POI (ⓘ in `ui/PoiRow.kt` → `ui/PoiInfoDialog.kt`): offline aus den Karten, gelesen in `search/SpotReader.kt`, Logik in core
 `search/SpotLookup.kt`. Schalter in den Settings sind flache Kacheln (`ToggleTile` in `ToggleGrid`: breit zwei nebeneinander, sonst eine).

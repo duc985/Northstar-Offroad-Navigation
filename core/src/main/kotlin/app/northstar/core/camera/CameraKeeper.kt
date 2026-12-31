@@ -49,6 +49,8 @@ data class CameraView(
     val battery: Int? = null,
     /** What the rider has to do or what went wrong. */
     val note: String? = null,
+    /** The rider wanted to start it and it was nowhere to be found, e.g. left at home. Never for a camera that may still be recording. */
+    val away: Boolean = false,
 )
 
 /**
@@ -153,13 +155,18 @@ class CameraKeeper(
     }
 
     private var silent = false
+    /** The camera showed itself in this [reach]. */
+    private var found = false
+    /** Lost while recording and not heard of since. */
+    private var mayRecord = recordingBefore
 
     /** The camera answers: the session with it. Null = not found, silent ([silent]) or called off. */
     private fun reach(wake: Boolean, patience: Long, tries: Int, greet: Boolean): CameraSession? {
-        silent = false
+        silent = false; found = false
         val wanted = { running && commands.peek().let { it != Command.STOP && it != Command.START } }
         for (n in 1..tries) {
             if (!radio.find(wake, scaled(if (n == 1) patience else 20_000), wanted)) return null
+            found = true
             val link = radio.open()
             if (link == null) { log("connection $n failed") } else {
                 val s = CameraSession(link, authId, log, { st -> if (st.prompt != view.note) view = view.copy(note = st.prompt) }, timeScale)
@@ -192,7 +199,8 @@ class CameraKeeper(
             c == Command.STOP -> { show(CameraPhase.UNKNOWN, problem); looks = 0; nextLook = clock() + scaled(10_000) }
             calledOff -> show(CameraPhase.READY)
             silent -> show(CameraPhase.SILENT)
-            else -> show(CameraPhase.UNREACHABLE, problem)
+            // Bluetooth switched off says nothing about the camera
+            else -> show(CameraPhase.UNREACHABLE, problem, away = c == Command.START && problem == null && !found && !mayRecord)
         }
     }
 
@@ -252,19 +260,21 @@ class CameraKeeper(
     /** What the camera says about recording, also when somebody used the button on the camera itself. */
     private fun follow(s: CameraSession) {
         val st = s.state.status ?: return
+        mayRecord = false
         if (st.recording) {
             val since = clock() - st.seconds * 1000L
             // The camera counts whole seconds and reports them late: no jumping back and forth
             val shown = view.sinceMs?.takeIf { kotlin.math.abs(it - since) < 5_000 } ?: since
-            view = view.copy(phase = CameraPhase.RECORDING, sinceMs = shown, note = null)
+            view = view.copy(phase = CameraPhase.RECORDING, sinceMs = shown, note = null, away = false)
         } else if (view.phase.recording || view.phase.onTheWay || view.phase == CameraPhase.SILENT || view.phase == CameraPhase.UNREACHABLE) {
             show(CameraPhase.READY)
         }
     }
 
-    private fun show(p: CameraPhase, note: String? = null) {
+    private fun show(p: CameraPhase, note: String? = null, away: Boolean = false) {
+        if (p == CameraPhase.UNKNOWN) mayRecord = true
         // The time goes on while a stop is on its way or the camera is lost
-        view = view.copy(phase = p, note = note, sinceMs = view.sinceMs.takeIf { p.recording })
+        view = view.copy(phase = p, note = note, sinceMs = view.sinceMs.takeIf { p.recording }, away = away)
     }
 
     private fun scaled(ms: Long) = (ms * timeScale).toLong()

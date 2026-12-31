@@ -79,6 +79,61 @@ class CameraKeeperTest {
     }
 
     @Test
+    fun `a camera that is not there when it should start is away, until it is found again`() {
+        val radio = DemoRadio(awake = true).apply { inReach = false }
+        val k = start(radio)
+        k.send(CameraKeeper.Command.START)
+        waitFor("away") { k.view.away }
+        assertEquals(CameraPhase.UNREACHABLE, k.view.phase)
+        k.send(CameraKeeper.Command.START)
+        waitFor("tried again") { k.view.phase == CameraPhase.WAKING }
+        assertFalse(k.view.away, "not while it is looked for")
+        waitFor("away again") { k.view.away }
+        radio.inReach = true
+        k.keep = true
+        waitFor("found without a command") { k.view.phase == CameraPhase.READY && k.view.connected }
+        assertFalse(k.view.away)
+    }
+
+    @Test
+    fun `a camera lost while recording is never away, also after asking and starting in vain`() {
+        val radio = DemoRadio(awake = true)
+        val k = start(radio)
+        k.send(CameraKeeper.Command.START)
+        waitFor("recording") { k.view.phase == CameraPhase.RECORDING }
+        radio.inReach = false
+        waitFor("unknown") { k.view.phase == CameraPhase.UNKNOWN }
+        for (c in listOf(CameraKeeper.Command.CHECK, CameraKeeper.Command.START)) {
+            seen.clear()
+            k.send(c)
+            waitFor("$c in vain") { seen.any { it.phase == CameraPhase.UNREACHABLE } }
+        }
+        assertTrue(seen.none { it.away })
+    }
+
+    @Test
+    fun `Bluetooth switched off or a camera that shows itself is not away`() {
+        val off = object : CameraRadio {
+            override fun find(wake: Boolean, ms: Long, wanted: () -> Boolean): Boolean = error("Bluetooth is off")
+            override fun open(): CameraLink? = null
+            override fun close() = Unit
+        }
+        val near = object : CameraRadio {
+            override fun find(wake: Boolean, ms: Long, wanted: () -> Boolean) = true
+            override fun open(): CameraLink? = null
+            override fun close() = Unit
+        }
+        for (radio in listOf(off, near)) {
+            seen.clear()
+            val k = start(radio)
+            k.send(CameraKeeper.Command.START)
+            waitFor("not reachable") { k.view.phase == CameraPhase.UNREACHABLE }
+            assertFalse(k.view.away)
+            end()
+        }
+    }
+
+    @Test
     fun `the buttons on the camera count too`() {
         val radio = DemoRadio(awake = true)
         val k = start(radio, keep = true)
