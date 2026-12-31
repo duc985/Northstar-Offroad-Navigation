@@ -16,16 +16,12 @@ import app.northstar.location.Navigation
 import app.northstar.module.RouteProvider
 import app.northstar.search.Destination
 import app.northstar.testing.FakeContext
+import app.northstar.testing.MainThread
 import app.northstar.testing.straightTrack
 import java.io.File
-import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.jupiter.api.AfterAll
@@ -40,7 +36,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 /** To a fuel station and back to the track: the whole way through [RouteNavigator], with what the screen does played here. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class TrackDetourTest {
     /** Straight lines. */
     private class Router(override val label: String = "Offline") : RouteProvider {
@@ -299,7 +294,12 @@ class TrackDetourTest {
         ride(beside, 0.0, 2_000.0)
         ride(destination(beside, 0.0, 2_000.0), 90.0, 1_000.0)
         assertNotNull(RouteNavigator.active.value, "the route goes on, back along the track")
-        ride(fork, 0.0, 150.0)
+        // 60 km/h. As soon as the route counts as left the track is followed: no red "to track" in between
+        var m = 17.0
+        while (m <= 150.0 && RouteNavigator.active.value != null) {
+            fix(destination(fork, 0.0, m), 17.0); m += 17.0
+            if (RouteNavigator.active.value != null) assertFalse(LocationHub.state.value!!.match!!.offTrack, "off the route after $m m, on the track")
+        }
         assertNull(RouteNavigator.active.value); screen()
         assertEquals(KEY, repo.activeKey)
         ride(at(5_150.0), 0.0, 300.0)
@@ -387,17 +387,16 @@ class TrackDetourTest {
         @TempDir @JvmStatic lateinit var dir: File
         private lateinit var repo: GpxRepository
         private lateinit var context: FakeContext
-        private val mainThread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
 
         @BeforeAll @JvmStatic
         fun init() {
-            Dispatchers.setMain(mainThread)
+            MainThread.install()
             context = FakeContext(dir)
             repo = GpxRepository(context)
             runBlocking { withContext(Dispatchers.Main) { RouteNavigator.init(context) } }
         }
 
         @AfterAll @JvmStatic
-        fun end() { Navigation.reset(); Dispatchers.resetMain(); mainThread.close() }
+        fun end() { Navigation.reset() }
     }
 }

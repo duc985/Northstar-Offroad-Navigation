@@ -45,6 +45,15 @@ class TrackRejoinTest {
         assertFalse(r.update(8_000.0, route, null)); assertFalse(r.update(8_900.0, route, null))
     }
 
+    @Test fun `off the route right on the track is enough, a road leading away from both is not`() {
+        fun first(close: Boolean, onRouteTo: Double) = TrackRejoin(false, 7_490.0, 7_770.0).let { r ->
+            (7_770..8_400 step 17).firstOrNull { r.update(it.toDouble(), route, (5_000.0 + it - 7_770).takeIf { _ -> it < onRouteTo }, close) }
+        }
+        assertEquals(7_821, first(close = true, onRouteTo = 7_810.0), "with the position that leaves the route")
+        assertEquals(7_872, first(close = false, onRouteTo = 7_810.0))
+        assertEquals(7_872, first(close = true, onRouteTo = 0.0), "off the route before the track was reached: maybe just crossing it")
+    }
+
     @Test fun `computed again on the way, progress on the old route does not count`() {
         val r = TrackRejoin(false, 7_770.0, 7_770.0)
         assertNull(r.ride(12_000, 12_080) { null })

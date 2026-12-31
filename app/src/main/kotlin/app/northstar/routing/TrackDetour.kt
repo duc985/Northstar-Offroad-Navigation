@@ -112,7 +112,7 @@ object TrackDetour {
         val l = left ?: return null
         val then = active.then?.takeIf { it.isSame(_state.value?.track) } ?: return null
         val r = rejoin?.takeIf { rejoinTo == then } ?: TrackRejoin(l.reversed, then.alongM ?: l.alongM, l.alongM).also { rejoin = it; rejoinTo = then }
-        return l.alongM.takeIf { r.update(l.alongM.takeIf { l.onTrack }, active.route, s.match?.takeIf { m -> !m.offTrack }?.doneM) }
+        return l.alongM.takeIf { r.update(l.alongM.takeIf { l.onTrack }, active.route, s.match?.takeIf { m -> !m.offTrack }?.doneM, l.isClose) }
     }
 
     /** The track is followed again, or another one, or the rider doesn't want to go back. */

@@ -18,15 +18,11 @@ import app.northstar.location.Navigation
 import app.northstar.module.RouteProvider
 import app.northstar.search.Destination
 import app.northstar.testing.FakeContext
+import app.northstar.testing.MainThread
 import java.io.File
-import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.jupiter.api.AfterAll
@@ -39,7 +35,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 /** The route starts by itself once its missing routing files are loaded: the whole way through [RouteNavigator]. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class MissingFilesStartTest {
     /** Offline router: a route needs [needs] of its destination, and fails while one of them is not in [stored]. */
     private class Router : RouteProvider {
@@ -362,17 +357,16 @@ class MissingFilesStartTest {
         @TempDir @JvmStatic lateinit var dir: File
         private lateinit var repo: GpxRepository
         private lateinit var context: FakeContext
-        private val mainThread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
 
         @BeforeAll @JvmStatic
         fun init() {
-            Dispatchers.setMain(mainThread)
+            MainThread.install()
             context = FakeContext(dir)
             repo = GpxRepository(context)
             runBlocking { withContext(Dispatchers.Main) { RouteNavigator.init(context) } }
         }
 
         @AfterAll @JvmStatic
-        fun end() { Navigation.reset(); Dispatchers.resetMain(); mainThread.close() }
+        fun end() { Navigation.reset() }
     }
 }

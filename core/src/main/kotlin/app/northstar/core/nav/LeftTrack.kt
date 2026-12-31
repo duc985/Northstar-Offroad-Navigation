@@ -20,6 +20,9 @@ class LeftTrack(val track: Track, val reversed: Boolean, alongM: Double) {
     /** At the last position: on the track, at [alongM]. */
     var onTrack = false
         private set
+    /** Right on it: a road leading away at an angle isn't for long. */
+    var isClose = false
+        private set
     private var last: GeoPoint? = null
     /** Ridden since the rider was last seen on the track. */
     private var riddenM = 0.0
@@ -37,6 +40,7 @@ class LeftTrack(val track: Track, val reversed: Boolean, alongM: Double) {
         val reach = riddenM * 1.2 + SLACK_M
         val near = TrackJoin.nearest(track, here.lat, here.lon, alongM - reach, alongM + reach) ?: return
         onTrack = near.distanceM <= ON_TRACK_M
+        isClose = near.distanceM <= CLOSE_M
         if (onTrack) { alongM = near.alongM; riddenM = 0.0 }
     }
 
@@ -71,6 +75,7 @@ class LeftTrack(val track: Track, val reversed: Boolean, alongM: Double) {
         private const val MUCH_M = 10_000.0
         /** On the track: a little more than snapping allows, a road beside it is mostly further away. */
         private const val ON_TRACK_M = 30.0
+        private const val CLOSE_M = 15.0
         private const val MAX_ACCURACY_M = 50.0
         /** GPS noise and corners cut between two fixes. */
         private const val SLACK_M = 60.0
