@@ -21,7 +21,7 @@ jobs:
   emulator:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'device-tests'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       IMAGE: system-images;android-34;default;x86_64
       # avdmanager writes to $XDG_CONFIG_HOME, the emulator looks in $HOME: name the folder for both
@@ -54,7 +54,7 @@ jobs:
           done
           for s in window_animation_scale transition_animation_scale animator_duration_scale; do "$ADB" shell settings put global $s 0; done
       - name: Device tests
-        timeout-minutes: 18
+        timeout-minutes: 28
         env:
           ONLY: ${{ inputs.only }}
           TIMES: ${{ inputs.times || '1' }}

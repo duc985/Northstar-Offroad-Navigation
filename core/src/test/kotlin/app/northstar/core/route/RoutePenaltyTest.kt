@@ -8,8 +8,8 @@ import kotlin.test.assertTrue
 
 /** What Northstar's BRouter profiles really charge for a road. From [FORBIDDEN] on BRouter doesn't use a way at all. */
 class RoutePenaltyTest {
-    private fun text(name: String) = File("../modules/brouter/src/main/assets/brouter/northstar-$name.brf").readText()
-    private fun profile(name: String, avoid: RouteAvoid = RouteAvoid.NONE) = BrfProfile(BRouterProfiles.apply(text(name), avoid))
+    private fun profile(name: String, avoid: RouteAvoid = RouteAvoid.NONE) = profile(if (name == "road") RouteProfile.ROAD else RouteProfile.OFFROAD, avoid)
+    private fun profile(kind: RouteProfile, avoid: RouteAvoid = RouteAvoid.NONE) = BrfProfile(BRouterProfiles.apply(File("../modules/brouter/src/main/assets/brouter/${BRouterProfiles.file(kind)}").readText(), kind, avoid))
     private val road = profile("road")
     private val offroad = profile("offroad")
     private val noMotorways = RouteAvoid(motorways = true)
@@ -54,6 +54,34 @@ class RoutePenaltyTest {
         assertEquals(order.sorted(), order)
         assertTrue(offroad.wayCost("highway=unclassified", "surface=gravel") < offroad.wayCost("highway=unclassified", "surface=asphalt"))
         assertTrue(offroad.wayCost("highway=motorway") >= FORBIDDEN)
+    }
+
+    @Test
+    fun `light keeps to firm tracks, hard looks for the soft ones`() {
+        val light = profile(RouteProfile.OFFROAD_LIGHT); val hard = profile(RouteProfile.OFFROAD_HARD)
+        fun BrfProfile.grade(n: Int) = wayCost("highway=track", "tracktype=grade$n")
+        for (n in 4..5) {
+            assertTrue(light.grade(n) > 5 * light.grade(2), "light, grade$n")
+            assertTrue(light.grade(n) > light.wayCost("highway=secondary"), "light rather takes the road than grade$n")
+            assertTrue(hard.grade(n) <= hard.grade(3) && hard.grade(n) < offroad.grade(n), "hard, grade$n")
+        }
+        assertTrue(hard.wayCost("highway=unclassified", "surface=asphalt") > offroad.wayCost("highway=unclassified", "surface=asphalt"))
+        assertTrue(listOf(light, offroad, hard).all { p -> (1..5).all { p.grade(it) in 1.0..FORBIDDEN } }, "below 1 BRouter's estimate is wrong")
+    }
+
+    @Test
+    fun `bad ways cost more the rougher they are, and stay possible`() {
+        val rough = listOf("very_bad", "horrible", "very_horrible", "impassable")
+        for (kind in RouteProfile.entries) {
+            val normal = profile(kind); val avoiding = profile(kind, RouteAvoid(badWays = true))
+            val way = if (kind.offroad) "highway=track" else "highway=tertiary"
+            val costs = rough.map { avoiding.wayCost(way, "smoothness=$it") }
+            assertEquals(costs.sorted(), costs, kind.name)
+            assertTrue(costs.first() >= avoiding.wayCost(way) + 4 && costs.last() < FORBIDDEN, kind.name)
+            assertEquals(normal.wayCost(way) + 20, normal.wayCost(way, "smoothness=impassable"), 1e-9, "impassable is always avoided")
+            assertEquals(normal.wayCost(way), avoiding.wayCost(way), 1e-9, "nothing known: nothing changes")
+        }
+        assertEquals(offroad.wayCost("highway=track"), offroad.wayCost("highway=track", "smoothness=horrible"), 1e-9, "medium as before without the switch")
     }
 
     @Test

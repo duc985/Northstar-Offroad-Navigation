@@ -8,7 +8,7 @@ package app.northstar.core.route
 object OfflineReach {
     fun meters(profile: RouteProfile): Double = when (profile) {
         RouteProfile.ROAD -> 500_000.0
-        RouteProfile.OFFROAD -> 300_000.0
+        RouteProfile.OFFROAD_LIGHT, RouteProfile.OFFROAD, RouteProfile.OFFROAD_HARD -> 300_000.0
     }
 
     /** True = [distanceM] is probably too far for offline routing with [profile]. */
