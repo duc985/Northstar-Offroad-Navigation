@@ -12,11 +12,13 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import app.northstar.MainActivity
 import app.northstar.R
+import app.northstar.core.CalmThread
 import app.northstar.core.gpx.Track
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -163,15 +165,32 @@ class NavService : Service() {
         private var request: Runnable? = null
 
         /**
-         * Android is only asked once the main thread is done with what it is doing: from then on the service has ten seconds
+         * Android is only asked once the main thread keeps up again ([CalmThread]): from then on the service has ten seconds
          * for startForeground(), or Android kills the app. The screen starts GPS while it is being built for the first time,
-         * and on a slow device the rest of that takes nearly as long. Main thread.
+         * and on a very slow device single steps after that take longer (12 s in an emulator without acceleration). Main thread.
          */
         fun start(context: Context) {
             wanted = true
+            if (request != null) return
             val app = context.applicationContext
-            request?.let(main::removeCallbacks)
-            request = Runnable { request = null; if (wanted) ask(app) }.also(main::post)
+            val calm = CalmThread(SystemClock.uptimeMillis())
+            val tick = object : Runnable {
+                override fun run() {
+                    if (wanted && !calm.tick(SystemClock.uptimeMillis())) { main.postDelayed(this, CalmThread.TICK_MS); return }
+                    request = null
+                    if (wanted) ask(app)
+                }
+            }
+            request = tick
+            main.postDelayed(tick, CalmThread.TICK_MS)
+        }
+
+        /** Northstar leaves the front: Android may refuse a start that is still waiting for its turn later on. Main thread. */
+        fun startNow(context: Context) {
+            val r = request ?: return
+            main.removeCallbacks(r)
+            request = null
+            if (wanted) ask(context.applicationContext)
         }
 
         private fun ask(context: Context) {
