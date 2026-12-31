@@ -116,7 +116,7 @@ private fun Strip(data: UprightData, narrow: Boolean, modifier: Modifier) {
             )
         }
         Guidance(
-            nav, data.match.takeIf { nav != null }, data.screenUpDeg, Modifier.weight(1f).fillMaxHeight(), data.onBackToTrack,
+            nav, data.match.takeIf { nav != null }, data.screenUpDeg, offTrackLabel(data.tracks.activeKey), Modifier.weight(1f).fillMaxHeight(), data.onBackToTrack,
             figure = if (narrow) 28.sp else 32.sp, narrow = narrow,
         )
         if (data.settings.engineData) EngineLine(data.settings.coolantWarnC, Modifier, stacked = true)

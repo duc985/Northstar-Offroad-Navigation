@@ -48,7 +48,7 @@ import app.northstar.screen.TrackAhead
  */
 @Composable
 internal fun NavPanel(
-    nav: NavState, screenUpDeg: () -> Float, modifier: Modifier = Modifier, minWidth: Dp = 0.dp,
+    nav: NavState, screenUpDeg: () -> Float, /** "to track" or "to route" (`offTrackLabel`). */ offLabel: String, modifier: Modifier = Modifier, minWidth: Dp = 0.dp,
     /** Off track: a tap on the red warning routes back to the track (riding aid); null = not offered. */
     onBackToTrack: (() -> Unit)? = null,
     /** What is still to come (not off the track: there the way back counts), as far as chosen in [lines]. */
@@ -83,7 +83,7 @@ internal fun NavPanel(
                 DirectionArrow({ (match.bearingToTrackDeg - screenUpDeg()).toFloat() }, fg, Modifier.size(44.dp))
                 Text(distance(match.distanceToTrackM), color = fg, fontSize = 34.sp, style = MapNumber)
             }
-            Text("to track", color = fg, fontSize = 14.sp)
+            Text(offLabel, color = fg, fontSize = 14.sp)
             if (onBackToTrack != null) Text("Back to track ›", color = fg, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 2.dp))
         } else {
             ArrivalRow(ahead?.arrival?.takeIf { lines.arrival }, match.remainingM)

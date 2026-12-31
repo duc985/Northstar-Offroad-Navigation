@@ -412,7 +412,7 @@ internal fun MapOverlays(
             val inBox = onTrack?.match?.offTrack == false
             onTrack?.let { s ->
                 NavPanel(
-                    s, { -camera.rotation.floatValue }, minWidth = textCardWidth,
+                    s, { -camera.rotation.floatValue }, offTrackLabel(tracks.activeKey), minWidth = textCardWidth,
                     onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
                     ahead = trackAhead(s, tracks), lines = aheadLines(settings, low),
                     place = target?.takeIf { destinationCard == null }?.name, onWaysBack = onWaysBack.takeIf { target != null && leftTrack != null }, actions = trip,
