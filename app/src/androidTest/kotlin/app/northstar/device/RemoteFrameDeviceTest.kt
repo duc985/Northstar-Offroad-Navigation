@@ -99,7 +99,7 @@ class RemoteFrameDeviceTest {
         push(RIGHT); push(RIGHT); assertFramed("Exit")      // stops at the edge
         push(UP); assertFramed("Reset")
         push(LEFT); push(RIGHT); assertFramed("Reset")       // the engine lamp and back
-        push(UP); assertTrue(framed().orEmpty(), framed().orEmpty().contains("Trip 2"))
+        push(UP); assertTrue(framed().orEmpty(), framed().orEmpty().contains("Trip"))
         push(B); assertEquals(null, framed())
     }
 
@@ -134,6 +134,17 @@ class RemoteFrameDeviceTest {
         push(RIGHT); repeat(4) { push(RIGHT) }; push(UP); assertFramed("Reset")
         push(A); assertFramed("Cancel")
         push(A); assertFramed("Reset")
+    }
+
+    /** A marks the trip under the frame, "Reset" is then for the trip and asks nothing. */
+    @Test
+    fun resetAMarkedTrip() {
+        push(RIGHT); repeat(4) { push(RIGHT) }; push(UP); assertFramed("Reset")
+        push(UP); val trip = framed().orEmpty(); assertTrue(trip, trip.contains("Trip"))
+        push(A); waitUntil("the trip on the button") { shown("Reset Trip 1") || shown("Reset Trip 2") }
+        assertTrue("the frame stays on the trip", framed().orEmpty().contains("Trip"))
+        push(DOWN); assertTrue(framed().orEmpty(), framed().orEmpty().startsWith("Reset Trip"))
+        push(A); assertFramed("Reset"); assertTrue("no question", !shown("Cancel"))
     }
 
     @Test

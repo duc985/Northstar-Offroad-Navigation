@@ -41,7 +41,6 @@ import app.northstar.core.nav.NearestFuel
 import app.northstar.core.nav.TrackMatch
 import app.northstar.core.units
 import app.northstar.fuel.FuelTrip
-import app.northstar.fuel.TripMeters
 import app.northstar.obd.ObdHub
 import app.northstar.obd.ObdLink
 import app.northstar.settings.Settings
@@ -149,7 +148,7 @@ private fun RidePage(data: UprightData, narrow: Boolean, modifier: Modifier) {
 @Composable
 private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
     val trip by FuelTrip.state.collectAsState()
-    val trips by TripMeters.state.collectAsState()
+    val marks = rememberTripMarks()
     val g = trip.gauge
     val tank = "${units.volume(g.tankL, if (units.gallons) 1 else 0)} · ${units.consumption(g.litersPer100Km)}"
     val ahead = data.fuelAhead
@@ -159,10 +158,7 @@ private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
     Column(modifier.panel().padding(if (narrow) 10.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(if (narrow) 6.dp else 8.dp)) {
         if (narrow) {
             Tank(data, narrow = true, Modifier.fillMaxWidth())
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TripRow(1, trips.trip1Km, Modifier.weight(1f).fillMaxHeight(), stacked = true)
-                TripRow(2, trips.trip2Km, Modifier.weight(1f).fillMaxHeight(), stacked = true)
-            }
+            TripTiles(marks, Modifier.fillMaxWidth().weight(1f))
             NextFuel(data, Modifier.fillMaxWidth().height(46.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Figure("Today", units.distance(trip.todayKm * 1000, 1), Modifier.weight(1f))
@@ -171,7 +167,7 @@ private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
                 else Figure("Tank", tank.substringBefore(" ·"), Modifier.weight(1f))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FuelReset(Modifier.weight(1f), 48.dp, short = true)
+                FuelReset(Modifier.weight(1f), marks, 48.dp, short = true)
                 gear()
             }
         } else {
@@ -184,10 +180,7 @@ private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
                     Tank(data, narrow = false, Modifier.fillMaxWidth().weight(1f))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TripRow(1, trips.trip1Km, Modifier.weight(1f).fillMaxHeight(), stacked = true)
-                        TripRow(2, trips.trip2Km, Modifier.weight(1f).fillMaxHeight(), stacked = true)
-                    }
+                    TripTiles(marks, Modifier.weight(1f))
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Figure("Today", units.distance(trip.todayKm * 1000, 1), Modifier.weight(1f).fillMaxHeight().padding(horizontal = 10.dp))
                         Figure("Since fill-up", units.distance(trip.sinceRefuelKm * 1000, 1), Modifier.weight(1f).fillMaxHeight().padding(horizontal = 10.dp))
@@ -196,7 +189,7 @@ private fun FuelPage(data: UprightData, narrow: Boolean, modifier: Modifier) {
             }
             NextFuel(data, Modifier.fillMaxWidth().height(46.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FuelReset(Modifier.weight(1f), short = true)
+                FuelReset(Modifier.weight(1f), marks, short = true)
                 Column(Modifier.weight(1f)) {
                     if (onTrackToo) FuelOnTrackRow(data.nav, data.match, ahead, Modifier.heightIn(min = 44.dp).padding(ROW_BUTTON_SIDE), data.onFuel, Modifier.rowButton().clip(RoundedCornerShape(8.dp)))
                     TrackEndRow(data.nav, data.match, data.tracks, data.settings.timeLeft, Modifier.fillMaxWidth(), data::changeTime)

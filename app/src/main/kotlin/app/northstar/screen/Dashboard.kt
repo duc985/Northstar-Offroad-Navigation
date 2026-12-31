@@ -92,6 +92,8 @@ import app.northstar.core.nav.TrackMatch
 import app.northstar.core.obd.CoolantWarning
 import app.northstar.fuel.FuelTrip
 import app.northstar.fuel.TripMeters
+import app.northstar.core.TripMarks
+import androidx.compose.runtime.MutableState
 import app.northstar.location.NavService
 import app.northstar.ui.RoundaboutSymbol
 import app.northstar.ui.roundaboutLabel
@@ -331,7 +333,7 @@ internal fun Guidance(
 /**
  * Fuel estimate: tank gauge, fuel left and range from the kilometers since the last fill-up, today's
  * kilometers, Trip 1 / Trip 2, the next station on the track, the nearest one (without a track, or nearer than that) and the arrival.
- * Tank size and consumption are set here (gear), "Reset" (after a fill-up) asks once before it resets.
+ * Tank size and consumption are set here (gear), "Reset" sets back the marked trips, or the tank (after a fill-up).
  */
 @Composable
 private fun FuelPanel(
@@ -340,6 +342,7 @@ private fun FuelPanel(
     ahead: FuelAhead?, notice: FuelNotice?, timeLeft: Boolean, onTime: () -> Unit,
 ) {
     val trip by FuelTrip.state.collectAsState()
+    val marks = rememberTripMarks()
     val g = trip.gauge
     // Red: less than 50 km left, or the range doesn't reach the next station on the track; yellow up to half the tank
     val level = rangeColor(ahead, g.zone)
@@ -372,10 +375,8 @@ private fun FuelPanel(
             }
             if (roomForAll) InfoRow(NorthstarIcons.Fuel, "Since fill-up", units.distance(trip.sinceRefuelKm * 1000, 1))
             InfoRow(NorthstarIcons.Calendar, "Today", units.distance(trip.todayKm * 1000, 1))
-            // Trip 1 / Trip 2: tap once, then tap "Reset?" to set it back to 0 (screen/TripRow.kt)
-            val trips by TripMeters.state.collectAsState()
-            TripRow(1, trips.trip1Km)
-            TripRow(2, trips.trip2Km)
+            // Trip 1 / Trip 2: a tap marks it for "Reset" below (screen/TripRow.kt); as high as two rows
+            TripTiles(marks, Modifier.fillMaxWidth().height(64.dp))
             // Fuel nearby: straight distance with its direction (its info says so)
             if (nearestFuel != null) FuelNearbyRow(nearestFuel, g.rangeKm, screenUpDeg, onFuel, Modifier.padding(ROW_BUTTON_SIDE), Modifier.rowButton().clip(RoundedCornerShape(8.dp))) { nearbyLong = it }
             val open = nav?.nextFuel?.takeIf { match != null }?.let { f -> { onFuel(f.item) } }
@@ -384,7 +385,7 @@ private fun FuelPanel(
             TrackEndRow(nav, match, tracks, timeLeft, Modifier.fillMaxWidth().heightIn(min = 40.dp), onTime)
         }
         }
-        FuelReset(Modifier.fillMaxWidth())
+        FuelReset(Modifier.fillMaxWidth(), marks)
     }
 }
 
@@ -429,9 +430,9 @@ internal fun TrackEndRow(nav: NavState?, match: TrackMatch?, tracks: TrackContro
     modifier = if (match != null) Modifier.rowButton().clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClickLabel = END_LABEL, onClick = onTime).then(modifier).padding(ROW_BUTTON_SIDE) else modifier,
 )
 
-/** "Reset" after a fill-up; asks once before it resets. */
+/** "Reset": the marked trips at once (marking them was the first step), else the tank after a fill-up, asking once before. */
 @Composable
-internal fun FuelReset(modifier: Modifier, height: Dp = 56.dp, /** No room for the long answer. */ short: Boolean = false) {
+internal fun FuelReset(modifier: Modifier, marks: MutableState<TripMarks>, height: Dp = 56.dp, /** No room for the long answer. */ short: Boolean = false) {
     var confirm by remember { mutableStateOf(false) }
     // The remote's frame: "Reset" makes way for the question and comes back after it, the frame goes along
     val input = LocalInputModeManager.current
@@ -441,13 +442,18 @@ internal fun FuelReset(modifier: Modifier, height: Dp = 56.dp, /** No room for t
         if (asked && input.inputMode == InputMode.Keyboard) runCatching { reset.requestFocus() }
         asked = confirm
     }
-    if (confirm) {
+    // A trip marked while the tank's question is open: it is about the trip now, and the frame stays on it
+    val tank = marks.value.tank
+    LaunchedEffect(tank) { if (!tank) { asked = false; confirm = false } }
+    if (confirm && tank) {
         Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             WideButton("Cancel", NorthstarColors.Raised, Color.White, Modifier.weight(1f).focusRequester(reset), height) { confirm = false }
             WideButton(if (short) "Tank full" else "Reset – tank full", NorthstarColors.Trail, NorthstarColors.Night, Modifier.weight(1f), height) { FuelTrip.refuel(); confirm = false }
         }
     } else {
-        WideButton("Reset", NorthstarColors.Raised, Color.White, modifier.focusRequester(reset), height) { asked = true; confirm = true }
+        WideButton(marks.value.label, if (tank) NorthstarColors.Raised else NorthstarColors.Trail, if (tank) Color.White else NorthstarColors.Night, modifier.focusRequester(reset), height) {
+            if (tank) { asked = true; confirm = true } else { TripMeters.reset(marks.value.trips); marks.value = TripMarks() }
+        }
     }
 }
 
