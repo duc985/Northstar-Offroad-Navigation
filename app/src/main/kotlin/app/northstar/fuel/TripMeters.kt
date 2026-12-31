@@ -51,10 +51,11 @@ object TripMeters {
         if (unsavedM >= 100) save()
     }
 
-    /** Sets trip 1 or 2 back to 0. */
+    /** Sets the given [trips] (1, 2) back to 0, the others stay. */
     @Synchronized
-    fun reset(trip: Int) {
-        _state.value = if (trip == 1) _state.value.copy(trip1Km = 0.0) else _state.value.copy(trip2Km = 0.0)
+    fun reset(trips: Set<Int>) {
+        val s = _state.value
+        _state.value = State(if (1 in trips) 0.0 else s.trip1Km, if (2 in trips) 0.0 else s.trip2Km)
         save()
     }
 
