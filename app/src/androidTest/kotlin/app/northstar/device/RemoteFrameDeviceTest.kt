@@ -74,7 +74,7 @@ class RemoteFrameDeviceTest {
         shell("wm size 800x1280"); shell("wm density 216")
         shell("settings put secure immersive_mode_confirmations confirmed") // Android's "Viewing full screen" would take the keys
         shell("wm set-ignore-orientation-request false")
-        Settings(context).apply { orientation = ScreenOrientation.LANDSCAPE; dashboard = true; appsDashboard = true }
+        Settings(context).apply { orientation = ScreenOrientation.LANDSCAPE; dashboard = true; appsDashboard = true; wunderLinqData = true } // engine data: only with them the engine light and the rev bar are there
         instrumentation.runOnMainSync { Modules.setEnabled(Modules.all.first { it.id == "remote" }, true) }
         lastSettingsCategory = SettingsCategory.DASHBOARD // stays while the app runs, from one test to the next
         app = ActivityScenario.launch(MainActivity::class.java)
@@ -97,8 +97,8 @@ class RemoteFrameDeviceTest {
         // Rolled from right to down and up without the middle: one step
         down(RIGHT); down(DOWN); up(RIGHT); down(LEFT); up(DOWN); up(LEFT); assertFramed("Settings")
         push(RIGHT); push(RIGHT); assertFramed("Exit")      // stops at the edge
-        push(UP); assertFramed("Reset")
-        push(LEFT); push(RIGHT); assertFramed("Reset")       // the engine lamp and back
+        push(UP); assertFramed("Filled up")
+        push(LEFT); push(RIGHT); assertFramed("Filled up")       // the engine lamp and back
         push(UP); assertTrue(framed().orEmpty(), framed().orEmpty().contains("Trip"))
         push(B); assertEquals(null, framed())
     }
@@ -131,20 +131,20 @@ class RemoteFrameDeviceTest {
 
     @Test
     fun resetKeepsTheFrame() {
-        push(RIGHT); repeat(4) { push(RIGHT) }; push(UP); assertFramed("Reset")
+        push(RIGHT); repeat(4) { push(RIGHT) }; push(UP); assertFramed("Filled up")
         push(A); assertFramed("Cancel")
-        push(A); assertFramed("Reset")
+        push(A); assertFramed("Filled up")
     }
 
-    /** A marks the trip under the frame, "Reset" is then for the trip and asks nothing. */
+    /** A marks the trip under the frame, the button is then for the trip and asks nothing. */
     @Test
     fun resetAMarkedTrip() {
-        push(RIGHT); repeat(4) { push(RIGHT) }; push(UP); assertFramed("Reset")
+        push(RIGHT); repeat(4) { push(RIGHT) }; push(UP); assertFramed("Filled up")
         push(UP); val trip = framed().orEmpty(); assertTrue(trip, trip.contains("Trip"))
         push(A); waitUntil("the trip on the button") { shown("Reset Trip 1") || shown("Reset Trip 2") }
         assertTrue("the frame stays on the trip", framed().orEmpty().contains("Trip"))
         push(DOWN); assertTrue(framed().orEmpty(), framed().orEmpty().startsWith("Reset Trip"))
-        push(A); assertFramed("Reset"); assertTrue("no question", !shown("Cancel"))
+        push(A); assertFramed("Filled up"); assertTrue("no question", !shown("Cancel"))
     }
 
     @Test
@@ -182,7 +182,7 @@ class RemoteFrameDeviceTest {
         assertNotEquals("the frame moves into the menu", null, framed())
         // Down the rail; the dashboard behind never gets the frame
         val seen = (1..25).map { push(DOWN); framed() }
-        assertTrue("$seen", seen.none { it == null || it == "Reset" || it == "GPX" || it == "Exit" })
+        assertTrue("$seen", seen.none { it == null || it == "Filled up" || it == "GPX" || it == "Exit" })
         push(RIGHT)
         val before = framed()
         push(ROCKER_UP)
@@ -373,17 +373,17 @@ class RemoteFrameDeviceTest {
     fun portrait() {
         upright()
         push(RIGHT); assertFramed("Home")
-        push(A); waitUntil("the fuel page") { shown("Reset") && shown("Trip 1") }
+        push(A); waitUntil("the fuel page") { shown("Filled up") && shown("Trip 1") }
         assertFramed("Home")
-        push(UP); assertFramed("Reset"); assertTrue("no frame to see", drawn())
+        push(UP); assertFramed("Filled up"); assertTrue("no frame to see", drawn())
         push(A); assertFramed("Cancel")
-        push(A); assertFramed("Reset")
+        push(A); assertFramed("Filled up")
         push(UP); assertTrue(framed().orEmpty(), framed().orEmpty().contains("Trip"))
         downToHome()
         push(A); waitUntil("the apps page") { shown("Choose widget") }
         push(UP); assertFramed("Add app")
         downToHome()
-        push(A); waitUntil("the riding page") { !shown("Choose widget") && !shown("Reset") }
+        push(A); waitUntil("the riding page") { !shown("Choose widget") && !shown("Filled up") }
         // The engine lamp is there on every page
         reach(UP, "the engine lamp") { "engine fault" in it }
         push(B); assertEquals(null, framed())

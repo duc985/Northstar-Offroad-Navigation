@@ -301,7 +301,7 @@ private fun FuelSettings() {
                 "Since fill-up ${units.distance(trip.sinceRefuelKm * 1000, 1)} · today ${units.distance(trip.todayKm * 1000, 1)}",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { FuelTrip.refuel() }) { Text("Reset") }
+            TextButton(onClick = { FuelTrip.refuel() }) { Text("Filled up") }
         }
     }
     Hint("Fuel left and range on the dashboard are estimated from these values and the distance ridden since the last fill-up.")
