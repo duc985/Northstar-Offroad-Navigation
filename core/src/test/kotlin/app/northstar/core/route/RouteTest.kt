@@ -1,5 +1,9 @@
 package app.northstar.core.route
 
+import app.northstar.core.nav.Roundabout
+import app.northstar.core.nav.RoundaboutHint
+import app.northstar.core.nav.RoundaboutPass
+import app.northstar.core.nav.TurnHint
 import app.northstar.core.gpx.GpxParser
 import app.northstar.core.gpx.TrackPoint
 import app.northstar.core.json.Json
@@ -103,20 +107,54 @@ class RouteTest {
     }
 
     @Test
-    fun `guidance gives the next step and its distance`() {
-        val r = GraphHopperFormat.parseRoute(ghAnswer)
-        val g = RouteGuidance(r)
+    fun `guidance gives the next two steps and their distances`() {
+        val g = RouteGuidance(GraphHopperFormat.parseRoute(ghAnswer))
+        fun turn(m: Double, then: Boolean = false) = g.hints(m, emptyList())?.let { if (then) it.then else it.next } as TurnHint?
         // At the start: the "continue" at the start is skipped, next is the left turn at point 2 (~140 m)
-        val a = assertNotNull(g.ahead(0.0))
+        val a = assertNotNull(turn(0.0))
         assertEquals(Maneuver.LEFT, a.step.maneuver)
         assertEquals(140.0, a.distanceM, 2.0)
-        assertEquals(Maneuver.ROUNDABOUT, a.after?.maneuver)
-        assertEquals(assertNotNull(g.ahead(160.0)).distanceM + 160.0 - 140.0, assertNotNull(a.afterM), 4.0)
+        assertEquals(Maneuver.ROUNDABOUT, turn(0.0, then = true)?.step?.maneuver)
+        assertEquals(turn(160.0)!!.distanceM + 160.0 - 140.0, turn(0.0, then = true)!!.distanceM, 4.0)
         // Just past the turn (within 15 m) it stays, then the roundabout comes
-        assertEquals(Maneuver.LEFT, g.ahead(145.0)?.step?.maneuver)
-        assertEquals(Maneuver.ROUNDABOUT, g.ahead(160.0)?.step?.maneuver)
-        assertEquals(Maneuver.ARRIVE, g.ahead(g.lengthM - 50)?.step?.maneuver)
-        assertNull(g.ahead(g.lengthM + 100))
+        assertEquals(Maneuver.LEFT, turn(145.0)?.step?.maneuver)
+        assertEquals(Maneuver.ROUNDABOUT, turn(160.0)?.step?.maneuver)
+        assertEquals(Maneuver.ARRIVE, turn(g.lengthM - 50)?.step?.maneuver)
+        assertNull(turn(g.lengthM - 50, then = true))
+        assertNull(g.hints(g.lengthM + 100, emptyList()))
+    }
+
+    /** 2 km straight on with a point every 5 m; [steps]: where and what. */
+    private fun straight(vararg steps: Triple<Int, Maneuver, Int?>) =
+        RouteGuidance(Route((0..400).map { TrackPoint(10 + it * 5 / 111_195.0, -30.0, null) }, steps.map { RouteStep(it.first / 5, it.second, "road ${it.first}", it.third) }))
+
+    @Test
+    fun `a roundabout the router splits up is one hint`() {
+        val ring = Roundabout(10.0, -30.0, 15.0, false, emptyList())
+        val pass = RoundaboutPass(ring, 500.0, 550.0, 1, 180.0, 0.0)
+        val g = straight(Triple(480, Maneuver.SLIGHT_RIGHT, null), Triple(495, Maneuver.ROUNDABOUT, 3), Triple(550, Maneuver.RIGHT, null), Triple(900, Maneuver.LEFT, null))
+        val h = assertNotNull(g.hints(300.0, listOf(pass)))
+        val r = h.next as RoundaboutHint
+        assertEquals(3, r.exit, "the router's number"); assertEquals(200.0, r.distanceM, 1.0); assertEquals("road 550", r.street)
+        assertEquals(Maneuver.LEFT, (h.then as TurnHint).step.maneuver); assertEquals(400.0, h.then!!.distanceM, 1.0)
+        // Riding around it, then just behind it: nothing left over
+        assertEquals(0.0, g.hints(520.0, listOf(pass))!!.next.distanceM); assertEquals(380.0, g.hints(520.0, listOf(pass))!!.then!!.distanceM, 1.0)
+        assertEquals(Maneuver.LEFT, (g.hints(551.0, listOf(pass))!!.next as TurnHint).step.maneuver)
+        // The map doesn't know the roundabout: the router's own word for it, once
+        val unknown = assertNotNull(g.hints(300.0, emptyList()))
+        assertEquals(Maneuver.ROUNDABOUT, (unknown.next as TurnHint).step.maneuver); assertEquals(180.0, unknown.next.distanceM, 1.0)
+        assertEquals(Maneuver.RIGHT, (unknown.then as TurnHint).step.maneuver)
+    }
+
+    @Test
+    fun `a roundabout the router says nothing about is shown, two turns close together too`() {
+        val pass = RoundaboutPass(Roundabout(10.0, -30.0, 15.0, false, emptyList()), 1000.0, 1050.0, 2, 180.0, 0.0)
+        val g = straight(Triple(400, Maneuver.LEFT, null), Triple(420, Maneuver.RIGHT, null), Triple(1500, Maneuver.LEFT, null))
+        val h = assertNotNull(g.hints(100.0, listOf(pass)))
+        assertEquals(listOf(Maneuver.LEFT, Maneuver.RIGHT), listOf(h.next, h.then).map { (it as TurnHint).step.maneuver })
+        assertEquals(20.0, h.then!!.distanceM, 1.0)
+        val later = assertNotNull(g.hints(500.0, listOf(pass)))
+        assertEquals(2, (later.next as RoundaboutHint).exit); assertEquals(500.0, (later.then as TurnHint).distanceM, 1.0)
     }
 
     @Test

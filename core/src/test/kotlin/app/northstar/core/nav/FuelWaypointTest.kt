@@ -21,4 +21,9 @@ class FuelWaypointTest {
     }
 
     @Test fun `fuel waypoint further away is another station`() = assertFalse(wp("GAS", "Gas Station", 30.002).isStation(station))
+
+    @Test fun `destination at the station, read by another search a few meters away`() {
+        assertTrue(station.isAt(30.0005, -40.0))
+        assertFalse(station.isAt(30.002, -40.0), "the next one down the road")
+    }
 }

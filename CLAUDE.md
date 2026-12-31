@@ -82,6 +82,7 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     gelber Fokusrahmen = FocusFrameIndication (module-api ui/FocusFrame.kt, über NorthstarTheme); Knöpfe von Material zeigen ihn
                     nicht von selbst: `app.northstar.ui.IconButton` bzw. `Modifier.framedOnFocus`; Rückfrage in einer Liste: `rememberQuestionFrame` (Zurück/B schließt dann nur die Frage);
                     das Fadenkreuz überspringt der Rahmen auf den Dashboards (A ohne Rahmen öffnet dessen Menü);
+                    A lang = Menümodus: der Rahmen geht auch auf der Karte allein, zuerst auf den Pin der Fahrt-Box (`RemoteFrame.showOnMap`; vom Parkplatz des Fokus finden Pfeiltasten keinen Knopf);
                     Zeile, die selbst ein Knopf ist und weitere Knöpfe enthält: `Modifier.buttonsInside()`, sonst kommt der Rahmen nicht hinein
                     BMW Wonder Wheel über WunderLINQ (Bluetooth-Tastatur, Modus "Default"): Schalter auf der Remote-Seite (Prefs "remote" `wheel`,
                     eigene angelernte Tasten `wheelKeys`), Logik core/remote/WheelInput.kt: Drehen zoomt auf der Karte, mit Rahmen/Menü/Dialog Knopf für
@@ -134,7 +135,7 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
 
 Routing zum Ziel: Logik in `core/…/core/route/` (Route, Maneuver, RouteGuidance, RerouteGate, Antwort-Formate von
 BRouter/GraphHopper, eigener JSON-Leser in `core/json/`), Ablauf in `app/…/routing/RouteNavigator.kt`, Anzeige in
-`screen/RouteUi.kt` (Offline/Online-Knöpfe unter der DestinationCard, Abbiege-Karte) und `ui/TurnCard.kt`. Der Fahrer
+`screen/RouteUi.kt` (Offline/Online-Knöpfe unter der DestinationCard, `rememberHints` = die nächsten zwei Hinweise) und `ui/HintBox.kt`. Der Fahrer
 wählt Offline oder Online immer selbst – nie automatisch umschalten. Die Route wird als `Northstar route.gpx` in die
 Trackliste geschrieben und wie ein Track verfolgt; abseits der Route wird mit demselben Router neu berechnet.
 "Start" auf einem Track routet zum Trackanfang und übergibt dort an den Track (`RouteNavigator.TrackRef`); eine
@@ -230,17 +231,23 @@ Farben: Petrol dunkel (`NorthstarColors`: Night, Tile, Raised, `Inset` = in eine
 Akzentfarbe (`accentColors.ink`), nie jede in einer eigenen. Ein Knopf hat drei Gesichter (module-api `ui/ButtonFace.kt`, `Modifier.buttonFace`):
 dunkel, gewählt (getönt, Rand im Akzent), unter dem Rahmen der Remote weiß mit dunkler Schrift (`FocusInk`); Schalter, Listen und Zeilen bekommen
 nur den Rahmen. Grün/Gelb/Rot (`Trail`/`Warn`/`Danger`) sind Signale, Text darauf `OnSignal`; Kontraste prüft `AccentTest`.
-Kurve: Zeichen auf Farbfeld (`CurveSign`), "then" = nächste danach, wenn sie höchstens 300 m später kommt (core `CurveDetector.soonAfter`).
+Kurve: Zeichen auf Farbfeld (`CurveSign`), Hinweise immer zu zweit in einem Feld mit Trennstrich
+(`ui/HintBox.kt`: `HintBox` auf der Karte, `HintPanel` in den Dashboards): oben der nächste, darunter "then" mit dem Abstand **von dort**, egal wie weit. Tracks: Kurven und
+Kreisverkehre (core `nav/Hints.kt`), eigene Route: nur Abbiegungen (core `route/RouteHints.kt`; ein vom Router zerlegter Kreisverkehr zählt einmal, Kurven der Straße nicht).
 Tankwarnung = ganze Karte, gelb (Reichweite < 30 km über der Tankstelle) oder rot (reicht nicht): Text core `nav/FuelNotice.kt`, ohne Flackern über
 `FuelCheck.steady`, Anzeige `screen/FuelNoticeCard.kt` (im Tankpanel, sonst auf der Karte, dort per ✕ bis zur nächsten Stufe ausblendbar; Tipp öffnet die Tankstelle).
-Tipp auf die Ankunft wechselt zur Restzeit und zurück (`Settings.timeLeft`, core `nav/TimeLeft.kt`), mit der Remote über die Zeile "Track end".
+Tipp auf die Ankunft wechselt zur Restzeit und zurück (`Settings.timeLeft`, core `nav/TimeLeft.kt`), mit der Remote über die Zeile "Track end"
+(nur noch ohne Fahrt-Box). Fahrt-Box (`ui/TripBox.kt`, `ui/NavPanel.kt` auf der Karte, `screen/TrackAhead.kt` auf den Dashboards): Ankunft, Restzeit, Strecke, Balken mit rotem Pfeil,
+"unpaved left", Tankinhalt als Tropfen (nie Zapfsäule, das ist die Tankstelle), Pin = Wegpunkt hier, "End" fragt nach (`StopDialog`). Auf dem Weg zur Tankstelle hat sie auf der
+ganzen Karte auch "Back to track"; die Zielkarte links fehlt dann. Eine Tankstelle, die schon das Ziel ist, steht dort nur einmal (core `FuelStation.isAt`). Auf der Route zu einer Tankstelle gilt diese überall als die nächste (core `NavState.toStation`), keine andere steht da und gelb gewarnt wird nicht; erst wenn die Reichweite nicht reicht, kommen rote Warnung und nähere Tankstelle. "paved" steht bewusst nicht da (Gesamtstrecke reicht).
 
 Zur Tankstelle und zurück: Tipp auf "Fuel on track"/"Fuel nearby" öffnet die Tankstelle, "Offline"/"Online" startet die Route. Der verlassene Track mit Richtung
 und Abzweigstelle bleibt in `routing/TrackDetour.kt` (Prefs "trackDetour", nicht im Backup, nach 36 h vergessen; Logik core `nav/LeftTrack.kt`), nur für Ziele der Art "fuel".
 Stehen an der Tankstelle gilt als angekommen. Danach Karte `screen/BackToTrackCard.kt`: "Where you turned off" oder "Nearest point ahead" (nur ab 300 m weiter), mit demselben
 Router; auf der Karte allein öffnet Remote A die Auswahl. ✕ fragt nach (`ForgetWayBackDialog`). Am Track folgt Northstar ab dieser Stelle weiter (`resumeAtM`), nicht ab dem nächsten Punkt irgendwo.
 
-Tankstellen heißen überall "Fuel on track" (nächste am Track, Strecke am Track) und "Fuel nearby" (nächste rundherum, Luftlinie). Farbe bei "Fuel nearby":
+Tankstellen heißen überall "Fuel on track" (nächste am Track, Strecke am Track) und "Fuel nearby" (nächste rundherum, Luftlinie). Es steht immer nur eine da: "Fuel nearby" (mit Richtungspfeil) nimmt den Platz von "Fuel on track" ein,
+wenn sie deutlich näher ist; auf der ganzen Karte in der Fahrt-Box, eigene Karte nur ohne Box und abseits des Tracks. Nur neben der Tankwarnung (die gilt der Tankstelle am Track) bleibt sie dazu stehen. Farbe bei "Fuel nearby":
 Luftlinie × 2,5 (core `NearestFuel.MOUNTAIN_DETOUR`, an Pyrenäen-Routen gerechnet), der Vergleich zweier Tankstellen bleibt bei × 1,4.
 Rückfragen `screen/ConfirmDialogs.kt` als eigenes Fenster (Remote: A/B): "Reverse" am gefolgten Track; "Stop following" auf der GPX-Seite; "Routing files are ready", wenn die App
 während des Downloads geschlossen wurde (`routing/WaitingRoute.kt`, Prefs "waitingRoute", nicht im Backup) – startet dann nie von selbst.
@@ -295,8 +302,8 @@ Ankunft in core `nav/ArrivalEstimator.kt` (eigenes Tempo je Untergrund, ohne Pau
 
 Kreisverkehre auf Tracks und Routen: Die OpenAndroMaps-Karten kennen kein `junction=roundabout`; core `nav/Roundabouts.kt` erkennt den Ring an der Form (kleiner runder
 Kreis aus Einbahnstraßen) und zählt die Ausfahrten entlang des gefolgten Tracks. Unklar = keine Nummer, nie raten. Auf einer eigenen Route gilt die Nummer des Routers
-(`shownExit` in `screen/RouteUi.kt`). Die Karte teilt Wege an Kachelgrenzen: Reste davon (`dropCutEnds`) zählen sonst als Straßen. Anzeige `ui/RoundaboutCard.kt`,
-ab 200 m, über 70 km/h ab 300 m (`RoundaboutNotice`). Biegungen im Ring sind keine Kurven (`CurveDetector(without = …)`), ein Abzweig davor wird nie verdeckt (`isFirst`).
+(core `route/RouteHints.kt`). Die Karte teilt Wege an Kachelgrenzen: Reste davon (`dropCutEnds`) zählen sonst als Straßen. Anzeige `ui/RoundaboutSign.kt`,
+steht als nächster Hinweis da, egal wie weit (auf der ganzen Karte bei Tracks ab 1,5 km, wie Kurven). Biegungen im Ring sind keine Kurven (`CurveDetector(without = …)`), ein Abzweig davor wird nie verdeckt (`isFirst`).
 
 Einheiten: intern ist alles metrisch; jeder angezeigte Text für Distanz, Tempo, Höhe, Temperatur, Uhrzeit, Tank und Verbrauch geht
 über `units` (core `Units.kt`: `clock()` 18:05 / 6:05 PM, `volume()`/`consumption()` L und L/100 km / US-Gallonen und mpg), nie "km",
@@ -320,6 +327,7 @@ Adresse eines POI (ⓘ in `ui/PoiRow.kt` → `ui/PoiInfoDialog.kt`): offline aus
 Akzentfarben: `NorthstarAccent` (Ice blue, Rally Red, Enduro Orange, Trail Green; keine Markennamen), gespeichert als Name ("accentName").
 Trackfarbe: eigene Farbe pro Track (ⓘ, `ui/ColorRow.kt`) vor der gemeinsamen aus Settings › Tracks vor der automatischen (Farbe aus der GPX-Datei, core `gpx/GpxColors.kt`, sonst eine pro Datei); Ablage in core `gpx/TrackColors.kt`
 und Prefs "tracks" (nicht im Backup, wie die Sichtbarkeit). Automatisch behält jede Datei ihren Farbplatz, auch wenn andere dazukommen oder gehen.
+Der gefolgte Track und die Route sind breiter und kräftig blau (`TracksLayer.FOLLOWED`), außer der Fahrer hat selbst eine Farbe gewählt; der eigene Standort ist ein roter Pfeil mit weißem Rand (`PositionLayer`).
 Helle Trackfarben (Gelb) bekommen tags einen dunklen Rand und nachts eine Gegenfarbe zum Nachtfilter (core `overlay/TrackLook.kt`).
 Untergrundfarben nur aus `TracksLayer.SURFACE_COLORS` (Karte, Legende und Trackinfo über `ui/SurfaceLegend.kt`).
 "Track by surface": Blöcke in der Untergrundfarbe auf allen sichtbaren Tracks, nur abseits von Asphalt, dazwischen die Trackfarbe (core `overlay/SurfaceBlocks.kt`,

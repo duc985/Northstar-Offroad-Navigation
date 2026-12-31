@@ -22,9 +22,9 @@ data class FuelNotice(val level: FuelLevel, val station: String?, val distanceM:
     }
 
     companion object {
-        /** [station]: the next one on the track, as [ahead] was reckoned with. */
-        fun of(ahead: FuelAhead?, station: Ahead<FuelStation>?): FuelNotice? {
-            if (ahead == null || ahead.level == FuelLevel.OK) return null
+        /** [station]: the next one on the track, as [ahead] was reckoned with. [onTheWay]: the rider is heading for it, so only a range that doesn't reach it is news. */
+        fun of(ahead: FuelAhead?, station: Ahead<FuelStation>?, onTheWay: Boolean = false): FuelNotice? {
+            if (ahead == null || ahead.level == FuelLevel.OK || onTheWay && ahead.level != FuelLevel.SHORT) return null
             // Otherwise the last kilometers of every track would warn
             if (station == null && ahead.level != FuelLevel.SHORT) return null
             return FuelNotice(ahead.level, station?.item?.name, station?.distanceM, station?.offsetM ?: 0.0, ahead.marginKm)

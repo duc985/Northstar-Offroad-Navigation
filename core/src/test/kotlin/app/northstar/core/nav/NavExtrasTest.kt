@@ -84,21 +84,22 @@ class NavExtrasTest {
     }
 
     @Test
-    fun `the curve after the next one shows only if it comes soon`() {
+    fun `the next curve and the one after it, however far`() {
         // Two hairpins in a row, then 1.5 km straight on to a third curve
         val t = buildTrack(0.0 to 500.0, 270.0 to 60.0, 180.0 to 200.0, 90.0 to 60.0, 0.0 to 1500.0, 90.0 to 300.0, step = 10.0)
-        val d = CurveDetector(t, false)
-        val (a, b, c) = d.curves
-        val then = assertNotNull(d.soonAfter(a, 0.0))
-        assertEquals(b, then.curve)
-        assertEquals(b.startM - a.startM, then.distanceM, 1e-9) // counted from the start of the next one
-        assertEquals(b.startM - a.startM - 20, d.soonAfter(a, a.startM + 20)!!.distanceM, 1e-9) // in it: from the rider
-        assertNull(d.soonAfter(b, 0.0)) // the third one is far away
-        assertNull(d.soonAfter(c, 0.0)) // none left
+        val (a, b, c) = CurveDetector(t, false).curves
         val e = NavigationEngine().apply { setTrack(t, false, emptyList()) }
-        val p = t.poseAt(300.0)
-        val s = assertNotNull(e.update(GpsFix(p.lat, p.lon, 10.0, 0.0, 5.0, 0L)))
-        assertEquals(a, s.nextCurve?.curve); assertEquals(b, s.afterCurve?.curve)
+        fun at(m: Double, time: Long) = t.poseAt(m).let { p -> e.update(GpsFix(p.lat, p.lon, 10.0, null, 5.0, time)) }
+        fun Hints?.curves() = listOf((this?.next as? CurveHint)?.curve, (this?.then as? CurveHint)?.curve)
+        val far = at(300.0, 0L)
+        assertEquals(listOf(a, b), far.hints.curves())
+        assertEquals(b.startM - a.startM, far.hints!!.then!!.distanceM, 1e-9) // counted from the start of the next one
+        val inside = Hints.onTrack(a.startM + 20, CurveAhead(a, 0.0), null, listOf(a, b, c), emptyList())
+        assertEquals(b.startM - a.startM - 20, inside!!.then!!.distanceM, 1e-9) // in it: from the rider
+        assertEquals(listOf(b, c), Hints.onTrack(b.startM - 10, CurveAhead(b, 10.0), null, listOf(a, b, c), emptyList()).curves()) // 1.5 km on
+        assertEquals(listOf(c, null), Hints.onTrack(c.startM - 10, CurveAhead(c, 10.0), null, listOf(a, b, c), emptyList()).curves())
+        assertNull(Hints.onTrack(0.0, null, null, emptyList(), emptyList()))
+        assertNull(far.on(null, false).hints)
     }
 
     // ---------- along-track index ----------
@@ -123,6 +124,31 @@ class NavExtrasTest {
         val r = assertNotNull(e.update(GpsFix(q.lat, q.lon, 10.0, 180.0, 5.0, 0)).nextFuel)
         assertEquals("OMV", r.item.name)
         assertEquals(2000.0, r.distanceM, 10.0)
+    }
+
+    @Test
+    fun `on the way to a fuel station no other one is the next`() {
+        // Field test: 100 m before a turn the box offered a station 3.7 km off the route instead of the one ahead
+        val t = buildTrack(0.0 to 2_000.0)
+        val other = t.poseAt(500.0).let { destination(GeoPoint(it.lat, it.lon), 90.0, 3_700.0) }
+        val end = t.poseAt(t.lengthMeters)
+        val goal = FuelStation(end.lat, end.lon, "ARAL")
+        val e = NavigationEngine().apply { setTrack(t, false, emptyList()) }
+        e.setTrackData(t, listOf(FuelStation(other.lat, other.lon, "other"), goal), null, null)
+        val p = t.poseAt(400.0)
+        val s = e.update(GpsFix(p.lat, p.lon, 10.0, 0.0, 5.0, 0))
+        assertEquals("other", s.nextFuel?.item?.name)
+        val f = assertNotNull(s.toStation(goal).nextFuel)
+        assertEquals("ARAL", f.item.name)
+        assertEquals(1_600.0, f.distanceM, 10.0)
+        assertEquals(0.0, f.offsetM)
+
+        // The range counts for that one too; tight is no news to a rider who is heading there, too short is
+        fun notice(rangeKm: Double, onTheWay: Boolean) = FuelNotice.of(FuelCheck.check(rangeKm, f.distanceM / 1000, 1.6, true), f, onTheWay)
+        assertEquals(FuelLevel.TIGHT, notice(20.0, onTheWay = false)?.level)
+        assertNull(notice(20.0, onTheWay = true))
+        assertEquals(FuelLevel.SHORT, notice(1.0, onTheWay = true)?.level)
+        assertNull(s.copy(match = null, nextFuel = null).toStation(goal).nextFuel)
     }
 
     @Test

@@ -23,9 +23,11 @@ class PositionLayer : Layer() {
     @Volatile private var heading: Double? = null
     @Volatile private var accuracyM: Double? = null
     @Volatile private var stale = false
+    /** The map is shown through the night filter: colors that come out right behind it. */
+    @Volatile var night = false
 
     private val gf = AndroidGraphicFactory.INSTANCE
-    private val fill = gf.createPaint().apply { setColor(ACTIVE); setStyle(Style.FILL) }
+    private val fill = gf.createPaint().apply { setColor(ARROW); setStyle(Style.FILL) }
     private val stroke = gf.createPaint().apply { setColor(0xFFFFFFFF.toInt()); setStyle(Style.STROKE) }
     private val accFill = gf.createPaint().apply { setColor(0x261565C0); setStyle(Style.FILL) }
     private val accStroke = gf.createPaint().apply { setColor(0x801565C0.toInt()); setStyle(Style.STROKE) }
@@ -43,7 +45,6 @@ class PositionLayer : Layer() {
     fun setGpsState(accuracy: Double?, lost: Boolean) {
         if (accuracy == accuracyM && lost == stale) return
         accuracyM = accuracy; stale = lost
-        fill.setColor(if (lost) LOST else ACTIVE)
         requestRedraw()
     }
 
@@ -53,6 +54,10 @@ class PositionLayer : Layer() {
         val mapSize = MercatorProjection.getMapSize(zoomLevel, displayModel.tileSize)
         val cx = MercatorProjection.longitudeToPixelX(pos.longitude, mapSize) - topLeftPoint.x
         val cy = MercatorProjection.latitudeToPixelY(pos.latitude, mapSize) - topLeftPoint.y
+        val dark = night
+        fill.setColor(if (stale) LOST else if (dark) ARROW_NIGHT else ARROW)
+        // The rim sets the arrow off from the line under it: red on blue alone hardly differs in brightness
+        stroke.setColor(if (dark) 0xFF000000.toInt() else 0xFFFFFFFF.toInt())
         stroke.setStrokeWidth(3f * scale)
 
         // Accuracy circle when the fix is noticeably imprecise
@@ -87,8 +92,10 @@ class PositionLayer : Layer() {
         canvas.drawPath(path, stroke)
     }
 
-    private companion object {
-        const val ACTIVE = 0xFF1565C0.toInt()
-        const val LOST = 0xFF9E9E9E.toInt()
+    companion object {
+        const val ARROW = 0xFFE5202B.toInt()
+        /** The strongest red the night filter lets through; its rim is drawn black, which comes out white. */
+        private const val ARROW_NIGHT = 0xFFFF3C3C.toInt()
+        private const val LOST = 0xFF9E9E9E.toInt()
     }
 }

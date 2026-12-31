@@ -259,7 +259,7 @@ class RemoteFrameDeviceTest {
         waitUntil("the start dialog") { shown("Start: Test track") }
     }
 
-    /** The destination's card on the dashboard: its cross, and "Stop navigation" below it. */
+    /** On the way "End" in the trip box stands for the destination's card; its question answered with the remote, then the card and its cross. */
     @Test
     fun destinationCard() {
         shell("appops set ${context.packageName} android:mock_location allow")
@@ -273,10 +273,11 @@ class RemoteFrameDeviceTest {
             waitUntil("the route") { RouteNavigator.active.value != null && RouteNavigator.busy.value == null }
             pause(1_500)
             push(RIGHT); push(LEFT); assertFramed("Map")
-            reach(UP, "the destination") { it.contains("Somewhere") }
-            push(A); waitUntil("the panel") { shown("Stop navigation") }
-            pause(500)
-            reach(DOWN, "Stop navigation") { it == "Stop navigation" }
+            assertTrue("the trip box is instead of the card", !shown("Remove destination"))
+            reach(UP, "End") { it == "End" }
+            push(A); waitUntil("the question") { shown("End now") }
+            pause(1_000) // the question's window takes the keys a moment after it is drawn
+            push(DOWN); push(DOWN); reach(RIGHT, "End now") { it == "End now" }
             push(A); waitUntil("the navigation has ended") { RouteNavigator.active.value == null }
             pause(500)
             reach(UP, "the destination again") { it.contains("Somewhere") }
@@ -475,6 +476,34 @@ class RemoteFrameDeviceTest {
         waitUntil("the map alone") { !shown("Exit") }
         push(RIGHT)
         waitUntil("the crosshair") { shown("Menu for this point") }
+    }
+
+    /** The map alone, A held: the frame is on the trip box's pin and walks on, also after it was used on the dashboard before. */
+    @Test
+    fun menuModeOnTheMapAlone() {
+        shell("appops set ${context.packageName} android:mock_location allow")
+        val line = (0..50).map { TrackPoint(40.0 + it * 0.001, -40.0) }
+        val gps = DemoRide(context).apply { ride(line, 300.0) }
+        val thread = gps.start()
+        try {
+            val goal = NamedPlace("Somewhere", "Map point", line.last().lat, line.last().lon)
+            waitUntil("a position") { LocationHub.state.value != null }
+            instrumentation.runOnMainSync { Destination.set(goal); RouteNavigator.start(Router(line), goal) }
+            waitUntil("the route") { RouteNavigator.active.value != null && RouteNavigator.busy.value == null }
+            pause(1_500)
+            push(RIGHT); push(LEFT); assertFramed("Map")
+            push(B); waitUntil("the frame is gone") { framed() == null }
+            onMain { click("Map") }; waitUntil("the map alone") { !shown("Exit") }
+            pause(1_000)
+            down(A); pause(1_200); up(A); assertFramed("Save this place"); assertTrue("no frame to see", drawn())
+            push(RIGHT); assertFramed("End")
+            push(A); waitUntil("the question") { shown("End now") }
+            pause(500); push(B); waitUntil("the question is closed") { !shown("End now") }
+            down(A); pause(1_200); up(A); waitUntil("the frame is gone") { framed() == null }
+        } finally {
+            instrumentation.runOnMainSync { RouteNavigator.stop(); Destination.set(null) }
+            gps.stop(); thread.join(3_000)
+        }
     }
 
     /** A made-up track in the Atlantic with one POI. */

@@ -6,6 +6,7 @@ import app.northstar.ui.buttonFace
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import app.northstar.ui.buttonsInside
+import app.northstar.ui.FitName
 import app.northstar.ui.NorthstarColors
 import app.northstar.core.units
 import androidx.compose.ui.focus.FocusRequester
@@ -237,7 +238,7 @@ internal fun DestinationCard(place: NamedPlace, from: LatLong?, onShow: () -> Un
     ) {
         Box(Modifier.size(12.dp).clip(CircleShape).background(Color(0xFFE53935)))
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-            Text(place.name, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            FitName(place.name, Color.White, MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), maxLines = 3)
             val d = from?.let { distanceMeters(GeoPoint(it.latitude, it.longitude), GeoPoint(place.lat, place.lon)) }
             // Distance first: in the narrow dashboard map the end is cut off
             // and there the kind is left out rather than cut

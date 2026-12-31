@@ -1,22 +1,10 @@
 package app.northstar.ui
 
-import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import app.northstar.core.units
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -24,11 +12,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.northstar.core.nav.Curve
-import app.northstar.core.nav.CurveAhead
 import app.northstar.core.nav.CurveDetector
 import app.northstar.core.nav.CurveSeverity
 import kotlin.math.abs
@@ -37,43 +22,10 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** Next curve from the track geometry (like DMD2's "Next Curve Geometry"): shape, severity, distance. */
-@Composable
-fun CurveCard(next: CurveAhead, then: CurveAhead?, modifier: Modifier = Modifier) {
-    val c = next.curve
-    val color = severityColor(c.severity)
-    Column(modifier.mapCard().padding(8.dp)) {
-        SignRow(curveDistance(next.distanceM)) { CurveSign(c, Modifier.size(it)) }
-        Text(curveLabel(c), fontSize = 14.sp, lineHeight = 18.sp, color = color, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-        if (then != null) ThenRow(units.shortDistance(then.distanceM), Modifier.padding(top = 6.dp)) { CurveSign(then.curve, Modifier.size(it)) }
-    }
-}
-
 /** The curve in dark on a field in the color of its severity: green, yellow or red, seen from the corner of the eye. */
 @Composable
 fun CurveSign(c: Curve, modifier: Modifier) =
     CurveShape(c, NorthstarColors.OnSignal, modifier.background(severityColor(c.severity), RoundedCornerShape(percent = 20)))
-
-/** The sign of the next curve or turn with its distance, on the cards on the map. */
-@Composable
-internal fun SignRow(distance: String, sign: @Composable (Dp) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
-    val size = if (maxWidth < 150.dp) 54.dp else 64.dp
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        sign(size)
-        FitText(distance, Color.White, MapNumber.copy(fontSize = 28.sp), this@BoxWithConstraints.maxWidth - size - 8.dp)
-    }
-}
-
-/** What follows right after the next curve or turn: "then", its small sign and how far behind the next one it comes. */
-@Composable
-internal fun ThenRow(distance: String, modifier: Modifier = Modifier, sign: @Composable (Dp) -> Unit) = Column(modifier) {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.16f)))
-    Row(Modifier.padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("then", color = NorthstarColors.Muted, fontSize = 14.sp, maxLines = 1)
-        sign(26.dp)
-        Text(distance, color = Color.White, fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-    }
-}
 
 fun severityColor(s: CurveSeverity): Color = when (s) {
     CurveSeverity.EASY -> NorthstarColors.Trail
