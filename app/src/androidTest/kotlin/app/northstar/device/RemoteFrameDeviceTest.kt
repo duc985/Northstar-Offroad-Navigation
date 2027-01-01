@@ -299,6 +299,7 @@ class RemoteFrameDeviceTest {
             push(A)
             waitUntil("the track is followed") { GpxRepository(context).activeKey != null && !shown("Follow track now") }
         } finally {
+            GpxRepository(context).activeKey = null // the next tests expect the dashboards without a track
             gps.stop(); thread.join(3_000)
         }
     }
