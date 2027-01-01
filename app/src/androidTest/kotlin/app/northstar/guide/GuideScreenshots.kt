@@ -194,7 +194,7 @@ class GuideScreenshots {
             tap("Map"); pause(12_000); picture("route")
         }
         scene("route-options", follow = false, at = 40.0) {
-            settled(); rideRoute(1_300.0)
+            settled(); rideRoute(1_500.0)
             tap("Map"); pause(8_000); tap("Route options"); pause(800); picture("route-options")
             tap("Road blocked"); tap("500 m"); waitFor("Take detour", 60_000); pause(800); picture("road-blocked")
         }

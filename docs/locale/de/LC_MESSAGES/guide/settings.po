@@ -42,8 +42,7 @@ msgstr ""
 msgid "Dashboard"
 msgstr "Dashboard"
 
-#: docs/guide/settings.md:7
-#: docs/guide/settings.md:10
+#: docs/guide/settings.md:7 docs/guide/settings.md:10
 msgid "Dashboard switches and screen orientation"
 msgstr "Schalter für das Dashboard und Ausrichtung des Bildschirms"
 
@@ -132,8 +131,7 @@ msgstr ""
 msgid "**Night mode:** off, on, or automatic at sunset and sunrise."
 msgstr "**Night mode:** aus, an oder automatisch bei Sonnenuntergang und Sonnenaufgang."
 
-#: docs/guide/settings.md:39
-#: docs/guide/settings.md:42
+#: docs/guide/settings.md:39 docs/guide/settings.md:42
 msgid "Map and label size, crosshair and night mode"
 msgstr "Größe von Karte und Namen, Fadenkreuz und Nachtmodus"
 
@@ -151,8 +149,7 @@ msgstr ""
 "**Look:** Flat, **Raised** (Standard: Schatten und helle Kante, Knöpfe sehen aus wie echte Tasten) oder Glass (die "
 "Karte scheint durch)."
 
-#: docs/guide/settings.md:48
-#: docs/guide/settings.md:51
+#: docs/guide/settings.md:48 docs/guide/settings.md:51
 msgid "Accent color, look and display options"
 msgstr "Akzentfarbe, Look und Anzeige-Optionen"
 
@@ -211,8 +208,7 @@ msgstr "**US public lands** und **UK byways:** siehe [](overlays.md)."
 msgid "Tracks"
 msgstr "Tracks"
 
-#: docs/guide/settings.md:64
-#: docs/guide/settings.md:67
+#: docs/guide/settings.md:64 docs/guide/settings.md:67
 msgid "Line width, opacity, color and track by surface"
 msgstr "Linienbreite, Deckkraft, Farbe und Track nach Untergrund"
 
@@ -268,8 +264,7 @@ msgstr ""
 msgid "POIs"
 msgstr "POIs"
 
-#: docs/guide/settings.md:84
-#: docs/guide/settings.md:87
+#: docs/guide/settings.md:84 docs/guide/settings.md:87
 msgid "Color of your own POIs and the symbols in use"
 msgstr "Farbe deiner eigenen POIs und die benutzten Symbole"
 
@@ -297,8 +292,7 @@ msgstr ""
 "Das Zahnrad an der Kachel Map POIs (Settings › Map) öffnet dieses Fenster. Wähle, welche POIs die Karte zeigt, und "
 "tippe auf Apply."
 
-#: docs/guide/settings.md:98
-#: docs/guide/settings.md:101
+#: docs/guide/settings.md:98 docs/guide/settings.md:101
 msgid "Categories of the map POIs"
 msgstr "Kategorien der Karten-POIs"
 
@@ -306,8 +300,7 @@ msgstr "Kategorien der Karten-POIs"
 msgid "GPS and Fuel"
 msgstr "GPS und Tank (GPS & Fuel)"
 
-#: docs/guide/settings.md:106
-#: docs/guide/settings.md:109
+#: docs/guide/settings.md:106 docs/guide/settings.md:109
 msgid "GPS options, tank size and consumption"
 msgstr "GPS-Optionen, Tankgröße und Verbrauch"
 
@@ -345,8 +338,7 @@ msgstr "Mit **Fuel: Gallons** unter Units stehen Tankgröße und Verbrauch in US
 msgid "OBD2"
 msgstr "OBD2"
 
-#: docs/guide/settings.md:121
-#: docs/guide/settings.md:124
+#: docs/guide/settings.md:121 docs/guide/settings.md:124
 msgid "OBD2 adapter, coolant warning and Max RPM"
 msgstr "OBD2-Adapter, Kühlwasser-Warnung und höchste Drehzahl"
 
@@ -534,8 +526,7 @@ msgstr "Dashboard mit US-Einheiten: Meilen, mph, 12-Stunden-Uhr und Gallonen"
 msgid "System"
 msgstr "System"
 
-#: docs/guide/settings.md:203
-#: docs/guide/settings.md:206
+#: docs/guide/settings.md:203 docs/guide/settings.md:206
 msgid "Functions, settings file, trip history, About"
 msgstr "Functions, Einstellungsdatei, Trip-Verlauf, About"
 

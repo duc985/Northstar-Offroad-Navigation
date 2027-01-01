@@ -24,8 +24,7 @@ msgstr ""
 msgid "Tracks and POIs"
 msgstr "Tracks und POIs"
 
-#: docs/guide/tracks-and-pois.md:3
-#: docs/guide/tracks-and-pois.md:10
+#: docs/guide/tracks-and-pois.md:3 docs/guide/tracks-and-pois.md:10
 msgid "GPX page"
 msgstr "GPX-Seite"
 
@@ -160,8 +159,7 @@ msgstr "Suchfeld anstelle des Titels, darunter Tracks mit dem Wort Elan"
 msgid "Search: the field takes the place of the title"
 msgstr "Suche: Das Feld steht anstelle des Titels"
 
-#: docs/guide/tracks-and-pois.md:44
-#: docs/guide/tracks-and-pois.md:48
+#: docs/guide/tracks-and-pois.md:44 docs/guide/tracks-and-pois.md:48
 msgid "Track information"
 msgstr "Track-Info"
 
@@ -249,8 +247,7 @@ msgstr ""
 "Fertige Aufnahmen stehen unten auf der GPX-Seite, siehe [](functions.md). Tippe auf eine oder auf ihren Info-Knopf, "
 "um die Zahlen der Fahrt zu sehen."
 
-#: docs/guide/tracks-and-pois.md:68
-#: docs/guide/tracks-and-pois.md:71
+#: docs/guide/tracks-and-pois.md:68 docs/guide/tracks-and-pois.md:71
 msgid "Recordings at the end of the GPX page"
 msgstr "Aufnahmen am Ende der GPX-Seite"
 
@@ -306,8 +303,7 @@ msgstr "Einen Track starten"
 msgid "Start asks how you want to ride the track."
 msgstr "Start fragt, wie du den Track fahren willst."
 
-#: docs/guide/tracks-and-pois.md:95
-#: docs/guide/tracks-and-pois.md:98
+#: docs/guide/tracks-and-pois.md:95 docs/guide/tracks-and-pois.md:98
 msgid "Choices before a track is started"
 msgstr "Auswahl, bevor ein Track startet"
 
@@ -407,8 +403,7 @@ msgstr ""
 "Der Info-Knopf neben einem POI zeigt Adresse und Koordinaten, offline aus den installierten Karten gelesen, und die "
 "Entfernung von dir."
 
-#: docs/guide/tracks-and-pois.md:131
-#: docs/guide/tracks-and-pois.md:134
+#: docs/guide/tracks-and-pois.md:131 docs/guide/tracks-and-pois.md:134
 msgid "Address and coordinates of a POI"
 msgstr "Adresse und Koordinaten eines POI"
 
@@ -420,8 +415,7 @@ msgstr "Einen POI bearbeiten"
 msgid "The pencil next to a POI opens this window."
 msgstr "Der Stift neben einem POI öffnet dieses Fenster."
 
-#: docs/guide/tracks-and-pois.md:141
-#: docs/guide/tracks-and-pois.md:144
+#: docs/guide/tracks-and-pois.md:141 docs/guide/tracks-and-pois.md:144
 msgid "Name and symbol of a POI"
 msgstr "Name und Symbol eines POI"
 

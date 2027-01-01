@@ -40,9 +40,7 @@ msgstr ""
 msgid "0.8.0"
 msgstr ""
 
-#: docs/more/release-notes.md:9
-#: docs/more/release-notes.md:70
-#: docs/more/release-notes.md:126
+#: docs/more/release-notes.md:9 docs/more/release-notes.md:70 docs/more/release-notes.md:126
 msgid ""
 "**Coming from 0.7.3 or older?** Android installs this version as a second app next to the old one. Please follow the "
 "steps in [Installing and updating](../start/installation.md#coming-from-version-0-7-3-or-older) first. From 0.7.5 it "
@@ -139,9 +137,7 @@ msgid ""
 "the folder once. \"Save settings\" is gone, it is no longer needed"
 msgstr ""
 
-#: docs/more/release-notes.md:41
-#: docs/more/release-notes.md:97
-#: docs/more/release-notes.md:151
+#: docs/more/release-notes.md:41 docs/more/release-notes.md:97 docs/more/release-notes.md:151
 msgid "**Improved**"
 msgstr ""
 
@@ -185,12 +181,8 @@ msgstr ""
 msgid "Dark start screen instead of a white one"
 msgstr ""
 
-#: docs/more/release-notes.md:53
-#: docs/more/release-notes.md:109
-#: docs/more/release-notes.md:161
-#: docs/more/release-notes.md:209
-#: docs/more/release-notes.md:248
-#: docs/more/release-notes.md:268
+#: docs/more/release-notes.md:53 docs/more/release-notes.md:109 docs/more/release-notes.md:161
+#: docs/more/release-notes.md:209 docs/more/release-notes.md:248 docs/more/release-notes.md:268
 #: docs/more/release-notes.md:292
 msgid "**Fixes**"
 msgstr ""
@@ -219,8 +211,7 @@ msgstr ""
 msgid "A crash at the start on very slow devices"
 msgstr ""
 
-#: docs/more/release-notes.md:62
-#: docs/more/release-notes.md:118
+#: docs/more/release-notes.md:62 docs/more/release-notes.md:118
 msgid "**Please try**"
 msgstr ""
 
@@ -673,8 +664,7 @@ msgstr ""
 msgid "0.7.3"
 msgstr ""
 
-#: docs/more/release-notes.md:223
-#: docs/more/release-notes.md:255
+#: docs/more/release-notes.md:223 docs/more/release-notes.md:255
 msgid "*Published 2026-12-23*"
 msgstr ""
 
@@ -879,8 +869,7 @@ msgstr ""
 msgid "0.6.1"
 msgstr ""
 
-#: docs/more/release-notes.md:305
-#: docs/more/release-notes.md:312
+#: docs/more/release-notes.md:305 docs/more/release-notes.md:312
 msgid "*Published 2026-12-20*"
 msgstr ""
 
@@ -938,8 +927,7 @@ msgstr ""
 msgid "0.5.4"
 msgstr ""
 
-#: docs/more/release-notes.md:328
-#: docs/more/release-notes.md:335
+#: docs/more/release-notes.md:328 docs/more/release-notes.md:335
 msgid "*Published 2026-12-17*"
 msgstr ""
 

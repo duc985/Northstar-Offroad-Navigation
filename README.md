@@ -4,10 +4,10 @@ Off-road motorcycle navigation for Android: offline maps, GPX tracks to follow, 
 No account, no cloud, no ads, no tracking, no sounds.
 
 <p>
-  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/1.png" width="820" alt="Dashboard: map with the followed track and what is left of it, speed, next curve, fuel range, trip figures and rev scale">
+  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/1.png" width="820" alt="Dashboard: map with the followed track and what is left of it, speed, the next two curves, fuel range and trip figures">
 </p>
 <p>
-  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/2.png" width="407" alt="Full-screen map with the followed track, next curve, unpaved and paved distance left and arrival">
+  <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/2.png" width="407" alt="Full-screen map with the followed track, the next two curves, arrival, distance and unpaved part left">
   <img src="fastlane/metadata/android/en-US/images/sevenInchScreenshots/4.png" width="407" alt="Track info opened with a tap on the map: surface, climb, fuel stations, riding time and color">
 </p>
 
@@ -38,12 +38,14 @@ No account, no cloud, no ads, no tracking, no sounds.
   small screens show the full-screen map instead.
 - **Engine data** – rpm, coolant temperature, battery voltage and fault codes from a Bluetooth OBD2 adapter (ELM327).
 - **Handlebar remotes** – DMD Remote 2, and other remotes by teaching their keys.
+- **Cameras** – start and stop an Insta360 or GoPro over Bluetooth, from the map or the remote. Tried with the Ace Pro 2 and the GoPro MAX.
+- **iPhone messages** – new messages and calls of your iPhone on the map for a few seconds, over Bluetooth, nothing is stored.
 - **Group ride over LoRa** – riders on the map, quick messages and a meeting point through your own Meshtastic node, without a
   mobile network. Not yet tested on a real ride.
 - **Overlays** – UK byways (BOATs) and US public lands (USFS Motor Vehicle Use Map, BLM), downloaded once, then offline.
 - **More options** – ride recording (GPX export, figures of each ride), start with the device (hardwired navigation tablets), ride log (debug).
 
-Online routing, engine data, remotes, group ride, overlays and recording are optional and off until you switch them on.
+Online routing, engine data, remotes, cameras, iPhone messages, group ride, overlays and recording are optional and off until you switch them on.
 How the modules are built: [MODULES.md](MODULES.md).
 
 ## Install
