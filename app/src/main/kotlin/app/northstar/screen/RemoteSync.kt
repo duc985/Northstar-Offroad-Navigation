@@ -183,7 +183,7 @@ private class FrameKeys(private val activity: Activity, private val frame: Remot
     /** When the frame was last used: the dashboard's countdown starts again. */
     var lastKey by mutableLongStateOf(0L)
         private set
-    var menuMode by mutableStateOf(false)
+    var menuMode by mutableStateOf(Modules.host.remoteMenuMode)
     /** The wheel's frame is on the buttons over the map alone, where there is no [RemoteFrame.area]. */
     var onMap by mutableStateOf(false)
         private set
