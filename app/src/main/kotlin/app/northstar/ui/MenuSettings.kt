@@ -262,6 +262,7 @@ private fun SettingsContent(
             ModulesTile(modules, functionsSummary(ridingAids(s), modules.listed.count { it in modules.enabled }, modules.listed.size)) { onPage(MenuPage.MODULES) }
             BackupRows()
             CrashReportRow()
+            TripHistoryRow()
             LinkRow(NorthstarIcons.Info, "About Northstar", "Version, licenses, map attribution") { onPage(MenuPage.ABOUT) }
         }
     }
@@ -325,6 +326,14 @@ private fun BackupRows() {
     }
     LinkRow(NorthstarIcons.Settings, "Save settings", "To a file, e.g. in the Northstar folder (incl. API key)") { save.launch(app.northstar.settings.SettingsBackup.FILE_NAME) }
     LinkRow(NorthstarIcons.Settings, "Load settings", "After a reinstall: read the saved file, then restart") { load.launch(arrayOf("application/json", "*/*")) }
+}
+
+/** Why a trip is back at 0. */
+@Composable
+private fun TripHistoryRow() {
+    var open by rememberSaveable { mutableStateOf(false) }
+    LinkRow(NorthstarIcons.Log, "Trip history", "When Trip 1 and Trip 2 were reset, and their values at each start") { open = true }
+    if (open) TripLogDialog { open = false }
 }
 
 /** Only there after a crash. */

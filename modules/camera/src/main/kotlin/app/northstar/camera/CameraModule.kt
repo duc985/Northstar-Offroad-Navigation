@@ -27,14 +27,14 @@ import kotlinx.coroutines.flow.stateIn
 internal val RecordRed = Color(0xFFD5281F)
 
 /**
- * Module "Camera control": starts and stops Insta360 cameras over Bluetooth LE, by a tile on the map or a button of the
- * handlebar remote. The protocol is not published by the maker (core camera/CameraProtocol). Each camera has a thread of
- * its own, so one that doesn't answer never holds up the navigation.
+ * Module "Camera control": starts and stops Insta360 and GoPro cameras over Bluetooth LE, by a tile on the map or a button of
+ * the handlebar remote. Insta360 does not publish its protocol (core camera/CameraProtocol), GoPro does (core
+ * gopro/GoProProtocol). Each camera has a thread of its own, so one that doesn't answer never holds up the navigation.
  */
 object CameraModule : NorthstarModule() {
     override val id = "camera"
     override val title = "Camera control"
-    override val description = "Insta360 over Bluetooth: start and stop from the map or the remote"
+    override val description = "Insta360 and GoPro MAX over Bluetooth: start and stop from the map or the remote"
     override val icon = NorthstarIcons.Camera
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

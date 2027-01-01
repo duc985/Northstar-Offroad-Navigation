@@ -10,14 +10,17 @@ interface CameraRadio {
      * from the first moment on. Throws an [IllegalStateException] with a text for the rider, e.g. "Bluetooth is off".
      */
     fun find(wake: Boolean, ms: Long, wanted: () -> Boolean): Boolean
-    /** A new connection to the camera found last; null = failed. */
-    fun open(): CameraLink?
+    /**
+     * A new connection to the camera found last; null = failed. Throws an [IllegalStateException] with a text for the rider
+     * where trying again can't help, e.g. pairing was refused.
+     */
+    fun open(need: TalkNeeds): CameraTalk?
     /** Ends the connection, if there is one. */
     fun close()
 }
 
 enum class CameraPhase {
-    /** Nothing going on; the camera may be connected, asleep or in use by the Insta360 app. */
+    /** Nothing going on; the camera may be connected, asleep or in use by its maker's app. */
     READY,
     WAKING, STARTING,
     /** Only after the camera itself has said so. */
@@ -28,7 +31,7 @@ enum class CameraPhase {
     /** Lost while recording: it probably goes on, nobody knows. */
     UNKNOWN,
     UNREACHABLE,
-    /** Connected, but it answers nothing (e.g. after the Insta360 app was used). */
+    /** Connected, but it answers nothing (e.g. after its maker's app was used). */
     SILENT,
     /** It answered, but does not record (e.g. no memory card). */
     NOT_STARTED;
@@ -51,11 +54,13 @@ data class CameraView(
     val note: String? = null,
     /** The rider wanted to start it and it was nowhere to be found, e.g. left at home. Never for a camera that may still be recording. */
     val away: Boolean = false,
+    /** What the camera calls itself, if nobody has tried this kind with Northstar yet. */
+    val untried: String? = null,
 )
 
 /**
  * Looks after one paired camera on a thread of its own ([run]): connects it when it is needed (waking it if it sleeps), starts
- * and stops it, follows what it says and lets it go afterwards, so that the Insta360 app can use it.
+ * and stops it, follows what it says and lets it go afterwards, so that its maker's app can use it.
  *
  * It starts a recording only on [Command.START] and never because a connection came back, and it stops one only on
  * [Command.STOP]. A connection lost while recording never counts as "stopped".
@@ -83,7 +88,7 @@ class CameraKeeper(
 
     private val commands = LinkedBlockingQueue<Command>()
     @Volatile private var running = true
-    @Volatile private var session: CameraSession? = null
+    @Volatile private var session: CameraTalk? = null
 
     /** Hold the connection, so that a recording starts at once ("Keep camera ready", while riding). */
     @Volatile var keep = false
@@ -161,20 +166,19 @@ class CameraKeeper(
     private var mayRecord = recordingBefore
 
     /** The camera answers: the session with it. Null = not found, silent ([silent]) or called off. */
-    private fun reach(wake: Boolean, patience: Long, tries: Int, greet: Boolean): CameraSession? {
+    private fun reach(wake: Boolean, patience: Long, tries: Int, greet: Boolean): CameraTalk? {
         silent = false; found = false
         val wanted = { running && commands.peek().let { it != Command.STOP && it != Command.START } }
         for (n in 1..tries) {
             if (!radio.find(wake, scaled(if (n == 1) patience else 20_000), wanted)) return null
             found = true
-            val link = radio.open()
-            if (link == null) { log("connection $n failed") } else {
-                val s = CameraSession(link, authId, log, { st -> if (st.prompt != view.note) view = view.copy(note = st.prompt) }, timeScale)
+            val s = radio.open(TalkNeeds(authId, log, { p -> if (p != view.note) view = view.copy(note = p) }, timeScale, wanted))
+            if (s == null) { log("connection $n failed") } else {
                 session = s
                 if (!wanted()) return null
                 view = view.copy(connected = true)
                 if (s.handshake(mayAsk = greet && n == 1)) return s
-                silent = link.up
+                silent = s.connected
                 session = null
                 log("connection $n: no answer")
             }
@@ -209,14 +213,14 @@ class CameraKeeper(
     }
 
     /** Connected: carries out [first] and what comes after it, until the camera is no longer needed or gets lost. */
-    private fun attend(s: CameraSession, first: Command?) {
+    private fun attend(s: CameraTalk, first: Command?) {
         var c = first
         var idleSince = clock()
         var asked = clock()
         var batteryAsked = -1L
         var unanswered = 0
         // Not before the command is carried out: the tile would show "ready" for a moment while starting
-        val done = when (first) { Command.START -> s.state.status?.recording == true; Command.STOP -> s.state.status?.recording != true; else -> true }
+        val done = when (first) { Command.START -> s.status?.recording == true; Command.STOP -> s.status?.recording != true; else -> true }
         if (done) follow(s)
         while (running && s.connected) {
             s.resume()
@@ -225,9 +229,9 @@ class CameraKeeper(
                     show(CameraPhase.STARTING)
                     val r = s.start()
                     log("start: ${r.detail}")
-                    if (!r.ok && s.connected) show(CameraPhase.NOT_STARTED, "The camera does not record. Is there room on the memory card?")
+                    if (!r.ok && s.connected) show(CameraPhase.NOT_STARTED, s.trouble ?: "The camera does not record. Is there room on the memory card?")
                 }
-                Command.STOP -> if (s.state.status?.recording == true) {
+                Command.STOP -> if (s.status?.recording == true) {
                     show(CameraPhase.STOPPING)
                     val r = s.stop()
                     log("stop: ${r.detail}")
@@ -262,8 +266,9 @@ class CameraKeeper(
     }
 
     /** What the camera says about recording, also when somebody used the button on the camera itself. */
-    private fun follow(s: CameraSession) {
-        val st = s.state.status ?: return
+    private fun follow(s: CameraTalk) {
+        if (s.untried != view.untried) view = view.copy(untried = s.untried)
+        val st = s.status ?: return
         mayRecord = false
         if (st.recording) {
             val since = clock() - st.seconds * 1000L

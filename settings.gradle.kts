@@ -21,9 +21,11 @@ dependencyResolutionManagement {
 rootProject.name = "northstar"
 include(":core", ":module-api", ":app", ":modules:recording", ":modules:ridelog", ":modules:autostart", ":modules:remote", ":modules:brouter", ":modules:graphhopper", ":modules:group", ":modules:publiclands", ":modules:overlays", ":modules:camera")
 
-// Field test for controlling Insta360 cameras – an app of its own, not part of Northstar
+// Field tests for controlling Insta360 and GoPro cameras – apps of their own, not part of Northstar
 include(":cameratest")
 project(":cameratest").projectDir = file("tools/cameratest")
+include(":goprotest")
+project(":goprotest").projectDir = file("tools/goprotest")
 
 // Field test for messages of an iPhone on the tablet – also an app of its own
 include(":phonetest")

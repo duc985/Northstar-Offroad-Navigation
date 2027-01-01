@@ -231,7 +231,7 @@ object Cameras {
 
     fun allowed(context: Context) = permissions.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
-    fun looksLikeCamera(name: String): Boolean = NAMES.any { name.startsWith(it, ignoreCase = true) } || "insta360" in name.lowercase()
+    fun looksLikeInsta360(name: String): Boolean = NAMES.any { name.startsWith(it, ignoreCase = true) } || "insta360" in name.lowercase()
 
     fun scan(context: Context) {
         val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
@@ -248,7 +248,7 @@ object Cameras {
                 val d = result.device
                 val name = result.scanRecord?.deviceName ?: runCatching { d.name }.getOrNull() ?: return
                 main.post {
-                    if (found.none { it.address == d.address } && looksLikeCamera(name)) Report.add("found $name, ${result.rssi} dBm")
+                    if (found.none { it.address == d.address } && looksLikeInsta360(name)) Report.add("found $name, ${result.rssi} dBm")
                     found.removeAll { it.address == d.address }
                     found += Found(name, d.address, result.rssi, d)
                 }
@@ -260,7 +260,7 @@ object Cameras {
         Report.add("searching")
         callback = cb
         scanning = true
-        main.postDelayed({ if (callback === cb) { stopScan(context); if (found.none { looksLikeCamera(it.name) }) message = NOTHING } }, 15_000)
+        main.postDelayed({ if (callback === cb) { stopScan(context); if (found.none { looksLikeInsta360(it.name) }) message = NOTHING } }, 15_000)
     }
 
     fun stopScan(context: Context) {

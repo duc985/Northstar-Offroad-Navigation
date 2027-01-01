@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import androidx.core.content.edit
+import app.northstar.fuel.TripMeters
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -79,7 +80,9 @@ object SettingsBackup {
                 }
             }
         }
-        return apply(files) { context.getSharedPreferences(it, Context.MODE_PRIVATE) }
+        val n = apply(files) { context.getSharedPreferences(it, Context.MODE_PRIVATE) }
+        if ("trips" in files) TripMeters.loaded()
+        return n
     }
 
     internal fun apply(files: Map<String, Map<String, Any>>, prefs: (String) -> SharedPreferences): Int {

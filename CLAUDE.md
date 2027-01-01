@@ -120,17 +120,23 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     Nur der Gruppenname liegt in Prefs "group" (groupName), der Schlüssel nur auf dem Node. Positionen,
                     Schnellmeldungen und Treffpunkte gehen auf den Gruppenkanal, sonst Kanal 0. Links = nicht vertrauenswürdig
                     (MeshFuzzTest). Mit echtem Node ungetestet (Testgerät: Elecrow ThinkNode M1, 868 MHz, ab Januar 2027).
-:modules:camera     Insta360-Kameras per Bluetooth LE starten/stoppen (inoffizielles Protokoll, erprobt nur mit Ace Pro 2, X5 und zwei Kameras offen):
+:modules:camera     Insta360- und GoPro-Kameras per Bluetooth LE starten/stoppen (Insta360: inoffizielles Protokoll, erprobt nur mit Ace Pro 2; GoPro: "Open GoPro",
+                    Test-App erprobt mit GoPro Max; X5, HERO und zwei Kameras offen). Ein "Add camera" für alle: Hersteller = `CameraMaker` in core
+                    `camera/PairedCamera.kt` (GoPro am Dienst FEA6; am Namen nur, wenn schon mit Android gekoppelt). Der Ablauf kennt nur `CameraTalk` (core `camera/CameraTalk.kt`: Insta360 =
+                    `CameraSession`, GoPro = `gopro/GoProTalk.kt`; ungetestete GoPro-Modelle nennt die Karte, Liste `TRIED`). GoPro braucht die Android-Kopplung und kein
+                    Wecksignal, jede Verbindung weckt sie (`GoProRadio.kt`/`GoProBleLink.kt`); während der Aufnahme meldet sie immer "busy".
                     Ablauf je Kamera in core `camera/CameraKeeper.kt` auf eigenem Thread (wecken, verbinden, starten, freigeben; startet nie wegen einer
                     neuen Verbindung, verlorene Verbindung während der Aufnahme = "unknown", nie "stopped"), Entscheidungen und gespeicherte Kameras in
                     core `camera/PairedCamera.kt`, Bluetooth in `BleRadio.kt`/`BleLink.kt`, Zustand und Einstellungen in `CameraHub.kt` (Prefs "camera" im
                     Backup, "cameraState" nicht). Kachel je Kamera über `MapTiles`, kurze Meldung über `mapNote`, Remote über `onRemotePress`
                     (A zweimal, wenn die Karte folgt und kein Knopf gerahmt ist, oder B halten, dann kein Wegpunkt). "Keep camera ready" hält die Verbindung
                     nur während der Fahrt (bis 5 min nach dem letzten Meter). Bei einem Startversuch nicht gefunden (`CameraView.away`): Kachel geht nach 10 s weg (`CameraHub.hidden`),
-                    nie nach einer Verbindung, die während der Aufnahme verloren ging. Debug-Build: "Demo Cam", "Silent Cam" und "Far Cam" unter "Add camera".
+                    nie nach einer Verbindung, die während der Aufnahme verloren ging. Debug-Build: "Demo Cam", "Silent Cam", "Far Cam" und "Demo GoPro" unter "Add camera".
                     Gezeigt in Settings › Camera (ui/CameraSection.kt)
 :cameratest         eigene kleine App in `tools/cameratest/` (nicht Teil von Northstar): prüft Insta360 X5/Ace Pro 2 per Bluetooth LE (Start/Stop,
                     Status, Akku) mit Bericht zum Zurückschicken; Protokoll und Ablauf in core `camera/` (inoffiziell, Quellen im README dort)
+:goprotest          ebenso für GoPro (HERO9 bis HERO13, gedacht für die HERO13) in `tools/goprotest/`: koppeln, Start/Stop, wecken, Bericht; Protokoll und
+                    Ablauf in core `gopro/` nach der offiziellen Schnittstelle "Open GoPro" (Quellen und Messwerte im README dort). Erprobt mit einer GoPro Max, HERO13 offen
 :phonetest          ebenso in `tools/phonetest/`: zeigt Nachrichten und Anrufe eines iPhones über Bluetooth LE (Apples Dienst ANCS, ohne iPhone-App),
                     drei Wege zum Koppeln, Bericht ohne Namen und Texte; Protokoll, Ablauf und Banner-Regeln in core `phone/` (nicht vertrauenswürdig →
                     `PhoneTest`). Mit echtem iPhone ungetestet; klappt es, wird daraus ein Modul
@@ -279,6 +285,7 @@ zurückgelesen), Symbol als GPX-`<sym>` (`PoiSymbols.symOf`), Sichtbarkeit pro P
 Datei mit Tracks und POIs: der Mülleimer löscht nur den Teil, an dem er sitzt (core `gpx/GpxParts.kt`, Prefs "tracks" `removed_parts`); die Datei bleibt
 ganz, damit Umbenennen oder POI-Änderungen nie eine halbe Datei in den Sync-Ordner schreiben. Erneuter Import oder Änderung dort bringt den Teil zurück.
 Trip 1/2 (`screen/TripRow.kt`): Tippen markiert nur; der Knopf darunter heißt dann "Reset Trip …", ohne Markierung "Filled up" für den Tank (mit Rückfrage), nie beides (core `TripMarks.kt`; Markierung verfällt nach 15 s).
+Trip-Verlauf (`fuel/TripLog.kt`, Logik core `TripHistory.kt`, Settings › System "Trip history"): gelesene Werte bei jedem Start, jeder Reset, jede geladene Einstellungsdatei, in `files/trips/`; nie gesendet, nicht im Backup.
 Tankbalken: 50-km-Segmente aus core `Fuel.kt` (`FuelGauge.segments`), alle gefüllten in der Farbe der Reichweite, der leere Rest neutral (Gelb und Rot nur, wenn sie stimmen). Ruhe beim Tanken: core `route/RerouteHold.kt`,
 Tankstellen/Parkplätze aus der Karte über `routing/StopFinder.kt`. Aufnahme-Knopf in der Dock-Leiste = `mapButton` der
 Modul-API: startet; läuft die Aufnahme, öffnet er das Feld `RecordingPanel.kt` (Distanz, Pause/Resume, Finish mit Rückfrage Cancel/Save, Add waypoint; bleibt offen bis ✕; die eigene Position rückt darüber, core `nav/LookAhead.kt`).

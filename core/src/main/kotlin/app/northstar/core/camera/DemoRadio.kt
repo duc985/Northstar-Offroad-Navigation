@@ -1,24 +1,14 @@
 package app.northstar.core.camera
 
-/** Reaches a [DemoCamera] like Bluetooth reaches a real one: it sleeps, wakes up slowly, answers or stays silent. */
-class DemoRadio(
-    val camera: DemoCamera = DemoCamera(),
+/** Finds an imitated camera like Bluetooth finds a real one: it sleeps, wakes up slowly or is not there. */
+abstract class DemoReach(
     /** False: only shows itself after the wake signal and [wakeMs]. */
-    @Volatile var awake: Boolean = false,
-    private val wakeMs: Long = 6_000,
-    @Volatile var inReach: Boolean = true,
+    @Volatile var awake: Boolean,
+    private val wakeMs: Long,
+    @Volatile var inReach: Boolean,
 ) : CameraRadio {
     @Volatile var calls = 0; private set
-    @Volatile var opened = 0; private set
-    @Volatile private var link: Link? = null
-
-    /** A connection of its own each time, as with Bluetooth. */
-    private inner class Link : CameraLink {
-        override val incoming get() = camera.incoming
-        @Volatile var open = true
-        override val up get() = open && camera.up && inReach
-        override fun write(frame: ByteArray) = up && camera.write(frame)
-    }
+    @Volatile var opened = 0; protected set
 
     override fun find(wake: Boolean, ms: Long, wanted: () -> Boolean): Boolean {
         if (wake) calls++
@@ -30,12 +20,26 @@ class DemoRadio(
         }
         return false
     }
+}
 
-    override fun open(): CameraLink? {
+/** Reaches a [DemoCamera], which answers or stays silent. */
+class DemoRadio(val camera: DemoCamera = DemoCamera(), awake: Boolean = false, wakeMs: Long = 6_000, inReach: Boolean = true) :
+    DemoReach(awake, wakeMs, inReach) {
+    @Volatile private var link: Link? = null
+
+    /** A connection of its own each time, as with Bluetooth. */
+    private inner class Link : CameraLink {
+        override val incoming get() = camera.incoming
+        @Volatile var open = true
+        override val up get() = open && camera.up && inReach
+        override fun write(frame: ByteArray) = up && camera.write(frame)
+    }
+
+    override fun open(need: TalkNeeds): CameraTalk? {
         if (!inReach) return null
         opened++
         camera.incoming.clear()
-        return Link().also { link = it }
+        return insta360Talk(Link().also { link = it }, need)
     }
 
     override fun close() { link?.open = false; link = null }
