@@ -1,0 +1,207 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/guide/group-ride.md:1
+msgid "Group ride over LoRa"
+msgstr "Gruppenfahrt über LoRa"
+
+#: docs/guide/group-ride.md:3
+msgid ""
+"With a Meshtastic LoRa node per rider, the group sees each other on the map and can send quick messages and a meeting"
+" point – without mobile network, account or server. Each tablet connects to its own node by Bluetooth."
+msgstr ""
+"Mit einem Meshtastic-LoRa-Gerät pro Fahrer sieht sich die Gruppe gegenseitig auf der Karte und kann Schnellmeldungen "
+"und einen Treffpunkt senden, ohne Mobilfunk, Konto oder Server. Jedes Tablet verbindet sich per Bluetooth mit dem "
+"eigenen Gerät."
+
+#: docs/guide/group-ride.md:5
+msgid "Not yet tested on a ride"
+msgstr "Noch nicht auf einer Fahrt getestet"
+
+#: docs/guide/group-ride.md:8
+msgid "The group ride has not been tested on a real ride yet."
+msgstr "Die Gruppenfahrt ist noch nicht auf einer echten Fahrt getestet."
+
+#: docs/guide/group-ride.md:11
+msgid "Setting up"
+msgstr "Einrichten"
+
+#: docs/guide/group-ride.md:13
+msgid "Switch the node on and keep it close. If the node is paired with the Meshtastic phone app, disconnect it there first."
+msgstr ""
+"Schalte das LoRa-Gerät ein und leg es in die Nähe. Ist es mit der Meshtastic-App auf dem Handy gekoppelt, trenne es "
+"dort zuerst."
+
+#: docs/guide/group-ride.md:14
+msgid "Open **Settings › LoRa** and switch on **LoRa group ride**. Allow “Nearby devices” (Bluetooth) when Android asks."
+msgstr ""
+"Öffne **Settings › LoRa** und schalte **LoRa group ride** ein. Erlaube „Geräte in der Nähe“ (Bluetooth), wenn Android"
+" fragt."
+
+#: docs/guide/group-ride.md:15
+msgid "Under **Your node** tap **Search for node** and choose your node. Enter the PIN shown on the node when pairing."
+msgstr ""
+"Tippe unter **Your node** auf **Search for node** und wähle dein Gerät. Gib beim Koppeln die PIN ein, die das Gerät "
+"zeigt."
+
+#: docs/guide/group-ride.md:16
+msgid ""
+"Under **Group** one rider taps **Create group** and gives it a name. Northstar makes a new secret key and writes the "
+"group to the node as an additional channel; the other channels stay as they are."
+msgstr ""
+"Unter **Group** tippt ein Fahrer auf **Create group** und gibt einen Namen ein. Northstar erzeugt einen neuen "
+"geheimen Schlüssel und schreibt die Gruppe als zusätzlichen Kanal auf das Gerät; die anderen Kanäle bleiben, wie sie "
+"sind."
+
+#: docs/guide/group-ride.md:17
+msgid ""
+"The others tap **Scan QR code** and scan the code from **Show QR code** on the first tablet. **Paste link** does the "
+"same with a link. Riders with only the Meshtastic app can scan it there."
+msgstr ""
+"Die anderen tippen auf **Scan QR code** und scannen den Code aus **Show QR code** vom ersten Tablet. **Paste link** "
+"macht dasselbe mit einem Link. Wer nur die Meshtastic-App hat, kann ihn dort scannen."
+
+#: docs/guide/group-ride.md:18
+msgid ""
+"Tap **Search nearby**: every LoRa node in range is asked to answer with its position and name. Answers come within a "
+"minute; a node also appears by itself with its first packet."
+msgstr ""
+"Tippe auf **Search nearby**: Jedes LoRa-Gerät in Reichweite wird nach Position und Name gefragt. Antworten kommen "
+"innerhalb einer Minute; ein Gerät erscheint auch von selbst, sobald es etwas sendet."
+
+#: docs/guide/group-ride.md:19
+msgid ""
+"Tap **Add to group** next to a rider, give a name and a color and tap **Save**. Members are stored on this tablet "
+"only (and in the settings backup)."
+msgstr ""
+"Tippe neben einem Fahrer auf **Add to group**, gib Name und Farbe an und tippe auf **Save**. Mitglieder sind nur auf "
+"diesem Tablet gespeichert (und in der Sicherung der Einstellungen)."
+
+#: docs/guide/group-ride.md:21
+msgid "Group on the own node"
+msgstr "Gruppe auf dem eigenen Gerät"
+
+#: docs/guide/group-ride.md:24
+msgid "The group on your node (simulated node)"
+msgstr "Die Gruppe auf deinem LoRa-Gerät (simuliert)"
+
+#: docs/guide/group-ride.md:27
+msgid "LoRa users nearby"
+msgstr "LoRa-Nutzer in der Nähe"
+
+#: docs/guide/group-ride.md:30
+msgid "LoRa users nearby with distance, age of the position and battery (simulated riders)"
+msgstr "LoRa-Nutzer in der Nähe mit Entfernung, Alter der Position und Akku (simulierte Fahrer)"
+
+#: docs/guide/group-ride.md:33
+msgid "Adding a node to the group"
+msgstr "Ein Gerät zur Gruppe hinzufügen"
+
+#: docs/guide/group-ride.md:36
+msgid "Adding a node to the group with a name and a color"
+msgstr "Ein Gerät mit Name und Farbe zur Gruppe hinzufügen"
+
+#: docs/guide/group-ride.md:39
+msgid ""
+"The group stays on the nodes after switching off; nobody has to lead it. Anyone with the QR code can read the group. "
+"**Leave group** removes the channel from your node."
+msgstr ""
+"Die Gruppe bleibt nach dem Ausschalten auf den Geräten; niemand muss sie leiten. Wer den QR-Code hat, kann die Gruppe"
+" mitlesen. **Leave group** entfernt den Kanal von deinem Gerät."
+
+#: docs/guide/group-ride.md:41
+msgid "Settings of the group ride"
+msgstr "Einstellungen der Gruppenfahrt"
+
+#: docs/guide/group-ride.md:43
+msgid "**Show riders on the map:** hide them when you ride alone or need a clear map for a tricky passage."
+msgstr ""
+"**Show riders on the map:** Blende die Fahrer aus, wenn du allein fährst oder an einer kniffligen Stelle eine freie "
+"Karte brauchst."
+
+#: docs/guide/group-ride.md:44
+msgid "**Only group members:** nodes not saved as members are not shown on the map, and their messages don't pop up."
+msgstr ""
+"**Only group members:** Geräte, die keine Mitglieder sind, erscheinen nicht auf der Karte, und ihre Meldungen "
+"springen nicht auf."
+
+#: docs/guide/group-ride.md:45
+msgid ""
+"**Send my position every:** 30 s, 1, 2 or 5 minutes; sooner after a move of 500 m. 868 MHz allows little airtime – 60"
+" s suits a small group."
+msgstr ""
+"**Send my position every:** 30 s, 1, 2 oder 5 Minuten; früher, wenn du dich 500 m bewegt hast. Auf 868 MHz ist nur "
+"wenig Sendezeit erlaubt, 60 s passen für eine kleine Gruppe."
+
+#: docs/guide/group-ride.md:46
+msgid "**Edit / Remove from group / Forget node:** change a member, remove it, or forget your own node."
+msgstr "**Edit / Remove from group / Forget node:** ein Mitglied ändern, entfernen oder das eigene Gerät vergessen."
+
+#: docs/guide/group-ride.md:48
+msgid "Riding in a group"
+msgstr "In der Gruppe fahren"
+
+#: docs/guide/group-ride.md:50
+msgid ""
+"Riders appear on the map in their color with name, distance and the age of their last position. If a rider is not "
+"heard for a while, the last position stays and the marker fades. A meeting point is shown as an orange diamond."
+msgstr ""
+"Die Fahrer erscheinen in ihrer Farbe auf der Karte, mit Name, Entfernung und dem Alter ihrer letzten Position. Ist "
+"ein Fahrer eine Weile nicht zu hören, bleibt die letzte Position stehen und die Markierung wird blasser. Ein "
+"Treffpunkt ist eine orange Raute."
+
+#: docs/guide/group-ride.md:52
+msgid "Map with riders and a breakdown message"
+msgstr "Karte mit Fahrern und einer Pannenmeldung"
+
+#: docs/guide/group-ride.md:55
+msgid "Map with riders and a breakdown message (simulated riders)"
+msgstr "Karte mit Fahrern und einer Pannenmeldung (simulierte Fahrer)"
+
+#: docs/guide/group-ride.md:58
+msgid "On the full-screen map the button bar has a **group button**. It opens the quick messages:"
+msgstr "Auf der Vollbildkarte hat die Knopfleiste einen **Gruppenknopf**. Er öffnet die Schnellmeldungen:"
+
+#: docs/guide/group-ride.md:60 docs/guide/group-ride.md:63
+msgid "The quick messages"
+msgstr "Die Schnellmeldungen"
+
+#: docs/guide/group-ride.md:66
+msgid "**OK / waiting here:** you wait at your position."
+msgstr "**OK / waiting here:** Du wartest an deiner Position."
+
+#: docs/guide/group-ride.md:67
+msgid "**Break / fuel / photo:** a short stop."
+msgstr "**Break / fuel / photo:** ein kurzer Halt."
+
+#: docs/guide/group-ride.md:68
+msgid "**Breakdown / help!:** shown in red to the others and stays on their map until they close it."
+msgstr "**Breakdown / help!:** erscheint bei den anderen rot und bleibt auf ihrer Karte, bis sie es schließen."
+
+#: docs/guide/group-ride.md:69
+msgid "**Meeting point here:** sets a meeting point for the group at your position."
+msgstr "**Meeting point here:** setzt an deiner Position einen Treffpunkt für die Gruppe."
+
+#: docs/guide/group-ride.md:70
+msgid "**Hide riders / Close:** hides the rider markers or closes the panel."
+msgstr "**Hide riders / Close:** blendet die Fahrer aus oder schließt das Feld."
+

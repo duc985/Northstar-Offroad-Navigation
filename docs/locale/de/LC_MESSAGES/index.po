@@ -1,0 +1,489 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/index.md:109
+msgid "Getting started"
+msgstr "Erste Schritte"
+
+#: docs/index.md:119
+msgid "User guide"
+msgstr "Handbuch"
+
+#: docs/index.md:141
+msgid "Additional information"
+msgstr "Weitere Informationen"
+
+#: docs/index.md:1
+msgid "Northstar user guide"
+msgstr "Northstar Handbuch"
+
+#: docs/index.md:3
+msgid ""
+"**Northstar** is a lightweight, offline off-road motorcycle dashboard and navigator for Android 10 or newer. It is a "
+"free, open-source community project: no account, no subscription, no ads, no tracking and no cost."
+msgstr ""
+"**Northstar** ist ein schlankes Offline-Dashboard mit Navigation für Offroad-Motorradfahrer, für Android 10 oder "
+"neuer. Es ist ein freies Open-Source-Projekt der Community: kein Konto, kein Abo, keine Werbung, kein Tracking, keine"
+" Kosten."
+
+#: docs/index.md:5
+msgid ""
+"**New here? The [quick start](start/first-steps.md)** takes you from the download to your first track. Something does"
+" not work? See [](more/troubleshooting.md) or ask in the support forum, "
+"[www.koveforum.de](https://www.koveforum.de/f36281-Support-Anregungen.html)."
+msgstr ""
+"**Neu hier? Der [Schnellstart](start/first-steps.md)** bringt dich vom Herunterladen bis zum ersten Track. Etwas geht"
+" nicht? Siehe [](more/troubleshooting.md) oder frag im Support-Forum: "
+"[www.koveforum.de](https://www.koveforum.de/f36281-Support-Anregungen.html)."
+
+#: docs/index.md:7
+msgid ""
+"It is designed for handlebar tablets and rugged phones. Instead of a cluttered map app it offers a high-contrast, "
+"puristic cockpit with large buttons that work with gloves. Whether you ride multi-day TET or ACT routes or explore "
+"remote trails without mobile reception, everything stays on your device."
+msgstr ""
+"Northstar ist für Tablets am Lenker und robuste Handys gemacht. Statt einer überladenen Karten-App bekommst du ein "
+"kontrastreiches, aufgeräumtes Cockpit mit großen Knöpfen, die auch mit Handschuhen funktionieren. Ob mehrtägige TET- "
+"oder ACT-Tour oder abgelegene Wege ohne Empfang: Alles bleibt auf deinem Gerät."
+
+#: docs/index.md:9
+msgid "Features at a glance"
+msgstr "Funktionen auf einen Blick"
+
+#: docs/index.md:12
+msgid "Dashboard in landscape with map, speed panel and fuel panel"
+msgstr "Dashboard im Querformat mit Karte, Tempo und Tank"
+
+#: docs/index.md:15
+msgid "On a tablet in landscape"
+msgstr "Auf dem Tablet im Querformat"
+
+#: docs/index.md:18
+msgid "Dashboard on a phone, held upright: map on top, speed, fuel and the rest of the track below"
+msgstr "Dashboard auf dem Handy im Hochformat: oben die Karte, darunter Tempo, Tank und der Rest des Tracks"
+
+#: docs/index.md:21
+msgid "On a phone in portrait"
+msgstr "Auf dem Handy im Hochformat"
+
+#: docs/index.md:26
+msgid "✅ **Ready:** works from the start; most of it needs a [downloaded map](guide/maps.md#download-maps)"
+msgstr "✅ **Bereit:** geht von Anfang an; das meiste braucht eine [geladene Karte](guide/maps.md#download-maps)"
+
+#: docs/index.md:27
+msgid "⚙️ **Switch on:** off or set differently at first, change it in the settings"
+msgstr "⚙️ **Einschalten:** anfangs aus oder anders eingestellt, in den Einstellungen änderbar"
+
+#: docs/index.md:29
+msgid "Dashboard and map"
+msgstr "Dashboard und Karte"
+
+#: docs/index.md:31 docs/index.md:42 docs/index.md:59 docs/index.md:83
+msgid "Feature"
+msgstr "Funktion"
+
+#: docs/index.md:31 docs/index.md:42 docs/index.md:59 docs/index.md:83
+msgid "What it does for you"
+msgstr "Was sie dir bringt"
+
+#: docs/index.md:31 docs/index.md:42 docs/index.md:59 docs/index.md:83
+msgid "Start"
+msgstr "Start"
+
+#: docs/index.md:33
+msgid "[Dashboard](guide/riding-screens.md#dashboard-home)"
+msgstr "[Dashboard](guide/riding-screens.md#dashboard-home)"
+
+#: docs/index.md:33
+msgid "Map, speed, the next two hints, fuel and range on one screen, with large buttons for gloves"
+msgstr "Karte, Tempo, die nächsten zwei Hinweise, Tank und Reichweite auf einem Bildschirm, mit großen Knöpfen für Handschuhe"
+
+#: docs/index.md:33 docs/index.md:35 docs/index.md:36 docs/index.md:44 docs/index.md:45 docs/index.md:46 docs/index.md:47
+#: docs/index.md:48 docs/index.md:50 docs/index.md:51 docs/index.md:52 docs/index.md:53 docs/index.md:54 docs/index.md:61
+#: docs/index.md:62 docs/index.md:63 docs/index.md:64
+msgid "✅"
+msgstr "✅"
+
+#: docs/index.md:34
+msgid "[Dashboard in portrait](guide/riding-screens.md#dashboard-in-portrait)"
+msgstr "[Dashboard im Hochformat](guide/riding-screens.md#dashboard-in-portrait)"
+
+#: docs/index.md:34
+msgid "Map on top, values below; on phones too. Turn the screen under **Settings › Dashboard**"
+msgstr "Karte oben, Werte darunter; auch auf Handys. Den Bildschirm drehst du unter **Settings › Dashboard**"
+
+#: docs/index.md:34 docs/index.md:37 docs/index.md:38 docs/index.md:49 docs/index.md:55 docs/index.md:65 docs/index.md:85
+#: docs/index.md:86
+msgid "⚙️"
+msgstr "⚙️"
+
+#: docs/index.md:35
+msgid "[Apps dashboard](guide/riding-screens.md#apps-dashboard)"
+msgstr "[Apps-Dashboard](guide/riding-screens.md#apps-dashboard)"
+
+#: docs/index.md:35
+msgid "Your favourite apps and one widget next to the map"
+msgstr "Deine Lieblings-Apps und ein Widget neben der Karte"
+
+#: docs/index.md:36
+msgid "[Offline maps](guide/maps.md)"
+msgstr "[Offline-Karten](guide/maps.md)"
+
+#: docs/index.md:36
+msgid "Maps of whole countries or regions on the device, five looks from off-road to road"
+msgstr "Karten ganzer Länder oder Regionen auf dem Gerät, fünf Kartenstile von Offroad bis Straße"
+
+#: docs/index.md:37
+msgid "[Night mode](guide/settings.md#map)"
+msgstr "[Nachtmodus](guide/settings.md#map)"
+
+#: docs/index.md:37
+msgid "Dark map, always or from sunset to sunrise"
+msgstr "Dunkle Karte, immer oder von Sonnenuntergang bis Sonnenaufgang"
+
+#: docs/index.md:38
+msgid "[Auto-zoom](guide/settings.md#map)"
+msgstr "[Auto-Zoom](guide/settings.md#map)"
+
+#: docs/index.md:38
+msgid "Shows more of the way ahead the faster you ride"
+msgstr "Zeigt umso mehr vom Weg voraus, je schneller du fährst"
+
+#: docs/index.md:40
+msgid "Tracks and navigation"
+msgstr "Tracks und Navigation"
+
+#: docs/index.md:44
+msgid "[Follow a track](guide/navigation.md#following-a-track)"
+msgstr "[Track folgen](guide/navigation.md#following-a-track)"
+
+#: docs/index.md:44
+msgid "Ride a GPX track forward or in reverse, from its start or from where you are"
+msgstr "GPX-Track vorwärts oder rückwärts fahren, ab dem Start oder von dort, wo du bist"
+
+#: docs/index.md:45
+msgid "[Next two hints](guide/navigation.md#the-next-two-hints)"
+msgstr "[Die nächsten zwei Hinweise](guide/navigation.md#the-next-two-hints)"
+
+#: docs/index.md:45
+msgid "The next curve, turn or roundabout with its exit, and the one after it"
+msgstr "Die nächste Kurve, Abbiegung oder der Kreisverkehr mit der Ausfahrt, und was danach kommt"
+
+#: docs/index.md:46
+msgid "[Off-track warning](guide/navigation.md#off-the-track)"
+msgstr "[Warnung neben dem Track](guide/navigation.md#off-the-track)"
+
+#: docs/index.md:46
+msgid "Red frame when you leave the track, one tap leads back"
+msgstr "Roter Rahmen, wenn du den Track verlässt; ein Tipp führt zurück"
+
+#: docs/index.md:47
+msgid "[Trip box](guide/navigation.md#the-trip-box)"
+msgstr "[Fahrt-Box](guide/navigation.md#the-trip-box)"
+
+#: docs/index.md:47
+msgid "When you arrive, what is still to ride and how much of it is unpaved"
+msgstr "Wann du ankommst, was noch zu fahren ist und wie viel davon unbefestigt"
+
+#: docs/index.md:48
+msgid "[Track information](guide/tracks-and-pois.md#track-information)"
+msgstr "[Track-Info](guide/tracks-and-pois.md#track-information)"
+
+#: docs/index.md:48
+msgid "Surface, climb, fuel stations and riding time before you set off"
+msgstr "Untergrund, Höhenmeter, Tankstellen und Fahrzeit, schon vor der Abfahrt"
+
+#: docs/index.md:49
+msgid "[Track by surface](guide/settings.md#tracks)"
+msgstr "[Track nach Untergrund](guide/settings.md#tracks)"
+
+#: docs/index.md:49
+msgid "Colors on the track where it leaves the asphalt"
+msgstr "Farben auf dem Track, wo er den Asphalt verlässt"
+
+#: docs/index.md:50
+msgid "[Search](guide/search.md)"
+msgstr "[Suche](guide/search.md)"
+
+#: docs/index.md:50
+msgid "Finds towns, streets, fuel, food, hotels and workshops without internet"
+msgstr "Findet Orte, Straßen, Tankstellen, Essen, Hotels und Werkstätten ohne Internet"
+
+#: docs/index.md:51
+msgid "[Navigate to a place](guide/navigation.md#navigating-to-a-destination)"
+msgstr "[Zu einem Ziel navigieren](guide/navigation.md#navigating-to-a-destination)"
+
+#: docs/index.md:51
+msgid "Turn instructions without internet, from Road to Offroad hard, avoids motorways, tolls or bad ways if you like"
+msgstr "Abbiegehinweise ohne Internet, von Road bis Offroad hard, auf Wunsch ohne Autobahn, Maut oder schlechte Wege"
+
+#: docs/index.md:52
+msgid "[Road blocked](guide/navigation.md#road-blocked)"
+msgstr "[Straße gesperrt](guide/navigation.md#road-blocked)"
+
+#: docs/index.md:52
+msgid "Finds a way round a closed road and shows the detour first"
+msgstr "Findet einen Weg um eine gesperrte Straße und zeigt den Umweg zuerst"
+
+#: docs/index.md:53
+msgid "[Other route](guide/navigation.md#other-route)"
+msgstr "[Andere Route](guide/navigation.md#other-route)"
+
+#: docs/index.md:53
+msgid "Shows a second way to choose from"
+msgstr "Zeigt eine zweite Route zur Auswahl"
+
+#: docs/index.md:54
+msgid "[Share tracks](guide/tracks-and-pois.md#send-and-receive-tracks)"
+msgstr "[Tracks teilen](guide/tracks-and-pois.md#send-and-receive-tracks)"
+
+#: docs/index.md:54
+msgid "Send and receive GPX files, for example with Quick Share"
+msgstr "GPX-Dateien senden und empfangen, zum Beispiel mit Quick Share"
+
+#: docs/index.md:55
+msgid "[Online routing](guide/functions.md#modules)"
+msgstr "[Online-Routing](guide/functions.md#modules)"
+
+#: docs/index.md:55
+msgid "Long routes and addresses through GraphHopper; needs internet and your own key"
+msgstr "Lange Routen und Adressen über GraphHopper; braucht Internet und einen eigenen Schlüssel"
+
+#: docs/index.md:57
+msgid "On the ride"
+msgstr "Unterwegs"
+
+#: docs/index.md:61
+msgid "[Fuel](guide/riding-screens.md#fuel-nearby)"
+msgstr "[Tanken](guide/riding-screens.md#fuel-nearby)"
+
+#: docs/index.md:61
+msgid "The next fuel station on the track, the nearest one around you, and whether your range reaches it"
+msgstr "Die nächste Tankstelle am Track, die nächste in deiner Nähe und ob deine Reichweite dafür genügt"
+
+#: docs/index.md:62
+msgid "[To the fuel station and back](guide/navigation.md#to-the-fuel-station-and-back)"
+msgstr "[Zur Tankstelle und zurück](guide/navigation.md#to-the-fuel-station-and-back)"
+
+#: docs/index.md:62
+msgid "Leads you to the station and then back to your track"
+msgstr "Führt dich zur Tankstelle und danach zurück zu deinem Track"
+
+#: docs/index.md:63
+msgid "[SOS](guide/sos.md)"
+msgstr "[SOS](guide/sos.md)"
+
+#: docs/index.md:63
+msgid "Your position in large type for the rescue service, also to share as text"
+msgstr "Deine Position groß für den Rettungsdienst, auch als Text zum Teilen"
+
+#: docs/index.md:64
+msgid "[Settings are kept](guide/settings.md#your-settings-are-kept)"
+msgstr "[Einstellungen bleiben](guide/settings.md#your-settings-are-kept)"
+
+#: docs/index.md:64
+msgid "A file in your sync folder brings them back after a new installation"
+msgstr "Eine Datei in deinem Sync-Ordner bringt sie nach einer Neuinstallation zurück"
+
+#: docs/index.md:65
+msgid "[Ride recording](guide/functions.md#ride-recording)"
+msgstr "[Fahrt aufzeichnen](guide/functions.md#ride-recording)"
+
+#: docs/index.md:65
+msgid "Saves your ride as a GPX file, with pause and waypoints"
+msgstr "Speichert deine Fahrt als GPX-Datei, mit Pause und Wegpunkten"
+
+#: docs/index.md:67
+msgid "Devices"
+msgstr "Geräte"
+
+#: docs/index.md:69
+msgid "Northstar needs none of these. Switch on what you have in the settings."
+msgstr "Northstar braucht keines davon. Was du hast, schaltest du in den Einstellungen ein."
+
+#: docs/index.md:71
+msgid "Device"
+msgstr "Gerät"
+
+#: docs/index.md:71
+msgid "Connection"
+msgstr "Verbindung"
+
+#: docs/index.md:71
+msgid "What it does in Northstar"
+msgstr "Was es in Northstar macht"
+
+#: docs/index.md:73
+msgid "[Remote Controller](guide/devices.md#remote-controller)"
+msgstr "[Remote Controller](guide/devices.md#remote-controller)"
+
+#: docs/index.md:73
+msgid "Bluetooth, or the DMD cable"
+msgstr "Bluetooth oder DMD-Kabel"
+
+#: docs/index.md:73
+msgid ""
+"Zooms the map, presses the buttons, works the menus, saves waypoints. The joystick of the DMD Remote 2 also moves the"
+" full-screen map; without a joystick you do that by touch. Remotes other than the DMD Remote 2 you teach which button"
+" does what"
+msgstr ""
+"Zoomt die Karte, drückt die Knöpfe, bedient die Menüs, speichert Wegpunkte. Der Joystick der DMD Remote 2 verschiebt "
+"auf der Vollbildkarte auch die Karte; ohne Joystick machst du das per Touch. Anderen Fernbedienungen bringst du bei, "
+"welche Taste was tut"
+
+#: docs/index.md:74
+msgid "[BMW Wonder Wheel](guide/devices.md#wonder-wheel)"
+msgstr "[BMW Wonder Wheel](guide/devices.md#wonder-wheel)"
+
+#: docs/index.md:74
+msgid "Bluetooth, through a WunderLINQ X"
+msgstr "Bluetooth, über einen WunderLINQ X"
+
+#: docs/index.md:74
+msgid "Turn to zoom, push to work buttons and menus; other remotes are off meanwhile. *Tried at a standstill only*"
+msgstr ""
+"Drehen zoomt, Drücken bedient Knöpfe und Menüs; andere Fernbedienungen sind so lange aus. *Bisher nur im Stand "
+"ausprobiert*"
+
+#: docs/index.md:75
+msgid "[Action camera](guide/camera.md)"
+msgstr "[Action-Kamera](guide/camera.md)"
+
+#: docs/index.md:75
+msgid "Bluetooth; Insta360 or GoPro MAX"
+msgstr "Bluetooth; Insta360 oder GoPro MAX"
+
+#: docs/index.md:75
+msgid ""
+"Shows the battery, wakes the camera, starts and stops recording from a tile on the map or with the Remote Controller "
+"(not with the Wonder Wheel). *Tried with the Insta360 Ace Pro 2 and the GoPro MAX only*"
+msgstr ""
+"Zeigt den Akku, weckt die Kamera, startet und stoppt die Aufnahme über eine Kachel auf der Karte oder mit dem Remote "
+"Controller (nicht mit dem Wonder Wheel). *Nur mit der Insta360 Ace Pro 2 und der GoPro MAX ausprobiert*"
+
+#: docs/index.md:76
+msgid "[iPhone](guide/iphone.md)"
+msgstr "[iPhone](guide/iphone.md)"
+
+#: docs/index.md:76
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: docs/index.md:76
+msgid "Shows new messages and calls on the map for a moment. *Tried with one iPhone only*"
+msgstr "Zeigt neue Nachrichten und Anrufe für einen Moment auf der Karte. *Nur mit einem iPhone ausprobiert*"
+
+#: docs/index.md:77
+msgid "[OBD2 adapter](guide/devices.md#obd2-adapter)"
+msgstr "[OBD2-Adapter](guide/devices.md#obd2-adapter)"
+
+#: docs/index.md:77
+msgid "Classic Bluetooth, ELM327-compatible; not Wi-Fi or Bluetooth LE"
+msgstr "Klassisches Bluetooth, ELM327-kompatibel; kein WLAN, kein Bluetooth LE"
+
+#: docs/index.md:77
+msgid "Engine speed, coolant temperature, battery voltage, reads and clears fault codes"
+msgstr "Drehzahl, Kühlwasser, Batteriespannung, liest und löscht Fehlercodes"
+
+#: docs/index.md:78
+msgid "[WunderLINQ X](guide/devices.md#wunderlinq-values) (BMW)"
+msgstr "[WunderLINQ X](guide/devices.md#wunderlinq-values) (BMW)"
+
+#: docs/index.md:78
+msgid "WunderLINQ app on the same device"
+msgstr "WunderLINQ-App auf demselben Gerät"
+
+#: docs/index.md:78
+msgid ""
+"Engine speed, engine temperature, voltage and the range the bike reports, in place of an OBD2 adapter; no fault "
+"codes. *Not yet checked on a motorcycle*"
+msgstr ""
+"Drehzahl, Motortemperatur, Spannung und die Reichweite, die das Motorrad meldet, anstelle eines OBD2-Adapters; keine "
+"Fehlercodes. *Noch nicht am Motorrad geprüft*"
+
+#: docs/index.md:79
+msgid "[Meshtastic node](guide/group-ride.md)"
+msgstr "[Meshtastic-Gerät](guide/group-ride.md)"
+
+#: docs/index.md:79
+msgid "Bluetooth LE"
+msgstr "Bluetooth LE"
+
+#: docs/index.md:79
+msgid ""
+"Shows your group on the map without mobile network, sends quick messages; one node per rider. *Not yet tested on a "
+"ride*"
+msgstr ""
+"Zeigt deine Gruppe auf der Karte, ohne Mobilfunk, und sendet Schnellmeldungen; ein Gerät pro Fahrer. *Noch nicht auf "
+"einer Fahrt getestet*"
+
+#: docs/index.md:81
+msgid "Regional maps"
+msgstr "Karten für bestimmte Länder"
+
+#: docs/index.md:85
+msgid "[UK byways](guide/overlays.md#uk-byways)"
+msgstr "[UK byways](guide/overlays.md#uk-byways)"
+
+#: docs/index.md:85
+msgid "Byways open to all traffic in Wales and seven areas of England as green lines"
+msgstr ""
+"Öffentliche Wege für alle Fahrzeuge (byways open to all traffic) in Wales und sieben Gebieten Englands als grüne "
+"Linien"
+
+#: docs/index.md:86
+msgid "[US public lands](guide/overlays.md#us-public-lands)"
+msgstr "[US public lands](guide/overlays.md#us-public-lands)"
+
+#: docs/index.md:86
+msgid "Forest Service roads open to motor vehicles, and who manages the land"
+msgstr "Für Motorfahrzeuge offene Wege des Forest Service und wer das Land verwaltet"
+
+#: docs/index.md:88
+msgid "Some functions have not been tested on a real ride yet, see [](more/limitations.md)."
+msgstr "Einige Funktionen sind noch nicht auf einer echten Fahrt getestet, siehe [](more/limitations.md)."
+
+#: docs/index.md:90
+msgid "Northstar in one minute"
+msgstr "Northstar in einer Minute"
+
+#: docs/index.md:103
+msgid ""
+"Northstar 0.7.4 in 68 seconds: a simulated ride, no sound. The app has gained functions since then and looks a little"
+" different."
+msgstr ""
+"Northstar 0.7.4 in 68 Sekunden: eine simulierte Fahrt, ohne Ton, Texte auf Englisch. Seitdem sind Funktionen "
+"dazugekommen, und die App sieht etwas anders aus."
+
+#: docs/index.md:105
+msgid "About this guide"
+msgstr "Über dieses Handbuch"
+
+#: docs/index.md:107
+msgid ""
+"This guide describes version {{ version }}. The screenshots are taken automatically from the app, on an emulator with"
+" a demo track in Wales; the few that are not are marked in their captions."
+msgstr ""
+"Dieses Handbuch beschreibt Version {{ version }}. Die App selbst ist auf Englisch; Knöpfe und Menüs heißen hier "
+"deshalb so, wie du sie auf dem Bildschirm siehst. Die Bilder werden automatisch in der App aufgenommen, in einem "
+"Emulator mit einem Demo-Track in Wales; die wenigen Ausnahmen sind in der Bildunterschrift genannt."
+

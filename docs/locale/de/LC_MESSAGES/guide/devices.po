@@ -1,0 +1,394 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/guide/devices.md:1
+msgid "Devices"
+msgstr "Geräte"
+
+#: docs/guide/devices.md:3
+msgid "Northstar works without any of these. Every section says how to connect the device, what to set and how to use it."
+msgstr ""
+"Northstar geht auch ohne alle diese Geräte. Jeder Abschnitt sagt, wie du das Gerät verbindest, was du einstellst und "
+"wie du es benutzt."
+
+#: docs/guide/devices.md:6
+msgid "Remote Controller"
+msgstr "Remote Controller"
+
+#: docs/guide/devices.md:8
+msgid ""
+"A remote on the handlebar zooms the map, presses the buttons, works the menus and saves waypoints, so your hands stay"
+" on the bars. Northstar is set up for the **DMD Remote 2**; you can use [another remote](#another-remote) as well."
+msgstr ""
+"Eine Fernbedienung am Lenker zoomt die Karte, drückt die Knöpfe, bedient die Menüs und speichert Wegpunkte. So "
+"bleiben die Hände am Lenker. Northstar ist auf die **DMD Remote 2** eingestellt; du kannst auch [eine andere "
+"Fernbedienung](#another-remote) benutzen."
+
+#: docs/guide/devices.md:10
+msgid "Connecting"
+msgstr "Verbinden"
+
+#: docs/guide/devices.md:12
+msgid "**DMD cable:** nothing to pair. The remote works through the cable of the DMD tablet."
+msgstr "**DMD-Kabel:** nichts zu koppeln. Die Fernbedienung geht über das Kabel des DMD-Tablets."
+
+#: docs/guide/devices.md:13
+msgid "**Bluetooth:** pair the remote in the Bluetooth settings of the device."
+msgstr "**Bluetooth:** Kopple die Fernbedienung in den Bluetooth-Einstellungen des Geräts."
+
+#: docs/guide/devices.md:15
+msgid ""
+"Then switch on **Settings › Remote › Handlebar remote**. With the status bar switched on, “Remote” is blue there when"
+" the remote is connected; with the cable it turns blue at the first press."
+msgstr ""
+"Schalte dann **Settings › Remote › Handlebar remote** ein. Ist die Statuszeile eingeschaltet, ist „Remote“ dort blau,"
+" wenn die Fernbedienung verbunden ist; mit dem Kabel wird es beim ersten Tastendruck blau."
+
+#: docs/guide/devices.md:17
+msgid "Remote settings with the functions of the keys"
+msgstr "Einstellungen der Fernbedienung mit den Funktionen der Tasten"
+
+#: docs/guide/devices.md:20
+msgid "Settings › Remote: the functions and their keys"
+msgstr "Settings › Remote: die Funktionen und ihre Tasten"
+
+#: docs/guide/devices.md:23
+msgid "Using it"
+msgstr "Benutzen"
+
+#: docs/guide/devices.md:25
+msgid ""
+"The joystick moves a yellow frame over the buttons, **A** presses the framed one, **B** goes back. On the full-screen"
+" map the joystick moves the map. All buttons are on [one page to print](remote-buttons.md)."
+msgstr ""
+"Der Joystick bewegt einen gelben Rahmen über die Knöpfe, **A** drückt den gerahmten, **B** geht zurück. Auf der "
+"Vollbildkarte verschiebt der Joystick die Karte. Alle Tasten stehen auf [einer Seite zum Ausdrucken](remote-"
+"buttons.md)."
+
+#: docs/guide/devices.md:27
+msgid "**One push, one step:** let the joystick go back to the middle, then push again for the next button."
+msgstr ""
+"**Ein Ausschlag, ein Schritt:** Lass den Joystick zur Mitte zurück, dann drücke ihn für den nächsten Knopf noch "
+"einmal."
+
+#: docs/guide/devices.md:28
+msgid ""
+"**The first push** on a dashboard only shows the frame, on “GPX”, in portrait on “Home”. It goes away after 10 "
+"seconds without a push or when you touch the screen. The frame passes the crosshair on the map by."
+msgstr ""
+"**Der erste Ausschlag** zeigt auf einem Dashboard nur den Rahmen, auf „GPX“, im Hochformat auf „Home“. Er "
+"verschwindet nach 10 Sekunden ohne Bewegung oder wenn du den Bildschirm berührst. Das Fadenkreuz auf der Karte "
+"überspringt der Rahmen."
+
+#: docs/guide/devices.md:29
+msgid "**Exit** asks first, so that one wrong press does not end the navigation."
+msgstr "**Exit** fragt zuerst nach, damit ein falscher Druck die Navigation nicht beendet."
+
+#: docs/guide/devices.md:30
+msgid ""
+"**Buttons on the full-screen map:** hold **A** for about a second. The frame then moves over the buttons there, first"
+" to the pin of the trip box. Hold **A** again to go back."
+msgstr ""
+"**Knöpfe auf der Vollbildkarte:** Halte **A** etwa eine Sekunde. Dann geht der Rahmen dort über die Knöpfe, zuerst "
+"auf den Pin der Fahrt-Box. Halte **A** noch einmal, um zurückzugehen."
+
+#: docs/guide/devices.md:31
+msgid ""
+"**Only by touch:** the gears and the rev bar on the dashboard (their pages are in the settings too), the widget on "
+"the apps dashboard, and text fields."
+msgstr ""
+"**Nur per Touch:** die Zahnräder und die Drehzahlleiste auf dem Dashboard (ihre Seiten stehen auch in den "
+"Einstellungen), das Widget auf dem Apps-Dashboard und Textfelder."
+
+#: docs/guide/devices.md:33
+msgid "Another remote"
+msgstr "Eine andere Fernbedienung"
+
+#: docs/guide/devices.md:35
+msgid "Pair the remote in the Bluetooth settings of the device and switch on **Handlebar remote**."
+msgstr "Kopple die Fernbedienung in den Bluetooth-Einstellungen des Geräts und schalte **Handlebar remote** ein."
+
+#: docs/guide/devices.md:36
+msgid ""
+"Under **Settings › Remote** tap a function, then press the button on the remote that should do it. You have 15 "
+"seconds."
+msgstr ""
+"Tippe unter **Settings › Remote** auf eine Funktion und drücke dann die Taste der Fernbedienung, die sie auslösen "
+"soll. Du hast 15 Sekunden."
+
+#: docs/guide/devices.md:37
+msgid "Repeat this for every function you want."
+msgstr "Wiederhole das für jede Funktion, die du haben willst."
+
+#: docs/guide/devices.md:39
+msgid ""
+"**Without a joystick:** under “More functions”, “Next button” moves the yellow frame from button to button and "
+"“Select” presses the framed one. You move the map by touch."
+msgstr ""
+"**Ohne Joystick:** Unter „More functions“ bewegt „Next button“ den gelben Rahmen von Knopf zu Knopf, und „Select“ "
+"drückt den gerahmten. Die Karte verschiebst du per Touch."
+
+#: docs/guide/devices.md:40
+msgid "**Button already in use:** the two functions swap, and Northstar says so above the list."
+msgstr "**Taste schon vergeben:** Die beiden Funktionen tauschen, und Northstar sagt es über der Liste."
+
+#: docs/guide/devices.md:41
+msgid "**Reset all keys to the DMD Remote 2** undoes your changes."
+msgstr "**Reset all keys to the DMD Remote 2** macht deine Änderungen rückgängig."
+
+#: docs/guide/devices.md:42
+msgid ""
+"**Key monitor:** the list at the bottom shows every input the remote sends while this page is open. With “Test the "
+"buttons” they only appear there and move nothing, until you tap “Stop the test” or press no button for 15 seconds."
+msgstr ""
+"**Key monitor:** Die Liste unten zeigt alles, was die Fernbedienung sendet, solange diese Seite offen ist. Mit „Test "
+"the buttons“ erscheinen die Tasten nur dort und bewegen nichts, bis du auf „Stop the test“ tippst oder 15 Sekunden "
+"keine Taste drückst."
+
+#: docs/guide/devices.md:45
+msgid "BMW Wonder Wheel"
+msgstr "BMW Wonder Wheel"
+
+#: docs/guide/devices.md:47
+msgid "The wheel on the left grip of a BMW works Northstar through a **WunderLINQ X**."
+msgstr "Das Rad am linken Griff einer BMW bedient Northstar über eine **WunderLINQ X**."
+
+#: docs/guide/devices.md:49
+msgid "What has been tested"
+msgstr "Was ausprobiert ist"
+
+#: docs/guide/devices.md:52
+msgid "The wheel was tried with a WunderLINQ X on a motorcycle at a standstill, not yet while riding."
+msgstr "Das Rad ist mit einer WunderLINQ X am stehenden Motorrad ausprobiert, noch nicht während der Fahrt."
+
+#: docs/guide/devices.md:55
+msgid "Pair the WunderLINQ X in the Bluetooth settings of the device."
+msgstr "Kopple die WunderLINQ X in den Bluetooth-Einstellungen des Geräts."
+
+#: docs/guide/devices.md:56
+msgid "In the WunderLINQ app choose the mode **Default**, not “Media” or “Direct”."
+msgstr "Wähle in der WunderLINQ-App den Modus **Default**, nicht „Media“ oder „Direct“."
+
+#: docs/guide/devices.md:57
+msgid ""
+"Switch on **Settings › Remote › Handlebar remote**, and there **BMW Wonder Wheel (WunderLINQ)**. Every other remote "
+"is off meanwhile, the DMD cable too; its taught buttons are kept."
+msgstr ""
+"Schalte **Settings › Remote › Handlebar remote** ein und dort **BMW Wonder Wheel (WunderLINQ)**. Alle anderen "
+"Fernbedienungen sind solange aus, auch das DMD-Kabel; ihre angelernten Tasten bleiben gespeichert."
+
+#: docs/guide/devices.md:59
+msgid "Movement"
+msgstr "Bewegung"
+
+#: docs/guide/devices.md:59
+msgid "On the map"
+msgstr "Auf der Karte"
+
+#: docs/guide/devices.md:59
+msgid "On buttons, in menus and dialogs"
+msgstr "Auf Knöpfen, in Menüs und Dialogen"
+
+#: docs/guide/devices.md:61
+msgid "**Turn up / down**"
+msgstr "**Hoch / runter drehen**"
+
+#: docs/guide/devices.md:61
+msgid "Zoom in / out"
+msgstr "Hinein- / herauszoomen"
+
+#: docs/guide/devices.md:61
+msgid "Previous / next button"
+msgstr "Voriger / nächster Knopf"
+
+#: docs/guide/devices.md:62
+msgid "**Push left**"
+msgstr "**Nach links drücken**"
+
+#: docs/guide/devices.md:62
+msgid "Show the yellow frame"
+msgstr "Den gelben Rahmen zeigen"
+
+#: docs/guide/devices.md:62 docs/guide/devices.md:64
+msgid "Back"
+msgstr "Zurück"
+
+#: docs/guide/devices.md:63
+msgid "**Push right**"
+msgstr "**Nach rechts drücken**"
+
+#: docs/guide/devices.md:63
+msgid "Track up / north up"
+msgstr "Fahrtrichtung oben / Norden oben"
+
+#: docs/guide/devices.md:63 docs/guide/devices.md:65
+msgid "Press the framed button"
+msgstr "Den gerahmten Knopf drücken"
+
+#: docs/guide/devices.md:64
+msgid "**Hold left**"
+msgstr "**Links halten**"
+
+#: docs/guide/devices.md:64
+msgid "Back to the app before"
+msgstr "Zurück zur App davor"
+
+#: docs/guide/devices.md:65
+msgid "**Hold right**"
+msgstr "**Rechts halten**"
+
+#: docs/guide/devices.md:65
+msgid "Back to your position"
+msgstr "Zurück zu deiner Position"
+
+#: docs/guide/devices.md:67
+msgid ""
+"After 10 seconds without a movement the frame goes away and the wheel zooms again. If a movement does the wrong "
+"thing, tap it in the list and make the movement on the bike; turn slowly."
+msgstr ""
+"Nach 10 Sekunden ohne Bewegung verschwindet der Rahmen, und das Rad zoomt wieder. Löst eine Bewegung das Falsche aus,"
+" tippe sie in der Liste an und mach die Bewegung am Motorrad; dreh langsam."
+
+#: docs/guide/devices.md:69
+msgid "Action camera"
+msgstr "Action-Kamera"
+
+#: docs/guide/devices.md:71
+msgid ""
+"Northstar starts and stops Insta360 cameras and the GoPro MAX by Bluetooth, from a tile on the map or with the Remote"
+" Controller. Setting up and recording is described in [](camera.md)."
+msgstr ""
+"Northstar startet und stoppt Insta360-Kameras und die GoPro MAX per Bluetooth, über eine Kachel auf der Karte oder "
+"mit dem Remote Controller. Einrichten und Aufnehmen sind unter [](camera.md) beschrieben."
+
+#: docs/guide/devices.md:73
+msgid "iPhone"
+msgstr "iPhone"
+
+#: docs/guide/devices.md:75
+msgid "New messages and calls of your iPhone appear on the map for a moment. Connecting it is described in [](iphone.md)."
+msgstr ""
+"Neue Nachrichten und Anrufe deines iPhones erscheinen für einen Moment auf der Karte. Wie du es verbindest, steht "
+"unter [](iphone.md)."
+
+#: docs/guide/devices.md:78
+msgid "OBD2 adapter"
+msgstr "OBD2-Adapter"
+
+#: docs/guide/devices.md:80
+msgid ""
+"An adapter in the diagnostic socket of the motorcycle brings engine speed, coolant temperature, battery voltage and "
+"fault codes to the dashboard. It has to be **ELM327-compatible with classic Bluetooth**. Adapters with Wi-Fi or only "
+"Bluetooth LE do not work."
+msgstr ""
+"Ein Adapter in der Diagnosebuchse des Motorrads bringt Drehzahl, Kühlwassertemperatur, Batteriespannung und "
+"Fehlercodes aufs Dashboard. Er muss **ELM327-kompatibel sein und klassisches Bluetooth** haben. Adapter mit WLAN oder"
+" nur Bluetooth LE gehen nicht."
+
+#: docs/guide/devices.md:82
+msgid "Plug the adapter in and switch the ignition on."
+msgstr "Steck den Adapter ein und schalte die Zündung ein."
+
+#: docs/guide/devices.md:83
+msgid "Pair it in the Bluetooth settings of the device. The PIN is usually 1234 or 0000."
+msgstr "Kopple ihn in den Bluetooth-Einstellungen des Geräts. Die PIN ist meistens 1234 oder 0000."
+
+#: docs/guide/devices.md:84
+msgid "Switch on **Settings › OBD2 › OBD2 adapter** and allow “Nearby devices” when Android asks."
+msgstr "Schalte **Settings › OBD2 › OBD2 adapter** ein und erlaube „Geräte in der Nähe“, wenn Android fragt."
+
+#: docs/guide/devices.md:85
+msgid "Tap **Adapter** if it is not found by itself."
+msgstr "Tippe auf **Adapter**, wenn er nicht von selbst gefunden wird."
+
+#: docs/guide/devices.md:87
+msgid "Choice of the OBD2 adapter"
+msgstr "Auswahl des OBD2-Adapters"
+
+#: docs/guide/devices.md:90
+msgid "Adapter choice"
+msgstr "Auswahl des Adapters"
+
+#: docs/guide/devices.md:93
+msgid "**Automatic:** uses the saved adapter, otherwise paired devices with a typical adapter name (OBD, ELM, vLinker …)."
+msgstr ""
+"**Automatic:** nimmt den gespeicherten Adapter, sonst gekoppelte Geräte mit einem typischen Namen (OBD, ELM, vLinker "
+"…)."
+
+#: docs/guide/devices.md:94
+msgid "**Pair …:** opens the Bluetooth settings when the adapter is not paired yet."
+msgstr "**Pair …:** öffnet die Bluetooth-Einstellungen, wenn der Adapter noch nicht gekoppelt ist."
+
+#: docs/guide/devices.md:96
+msgid "What the values and the engine lamp mean is described in [](engine-data.md)."
+msgstr "Was die Werte und die Motorlampe bedeuten, steht unter [](engine-data.md)."
+
+#: docs/guide/devices.md:99
+msgid "WunderLINQ X: values of a BMW"
+msgstr "WunderLINQ X: Werte einer BMW"
+
+#: docs/guide/devices.md:101
+msgid ""
+"Instead of an OBD2 adapter the WunderLINQ app can deliver the engine values: engine speed, engine temperature, "
+"voltage and the range the motorcycle reports. That range then takes the place of the estimate."
+msgstr ""
+"Statt eines OBD2-Adapters kann die WunderLINQ-App die Motorwerte liefern: Drehzahl, Motortemperatur, Spannung und die"
+" Reichweite, die das Motorrad meldet. Diese Reichweite ersetzt dann die Schätzung."
+
+#: docs/guide/devices.md:103
+msgid "Not yet checked on a motorcycle"
+msgstr "Noch nicht am Motorrad geprüft"
+
+#: docs/guide/devices.md:106
+msgid "These values have been tried with simulated data only."
+msgstr "Diese Werte sind bisher nur mit simulierten Daten ausprobiert."
+
+#: docs/guide/devices.md:109
+msgid "Install the WunderLINQ app on the same device and connect it to the WunderLINQ X."
+msgstr "Installiere die WunderLINQ-App auf demselben Gerät und verbinde sie mit der WunderLINQ X."
+
+#: docs/guide/devices.md:110
+msgid ""
+"Switch on **Settings › OBD2 › WunderLINQ (BMW)**. The OBD2 adapter is switched off then; only one source works at a "
+"time."
+msgstr ""
+"Schalte **Settings › OBD2 › WunderLINQ (BMW)** ein. Der OBD2-Adapter wird dann ausgeschaltet; es geht immer nur eine "
+"Quelle."
+
+#: docs/guide/devices.md:112
+msgid "If “No values yet” stays, switch the ignition on and open the WunderLINQ app once. There are no fault codes this way."
+msgstr ""
+"Bleibt „No values yet“ stehen, schalte die Zündung ein und öffne die WunderLINQ-App einmal. Fehlercodes gibt es auf "
+"diesem Weg nicht."
+
+#: docs/guide/devices.md:114
+msgid "Meshtastic node"
+msgstr "Meshtastic-Gerät"
+
+#: docs/guide/devices.md:116
+msgid ""
+"One LoRa node per rider shows your group on the map without mobile network. Setting up and riding with it is "
+"described in [](group-ride.md)."
+msgstr ""
+"Ein LoRa-Gerät pro Fahrer zeigt deine Gruppe auf der Karte, ohne Mobilfunk. Einrichten und Fahren damit sind unter "
+"[](group-ride.md) beschrieben."
+

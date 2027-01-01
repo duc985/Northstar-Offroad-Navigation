@@ -1,6 +1,6 @@
 # Functions
 
-**Settings › System › Functions.** The riding aids are on by default; all other functions (modules) are off until you switch them on. A function that is off runs no code. Offline routing needs no switch, it [comes with the maps](navigation.md#routing-files). Handlebar remote, LoRa group ride, US public lands and UK byways are not on this page: they are switched on and set up in their own settings (Remote, LoRa, Map).
+**Settings › System › Functions.** The riding aids are on by default; all other functions (modules) are off until you switch them on. A function that is off runs no code. Offline routing needs no switch, it [comes with the maps](navigation.md#routing-files). Handlebar remote, camera control, iPhone messages, LoRa group ride, US public lands and UK byways are not on this page: they are switched on and set up in their own settings (Remote, Camera, iPhone, LoRa, Map).
 
 ## Riding aids
 
@@ -10,10 +10,10 @@
 Riding aids and the first functions
 ```
 
-- **Off-track warning:** red frame around the map when you leave the track; a tap on the red “to track” card routes back to the nearest point.
+- **Off-track warning:** red frame around the map when you leave the track; a tap on the red card routes back to the nearest point.
 - **Quick waypoint:** hold button B on the handlebar remote to save your position into “My POIs”.
-- **Fuel on track warning:** warns you when the next fuel station on the track is beyond your range.
-- **Fuel nearby:** shows the direction and straight distance to the nearest fuel station, while you follow a track only if it is clearly nearer than the next one on the track (see [](riding-screens.md#fuel-nearby)).
+- **Fuel on track warning:** warns you when your range gets tight for the next fuel station on the track, or does not reach it, see [Fuel warning](riding-screens.md#fuel-warning).
+- **Fuel nearby:** shows the direction and straight distance to the nearest fuel station, while you follow a track only in place of “Fuel on track”, if it is clearly nearer than the next one on the track (see [](riding-screens.md#fuel-nearby)).
 - **Daylight:** shows sunset and the remaining daylight in the status bar (calculated offline).
 
 ## Modules

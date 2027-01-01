@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.duc985.northstar"
         minSdk = 29
         targetSdk = 36
-        versionCode = 42
-        versionName = "0.7.6.1"
+        versionCode = 43
+        versionName = "0.8.0"
         testInstrumentationRunner = "app.northstar.NorthstarTestRunner"
     }
 

@@ -29,3 +29,5 @@ __pycache__/
 # Guide: build output, map for the screenshots
 docs/_build/
 guide-map/
+# Compiled translations of the guide: Sphinx makes them from the .po files
+docs/locale/**/*.mo

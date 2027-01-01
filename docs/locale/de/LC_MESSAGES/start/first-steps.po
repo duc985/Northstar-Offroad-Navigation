@@ -1,0 +1,240 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/start/first-steps.md:1
+msgid "Quick start"
+msgstr "Schnellstart"
+
+#: docs/start/first-steps.md:3
+msgid "From the APK to your first track. Do steps 1 to 4 at home: the maps are large, so use Wi-Fi."
+msgstr "Von der APK bis zum ersten Track. Mach die Schritte 1 bis 4 zu Hause: Die Karten sind groß, nimm also WLAN."
+
+#: docs/start/first-steps.md:5
+msgid "1. Install Northstar"
+msgstr "1. Northstar installieren"
+
+#: docs/start/first-steps.md:7
+msgid ""
+"Follow [Installing and updating](installation.md). Android asks once whether your browser or Obtainium may install "
+"apps; allow it."
+msgstr ""
+"Folge [Installieren und aktualisieren](installation.md). Android fragt einmal, ob dein Browser oder Obtainium Apps "
+"installieren darf; erlaube es."
+
+#: docs/start/first-steps.md:9
+msgid "At the first start Northstar asks for two permissions:"
+msgstr "Beim ersten Start fragt Northstar nach zwei Berechtigungen:"
+
+#: docs/start/first-steps.md:11
+msgid "**Location:** choose the precise location. Without it there is no position, no track following and no navigation."
+msgstr "**Standort:** Wähle den genauen Standort. Ohne ihn gibt es keine Position, kein Folgen und keine Navigation."
+
+#: docs/start/first-steps.md:12
+msgid "**Notifications:** Northstar shows there that it is running, and how far a download is."
+msgstr "**Benachrichtigungen:** Dort zeigt Northstar, dass es läuft und wie weit ein Download ist."
+
+#: docs/start/first-steps.md:14
+msgid ""
+"Then it asks for a **sync folder**. Your settings and recordings are kept there, and Northstar reads tracks and POIs "
+"from it. Tap **Choose folder**, create a folder named `northstar`, for example in “Documents”, open it and tap **Use "
+"this folder**. If a sync app connects a folder to Google Drive, choose that one. With **Later** you can do it at any "
+"time on the GPX page."
+msgstr ""
+"Danach fragt es nach einem **Sync-Ordner**. Dort liegen deine Einstellungen und Aufnahmen, und Northstar liest Tracks"
+" und POIs daraus. Tippe auf **Choose folder**, leg einen Ordner `northstar` an, zum Beispiel in „Dokumente“, öffne "
+"ihn und tippe auf **Diesen Ordner verwenden**. Verbindet eine Sync-App einen Ordner mit Google Drive, nimm den. Mit "
+"**Later** kannst du es jederzeit auf der GPX-Seite nachholen."
+
+#: docs/start/first-steps.md:16
+msgid "2. Download a map"
+msgstr "2. Eine Karte herunterladen"
+
+#: docs/start/first-steps.md:18
+msgid ""
+"Without a map Northstar opens with “Welcome to Northstar”. Tap **Download maps**, search for your country or region "
+"and tap **Download**. Later you find the same page under **Settings › Map › Download maps**."
+msgstr ""
+"Ohne Karte öffnet sich Northstar mit „Welcome to Northstar“. Tippe auf **Download maps**, suche dein Land oder deine "
+"Region und tippe auf **Download**. Später findest du dieselbe Seite unter **Settings › Map › Download maps**."
+
+#: docs/start/first-steps.md:20
+msgid "Sizes of a map and its routing files before the download"
+msgstr "Größen einer Karte und ihrer Routing-Dateien vor dem Download"
+
+#: docs/start/first-steps.md:23
+msgid "Northstar shows the size first. Leave the routing files on: they are needed for navigation without internet"
+msgstr "Northstar zeigt zuerst die Größe. Lass die Routing-Dateien an: Ohne sie geht keine Navigation ohne Internet"
+
+#: docs/start/first-steps.md:26
+msgid "You can use the map as soon as it is there, even while the routing files are still loading."
+msgstr "Die Karte kannst du benutzen, sobald sie da ist, auch wenn die Routing-Dateien noch laden."
+
+#: docs/start/first-steps.md:28
+msgid "3. Enter your motorcycle"
+msgstr "3. Dein Motorrad eintragen"
+
+#: docs/start/first-steps.md:30
+msgid ""
+"Under **Settings › GPS & Fuel** set the tank size and the consumption. The range on the dashboard and the colors of "
+"the fuel stations are calculated from them."
+msgstr ""
+"Stell unter **Settings › GPS & Fuel** Tankgröße und Verbrauch ein. Daraus berechnet Northstar die Reichweite auf dem "
+"Dashboard und die Farben der Tankstellen."
+
+#: docs/start/first-steps.md:32
+msgid "GPS options, tank size and consumption"
+msgstr "GPS-Optionen, Tankgröße und Verbrauch"
+
+#: docs/start/first-steps.md:35
+msgid "Tank size and consumption"
+msgstr "Tankgröße und Verbrauch"
+
+#: docs/start/first-steps.md:38
+msgid ""
+"Riding with a phone or a tablet held upright? Change **Settings › Dashboard › Screen orientation** to **Portrait** or"
+" **Auto**. Landscape is the standard, and the screen does not turn by itself."
+msgstr ""
+"Fährst du mit einem Handy oder einem hochkant gehaltenen Tablet? Stell **Settings › Dashboard › Screen orientation** "
+"auf **Portrait** oder **Auto**. Querformat ist der Standard, und der Bildschirm dreht sich nicht von selbst."
+
+#: docs/start/first-steps.md:40
+msgid "4. Add a track"
+msgstr "4. Einen Track hinzufügen"
+
+#: docs/start/first-steps.md:42
+msgid ""
+"Tap **GPX**, then **+ Track**, and choose a GPX or ZIP file. You can also open a GPX file from another app or one you"
+" received with Quick Share, and choose Northstar."
+msgstr ""
+"Tippe auf **GPX**, dann auf **+ Track** und wähle eine GPX- oder ZIP-Datei. Du kannst auch eine GPX-Datei aus einer "
+"anderen App oder eine mit Quick Share empfangene öffnen und Northstar wählen."
+
+#: docs/start/first-steps.md:44
+msgid "GPX page with tracks and POIs"
+msgstr "GPX-Seite mit Tracks und POIs"
+
+#: docs/start/first-steps.md:47
+msgid "The GPX page with your tracks"
+msgstr "Die GPX-Seite mit deinen Tracks"
+
+#: docs/start/first-steps.md:50
+msgid "5. Ride"
+msgstr "5. Losfahren"
+
+#: docs/start/first-steps.md:52
+msgid "Go outside, where the device sees the sky, and tap **Start** next to the track."
+msgstr "Geh nach draußen, wo das Gerät den Himmel sieht, und tippe neben dem Track auf **Start**."
+
+#: docs/start/first-steps.md:54
+msgid "Choices before a track is started"
+msgstr "Auswahl, bevor ein Track startet"
+
+#: docs/start/first-steps.md:57
+msgid "“Start” asks how you want to ride the track"
+msgstr "„Start“ fragt, wie du den Track fahren willst"
+
+#: docs/start/first-steps.md:60
+msgid "**You are at the track:** “Follow from here” is already chosen. Tap **Follow track now**."
+msgstr "**Du bist am Track:** „Follow from here“ ist schon gewählt. Tippe auf **Follow track now**."
+
+#: docs/start/first-steps.md:61
+msgid ""
+"**The track is somewhere else:** choose **Navigate to the start** or **Navigate to the nearest point** and tap "
+"**Offline**. At the track Northstar goes on with the track by itself."
+msgstr ""
+"**Der Track ist woanders:** Wähle **Navigate to the start** oder **Navigate to the nearest point** und tippe auf "
+"**Offline**. Am Track macht Northstar von selbst mit dem Track weiter."
+
+#: docs/start/first-steps.md:63
+msgid "Dashboard with map, speed panel and fuel panel"
+msgstr "Dashboard"
+
+#: docs/start/first-steps.md:66
+msgid "On the way: map, speed, the next two hints and fuel"
+msgstr "Unterwegs: Karte, Tempo, die nächsten zwei Hinweise und Tank"
+
+#: docs/start/first-steps.md:69
+msgid "After filling up, tap **Filled up** in the fuel panel, otherwise the range is wrong."
+msgstr "Tippe nach dem Volltanken im Tankfeld auf **Filled up**, sonst stimmt die Reichweite nicht."
+
+#: docs/start/first-steps.md:71
+msgid "Where to go next"
+msgstr "Wie es weitergeht"
+
+#: docs/start/first-steps.md:73
+msgid "You want to …"
+msgstr "Du willst …"
+
+#: docs/start/first-steps.md:73
+msgid "Read"
+msgstr "Lies"
+
+#: docs/start/first-steps.md:75
+msgid "understand the dashboard"
+msgstr "das Dashboard verstehen"
+
+#: docs/start/first-steps.md:75
+msgid "[](../guide/riding-screens.md)"
+msgstr "[](../guide/riding-screens.md)"
+
+#: docs/start/first-steps.md:76
+msgid "use the full-screen map"
+msgstr "die Vollbildkarte benutzen"
+
+#: docs/start/first-steps.md:76
+msgid "[](../guide/map-view.md)"
+msgstr "[](../guide/map-view.md)"
+
+#: docs/start/first-steps.md:77
+msgid "connect a remote, an OBD2 adapter, a camera or an iPhone"
+msgstr "eine Fernbedienung, einen OBD2-Adapter, eine Kamera oder ein iPhone verbinden"
+
+#: docs/start/first-steps.md:77
+msgid "[](../guide/devices.md)"
+msgstr "[](../guide/devices.md)"
+
+#: docs/start/first-steps.md:78
+msgid "ride to a place without a track"
+msgstr "ohne Track zu einem Ort fahren"
+
+#: docs/start/first-steps.md:78
+msgid "[Navigating to a destination](../guide/navigation.md#navigating-to-a-destination)"
+msgstr "[Zu einem Ziel navigieren](../guide/navigation.md#navigating-to-a-destination)"
+
+#: docs/start/first-steps.md:79
+msgid "know why something does not work"
+msgstr "wissen, warum etwas nicht geht"
+
+#: docs/start/first-steps.md:79
+msgid "[](../more/troubleshooting.md)"
+msgstr "[](../more/troubleshooting.md)"
+
+#: docs/start/first-steps.md:82
+msgid ""
+"Northstar goes online only for something you start yourself: map and elevation downloads, overlay downloads (US "
+"public lands, UK byways), routing files for offline routing (brouter.de, with a map or for a route), and – only with "
+"the “Online routing” function switched on – routes and address search at graphhopper.com."
+msgstr ""
+"Northstar geht nur für etwas ins Netz, das du selbst startest: Karten und Höhendaten, Overlays (US public lands, UK "
+"byways), Routing-Dateien fürs Offline-Routing (brouter.de, mit einer Karte oder für eine Route) und, nur mit "
+"eingeschalteter Funktion „Online routing“, Routen und Adresssuche bei graphhopper.com."
+

@@ -1,6 +1,6 @@
 # Engine data and faults
 
-With an OBD2 adapter (Settings › OBD2) the dashboard shows rpm on the rev bar, coolant temperature and battery voltage. Coolant is blue below 60 °C, then white, and red from the warning temperature on (105 °C by default); the battery is red below 12.5 V or above 14.7 V.
+With an OBD2 adapter (**Settings › OBD2**) the dashboard shows rpm on the rev bar, coolant temperature and battery voltage. Coolant is blue below 60 °C, then white, and red from the warning temperature on (105 °C by default); the battery is red below 12.5 V or above 14.7 V. If the adapter stops answering, for example with the ignition off, the values go away after a few seconds.
 
 ```{figure} ../images/obd2-live.webp
 :alt: Dashboard with OBD2 data

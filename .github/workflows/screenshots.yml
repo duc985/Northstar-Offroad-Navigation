@@ -51,7 +51,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: guide-map
-          key: guide-map-uk-wales-1
+          key: guide-map-uk-wales-2
       - name: Download the map
         if: steps.map.outputs.cache-hit != 'true'
         timeout-minutes: 15
@@ -59,6 +59,7 @@ jobs:
           mkdir -p guide-map
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/map.zip" "$MAP_URL"
           unzip -p "$RUNNER_TEMP/map.zip" '*.map' > guide-map/UK-Wales.map
+          curl -fsSL --retry 3 -o guide-map/W5_N50.rd5 https://brouter.de/brouter/segments4/W5_N50.rd5
       - name: Start emulator
         timeout-minutes: 8
         run: |

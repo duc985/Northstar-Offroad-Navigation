@@ -1,0 +1,961 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 20:31+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/more/release-notes.md:1
+msgid "Release notes"
+msgstr "Versionshinweise (Englisch)"
+
+#: docs/more/release-notes.md:3
+msgid ""
+"What changed in each published version, newest first. The APK files are on [GitHub](https://github.com/duc985"
+"/northstar-releases/releases)."
+msgstr ""
+
+#: docs/more/release-notes.md:5
+msgid ""
+"Older notes describe the app as it was then: buttons and pages may have moved since. Not every version number was "
+"published."
+msgstr ""
+
+#: docs/more/release-notes.md:7
+msgid "0.8.0"
+msgstr ""
+
+#: docs/more/release-notes.md:9
+#: docs/more/release-notes.md:70
+#: docs/more/release-notes.md:126
+msgid ""
+"**Coming from 0.7.3 or older?** Android installs this version as a second app next to the old one. Please follow the "
+"steps in [Installing and updating](../start/installation.md#coming-from-version-0-7-3-or-older) first. From 0.7.5 it "
+"is a normal update."
+msgstr ""
+
+#: docs/more/release-notes.md:11
+msgid "**New: What comes next, at a glance**"
+msgstr ""
+
+#: docs/more/release-notes.md:13
+msgid "The next two hints stand in one box: curves and roundabouts on a track, turns on a route, each with its distance"
+msgstr ""
+
+#: docs/more/release-notes.md:14
+msgid "Roundabouts show the exit to take. Where the map and the track do not agree clearly, there is no number"
+msgstr ""
+
+#: docs/more/release-notes.md:15
+msgid ""
+"The trip box shows when you arrive, what is left and how much of it is unpaved. The pin saves this place, \"End\" "
+"stops after a question, the three dots open the route options"
+msgstr ""
+
+#: docs/more/release-notes.md:16
+msgid "The followed track is a strong blue line, and you are a red arrow"
+msgstr ""
+
+#: docs/more/release-notes.md:18
+msgid "**New: To the fuel station and back**"
+msgstr ""
+
+#: docs/more/release-notes.md:20
+msgid ""
+"Tap a fuel station and let Northstar lead you there. Afterwards \"Back to track\" offers the nearest point or the "
+"place where you turned off"
+msgstr ""
+
+#: docs/more/release-notes.md:21
+msgid "Yellow fuel warning when you only just reach the next station on the track, red when you don't"
+msgstr ""
+
+#: docs/more/release-notes.md:22
+msgid "Only one fuel station is shown at a time, the one that matters"
+msgstr ""
+
+#: docs/more/release-notes.md:24
+msgid "**New: Route options**"
+msgstr ""
+
+#: docs/more/release-notes.md:26
+msgid "Offroad light, medium and hard, and \"Bad ways\" to avoid"
+msgstr ""
+
+#: docs/more/release-notes.md:27
+msgid "\"Road blocked\" finds a way round a closed road and shows how much longer it is before you take it"
+msgstr ""
+
+#: docs/more/release-notes.md:28
+msgid "\"Other route\" shows a second way on a small map"
+msgstr ""
+
+#: docs/more/release-notes.md:30
+msgid "**New: Devices** (all off until you switch them on)"
+msgstr ""
+
+#: docs/more/release-notes.md:32
+msgid ""
+"Action cameras: see the battery, start and stop recording from the map or with the remote. Tried with the Insta360 "
+"Ace Pro 2 and the GoPro MAX only"
+msgstr ""
+
+#: docs/more/release-notes.md:33
+msgid "iPhone messages: new messages and calls appear on the map for a moment"
+msgstr ""
+
+#: docs/more/release-notes.md:34
+msgid ""
+"BMW Wonder Wheel through a WunderLINQ as the remote, and engine values from the WunderLINQ app instead of an OBD2 "
+"adapter"
+msgstr ""
+
+#: docs/more/release-notes.md:36
+msgid "**New: Share tracks, keep settings**"
+msgstr ""
+
+#: docs/more/release-notes.md:38
+msgid "Send a track or a recording with Quick Share or any messenger, and open received GPX files with a tap"
+msgstr ""
+
+#: docs/more/release-notes.md:39
+msgid ""
+"Your settings are saved in your sync folder by themselves and come back after a new installation. Northstar asks for "
+"the folder once. \"Save settings\" is gone, it is no longer needed"
+msgstr ""
+
+#: docs/more/release-notes.md:41
+#: docs/more/release-notes.md:97
+#: docs/more/release-notes.md:151
+msgid "**Improved**"
+msgstr ""
+
+#: docs/more/release-notes.md:43
+msgid ""
+"\"Start\" on a track asks how you want to get there: navigate to the start, navigate to the nearest point, or follow "
+"without navigation"
+msgstr ""
+
+#: docs/more/release-notes.md:44
+msgid "Fresher colors, larger hints, and no empty gauges without engine data"
+msgstr ""
+
+#: docs/more/release-notes.md:45
+msgid "\"Exit\" always asks first"
+msgstr ""
+
+#: docs/more/release-notes.md:46
+msgid ""
+"Tap Trip 1 or Trip 2 to mark it, then \"Reset\" sets back only that one. For the tank the button is now called "
+"\"Filled up\""
+msgstr ""
+
+#: docs/more/release-notes.md:47
+msgid "The destination goes from the map when you arrive. Tap its pin for the address and \"Stop navigation\""
+msgstr ""
+
+#: docs/more/release-notes.md:48
+msgid "\"Elevation\" and \"Track overview\" are at the bottom right of the full-screen map, one of them at a time"
+msgstr ""
+
+#: docs/more/release-notes.md:49
+msgid "Auto-zoom comes closer after two seconds instead of five"
+msgstr ""
+
+#: docs/more/release-notes.md:50
+msgid "\"Load settings\" asks first and leaves the trips and the fuel level alone"
+msgstr ""
+
+#: docs/more/release-notes.md:51
+msgid "Dark start screen instead of a white one"
+msgstr ""
+
+#: docs/more/release-notes.md:53
+#: docs/more/release-notes.md:109
+#: docs/more/release-notes.md:161
+#: docs/more/release-notes.md:209
+#: docs/more/release-notes.md:248
+#: docs/more/release-notes.md:268
+#: docs/more/release-notes.md:292
+msgid "**Fixes**"
+msgstr ""
+
+#: docs/more/release-notes.md:55
+msgid "SOS, waypoints and new routes never use an old position without saying so"
+msgstr ""
+
+#: docs/more/release-notes.md:56
+msgid "The position comes by itself when you switch on location after the start"
+msgstr ""
+
+#: docs/more/release-notes.md:57
+msgid "Gates and barriers beside the road are no longer announced"
+msgstr ""
+
+#: docs/more/release-notes.md:58
+msgid "OBD2: old values leave the dashboard when the adapter stops answering"
+msgstr ""
+
+#: docs/more/release-notes.md:59
+msgid "File names keep their umlauts, and a new sync folder gets all your recordings"
+msgstr ""
+
+#: docs/more/release-notes.md:60
+msgid "A crash at the start on very slow devices"
+msgstr ""
+
+#: docs/more/release-notes.md:62
+#: docs/more/release-notes.md:118
+msgid "**Please try**"
+msgstr ""
+
+#: docs/more/release-notes.md:64
+msgid ""
+"Cameras, iPhone messages and the WunderLINQ have been tried with very few devices. The engine values from the "
+"WunderLINQ app have not been checked on a motorcycle yet. Tell us what works and what doesn't in the [support "
+"forum](https://www.koveforum.de/f36281-Support-Anregungen.html)"
+msgstr ""
+
+#: docs/more/release-notes.md:66
+msgid "0.7.6.1"
+msgstr ""
+
+#: docs/more/release-notes.md:68
+msgid "*Published 2026-12-28*"
+msgstr ""
+
+#: docs/more/release-notes.md:72
+msgid "**New: Dashboard in portrait, on tablets and phones**"
+msgstr ""
+
+#: docs/more/release-notes.md:74
+msgid "The map stays on top. Below it you always see speed, next curve, coolant, battery and the engine lamp"
+msgstr ""
+
+#: docs/more/release-notes.md:75
+msgid "\"Home\" goes through riding data, fuel and apps (the apps page only with the apps dashboard switched on)"
+msgstr ""
+
+#: docs/more/release-notes.md:76
+msgid ""
+"On phones a button on the map opens the whole map. Phones in portrait now start with the dashboard. For the map alone"
+" switch it off in Settings > Dashboard"
+msgstr ""
+
+#: docs/more/release-notes.md:77
+msgid "Very small phones and split screen keep the map with the button bar"
+msgstr ""
+
+#: docs/more/release-notes.md:79
+msgid "**New: Handlebar remote on the dashboards**"
+msgstr ""
+
+#: docs/more/release-notes.md:81
+msgid ""
+"The joystick moves a yellow frame over the buttons, on both dashboards, in menus and in every dialog. Button A "
+"presses the framed one, B goes back"
+msgstr ""
+
+#: docs/more/release-notes.md:82
+msgid "One push, one step: let the joystick go back to the middle, then push again"
+msgstr ""
+
+#: docs/more/release-notes.md:83
+msgid "The gears on the dashboard are left out, all of them are in Settings"
+msgstr ""
+
+#: docs/more/release-notes.md:84
+msgid "\"Test the buttons\" in Settings > Remote shows what your remote sends, without moving anything"
+msgstr ""
+
+#: docs/more/release-notes.md:85
+msgid "In menus and dialogs the rocker moves the frame five rows. On the map alone the joystick still moves the map"
+msgstr ""
+
+#: docs/more/release-notes.md:86
+msgid "\"Exit\" asks first when you press it with the remote"
+msgstr ""
+
+#: docs/more/release-notes.md:88
+msgid "**New: Restaurants and workshops in the search**"
+msgstr ""
+
+#: docs/more/release-notes.md:90
+msgid ""
+"Two more buttons beside fuel station, café and hotel. Motorcycle dealers come first, up to 30 km (19 mi) away. The "
+"maps contain only dealers, so a workshop that sells no vehicles can't be found"
+msgstr ""
+
+#: docs/more/release-notes.md:91
+msgid "The search now finds many cafés it missed before"
+msgstr ""
+
+#: docs/more/release-notes.md:93
+msgid "**New: Following ends by itself**"
+msgstr ""
+
+#: docs/more/release-notes.md:95
+msgid ""
+"When you have ridden a track and passed its last point, following stops. If the file has another stage, \"Next: ...\""
+" offers it for five minutes"
+msgstr ""
+
+#: docs/more/release-notes.md:99
+msgid "The map keeps still while you stand. The compass only turns it before you ride off, and no longer at every stop"
+msgstr ""
+
+#: docs/more/release-notes.md:100
+msgid ""
+"Auto-zoom: below 30 km/h (19 mph) as close as standing, one step wider up to 55 km/h (34 mph) and another one up to "
+"75 km/h (47 mph). The map glides between the steps instead of jumping"
+msgstr ""
+
+#: docs/more/release-notes.md:101
+msgid ""
+"\"Reverse\" on the followed track asks first, and so does \"Stop following\" on the GPX page. The banner \"Wrong "
+"direction\" still acts at once"
+msgstr ""
+
+#: docs/more/release-notes.md:102
+msgid ""
+"The names are clearer: \"Fuel on track\" is the next station along your track, \"Fuel nearby\" the nearest one around"
+" you as a straight line"
+msgstr ""
+
+#: docs/more/release-notes.md:103
+msgid "Long names of fuel stations get two lines, long names of destinations up to three"
+msgstr ""
+
+#: docs/more/release-notes.md:104
+msgid "The color of \"Fuel nearby\" allows for winding mountain roads. In flat country it warns earlier than needed"
+msgstr ""
+
+#: docs/more/release-notes.md:105
+msgid "Back closes an open delete question first, not the whole page"
+msgstr ""
+
+#: docs/more/release-notes.md:106
+msgid ""
+"When routing files are missing, the card with the download stays until you tap \"Not now\". \"Offline\" comes back "
+"once the files are there"
+msgstr ""
+
+#: docs/more/release-notes.md:107
+msgid "If you close Northstar during that download, it asks at the next start whether to begin the route"
+msgstr ""
+
+#: docs/more/release-notes.md:111
+msgid "A fuel station without a name on the track no longer reads \"none\""
+msgstr ""
+
+#: docs/more/release-notes.md:112
+msgid ""
+"With a large system font on a phone, buttons in the settings move to a second row and the lines about the rest of the"
+" track get smaller, instead of being cut off"
+msgstr ""
+
+#: docs/more/release-notes.md:113
+msgid "After a new installation the map no longer stays zoomed far out once the first map is loaded"
+msgstr ""
+
+#: docs/more/release-notes.md:114
+msgid "On the landscape dashboard the battery voltage and the way back to the track are no longer cut off"
+msgstr ""
+
+#: docs/more/release-notes.md:115
+msgid "The route now also starts when the download of its routing files ends while the route is still being computed"
+msgstr ""
+
+#: docs/more/release-notes.md:116
+msgid ""
+"\"Offline\" and \"Online\" have room for their text in the narrow card on the dashboard. With a long destination name"
+" you may have to scroll the card to reach \"Online\""
+msgstr ""
+
+#: docs/more/release-notes.md:120
+msgid ""
+"The still map, the new zoom steps and the end of following are tested on a tablet with simulated GPS, not yet on a "
+"real ride. If something is off, please tell us, best with a photo of the whole screen"
+msgstr ""
+
+#: docs/more/release-notes.md:122
+msgid "0.7.6"
+msgstr ""
+
+#: docs/more/release-notes.md:124
+msgid "*Published 2026-12-26*"
+msgstr ""
+
+#: docs/more/release-notes.md:128
+msgid "**New: Tap the map**"
+msgstr ""
+
+#: docs/more/release-notes.md:130
+msgid "Tap a track to see its surface, climb, fuel stations and riding time, and start it from there"
+msgstr ""
+
+#: docs/more/release-notes.md:131
+msgid "Tap a POI, one of yours or one of the map, to see its address and navigate there"
+msgstr ""
+
+#: docs/more/release-notes.md:132
+msgid "Tap a ford, gate or barrier of the followed track to see how far away it is and which ones come next"
+msgstr ""
+
+#: docs/more/release-notes.md:133
+msgid ""
+"\"Show on map\" in the track info shows the whole track. The map stays there while you stand still, \"Back to my "
+"position\" takes you back"
+msgstr ""
+
+#: docs/more/release-notes.md:135
+msgid "**New: What is still ahead**"
+msgstr ""
+
+#: docs/more/release-notes.md:137
+msgid "While you follow a track you see how much unpaved and paved riding is left, and when you arrive"
+msgstr ""
+
+#: docs/more/release-notes.md:138
+msgid "The arrival is calculated from your own pace, separately for paved and unpaved. Breaks still to come are not included"
+msgstr ""
+
+#: docs/more/release-notes.md:139
+msgid "Choose what is shown in Settings > Tracks"
+msgstr ""
+
+#: docs/more/release-notes.md:141
+msgid "**New: Nearest fuel station**"
+msgstr ""
+
+#: docs/more/release-notes.md:143
+msgid ""
+"Without a track, Northstar shows direction and distance to the nearest fuel station within 50 km (31 mi). While you "
+"follow a track, it also shows a station that is clearly nearer than the next one on the track, marked \"Nearest, "
+"direct\". The distance is a straight line"
+msgstr ""
+
+#: docs/more/release-notes.md:144
+msgid "Tap it to navigate there. You can switch it off in Settings > System > Functions"
+msgstr ""
+
+#: docs/more/release-notes.md:146
+msgid "**New: Track by surface on all visible tracks**"
+msgstr ""
+
+#: docs/more/release-notes.md:148
+msgid ""
+"Colored blocks mark where a track leaves the asphalt: yellow for gravel, brown for unpaved, red for trail. In "
+"between, the track keeps its own color"
+msgstr ""
+
+#: docs/more/release-notes.md:149
+msgid "Off by default, switch it on in Settings > Tracks"
+msgstr ""
+
+#: docs/more/release-notes.md:153
+msgid "The card at the top right of the map has names on the left and distances on the right, also with a large system font"
+msgstr ""
+
+#: docs/more/release-notes.md:154
+msgid ""
+"Start dialog: \"From here\" is already chosen when you are at the track, and the buttons keep their place when you "
+"switch"
+msgstr ""
+
+#: docs/more/release-notes.md:155
+msgid "The routing buttons now say \"Offline\" and \"Online\""
+msgstr ""
+
+#: docs/more/release-notes.md:156
+msgid "\"Stop following\" in the track info asks before it stops"
+msgstr ""
+
+#: docs/more/release-notes.md:157
+msgid "GPX page: five rows instead of two on a 7-inch screen, and more search results above the keyboard"
+msgstr ""
+
+#: docs/more/release-notes.md:158
+msgid "Recording panel: smaller, and it stays open until you close it. Your position moves up so that it is never hidden"
+msgstr ""
+
+#: docs/more/release-notes.md:159
+msgid "\"Climb\" in the track info of the followed track follows your riding direction"
+msgstr ""
+
+#: docs/more/release-notes.md:163
+msgid "Zooming no longer moves your position out of view while you stand still"
+msgstr ""
+
+#: docs/more/release-notes.md:164
+msgid "A POI or search result shown on the map while riding no longer jumps straight back to your position"
+msgstr ""
+
+#: docs/more/release-notes.md:165
+msgid ""
+"Offline routing starts by itself once missing routing files are loaded. If files are missing, the message says so and"
+" where to download them"
+msgstr ""
+
+#: docs/more/release-notes.md:166
+msgid "\"Stop navigation\" is there again when a navigation continues after a restart"
+msgstr ""
+
+#: docs/more/release-notes.md:167
+msgid ""
+"Avoiding motorways and toll roads online needs a paid GraphHopper plan. The app now says so. Offline it works without"
+" a plan"
+msgstr ""
+
+#: docs/more/release-notes.md:168
+msgid "Elevation data also for areas north of 60°, for example Norway"
+msgstr ""
+
+#: docs/more/release-notes.md:169
+msgid ""
+"A damaged map download is no longer installed, and a download is kept when the storage is full. Unpacking a map needs"
+" a little more free space than before"
+msgstr ""
+
+#: docs/more/release-notes.md:170
+msgid "Downloads of elevation data and the overview map try again when the server is busy"
+msgstr ""
+
+#: docs/more/release-notes.md:171
+msgid ""
+"GPX import: no formatting codes in names, no double imports, no half tracks when the storage is full, and deleted "
+"tracks stay deleted"
+msgstr ""
+
+#: docs/more/release-notes.md:172
+msgid "The distance to the next fuel station or waypoint is no longer cut off by a long name"
+msgstr ""
+
+#: docs/more/release-notes.md:173
+msgid "\"Reverse\" on the followed track keeps the surface colors and the symbols for gates and fords"
+msgstr ""
+
+#: docs/more/release-notes.md:174
+msgid "Fuel stations beside the track were missing in some cases when the map holds them only as an area"
+msgstr ""
+
+#: docs/more/release-notes.md:175
+msgid "After a map download the menu no longer slides in again over the dashboard"
+msgstr ""
+
+#: docs/more/release-notes.md:176
+msgid "\"This point\" shows the current distance while you move"
+msgstr ""
+
+#: docs/more/release-notes.md:177
+msgid "\"Turn by 180°\" is hidden on devices that don't let an app turn the screen, such as the DMD Nor7"
+msgstr ""
+
+#: docs/more/release-notes.md:178
+msgid "No crash on devices without a GPS receiver (not tested on such a device)"
+msgstr ""
+
+#: docs/more/release-notes.md:180
+msgid "0.7.5"
+msgstr ""
+
+#: docs/more/release-notes.md:182
+msgid "*Published 2026-12-25*"
+msgstr ""
+
+#: docs/more/release-notes.md:184
+msgid "**Coming from 0.7.3 or older? Please read this first**"
+msgstr ""
+
+#: docs/more/release-notes.md:186
+msgid ""
+"Northstar has a new app ID and its own signing key. Android installs this version as a second app next to the old "
+"one. You only have to do this once, all steps are in [Installing and updating](../start/installation.md#coming-from-"
+"version-0-7-3-or-older)."
+msgstr ""
+
+#: docs/more/release-notes.md:188
+msgid "**The BRouter app is no longer needed.** You can uninstall it, unless another app such as OsmAnd or Locus Map uses it."
+msgstr ""
+
+#: docs/more/release-notes.md:190
+msgid "**New: Offline routing built in**"
+msgstr ""
+
+#: docs/more/release-notes.md:192
+msgid "Works without the BRouter app and without any setup"
+msgstr ""
+
+#: docs/more/release-notes.md:193
+msgid "The routing files come with each map you download"
+msgstr ""
+
+#: docs/more/release-notes.md:194
+msgid "A note tells you when a destination is probably too far for offline routing, and a long calculation can be cancelled"
+msgstr ""
+
+#: docs/more/release-notes.md:196
+msgid "**New: Track colors**"
+msgstr ""
+
+#: docs/more/release-notes.md:198
+msgid "Give every track its own color in the track info (i)"
+msgstr ""
+
+#: docs/more/release-notes.md:199
+msgid "Colors stored in the GPX file are used, for example those of ACT tours"
+msgstr ""
+
+#: docs/more/release-notes.md:201
+msgid "**New: Figures of your recordings**"
+msgstr ""
+
+#: docs/more/release-notes.md:203
+msgid "The info button (i) shows distance, riding time, speed and climb. You can also rename a recording there"
+msgstr ""
+
+#: docs/more/release-notes.md:205
+msgid "**New: Crash report**"
+msgstr ""
+
+#: docs/more/release-notes.md:207
+msgid "After a crash Northstar offers a report. It stays on your device until you share it"
+msgstr ""
+
+#: docs/more/release-notes.md:211
+msgid "No more crash when Northstar opens right after the device has started"
+msgstr ""
+
+#: docs/more/release-notes.md:212
+msgid "The recording marker is no longer cut off on phones"
+msgstr ""
+
+#: docs/more/release-notes.md:213
+msgid "Deleting the POIs of a GPX file no longer deletes its tracks, and the other way round"
+msgstr ""
+
+#: docs/more/release-notes.md:214
+msgid "A recording is no longer damaged when the storage is full"
+msgstr ""
+
+#: docs/more/release-notes.md:215
+msgid "The small overview map follows the night mode, and \"Reset\" in the fuel panel is no longer cut off"
+msgstr ""
+
+#: docs/more/release-notes.md:216
+msgid "The GPX page sorts files by their name, so day 1 comes before day 3"
+msgstr ""
+
+#: docs/more/release-notes.md:217
+msgid "Your own POIs are drawn above the symbols of the map"
+msgstr ""
+
+#: docs/more/release-notes.md:219
+msgid "**New: User guide** with pictures of every screen"
+msgstr ""
+
+#: docs/more/release-notes.md:221
+msgid "0.7.3"
+msgstr ""
+
+#: docs/more/release-notes.md:223
+#: docs/more/release-notes.md:255
+msgid "*Published 2026-12-23*"
+msgstr ""
+
+#: docs/more/release-notes.md:225
+msgid "**New: Recording panel**"
+msgstr ""
+
+#: docs/more/release-notes.md:227
+msgid ""
+"Tap the record button while recording to see the distance, with big buttons for Pause, Finish and Add waypoint. A "
+"pause leaves a gap in the track instead of a straight line. Waypoints are saved in the GPX file"
+msgstr ""
+
+#: docs/more/release-notes.md:229
+msgid "**New: Share your position from the SOS screen**"
+msgstr ""
+
+#: docs/more/release-notes.md:231
+msgid "\"Share position\" sends your coordinates, Plus Code, time and a map link by SMS, WhatsApp, Bluetooth and more"
+msgstr ""
+
+#: docs/more/release-notes.md:232
+msgid "Shows 112 (Europe) and 911 (USA, Canada, Mexico), and clearly marks an old position when GPS is lost"
+msgstr ""
+
+#: docs/more/release-notes.md:234
+msgid "**New: LoRa groups by QR code (Settings > LoRa)**"
+msgstr ""
+
+#: docs/more/release-notes.md:236
+msgid "Create a group, let others join by scanning a QR code, leave it again"
+msgstr ""
+
+#: docs/more/release-notes.md:238
+msgid "Not yet tested with real devices. Testers wanted, ideally with two Meshtastic devices"
+msgstr ""
+
+#: docs/more/release-notes.md:240
+msgid "**Improvements**"
+msgstr ""
+
+#: docs/more/release-notes.md:242
+msgid ""
+"Recording leaves out the first 20 seconds after GPS starts or returns after a gap, to avoid false jumps. Altitude "
+"also waits"
+msgstr ""
+
+#: docs/more/release-notes.md:243
+msgid "Calmer auto-zoom, and less CPU and memory use for the map"
+msgstr ""
+
+#: docs/more/release-notes.md:244
+msgid "Turning the map with two fingers now follows your fingers"
+msgstr ""
+
+#: docs/more/release-notes.md:245
+msgid "Coolant warning adjustable: off or 100 to 120 °C (Settings > OBD2)"
+msgstr ""
+
+#: docs/more/release-notes.md:246
+msgid "Recording warns when storage is full and resumes once there is space"
+msgstr ""
+
+#: docs/more/release-notes.md:250
+#, python-format
+msgid "Loop tracks now begin at the start instead of sometimes showing \"100 % done\""
+msgstr ""
+
+#: docs/more/release-notes.md:251
+msgid "The map list no longer gets stuck on \"Loading\""
+msgstr ""
+
+#: docs/more/release-notes.md:253
+msgid "0.7.2"
+msgstr ""
+
+#: docs/more/release-notes.md:257
+msgid "**New: UK byways (Settings > Map, at the end, off by default)**"
+msgstr ""
+
+#: docs/more/release-notes.md:259
+msgid ""
+"Byways open to all traffic (BOATs) as green lines on the map: Wales, Hampshire, Wiltshire, Devon, Peak District, "
+"North Yorkshire, Lake District and Westmorland, Northumberland"
+msgstr ""
+
+#: docs/more/release-notes.md:260
+msgid ""
+"Switch on the regions you need. Each one is a small download (up to 4.3 MB) and then works offline. \"Check for "
+"updates\" loads new data and new regions"
+msgstr ""
+
+#: docs/more/release-notes.md:261
+msgid "Green dots on your tracks show where a track runs on a byway"
+msgstr ""
+
+#: docs/more/release-notes.md:262
+msgid ""
+"Lines and dots are no permission to ride. Known closures are left out, but the list is not complete, and signs on "
+"site take precedence. The data does not match the quality of the Ordnance Survey maps"
+msgstr ""
+
+#: docs/more/release-notes.md:264
+msgid "**Map without dashboard**"
+msgstr ""
+
+#: docs/more/release-notes.md:266
+msgid "Dashboard switched off in landscape: tap the map for \"Back to dashboard\" and \"Settings\""
+msgstr ""
+
+#: docs/more/release-notes.md:270
+msgid "US public lands no longer disappear when you zoom out on a rotated map, and the BLM legend is complete"
+msgstr ""
+
+#: docs/more/release-notes.md:271
+msgid "\"Load settings\" now also resets options that were still at their default when you saved"
+msgstr ""
+
+#: docs/more/release-notes.md:272
+msgid "\"Save settings\" also keeps the sort order of the track list"
+msgstr ""
+
+#: docs/more/release-notes.md:273
+msgid "Back from About returns to the settings page you came from"
+msgstr ""
+
+#: docs/more/release-notes.md:275
+msgid "0.6.6"
+msgstr ""
+
+#: docs/more/release-notes.md:277
+msgid "*Published 2026-12-22*"
+msgstr ""
+
+#: docs/more/release-notes.md:279
+msgid ""
+"Simpler speed panel: heading, speed, next turn, then coolant and battery as plain values, with the engine light "
+"below. Coolant is blue below 60 °C and red above 105 °C, battery is red below 12.5 V and above 14.7 V"
+msgstr ""
+
+#: docs/more/release-notes.md:280
+msgid ""
+"Fuel panel with a symbol on each line and \"~\" before the estimated range. \"Next fuel\" now shows only the distance"
+" and the detour"
+msgstr ""
+
+#: docs/more/release-notes.md:281
+msgid ""
+"New status line: battery and clock on the left, GPS and altitude in the middle, OBD2, Remote and LoRa on the right "
+"(Bluetooth symbol blue = connected, gray = not connected)"
+msgstr ""
+
+#: docs/more/release-notes.md:283
+msgid "**Tracks and POIs**"
+msgstr ""
+
+#: docs/more/release-notes.md:285
+msgid ""
+"Subfolders in your sync folder (e.g. one per day) appear as groups you can open, close, show or hide. One folder "
+"level is read"
+msgstr ""
+
+#: docs/more/release-notes.md:287
+msgid "**Settings**"
+msgstr "**Settings**"
+
+#: docs/more/release-notes.md:289
+msgid "New layout with categories on the left and large buttons instead of sliders, easier to use with gloves"
+msgstr ""
+
+#: docs/more/release-notes.md:290
+msgid "US public lands, Remote and LoRa are now only in their own category, no longer also under Functions"
+msgstr ""
+
+#: docs/more/release-notes.md:294
+msgid ""
+"Portrait: Android's status bar no longer covers Northstar's, POI symbols and track colors are no longer cut off, and "
+"the map scale is no longer hidden by the buttons"
+msgstr ""
+
+#: docs/more/release-notes.md:295
+msgid "Search in landscape: more room for results while the keyboard is open"
+msgstr ""
+
+#: docs/more/release-notes.md:296
+msgid "LoRa: distances follow the miles setting"
+msgstr ""
+
+#: docs/more/release-notes.md:297
+msgid "Clearer names and labels, e.g. \"Download terrain\" and \"World map\""
+msgstr ""
+
+#: docs/more/release-notes.md:299
+msgid "**Known issue**"
+msgstr ""
+
+#: docs/more/release-notes.md:301
+msgid "After moving a file to another subfolder, the sync line may show \"1 new\". The file is not added twice"
+msgstr ""
+
+#: docs/more/release-notes.md:303
+msgid "0.6.1"
+msgstr ""
+
+#: docs/more/release-notes.md:305
+#: docs/more/release-notes.md:312
+msgid "*Published 2026-12-20*"
+msgstr ""
+
+#: docs/more/release-notes.md:307
+msgid ""
+"New function \"US public lands\" (Settings > Map, at the end): USFS Motor Vehicle Use Map and BLM Surface Management "
+"as semi-transparent overlays for riding in the USA – download the visible area at home, then fully offline"
+msgstr ""
+
+#: docs/more/release-notes.md:308
+msgid ""
+"New switch \"USGS 3DEP for the USA\" (Maps & terrain): more exact US elevation data for hillshading and elevation "
+"profiles, also Alaska north of 60° N"
+msgstr ""
+
+#: docs/more/release-notes.md:310
+msgid "0.6.0"
+msgstr ""
+
+#: docs/more/release-notes.md:314
+msgid "New routing option to avoid highways"
+msgstr ""
+
+#: docs/more/release-notes.md:315
+msgid "Second dashboard for your favorite apps and one widget of your choice. The Home button switches between the two"
+msgstr ""
+
+#: docs/more/release-notes.md:317
+msgid "0.5.6"
+msgstr ""
+
+#: docs/more/release-notes.md:319
+msgid "*Published 2026-12-19*"
+msgstr ""
+
+#: docs/more/release-notes.md:321
+msgid "Fixed a bug with the remote controller: DMD mode is now always the default"
+msgstr ""
+
+#: docs/more/release-notes.md:322
+msgid ""
+"Fixed layout issues on smaller devices. The dashboard now only appears in landscape on 7 inches or more, smaller "
+"devices show just the map functions"
+msgstr ""
+
+#: docs/more/release-notes.md:323
+msgid "Group riding added as a beta"
+msgstr ""
+
+#: docs/more/release-notes.md:324
+msgid "UI fixes"
+msgstr ""
+
+#: docs/more/release-notes.md:326
+msgid "0.5.4"
+msgstr ""
+
+#: docs/more/release-notes.md:328
+#: docs/more/release-notes.md:335
+msgid "*Published 2026-12-17*"
+msgstr ""
+
+#: docs/more/release-notes.md:330
+msgid "Track button, address info for waypoints, flatter switch tiles, new accent colors, surface color legend"
+msgstr ""
+
+#: docs/more/release-notes.md:331
+msgid "Settings > Remote with button learning"
+msgstr ""
+
+#: docs/more/release-notes.md:333
+msgid "0.5.2"
+msgstr ""
+
+#: docs/more/release-notes.md:337
+msgid "First test release distributed via Obtainium."
+msgstr ""
+

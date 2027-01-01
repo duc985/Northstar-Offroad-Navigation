@@ -1,0 +1,214 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/guide/maps.md:1
+msgid "Maps"
+msgstr "Karten"
+
+#: docs/guide/maps.md:3
+msgid "Map theme"
+msgstr "Kartenthema"
+
+#: docs/guide/maps.md:5
+msgid ""
+"The theme decides how the map is drawn. Open the list with the Layers button on the map or with **Settings › Map › "
+"More …**."
+msgstr ""
+"Das Thema bestimmt, wie die Karte gezeichnet wird. Öffne die Liste mit dem Ebenen-Knopf auf der Karte oder über "
+"**Settings › Map › More …**."
+
+#: docs/guide/maps.md:7 docs/guide/maps.md:10
+msgid "Available map themes"
+msgstr "Verfügbare Kartenthemen"
+
+#: docs/guide/maps.md:13
+msgid "**Elevate Offroad:** track grades, surfaces, gates and contour lines."
+msgstr "**Elevate Offroad:** Wegequalität, Untergrund, Tore und Höhenlinien."
+
+#: docs/guide/maps.md:14
+msgid "**Elevate Gravel:** surfaces and tracks for gravel riding."
+msgstr "**Elevate Gravel:** Untergrund und Wege für Schotterfahrten."
+
+#: docs/guide/maps.md:15
+msgid "**Elevate City:** streets, buildings and shops."
+msgstr "**Elevate City:** Straßen, Gebäude und Läden."
+
+#: docs/guide/maps.md:16
+msgid "**Motorider:** main roads stand out, little clutter."
+msgstr "**Motorider:** Hauptstraßen treten hervor, wenig Beiwerk."
+
+#: docs/guide/maps.md:17
+msgid "**Road:** classic road map."
+msgstr "**Road:** klassische Straßenkarte."
+
+#: docs/guide/maps.md:18
+msgid "**Import theme:** adds another Mapsforge theme from a ZIP file."
+msgstr "**Import theme:** fügt ein weiteres Mapsforge-Thema aus einer ZIP-Datei hinzu."
+
+#: docs/guide/maps.md:20
+msgid "Download maps"
+msgstr "Karten herunterladen"
+
+#: docs/guide/maps.md:22 docs/guide/maps.md:25
+msgid "World maps and map regions"
+msgstr "Weltkarten und Kartenregionen"
+
+#: docs/guide/maps.md:28
+msgid "**Search region:** finds a country or region. Downloads continue in the background."
+msgstr "**Search region:** findet ein Land oder eine Region. Downloads laufen im Hintergrund weiter."
+
+#: docs/guide/maps.md:29
+msgid ""
+"**Download:** shows the size first: the map, the routing files for offline routing and both together. Switch the "
+"routing files off if you don't need them."
+msgstr ""
+"**Download:** zeigt zuerst die Größe: die Karte, die Routing-Dateien fürs Offline-Routing und beides zusammen. "
+"Schalte die Routing-Dateien ab, wenn du sie nicht brauchst."
+
+#: docs/guide/maps.md:30
+msgid ""
+"**World map:** pre-rendered world map for fast zooming out. A larger one covers more zoom levels and needs more "
+"storage."
+msgstr ""
+"**World map:** fertig gezeichnete Weltkarte, damit das Herauszoomen schnell geht. Eine größere deckt mehr Zoomstufen "
+"ab und braucht mehr Speicher."
+
+#: docs/guide/maps.md:31
+msgid "**Check for updates:** looks for newer versions of the installed maps."
+msgstr "**Check for updates:** sucht neuere Versionen der installierten Karten."
+
+#: docs/guide/maps.md:34
+msgid "Maps can be larger than 1 GB, so use Wi-Fi."
+msgstr "Karten können größer als 1 GB sein, nimm also WLAN."
+
+#: docs/guide/maps.md:37
+msgid "Sizes of a map and its routing files before the download"
+msgstr "Größen einer Karte und ihrer Routing-Dateien vor dem Download"
+
+#: docs/guide/maps.md:40
+msgid "Before the download: map and routing files with their sizes"
+msgstr "Vor dem Download: Karte und Routing-Dateien mit ihren Größen"
+
+#: docs/guide/maps.md:43
+msgid "The map can be used as soon as it is there, while the routing files are still loading."
+msgstr "Die Karte kannst du benutzen, sobald sie da ist, auch wenn die Routing-Dateien noch laden."
+
+#: docs/guide/maps.md:45
+msgid "Installed maps and terrain"
+msgstr "Installierte Karten und Höhendaten"
+
+#: docs/guide/maps.md:47
+msgid "Installed maps with “Download terrain”"
+msgstr "Installierte Karten mit „Download terrain“"
+
+#: docs/guide/maps.md:50
+msgid "Installed maps and elevation data"
+msgstr "Installierte Karten und Höhendaten"
+
+#: docs/guide/maps.md:53
+msgid "**Add map:** adds a map file that is already on the device."
+msgstr "**Add map:** fügt eine Kartendatei hinzu, die schon auf dem Gerät ist."
+
+#: docs/guide/maps.md:54
+msgid ""
+"**Download terrain:** downloads the elevation data for this map and shows its size; “Terrain ✓” when it is on the "
+"device."
+msgstr ""
+"**Download terrain:** lädt die Höhendaten für diese Karte und zeigt die Größe; „Terrain ✓“, wenn sie auf dem Gerät "
+"sind."
+
+#: docs/guide/maps.md:55
+msgid "**Bin:** removes a map."
+msgstr "**Mülleimer:** entfernt eine Karte."
+
+#: docs/guide/maps.md:56
+msgid "**Elevation data:** needed for hillshading and the elevation profile. One button loads it for all maps."
+msgstr "**Elevation data:** nötig für die Schattierung der Berge und das Höhenprofil. Ein Knopf lädt sie für alle Karten."
+
+#: docs/guide/maps.md:57
+msgid "**Own elevation folder:** for users who have their own .hgt files."
+msgstr "**Own elevation folder:** für alle, die eigene .hgt-Dateien haben."
+
+#: docs/guide/maps.md:59
+msgid "Routing files of the maps"
+msgstr "Routing-Dateien der Karten"
+
+#: docs/guide/maps.md:61
+msgid "The section **Offline routing** lists the routing files of each map:"
+msgstr "Der Abschnitt **Offline routing** listet die Routing-Dateien jeder Karte auf:"
+
+#: docs/guide/maps.md:63
+msgid "**Download routing files for all maps:** loads what is missing, for example for maps you added as a file."
+msgstr "**Download routing files for all maps:** lädt, was fehlt, zum Beispiel für Karten, die du als Datei hinzugefügt hast."
+
+#: docs/guide/maps.md:64
+msgid ""
+"**Update:** loads the files again with the current roads; the old ones work until the new ones are complete. Updating"
+" a map does this too when its routing files are older."
+msgstr ""
+"**Update:** lädt die Dateien mit den aktuellen Straßen neu; die alten gehen, bis die neuen vollständig sind. Auch das"
+" Update einer Karte macht das, wenn ihre Routing-Dateien älter sind."
+
+#: docs/guide/maps.md:65
+msgid ""
+"**Not used by any map:** files left over from a removed map. Maps next to each other share files, so removing a map "
+"never deletes them; the bin here does."
+msgstr ""
+"**Not used by any map:** Dateien, die von einer entfernten Karte übrig sind. Benachbarte Karten teilen sich Dateien, "
+"deshalb löscht das Entfernen einer Karte sie nie; der Mülleimer hier schon."
+
+#: docs/guide/maps.md:67
+msgid "USGS 3DEP elevation data for the USA"
+msgstr "USGS-3DEP-Höhendaten für die USA"
+
+#: docs/guide/maps.md:69
+msgid ""
+"When one of your maps reaches into the USA, the elevation card offers the switch **USGS 3DEP for the USA**. With it "
+"on, the US tiles come from the 3D Elevation Program of the U.S. Geological Survey instead of SRTM:"
+msgstr ""
+"Reicht eine deiner Karten in die USA, bietet die Karte mit den Höhendaten den Schalter **USGS 3DEP for the USA**. Ist"
+" er an, kommen die US-Kacheln aus dem 3D Elevation Program des U.S. Geological Survey statt von SRTM:"
+
+#: docs/guide/maps.md:71
+msgid ""
+"**More exact:** bare earth from lidar where available, no tree canopy and no gaps – better hillshading and elevation "
+"profiles that no longer overstate the climb."
+msgstr ""
+"**Genauer:** der nackte Boden, wo es Laserdaten gibt, ohne Baumkronen und ohne Lücken; die Schattierung wird besser, "
+"und das Höhenprofil übertreibt den Anstieg nicht mehr."
+
+#: docs/guide/maps.md:72
+msgid "**Alaska:** more detail north of 60° N, where SRTM ends and the standard data is often coarser."
+msgstr "**Alaska:** mehr Details nördlich von 60° N, wo SRTM endet und die üblichen Daten oft gröber sind."
+
+#: docs/guide/maps.md:73
+msgid ""
+"**Size:** about 20–60 MB per 1° tile instead of 9 MB for SRTM; the buttons show the size. Northstar converts each "
+"tile on the device."
+msgstr ""
+"**Größe:** etwa 20–60 MB pro 1°-Kachel statt 9 MB bei SRTM; die Knöpfe zeigen die Größe. Northstar wandelt jede "
+"Kachel auf dem Gerät um."
+
+#: docs/guide/maps.md:74
+msgid "**Off by default:** tiles without 3DEP data (sea, Canada, Mexico) keep SRTM."
+msgstr "**Anfangs aus:** Kacheln ohne 3DEP-Daten (Meer, Kanada, Mexiko) behalten SRTM."
+

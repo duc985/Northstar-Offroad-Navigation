@@ -1,0 +1,13 @@
+{% extends "furo/page.html" %}
+{#- Language menu above every page: plain HTML, works without JavaScript and leads to the same page in the other language -#}
+{% block content %}
+<details class="language-menu">
+  <summary>🌐 {% for code, name, root in guide_languages if code == guide_language %}{{ name }}{% endfor %}</summary>
+  <ul>
+    {%- for code, name, root in guide_languages %}
+    <li><a href="{{ content_root }}{{ root }}{{ pagename }}.html" lang="{{ code }}" hreflang="{{ code }}"{% if code == guide_language %} aria-current="true"{% endif %}>{{ name }}</a></li>
+    {%- endfor %}
+  </ul>
+</details>
+{{ super() }}
+{% endblock %}

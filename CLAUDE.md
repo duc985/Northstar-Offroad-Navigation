@@ -37,13 +37,14 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
 - CI: `.github/workflows/ci.yml` bei jedem Push (Unit-Tests, Lint, Debug-Build); `device-tests.yml` nur von Hand oder mit dem Label
   `device-tests` am Pull Request.
 - Handbuch: `docs/` (Englisch, Markdown, Sphinx + Furo), gebaut von Read the Docs bei jedem Push auf `main`; lokal
-  `pip install -r docs/requirements.txt`, dann `sphinx-build -W docs docs/_build`. Handbuch-Text und Bilder kommen erst bei der
+  `pip install -r docs/requirements.txt`, dann `sphinx-build -W docs docs/_build`. Deutsch: Texte in `docs/locale/de/LC_MESSAGES/*.po` (englische Zeile geändert = dort nachziehen, `sphinx-build -b gettext docs <pot>` und `sphinx-intl update -p <pot> -d docs/locale -l de`), gebaut mit `GUIDE_LANGUAGE=de` in den Unterordner `de/` (`.readthedocs.yaml`); Release-Texte bleiben Englisch. Handbuch-Text und Bilder kommen erst bei der
   Release-Vorbereitung dran, einmal pro Version: Ändert ein Pull Request etwas, das der Fahrer sieht, nur in dessen Text notieren, was in `docs/guide/`
   und an Bildern nachzuziehen ist. Bilder in `docs/images/` nie von Hand: `screenshots.yml` nimmt sie im Emulator auf und committet die geänderten;
   startet nur mit dem Label `screenshots` am Release-Pull-Request (in dessen Branch) oder von Hand, nie von selbst. Szenen in
   `app/src/androidTest/…/guide/GuideScreenshots.kt` (finden Knöpfe über ihren Text: umbenannte Knöpfe dort nachziehen), Demo-Tracks =
   öffentliche Byways in `androidTest/assets/guide/tracks.txt`. Von Hand sind nur `docs/images/fixed/` (US-Karten, Remote-Schaubild aus `tools/screenshots/remote-dashboard.html`) und
   das Video der Startseite (`docs/_static/features.mp4` mit `features-poster.jpg`, Version steht in der Bildunterschrift in `docs/index.md`).
+  Die Routen in den Bildern sind echt: `tools/guide-screenshots.sh` legt die Routing-Datei von Wales (brouter.de) neben die Karte.
   `docs/screenshots/` gehört zum README. Letztes Kapitel = `docs/more/release-notes.md`: pro Version den Release-Text oben einfügen (ohne Quellcode-/SHA-Zeilen,
   Links ins Handbuch relativ) und "Published" bei der Vorversion nachtragen, falls es fehlt.
 - Nach jeder Änderung an Abhängigkeiten die Checksummen erneuern:

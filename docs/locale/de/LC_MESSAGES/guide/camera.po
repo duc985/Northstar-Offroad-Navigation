@@ -1,0 +1,257 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/guide/camera.md:1
+msgid "Action cameras"
+msgstr "Action-Kameras"
+
+#: docs/guide/camera.md:3
+msgid ""
+"Start and stop your action camera from the map or with the handlebar remote. Northstar talks to the camera by "
+"Bluetooth; the videos stay on the camera."
+msgstr ""
+"Starte und stoppe deine Action-Kamera von der Karte oder mit der Fernbedienung am Lenker. Northstar spricht per "
+"Bluetooth mit der Kamera; die Videos bleiben auf der Kamera."
+
+#: docs/guide/camera.md:5
+msgid "What has been tested"
+msgstr "Was ausprobiert ist"
+
+#: docs/guide/camera.md:8
+msgid ""
+"Tried so far: **Insta360 Ace Pro 2** and **GoPro MAX**. Other models can be added, but may not work. Two cameras at "
+"once have not been tried. Insta360 does not document this connection, so a camera update can change it."
+msgstr ""
+"Bisher ausprobiert: **Insta360 Ace Pro 2** und **GoPro MAX**. Andere Modelle kannst du hinzufügen, sie gehen aber "
+"vielleicht nicht. Zwei Kameras gleichzeitig sind nicht ausprobiert. Insta360 beschreibt diese Verbindung nicht "
+"öffentlich, ein Update der Kamera kann sie also verändern."
+
+#: docs/guide/camera.md:11
+msgid "Setting up"
+msgstr "Einrichten"
+
+#: docs/guide/camera.md:13
+msgid ""
+"**Insta360:** on the camera, switch on **Bluetooth Wakeup** in its settings. Without it, Northstar cannot start a "
+"camera that is asleep."
+msgstr ""
+"**Insta360:** Schalte an der Kamera in den Einstellungen **Bluetooth Wakeup** ein. Ohne das kann Northstar eine "
+"schlafende Kamera nicht starten."
+
+#: docs/guide/camera.md:15
+msgid "**GoPro:** the first time, the camera must be in pairing mode. You find it in the connection menu of the camera."
+msgstr "**GoPro:** Beim ersten Mal muss die Kamera im Kopplungsmodus sein. Du findest ihn im Verbindungsmenü der Kamera."
+
+#: docs/guide/camera.md:17
+msgid "Close the Insta360 or GoPro app on all phones and switch the camera on."
+msgstr "Schließe die Insta360- oder GoPro-App auf allen Handys und schalte die Kamera ein."
+
+#: docs/guide/camera.md:18
+msgid "Open **Settings › Camera** and switch on **Camera control**. Allow “Nearby devices” (Bluetooth) when Android asks."
+msgstr ""
+"Öffne **Settings › Camera** und schalte **Camera control** ein. Erlaube „Geräte in der Nähe“ (Bluetooth), wenn "
+"Android fragt."
+
+#: docs/guide/camera.md:19
+msgid ""
+"Tap **Add camera** and choose your camera. The list says who made each one. Confirm the pairing when Android asks for"
+" it."
+msgstr ""
+"Tippe auf **Add camera** und wähle deine Kamera. In der Liste steht, von welchem Hersteller sie ist. Bestätige die "
+"Kopplung, wenn Android danach fragt."
+
+#: docs/guide/camera.md:20
+msgid "Switch on **Start with remote** for each camera that the handlebar remote should start."
+msgstr "Schalte **Start with remote** bei jeder Kamera ein, die die Fernbedienung starten soll."
+
+#: docs/guide/camera.md:22
+msgid "Camera settings with one camera"
+msgstr "Kamera-Einstellungen mit einer Kamera"
+
+#: docs/guide/camera.md:25
+msgid "Settings › Camera (simulated camera)"
+msgstr "Settings › Camera (simulierte Kamera)"
+
+#: docs/guide/camera.md:28
+msgid "Settings"
+msgstr "Einstellungen (Settings)"
+
+#: docs/guide/camera.md:30
+msgid "**Show on map:** a tile for each camera on the map and the dashboard."
+msgstr "**Show on map:** eine Kachel für jede Kamera auf der Karte und dem Dashboard."
+
+#: docs/guide/camera.md:31
+msgid ""
+"**Keep camera ready:** Northstar stays connected while you ride, so a recording starts faster. This uses more of the "
+"camera's battery, and the maker's app cannot use the camera meanwhile."
+msgstr ""
+"**Keep camera ready:** Northstar bleibt während der Fahrt verbunden, dann startet die Aufnahme schneller. Das kostet "
+"mehr Akku der Kamera, und die App des Herstellers kann die Kamera solange nicht nutzen."
+
+#: docs/guide/camera.md:32
+msgid ""
+"**Remote button for start / stop:** press **A twice**, hold **B**, or **Off**. “A twice” works while the map follows "
+"you and no button is framed. With **B held**, that button no longer saves a waypoint."
+msgstr ""
+"**Remote button for start / stop:** **A twice** (zweimal A), **B held** (B halten) oder **Off**. Zweimal A geht, "
+"solange die Karte dir folgt und kein Knopf gerahmt ist. Mit **B held** speichert diese Taste keinen Wegpunkt mehr."
+
+#: docs/guide/camera.md:34
+msgid "Recording"
+msgstr "Aufnehmen"
+
+#: docs/guide/camera.md:36
+msgid ""
+"Tap the camera's tile, or use the remote button. The remote starts every camera with **Start with remote**. If one of"
+" them is already recording, it stops them all. With the BMW Wonder Wheel, use the tile: the wheel has no movement for"
+" the cameras."
+msgstr ""
+"Tippe auf die Kachel der Kamera oder nimm die Taste der Fernbedienung. Die Fernbedienung startet jede Kamera mit "
+"**Start with remote**. Nimmt eine davon schon auf, stoppt sie alle. Mit dem BMW Wonder Wheel nimmst du die Kachel: "
+"Das Rad hat keine Bewegung für die Kameras."
+
+#: docs/guide/camera.md:38
+msgid "Tile of a camera on the full-screen map"
+msgstr "Kachel einer Kamera auf der Vollbildkarte"
+
+#: docs/guide/camera.md:41
+msgid "The tile of a camera at the lower left (simulated camera)"
+msgstr "Die Kachel einer Kamera unten links (simulierte Kamera)"
+
+#: docs/guide/camera.md:44
+msgid "The tile turns red only when the camera confirms that it is recording. Wait for it before you rely on the video."
+msgstr "Die Kachel wird erst rot, wenn die Kamera die Aufnahme bestätigt. Warte darauf, bevor du dich auf das Video verlässt."
+
+#: docs/guide/camera.md:46
+msgid "Camera"
+msgstr "Kamera"
+
+#: docs/guide/camera.md:46
+msgid "Time until it records"
+msgstr "Zeit, bis sie aufnimmt"
+
+#: docs/guide/camera.md:48
+msgid "Insta360, awake"
+msgstr "Insta360, wach"
+
+#: docs/guide/camera.md:48
+msgid "about 3 seconds"
+msgstr "etwa 3 Sekunden"
+
+#: docs/guide/camera.md:49
+msgid "Insta360, asleep"
+msgstr "Insta360, schläft"
+
+#: docs/guide/camera.md:49
+msgid "about 20 seconds"
+msgstr "etwa 20 Sekunden"
+
+#: docs/guide/camera.md:50
+msgid "GoPro, connected"
+msgstr "GoPro, verbunden"
+
+#: docs/guide/camera.md:50
+msgid "about 1 second"
+msgstr "etwa 1 Sekunde"
+
+#: docs/guide/camera.md:51
+msgid "GoPro, just fallen asleep"
+msgstr "GoPro, gerade eingeschlafen"
+
+#: docs/guide/camera.md:51
+msgid "about 12 seconds"
+msgstr "etwa 12 Sekunden"
+
+#: docs/guide/camera.md:53
+msgid ""
+"Measured with one Ace Pro 2 and one GoPro MAX. Waking a GoPro after a long sleep has not been tried. For a moment you"
+" don't want to miss, start early."
+msgstr ""
+"Gemessen mit einer Ace Pro 2 und einer GoPro MAX. Das Wecken einer GoPro nach langem Schlaf ist nicht ausprobiert. "
+"Starte früh, wenn du einen Moment nicht verpassen willst."
+
+#: docs/guide/camera.md:55
+msgid "What the tile shows"
+msgstr "Was die Kachel zeigt"
+
+#: docs/guide/camera.md:57
+msgid "**Battery:** ready. The level is from the last contact with the camera."
+msgstr "**Akku:** bereit. Der Stand ist vom letzten Kontakt mit der Kamera."
+
+#: docs/guide/camera.md:58
+msgid "**waking … / starting …:** the camera is not recording yet."
+msgstr "**waking … / starting …:** Die Kamera nimmt noch nicht auf."
+
+#: docs/guide/camera.md:59
+msgid "**Red with a time:** recording. Tap to stop."
+msgstr "**Rot mit einer Zeit:** Die Aufnahme läuft. Antippen stoppt sie."
+
+#: docs/guide/camera.md:60
+msgid ""
+"**?:** the connection broke during a recording. The camera may still be recording, so look at it, or tap the tile to "
+"ask it again. The remote button tries to stop the camera then, it does not start it."
+msgstr ""
+"**?:** Die Verbindung ist während der Aufnahme abgerissen. Vielleicht nimmt die Kamera noch auf: Sieh nach oder tippe"
+" auf die Kachel, dann fragt Northstar sie noch einmal. Die Taste der Fernbedienung versucht dann, die Kamera zu "
+"stoppen, sie startet sie nicht."
+
+#: docs/guide/camera.md:61
+msgid ""
+"**not reachable:** the camera was not found. Check that it is close, charged and, with an Insta360, has Bluetooth "
+"Wakeup switched on. After ten seconds the tile goes away. It comes back when **Keep camera ready** finds the camera, "
+"when you try again with the remote, after restarting Northstar, or with **Show** in **Settings › Camera**."
+msgstr ""
+"**not reachable:** Die Kamera wurde nicht gefunden. Prüfe, ob sie nah und geladen ist und bei einer Insta360 "
+"Bluetooth Wakeup eingeschaltet ist. Nach zehn Sekunden verschwindet die Kachel. Sie kommt zurück, wenn **Keep camera "
+"ready** die Kamera findet, wenn du es mit der Fernbedienung noch einmal versuchst, nach einem Neustart von Northstar "
+"oder mit **Show** unter **Settings › Camera**."
+
+#: docs/guide/camera.md:62
+msgid "**not recording:** the camera did not start, for example because its card is full."
+msgstr "**not recording:** Die Kamera hat nicht gestartet, zum Beispiel weil ihre Karte voll ist."
+
+#: docs/guide/camera.md:63
+msgid "**restart camera:** the camera is connected but does not answer. Switch it off and on again."
+msgstr "**restart camera:** Die Kamera ist verbunden, antwortet aber nicht. Schalte sie aus und wieder ein."
+
+#: docs/guide/camera.md:65
+msgid "Using the maker's app as well"
+msgstr "Die App des Herstellers daneben benutzen"
+
+#: docs/guide/camera.md:67
+msgid "The camera works with one device at a time. While the Insta360 or GoPro app is using it, Northstar cannot start it."
+msgstr ""
+"Die Kamera arbeitet immer nur mit einem Gerät. Solange die Insta360- oder GoPro-App sie benutzt, kann Northstar sie "
+"nicht starten."
+
+#: docs/guide/camera.md:69
+msgid ""
+"To watch videos in the app, stop the recording first. With **Keep camera ready** off, Northstar lets the camera go by"
+" itself after each recording."
+msgstr ""
+"Stoppe die Aufnahme, bevor du Videos in der App ansiehst. Ist **Keep camera ready** aus, gibt Northstar die Kamera "
+"nach jeder Aufnahme von selbst frei."
+
+#: docs/guide/camera.md:70
+msgid "After using the app, close it before you ride."
+msgstr "Schließe die App nach dem Benutzen, bevor du losfährst."
+

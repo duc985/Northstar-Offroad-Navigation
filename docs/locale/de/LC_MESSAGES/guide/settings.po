@@ -1,0 +1,638 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 20:31+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/guide/settings.md:1
+msgid "Settings"
+msgstr "Einstellungen (Settings)"
+
+#: docs/guide/settings.md:3
+msgid ""
+"The settings are sorted into categories in a bar on the left: **Dashboard, Map, Tracks, POIs, GPS & Fuel, OBD2, "
+"Remote, Camera, iPhone, LoRa and System**. A tap shows that category on the right; in portrait the bar shows only the"
+" icons. When not all categories fit, an arrow at the bottom of the bar shows that it scrolls. Values are chosen with "
+"large buttons instead of sliders – easy to hit with gloves. The “i” at the top right opens the About page. Changes "
+"are saved at once and kept after a restart."
+msgstr ""
+"Die Einstellungen sind in Bereiche sortiert, links in einer Leiste: **Dashboard, Map, Tracks, POIs, GPS & Fuel, OBD2,"
+" Remote, Camera, iPhone, LoRa und System**. Ein Tipp zeigt den Bereich rechts; im Hochformat zeigt die Leiste nur die"
+" Symbole. Passen nicht alle Bereiche hinein, zeigt ein Pfeil unten, dass du die Leiste schieben kannst. Werte wählst "
+"du mit großen Knöpfen statt Schiebereglern, die du auch mit Handschuhen triffst. Das „i“ oben rechts öffnet die Seite"
+" About. Änderungen werden sofort gespeichert und bleiben nach einem Neustart."
+
+#: docs/guide/settings.md:5
+msgid "Dashboard"
+msgstr "Dashboard"
+
+#: docs/guide/settings.md:7
+#: docs/guide/settings.md:10
+msgid "Dashboard switches and screen orientation"
+msgstr "Schalter für das Dashboard und Ausrichtung des Bildschirms"
+
+#: docs/guide/settings.md:13
+msgid ""
+"**Dashboard:** shows the speed and fuel panels; in landscape on screens of about 7 inches or more, in portrait on "
+"phones too, see [Dashboard in portrait](riding-screens.md#dashboard-in-portrait). When off, portrait shows the map "
+"with a button bar, and landscape shows the map only: tap the map for its buttons, where “Back to dashboard” switches "
+"the panels on again and “Settings” opens the settings."
+msgstr ""
+"**Dashboard:** zeigt Tempo- und Tankfeld; im Querformat auf Bildschirmen ab etwa 7 Zoll, im Hochformat auch auf "
+"Handys, siehe [Dashboard im Hochformat](riding-screens.md#dashboard-in-portrait). Ist es aus, zeigt das Hochformat "
+"die Karte mit einer Knopfleiste und das Querformat nur die Karte: Tippe auf die Karte für ihre Knöpfe; dort schaltet "
+"„Back to dashboard“ die Felder wieder ein, und „Settings“ öffnet die Einstellungen."
+
+#: docs/guide/settings.md:14
+msgid ""
+"**Status bar:** a thin bar at the very top with battery, clock, sunset, GPS, altitude and the Bluetooth devices, see "
+"[Status line](riding-screens.md#status-line)."
+msgstr ""
+"**Status bar:** eine dünne Zeile ganz oben mit Akku, Uhr, Sonnenuntergang, GPS, Höhe und den Bluetooth-Geräten, siehe"
+" [Statuszeile](riding-screens.md#status-line)."
+
+#: docs/guide/settings.md:15
+msgid ""
+"**Screen orientation:** Auto, Landscape (default) or Portrait, and “Turn by 180°”, see [Screen orientation](riding-"
+"screens.md#screen-orientation)."
+msgstr ""
+"**Screen orientation:** Auto, Landscape (Standard) oder Portrait und „Turn by 180°“, siehe [Ausrichtung des "
+"Bildschirms](riding-screens.md#screen-orientation)."
+
+#: docs/guide/settings.md:16
+msgid ""
+"**Apps dashboard:** adds a second dashboard, in portrait a page, with your favourite apps and a widget, see [Apps "
+"dashboard](riding-screens.md#apps-dashboard)."
+msgstr ""
+"**Apps dashboard:** ein zweites Dashboard, im Hochformat eine Seite, mit deinen Lieblings-Apps und einem Widget, "
+"siehe [Apps-Dashboard](riding-screens.md#apps-dashboard)."
+
+#: docs/guide/settings.md:18
+msgid "Settings in portrait"
+msgstr "Einstellungen im Hochformat"
+
+#: docs/guide/settings.md:22
+msgid "Settings in portrait: the bar on the left shows only the icons"
+msgstr "Einstellungen im Hochformat: Die Leiste links zeigt nur die Symbole"
+
+#: docs/guide/settings.md:25
+msgid "Map"
+msgstr "Karte (Map)"
+
+#: docs/guide/settings.md:27
+msgid "Map settings with theme buttons and the map pages"
+msgstr "Karten-Einstellungen mit den Knöpfen für das Thema und den Kartenseiten"
+
+#: docs/guide/settings.md:30
+msgid "Theme buttons and the map pages"
+msgstr "Knöpfe für das Thema und die Kartenseiten"
+
+#: docs/guide/settings.md:33
+msgid ""
+"**Map type & theme:** large buttons for Offroad, Gravel, City and Motorider; “More …” opens all themes and the "
+"import. Download maps and Installed maps & terrain open the pages described in [](maps.md)."
+msgstr ""
+"**Map type & theme:** große Knöpfe für Offroad, Gravel, City und Motorider; „More …“ öffnet alle Themen und den "
+"Import. „Download maps“ und „Installed maps & terrain“ öffnen die Seiten, die unter [](maps.md) beschrieben sind."
+
+#: docs/guide/settings.md:34
+msgid "**Map size:** enlarges the whole map: roads, symbols, names and tracks."
+msgstr "**Map size:** vergrößert die ganze Karte: Straßen, Symbole, Namen und Tracks."
+
+#: docs/guide/settings.md:35
+msgid "**Label size:** enlarges only the names, on top of the map size."
+msgstr "**Label size:** vergrößert nur die Namen, zusätzlich zur Kartengröße."
+
+#: docs/guide/settings.md:36
+msgid ""
+"**Crosshair off after:** time until a map moved by hand returns to your position (Off, 10, 30 or 60 s). A track, POI "
+"or search result you had shown stays while you stand; riding, the map returns after half a minute at the earliest."
+msgstr ""
+"**Crosshair off after:** die Zeit, bis eine von Hand verschobene Karte zu deiner Position zurückkehrt (Off, 10, 30 "
+"oder 60 s). Ein Track, POI oder Suchtreffer, den du dir zeigen lässt, bleibt im Stand; beim Fahren kehrt die Karte "
+"frühestens nach einer halben Minute zurück."
+
+#: docs/guide/settings.md:37
+msgid "**Night mode:** off, on, or automatic at sunset and sunrise."
+msgstr "**Night mode:** aus, an oder automatisch bei Sonnenuntergang und Sonnenaufgang."
+
+#: docs/guide/settings.md:39
+#: docs/guide/settings.md:42
+msgid "Map and label size, crosshair and night mode"
+msgstr "Größe von Karte und Namen, Fadenkreuz und Nachtmodus"
+
+#: docs/guide/settings.md:45
+msgid "**Accent color:** Ice blue, Rally Red, Enduro Orange or Trail Green for menus, buttons and the cards on the map."
+msgstr ""
+"**Accent color:** Ice blue, Rally Red, Enduro Orange oder Trail Green für Menüs, Knöpfe und die Karten auf der "
+"Landkarte."
+
+#: docs/guide/settings.md:46
+msgid ""
+"**Look:** Flat, **Raised** (default: shadows and a light edge, buttons look like real keys) or Glass (see-through "
+"over the map)."
+msgstr ""
+"**Look:** Flat, **Raised** (Standard: Schatten und helle Kante, Knöpfe sehen aus wie echte Tasten) oder Glass (die "
+"Karte scheint durch)."
+
+#: docs/guide/settings.md:48
+#: docs/guide/settings.md:51
+msgid "Accent color, look and display options"
+msgstr "Akzentfarbe, Look und Anzeige-Optionen"
+
+#: docs/guide/settings.md:54
+msgid ""
+"**Speed card:** large speed display at the top left of the map. It shows on the map; the dashboard has its own speed "
+"panel."
+msgstr ""
+"**Speed card:** große Tempoanzeige oben links auf der Karte. Sie erscheint auf der Karte; das Dashboard hat ein "
+"eigenes Tempofeld."
+
+#: docs/guide/settings.md:55
+msgid ""
+"**Elevation:** elevation profile of the track ahead, at the bottom right of the full-screen map while you follow a "
+"track."
+msgstr "**Elevation:** Höhenprofil des Tracks vor dir, unten rechts auf der Vollbildkarte, solange du einem Track folgst."
+
+#: docs/guide/settings.md:56
+msgid ""
+"**Track overview:** small map with the whole track, in the same place. Elevation and overview share it: switching one"
+" on switches the other off. Neither is shown on the dashboards’ map or on a phone held sideways."
+msgstr ""
+"**Track overview:** kleine Karte mit dem ganzen Track, an derselben Stelle. Beide teilen sich den Platz: Schaltest du"
+" eines ein, geht das andere aus. Auf der Karte der Dashboards und auf einem quer gehaltenen Handy erscheint keines "
+"von beiden."
+
+#: docs/guide/settings.md:57
+msgid ""
+"**Auto-zoom:** shows more of the way ahead the faster you ride. Below 30 km/h (19 mph) the map is as close as while "
+"standing, then it gets wider in three steps, at 30, 55 and 75 km/h (19, 34 and 47 mph). It glides from one step to "
+"the next and waits two seconds, so that a short touch of the brakes changes nothing. Your own zoom steps are kept as "
+"an offset."
+msgstr ""
+"**Auto-zoom:** zeigt mehr vom Weg, je schneller du fährst. Unter 30 km/h (19 mph) ist die Karte so nah wie im Stand, "
+"dann wird sie in drei Stufen weiter, bei 30, 55 und 75 km/h (19, 34 und 47 mph). Sie gleitet von einer Stufe zur "
+"nächsten und wartet zwei Sekunden, damit kurzes Anbremsen nichts ändert. Deine eigenen Zoomschritte bleiben als "
+"Abstand dazu erhalten."
+
+#: docs/guide/settings.md:58
+msgid "**High contrast:** stronger colors for bright sunlight."
+msgstr "**High contrast:** kräftigere Farben bei hellem Sonnenlicht."
+
+#: docs/guide/settings.md:59
+msgid ""
+"**Map POIs:** shows the POIs of the map itself (fuel, food, lodging …). The gear opens the [choice of categories"
+"](#map-poi-categories)."
+msgstr ""
+"**Map POIs:** zeigt die POIs der Karte selbst (Tankstellen, Essen, Unterkunft …). Das Zahnrad öffnet die [Auswahl der"
+" Kategorien](#map-poi-categories)."
+
+#: docs/guide/settings.md:60
+msgid "**US public lands** and **UK byways:** see [](overlays.md)."
+msgstr "**US public lands** und **UK byways:** siehe [](overlays.md)."
+
+#: docs/guide/settings.md:62
+msgid "Tracks"
+msgstr "Tracks"
+
+#: docs/guide/settings.md:64
+#: docs/guide/settings.md:67
+msgid "Line width, opacity, color and track by surface"
+msgstr "Linienbreite, Deckkraft, Farbe und Track nach Untergrund"
+
+#: docs/guide/settings.md:70
+msgid "**Line width and Opacity:** change how tracks are drawn, in steps; lower opacity lets the map shine through."
+msgstr ""
+"**Line width und Opacity:** ändern in Stufen, wie Tracks gezeichnet werden; bei weniger Deckkraft scheint die Karte "
+"durch."
+
+#: docs/guide/settings.md:71
+msgid ""
+"**Color:** one color for all tracks, or “Auto”. With “Auto”, a track gets the color stored in its GPX file (for "
+"example by Garmin BaseCamp); without one, each file gets a color, which it keeps when others are added or deleted. A "
+"color chosen for a single track in its [track information](tracks-and-pois.md#track-information) comes first. Light "
+"colors such as yellow get a dark edge, so they stand out from the roads of the map."
+msgstr ""
+"**Color:** eine Farbe für alle Tracks oder „Auto“. Mit „Auto“ bekommt ein Track die Farbe aus seiner GPX-Datei (zum "
+"Beispiel von Garmin BaseCamp); ohne eine bekommt jede Datei eine Farbe, die sie behält, wenn andere dazukommen oder "
+"gelöscht werden. Eine Farbe, die du in der [Track-Info](tracks-and-pois.md#track-information) für einen einzelnen "
+"Track wählst, geht vor. Helle Farben wie Gelb bekommen einen dunklen Rand, damit sie sich von den Straßen der Karte "
+"abheben."
+
+#: docs/guide/settings.md:72
+msgid ""
+"**Track by surface:** shows on all visible tracks where they leave the asphalt: blocks in yellow for gravel, brown "
+"for unpaved and red for trail, with the color of the track between them. Paved stretches keep the color of the track."
+" The surface comes from the installed maps; reading it takes a moment for each new track and is then remembered."
+msgstr ""
+"**Track by surface:** zeigt auf allen sichtbaren Tracks, wo sie den Asphalt verlassen: gelbe Blöcke für Schotter, "
+"braune für unbefestigt und rote für Pfade, dazwischen die Farbe des Tracks. Asphaltstücke behalten die Farbe des "
+"Tracks. Der Untergrund kommt aus den installierten Karten; das Lesen dauert bei jedem neuen Track einen Moment und "
+"wird dann gespeichert."
+
+#: docs/guide/settings.md:74
+msgid "Track with colored blocks off the asphalt"
+msgstr "Track mit farbigen Blöcken neben dem Asphalt"
+
+#: docs/guide/settings.md:77
+msgid "“Track by surface”: colored blocks where a track leaves the asphalt"
+msgstr "„Track by surface“: farbige Blöcke, wo ein Track den Asphalt verlässt"
+
+#: docs/guide/settings.md:80
+msgid ""
+"**While following, what is left:** switches the trip box on the dashboard's map on or off, and chooses what it shows "
+"there and on the full map: the bar, the distance left on unpaved ways, and the arrival. All are on at the start. See "
+"[The trip box](navigation.md#the-trip-box)."
+msgstr ""
+"**While following, what is left:** schaltet die Fahrt-Box auf der Karte des Dashboards ein oder aus und wählt, was "
+"sie dort und auf der Vollbildkarte zeigt: den Balken, die restliche unbefestigte Strecke und die Ankunft. Am Anfang "
+"ist alles an. Siehe [Die Fahrt-Box](navigation.md#the-trip-box)."
+
+#: docs/guide/settings.md:82
+msgid "POIs"
+msgstr "POIs"
+
+#: docs/guide/settings.md:84
+#: docs/guide/settings.md:87
+msgid "Color of your own POIs and the symbols in use"
+msgstr "Farbe deiner eigenen POIs und die benutzten Symbole"
+
+#: docs/guide/settings.md:90
+msgid "**Symbol size:** applies to your own POIs and those of the map."
+msgstr "**Symbol size:** gilt für deine eigenen POIs und die der Karte."
+
+#: docs/guide/settings.md:91
+msgid "**Color of your own POIs:** a color named in the GPX symbol (e.g. “Flag, Blue”) takes priority."
+msgstr "**Color of your own POIs:** Eine Farbe im Namen des GPX-Symbols (z. B. „Flag, Blue“) geht vor."
+
+#: docs/guide/settings.md:92
+msgid "**Symbols:** follow the GPX symbol name, e.g. the standard Garmin names “Gas Station”, “Campground”, “Restaurant”."
+msgstr ""
+"**Symbols:** richten sich nach dem Namen des GPX-Symbols, z. B. den Garmin-Namen „Gas Station“, „Campground“, "
+"„Restaurant“."
+
+#: docs/guide/settings.md:94
+msgid "Map POI categories"
+msgstr "Kategorien der Karten-POIs"
+
+#: docs/guide/settings.md:96
+msgid "The gear on the Map POIs tile (Settings › Map) opens this window. Choose which POIs the map shows and tap Apply."
+msgstr ""
+"Das Zahnrad an der Kachel Map POIs (Settings › Map) öffnet dieses Fenster. Wähle, welche POIs die Karte zeigt, und "
+"tippe auf Apply."
+
+#: docs/guide/settings.md:98
+#: docs/guide/settings.md:101
+msgid "Categories of the map POIs"
+msgstr "Kategorien der Karten-POIs"
+
+#: docs/guide/settings.md:104
+msgid "GPS and Fuel"
+msgstr "GPS und Tank (GPS & Fuel)"
+
+#: docs/guide/settings.md:106
+#: docs/guide/settings.md:109
+msgid "GPS options, tank size and consumption"
+msgstr "GPS-Optionen, Tankgröße und Verbrauch"
+
+#: docs/guide/settings.md:112
+msgid "**GPS in the status bar:** shows signal and accuracy in the status bar."
+msgstr "**GPS in the status bar:** zeigt Signal und Genauigkeit in der Statuszeile."
+
+#: docs/guide/settings.md:113
+msgid ""
+"**Compass when standing:** turns the map before you ride off, as long as there is no riding direction yet. Once you "
+"have ridden, the map keeps its direction at every stop, because metal and magnets near the device can mislead a "
+"compass. The device needs a compass."
+msgstr ""
+"**Compass when standing:** dreht die Karte, bevor du losfährst, solange es noch keine Fahrtrichtung gibt. Bist du "
+"gefahren, behält die Karte bei jedem Halt ihre Richtung, weil Metall und Magnete in der Nähe einen Kompass täuschen "
+"können. Das Gerät braucht einen Kompass."
+
+#: docs/guide/settings.md:114
+msgid ""
+"**Tank size and Consumption:** the basis for fuel left and range on the dashboard. Enter the values of your "
+"motorcycle."
+msgstr ""
+"**Tank size und Consumption:** die Grundlage für Sprit und Reichweite auf dem Dashboard. Trag die Werte deines "
+"Motorrads ein."
+
+#: docs/guide/settings.md:115
+msgid "**Filled up:** tap it after filling up; it asks first. Northstar then reckons with a full tank."
+msgstr "**Filled up:** Tippe nach dem Volltanken darauf; es fragt zuerst nach. Northstar rechnet dann mit vollem Tank."
+
+#: docs/guide/settings.md:117
+msgid "With **Fuel: Gallons** under Units, tank size and consumption are shown in US gallons and mpg."
+msgstr "Mit **Fuel: Gallons** unter Units stehen Tankgröße und Verbrauch in US-Gallonen und mpg da."
+
+#: docs/guide/settings.md:119
+msgid "OBD2"
+msgstr "OBD2"
+
+#: docs/guide/settings.md:121
+#: docs/guide/settings.md:124
+msgid "OBD2 adapter, coolant warning and Max RPM"
+msgstr "OBD2-Adapter, Kühlwasser-Warnung und höchste Drehzahl"
+
+#: docs/guide/settings.md:127
+msgid ""
+"**OBD2 adapter:** switches the connection to a classic Bluetooth adapter (ELM327) on or off: rpm, coolant "
+"temperature, battery voltage and fault codes. Only when this or the WunderLINQ is on does the dashboard have a rev "
+"bar and engine values. While it is on, “OBD2” appears in the status line, blue when the adapter is connected. The rev"
+" bar on the dashboard also leads here with a tap."
+msgstr ""
+"**OBD2 adapter:** schaltet die Verbindung zu einem Adapter mit klassischem Bluetooth (ELM327) ein oder aus: Drehzahl,"
+" Kühlwassertemperatur, Batteriespannung und Fehlercodes. Nur wenn er oder die WunderLINQ an ist, hat das Dashboard "
+"eine Drehzahlleiste und Motorwerte. Solange er an ist, steht „OBD2“ in der Statuszeile, blau bei verbundenem Adapter."
+" Auch ein Tipp auf die Drehzahlleiste führt hierher."
+
+#: docs/guide/settings.md:128
+msgid "**Adapter:** chooses the adapter."
+msgstr "**Adapter:** wählt den Adapter."
+
+#: docs/guide/settings.md:129
+msgid "**WunderLINQ (BMW):** takes the engine values from the WunderLINQ app instead of an adapter."
+msgstr "**WunderLINQ (BMW):** nimmt die Motorwerte aus der WunderLINQ-App statt von einem Adapter."
+
+#: docs/guide/settings.md:130
+msgid "**Coolant warning:** the temperature from which the coolant is red and blinks on the dashboard, or Off."
+msgstr "**Coolant warning:** die Temperatur, ab der das Kühlwasser auf dem Dashboard rot ist und blinkt, oder Off."
+
+#: docs/guide/settings.md:131
+msgid "**Max RPM:** the end of the rev bar. Set it to the rev limit of your engine."
+msgstr "**Max RPM:** das Ende der Drehzahlleiste. Stell die Höchstdrehzahl deines Motors ein."
+
+#: docs/guide/settings.md:133
+msgid ""
+"How to pair and choose the adapter, and how to use a WunderLINQ X instead, is described under "
+"[Devices](devices.md#obd2-adapter)."
+msgstr ""
+"Wie du den Adapter koppelst und auswählst und wie du stattdessen eine WunderLINQ X benutzt, steht unter "
+"[Geräte](devices.md#obd2-adapter)."
+
+#: docs/guide/settings.md:135
+msgid "Remote"
+msgstr "Fernbedienung (Remote)"
+
+#: docs/guide/settings.md:137
+msgid "Remote settings with the functions of the keys"
+msgstr "Einstellungen der Fernbedienung mit den Funktionen der Tasten"
+
+#: docs/guide/settings.md:140
+msgid "Functions of the keys"
+msgstr "Funktionen der Tasten"
+
+#: docs/guide/settings.md:143
+msgid "**Handlebar remote:** switches the remote on or off."
+msgstr "**Handlebar remote:** schaltet die Fernbedienung ein oder aus."
+
+#: docs/guide/settings.md:144
+msgid "**BMW Wonder Wheel (WunderLINQ):** the wheel of a BMW takes the place of all other remotes."
+msgstr "**BMW Wonder Wheel (WunderLINQ):** Das Rad einer BMW ersetzt alle anderen Fernbedienungen."
+
+#: docs/guide/settings.md:145
+msgid "**Functions:** tap one, then press the button that should do it."
+msgstr "**Funktionen:** Tippe eine an und drücke dann die Taste, die sie auslösen soll."
+
+#: docs/guide/settings.md:146
+msgid "**Key monitor:** lists what the remote sends while this page is open."
+msgstr "**Key monitor:** listet auf, was die Fernbedienung sendet, solange diese Seite offen ist."
+
+#: docs/guide/settings.md:148
+msgid ""
+"Connecting, teaching and using a remote is described under [Devices](devices.md#remote-controller), all buttons are "
+"on [one page to print](remote-buttons.md)."
+msgstr ""
+"Verbinden, Anlernen und Benutzen einer Fernbedienung stehen unter [Geräte](devices.md#remote-controller), alle Tasten"
+" auf [einer Seite zum Ausdrucken](remote-buttons.md)."
+
+#: docs/guide/settings.md:150
+msgid "Camera"
+msgstr "Kamera"
+
+#: docs/guide/settings.md:152
+msgid ""
+"The **Camera control** switch is off by default. Switched on, this section has your cameras, **Add camera** and the "
+"button of the remote. Everything about it is described in [](camera.md)."
+msgstr ""
+"Der Schalter **Camera control** ist anfangs aus. Eingeschaltet findest du hier deine Kameras, **Add camera** und die "
+"Taste der Fernbedienung. Alles dazu steht unter [](camera.md)."
+
+#: docs/guide/settings.md:154
+msgid "Camera settings with one camera"
+msgstr "Kamera-Einstellungen mit einer Kamera"
+
+#: docs/guide/settings.md:157
+msgid "Camera control with one camera (simulated)"
+msgstr "Kamerasteuerung mit einer Kamera (simuliert)"
+
+#: docs/guide/settings.md:160
+msgid "iPhone"
+msgstr "iPhone"
+
+#: docs/guide/settings.md:162
+msgid ""
+"The **iPhone messages** switch is off by default. Switched on, this section connects your iPhone and lets you choose "
+"what is shown. Everything about it is described in [](iphone.md)."
+msgstr ""
+"Der Schalter **iPhone messages** ist anfangs aus. Eingeschaltet verbindest du hier dein iPhone und wählst, was "
+"erscheint. Alles dazu steht unter [](iphone.md)."
+
+#: docs/guide/settings.md:164
+msgid "iPhone settings, no iPhone connected yet"
+msgstr "iPhone-Einstellungen, noch kein iPhone verbunden"
+
+#: docs/guide/settings.md:167
+msgid "iPhone messages switched on, no iPhone connected yet"
+msgstr "iPhone messages eingeschaltet, noch kein iPhone verbunden"
+
+#: docs/guide/settings.md:170
+msgid "LoRa"
+msgstr "LoRa"
+
+#: docs/guide/settings.md:172
+msgid ""
+"The **LoRa group ride** switch is off by default. Switched on, this section shows your node, your group, the LoRa "
+"users nearby and the settings of the group ride. How to ride with it is described in [](group-ride.md)."
+msgstr ""
+"Der Schalter **LoRa group ride** ist anfangs aus. Eingeschaltet zeigt dieser Bereich dein LoRa-Gerät, deine Gruppe, "
+"die LoRa-Nutzer in der Nähe und die Einstellungen der Gruppenfahrt. Wie du damit fährst, steht unter [](group-"
+"ride.md)."
+
+#: docs/guide/settings.md:174
+msgid "LoRa settings, switched on"
+msgstr "LoRa-Einstellungen, eingeschaltet"
+
+#: docs/guide/settings.md:177
+msgid "LoRa group ride switched on, no node chosen yet"
+msgstr "LoRa group ride eingeschaltet, noch kein Gerät gewählt"
+
+#: docs/guide/settings.md:180
+msgid "Units"
+msgstr "Einheiten (Units)"
+
+#: docs/guide/settings.md:182
+msgid "Units of distance, temperature, time and fuel"
+msgstr "Einheiten für Strecke, Temperatur, Zeit und Sprit"
+
+#: docs/guide/settings.md:185
+msgid "Distance, temperature, time and fuel"
+msgstr "Strecke, Temperatur, Zeit und Sprit"
+
+#: docs/guide/settings.md:188
+msgid "**Distance and speed:** Automatic, kilometers or miles."
+msgstr "**Distance and speed:** automatisch, Kilometer oder Meilen."
+
+#: docs/guide/settings.md:189
+msgid "**Temperature:** Automatic, °C or °F."
+msgstr "**Temperature:** automatisch, °C oder °F."
+
+#: docs/guide/settings.md:190
+msgid "**Time:** Automatic, 24-hour (18:00) or 12-hour (6:00 PM) clock."
+msgstr "**Time:** automatisch, 24 Stunden (18:00) oder 12 Stunden (6:00 PM)."
+
+#: docs/guide/settings.md:191
+msgid "**Fuel:** Automatic, liters (L/100 km) or US gallons (mpg)."
+msgstr "**Fuel:** automatisch, Liter (L/100 km) oder US-Gallonen (mpg)."
+
+#: docs/guide/settings.md:193
+msgid ""
+"“Automatic” follows the device: the region for distance and temperature, the 24-hour setting of the device for the "
+"clock, and US gallons only for the US system (not UK). After a change the screen is built again. Tank values are "
+"always stored in liters; in gallons the buttons step by 0.1 gal and 1 mpg."
+msgstr ""
+"„Automatic“ richtet sich nach dem Gerät: nach der Region bei Strecke und Temperatur, nach der 24-Stunden-Einstellung "
+"bei der Uhr, und US-Gallonen gibt es nur beim US-System (nicht UK). Nach einer Änderung wird der Bildschirm neu "
+"aufgebaut. Tankwerte werden immer in Litern gespeichert; bei Gallonen gehen die Knöpfe in Schritten von 0,1 gal und 1"
+" mpg."
+
+#: docs/guide/settings.md:195
+msgid "Dashboard with US units"
+msgstr "Dashboard mit US-Einheiten"
+
+#: docs/guide/settings.md:198
+msgid "Dashboard with US units: miles, mph, 12-hour clock and gallons"
+msgstr "Dashboard mit US-Einheiten: Meilen, mph, 12-Stunden-Uhr und Gallonen"
+
+#: docs/guide/settings.md:201
+msgid "System"
+msgstr "System"
+
+#: docs/guide/settings.md:203
+#: docs/guide/settings.md:206
+msgid "Functions, settings file, trip history, About"
+msgstr "Functions, Einstellungsdatei, Trip-Verlauf, About"
+
+#: docs/guide/settings.md:209
+msgid ""
+"**Functions:** opens the page for riding aids and extra functions, see [](functions.md). The row counts the riding "
+"aids and the modules that are on."
+msgstr ""
+"**Functions:** öffnet die Seite für Fahrhilfen und Zusatzfunktionen, siehe [](functions.md). Die Zeile zählt, wie "
+"viele Fahrhilfen und Module an sind."
+
+#: docs/guide/settings.md:210
+msgid ""
+"**Auto-save settings:** keeps a file with your settings in the sync folder, see [below](#your-settings-are-kept). The"
+" line shows when it was last saved, or why not. Without a sync folder it says “Settings are not backed up”."
+msgstr ""
+"**Auto-save settings:** hält eine Datei mit deinen Einstellungen im Sync-Ordner aktuell, siehe [unten](#your-"
+"settings-are-kept). Die Zeile zeigt, wann zuletzt gespeichert wurde oder warum nicht. Ohne Sync-Ordner steht dort "
+"„Settings are not backed up“."
+
+#: docs/guide/settings.md:211
+msgid ""
+"**Load settings:** reads a settings file you choose, for example from another device. Northstar names the file and "
+"asks, then restarts with its settings. Trip 1, Trip 2 and the fuel level stay as they are."
+msgstr ""
+"**Load settings:** liest eine Einstellungsdatei, die du auswählst, zum Beispiel von einem anderen Gerät. Northstar "
+"nennt die Datei, fragt nach und startet dann mit ihren Einstellungen neu. Trip 1, Trip 2 und der Tankstand bleiben, "
+"wie sie sind."
+
+#: docs/guide/settings.md:212
+msgid ""
+"**Trip history:** the values of Trip 1 and Trip 2 at every start and every reset. It helps to find out why a trip is "
+"suddenly lower. It contains times and distances, no places, and stays on the device until you share it."
+msgstr ""
+"**Trip history:** die Werte von Trip 1 und Trip 2 bei jedem Start und jedem Zurücksetzen. Damit findest du heraus, "
+"warum ein Trip plötzlich niedriger ist. Der Verlauf enthält Zeiten und Strecken, keine Orte, und bleibt auf dem "
+"Gerät, bis du ihn teilst."
+
+#: docs/guide/settings.md:213
+msgid "**Crash report:** only there after Northstar has crashed, see [](../more/crash-reports.md)."
+msgstr "**Crash report:** nur da, wenn Northstar abgestürzt ist, siehe [](../more/crash-reports.md)."
+
+#: docs/guide/settings.md:214
+msgid "**About Northstar:** version, licenses and map attribution."
+msgstr "**About Northstar:** Version, Lizenzen und Quellen der Karten."
+
+#: docs/guide/settings.md:216
+msgid "Your settings are kept"
+msgstr "Deine Einstellungen bleiben erhalten"
+
+#: docs/guide/settings.md:218
+msgid ""
+"Northstar keeps your settings in a file in the [sync folder](tracks-and-pois.md#gpx-page), so that they come back "
+"after a new installation. There is nothing to tap."
+msgstr ""
+"Northstar hält deine Einstellungen in einer Datei im [Sync-Ordner](tracks-and-pois.md#gpx-page), damit sie nach einer"
+" Neuinstallation wiederkommen. Du musst nichts antippen."
+
+#: docs/guide/settings.md:220
+msgid "**Saved by itself:** a few seconds after every change, and when you leave Northstar."
+msgstr "**Speichert von selbst:** ein paar Sekunden nach jeder Änderung und wenn du Northstar verlässt."
+
+#: docs/guide/settings.md:221
+msgid "**Read at every start:** only if the file is newer than the settings in the app. Northstar then restarts once."
+msgstr ""
+"**Wird bei jedem Start gelesen:** nur, wenn die Datei neuer ist als die Einstellungen in der App. Northstar startet "
+"dann einmal neu."
+
+#: docs/guide/settings.md:222
+msgid "**One file per device:** `northstar-settings <device> <code>.json`. Tablet and phone can share a folder."
+msgstr "**Eine Datei pro Gerät:** `northstar-settings <device> <code>.json`. Tablet und Handy können sich einen Ordner teilen."
+
+#: docs/guide/settings.md:223
+msgid ""
+"**After a new installation:** choose the same sync folder again. Northstar finds its file and restarts with your "
+"settings. The trips start at zero then, and the tank counts as full."
+msgstr ""
+"**Nach einer Neuinstallation:** Wähle wieder denselben Sync-Ordner. Northstar findet seine Datei und startet mit "
+"deinen Einstellungen neu. Die Trips beginnen dann bei null, und der Tank gilt als voll."
+
+#: docs/guide/settings.md:224
+msgid "**On a new device:** choose the sync folder. Northstar asks whether to use the settings it finds there."
+msgstr ""
+"**Auf einem neuen Gerät:** Wähle den Sync-Ordner. Northstar fragt, ob es die Einstellungen nehmen soll, die es dort "
+"findet."
+
+#: docs/guide/settings.md:226
+msgid ""
+"What you have to do again yourself: download maps, elevation data, overlays and imported map themes; allow the "
+"permissions; pair the OBD2 adapter, GoPro, iPhone and LoRa node; choose the widget; and set the colors of single "
+"tracks and which tracks are hidden."
+msgstr ""
+"Das musst du selbst noch einmal machen: Karten, Höhendaten, Overlays und importierte Kartenthemen laden; die "
+"Berechtigungen erlauben; OBD2-Adapter, GoPro, iPhone und LoRa-Gerät koppeln; das Widget wählen; und die Farben "
+"einzelner Tracks setzen und Tracks ausblenden."
+
+#: docs/guide/settings.md:229
+msgid "Keep the file to yourself. It contains your key for online routing and the members of your LoRa group."
+msgstr "Gib die Datei nicht weiter. Sie enthält deinen Schlüssel fürs Online-Routing und die Mitglieder deiner LoRa-Gruppe."
+

@@ -1,6 +1,6 @@
 # Settings
 
-The settings are sorted into categories in a bar on the left: **Dashboard, Map, Tracks, POIs, GPS & Fuel, OBD2, Remote, LoRa and System**. A tap shows that category on the right; in portrait the bar shows only the icons. When not all categories fit, an arrow at the bottom of the bar shows that it scrolls. Values are chosen with large buttons instead of sliders – easy to hit with gloves. The “i” at the top right opens the About page. Changes are saved at once and kept after a restart.
+The settings are sorted into categories in a bar on the left: **Dashboard, Map, Tracks, POIs, GPS & Fuel, OBD2, Remote, Camera, iPhone, LoRa and System**. A tap shows that category on the right; in portrait the bar shows only the icons. When not all categories fit, an arrow at the bottom of the bar shows that it scrolls. Values are chosen with large buttons instead of sliders – easy to hit with gloves. The “i” at the top right opens the About page. Changes are saved at once and kept after a restart.
 
 ## Dashboard
 
@@ -52,9 +52,9 @@ Accent color, look and display options
 ```
 
 - **Speed card:** large speed display at the top left of the map. It shows on the map; the dashboard has its own speed panel.
-- **Elevation:** elevation profile of the track ahead, on the map while you follow a track.
-- **Track overview:** small map with the whole track at the bottom left. It steps aside where the other cards leave no room for it.
-- **Auto-zoom:** shows more of the way ahead the faster you ride. Below 30 km/h (19 mph) the map is as close as while standing, then it gets wider in three steps, at 30, 55 and 75 km/h (19, 34 and 47 mph). It glides from one step to the next and waits a few seconds, so that braking for a bend changes nothing. Your own zoom steps are kept as an offset.
+- **Elevation:** elevation profile of the track ahead, at the bottom right of the full-screen map while you follow a track.
+- **Track overview:** small map with the whole track, in the same place. Elevation and overview share it: switching one on switches the other off. Neither is shown on the dashboards’ map or on a phone held sideways.
+- **Auto-zoom:** shows more of the way ahead the faster you ride. Below 30 km/h (19 mph) the map is as close as while standing, then it gets wider in three steps, at 30, 55 and 75 km/h (19, 34 and 47 mph). It glides from one step to the next and waits two seconds, so that a short touch of the brakes changes nothing. Your own zoom steps are kept as an offset.
 - **High contrast:** stronger colors for bright sunlight.
 - **Map POIs:** shows the POIs of the map itself (fuel, food, lodging …). The gear opens the [choice of categories](#map-poi-categories).
 - **US public lands** and **UK byways:** see [](overlays.md).
@@ -77,7 +77,7 @@ Line width, opacity, color and track by surface
 “Track by surface”: colored blocks where a track leaves the asphalt
 ```
 
-- **While following, what is left:** switches the card on the dashboard's map on or off, and chooses what it and the card on the full map show: the bar, the distance left on unpaved and paved, and the arrival. All are on at the start. See [What is left, paved and unpaved](navigation.md#what-is-left-paved-and-unpaved).
+- **While following, what is left:** switches the trip box on the dashboard's map on or off, and chooses what it shows there and on the full map: the bar, the distance left on unpaved ways, and the arrival. All are on at the start. See [The trip box](navigation.md#the-trip-box).
 
 ## POIs
 
@@ -112,7 +112,7 @@ GPS options, tank size and consumption
 - **GPS in the status bar:** shows signal and accuracy in the status bar.
 - **Compass when standing:** turns the map before you ride off, as long as there is no riding direction yet. Once you have ridden, the map keeps its direction at every stop, because metal and magnets near the device can mislead a compass. The device needs a compass.
 - **Tank size and Consumption:** the basis for fuel left and range on the dashboard. Enter the values of your motorcycle.
-- **Reset:** sets the distance since the last fill-up to zero.
+- **Filled up:** tap it after filling up; it asks first. Northstar then reckons with a full tank.
 
 With **Fuel: Gallons** under Units, tank size and consumption are shown in US gallons and mpg.
 
@@ -124,27 +124,15 @@ With **Fuel: Gallons** under Units, tank size and consumption are shown in US ga
 OBD2 adapter, coolant warning and Max RPM
 ```
 
-- **OBD2 adapter:** switches the connection to a classic Bluetooth adapter (ELM327) on or off: rpm, coolant temperature, battery voltage and fault codes. While it is on, “OBD2” appears in the status line, blue when the adapter is connected. The rev bar on the dashboard also leads here with a tap.
+- **OBD2 adapter:** switches the connection to a classic Bluetooth adapter (ELM327) on or off: rpm, coolant temperature, battery voltage and fault codes. Only when this or the WunderLINQ is on does the dashboard have a rev bar and engine values. While it is on, “OBD2” appears in the status line, blue when the adapter is connected. The rev bar on the dashboard also leads here with a tap.
 - **Adapter:** chooses the adapter.
+- **WunderLINQ (BMW):** takes the engine values from the WunderLINQ app instead of an adapter.
 - **Coolant warning:** the temperature from which the coolant is red and blinks on the dashboard, or Off.
 - **Max RPM:** the end of the rev bar. Set it to the rev limit of your engine.
 
-### Choosing the OBD2 adapter
-
-Pair the adapter in the Bluetooth settings of the device first. The PIN is usually 1234 or 0000. Northstar also needs the “Nearby devices” permission.
-
-```{figure} ../images/obd2-adapter.webp
-:alt: Choice of the OBD2 adapter
-
-Adapter choice
-```
-
-- **Automatic:** uses the saved adapter, otherwise paired devices with a typical adapter name (OBD, ELM, vLinker …).
-- **Pair …:** use it when the adapter is not paired yet.
+How to pair and choose the adapter, and how to use a WunderLINQ X instead, is described under [Devices](devices.md#obd2-adapter).
 
 ## Remote
-
-Switch on **Handlebar remote** to operate Northstar with the DMD Remote 2 – connected by the DMD cable or by Bluetooth. The keys are preset for the DMD Remote 2.
 
 ```{figure} ../images/settings-remote.webp
 :alt: Remote settings with the functions of the keys
@@ -152,29 +140,32 @@ Switch on **Handlebar remote** to operate Northstar with the DMD Remote 2 – co
 Functions of the keys
 ```
 
-**Another remote:** tap a function, then press the button on the remote that should do it. If that button already had another function, the two swap and Northstar says so above the list. For remotes without a joystick, “Next button” moves the yellow frame from button to button and “Select” presses the framed one (under “More functions”). “Reset all keys to the DMD Remote 2” undoes your changes, and the key monitor at the bottom lists every input the remote sends while this page is open. With “Test the buttons” they only appear there and move nothing, until you tap “Stop the test” or press no button for 15 seconds.
+- **Handlebar remote:** switches the remote on or off.
+- **BMW Wonder Wheel (WunderLINQ):** the wheel of a BMW takes the place of all other remotes.
+- **Functions:** tap one, then press the button that should do it.
+- **Key monitor:** lists what the remote sends while this page is open.
 
-### Buttons of the handlebar remote
+Connecting, teaching and using a remote is described under [Devices](devices.md#remote-controller), all buttons are on [one page to print](remote-buttons.md).
 
-| Button | Dashboards | Full-screen map | Menus and dialogs |
-|---|---|---|---|
-| **Joystick** | Move the yellow frame over the buttons | Move the map – a crosshair appears | Move the yellow frame |
-| **A** | Press the framed button; without a frame: back to your position; map moved: menu for the crosshair point | Back to your position; map moved: menu for the crosshair point | Press the framed button |
-| **B** | Take the frame away; without a frame: track up / north up | Switch track up / north up | One step back / close; an open delete question first |
-| **Rocker** | Zoom in and out (hold to keep zooming) | Zoom in and out (hold to keep zooming) | Move the frame five rows |
-| **B, held** | Save a waypoint into “My POIs” | Save a waypoint into “My POIs” | – |
-| **A, held** | Menu mode on or off | Menu mode on or off: the frame moves over the buttons on the map | – |
+## Camera
 
-```{figure} ../images/fixed/remote-dashboard.webp
-:alt: The dashboard with the frame on “GPX”, dashed lines around everything the joystick can reach, and the functions of joystick, A, B and rocker
+The **Camera control** switch is off by default. Switched on, this section has your cameras, **Add camera** and the button of the remote. Everything about it is described in [](camera.md).
 
-What the joystick reaches on the dashboard. The dashed lines are drawn into the picture, the app does not show them
+```{figure} ../images/settings-camera.webp
+:alt: Camera settings with one camera
+
+Camera control with one camera (simulated)
 ```
 
-- **One push, one step:** let the joystick go back to the middle, then push again for the next button.
-- **The first push** on a dashboard only shows the frame, on “GPX”, in portrait on “Home”. It goes away after 10 seconds without a push or when you touch the screen. The frame passes the crosshair on the map by.
-- **Exit** asks first when you press it with the remote, so that one wrong press does not end the navigation.
-- **Only by touch:** the gears and the rev bar on the dashboard (their pages are in the settings too), the widget on the apps dashboard, and text fields.
+## iPhone
+
+The **iPhone messages** switch is off by default. Switched on, this section connects your iPhone and lets you choose what is shown. Everything about it is described in [](iphone.md).
+
+```{figure} ../images/settings-iphone.webp
+:alt: iPhone settings, no iPhone connected yet
+
+iPhone messages switched on, no iPhone connected yet
+```
 
 ## LoRa
 
@@ -210,13 +201,30 @@ Dashboard with US units: miles, mph, 12-hour clock and gallons
 ## System
 
 ```{figure} ../images/settings-system.webp
-:alt: Functions, saving and loading settings, About
+:alt: Functions, settings file, trip history, About
 
-Functions, saving and loading settings, About
+Functions, settings file, trip history, About
 ```
 
 - **Functions:** opens the page for riding aids and extra functions, see [](functions.md). The row counts the riding aids and the modules that are on.
-- **Save settings:** writes all settings to a file, including the members of your LoRa group. The file also contains your key for online routing, so do not pass it on. Maps, tracks and downloaded overlays are not in it.
-- **Load settings:** reads a saved file, for example after a new installation, and restarts the app. Every setting is then as it was when you saved, also those you have changed since.
+- **Auto-save settings:** keeps a file with your settings in the sync folder, see [below](#your-settings-are-kept). The line shows when it was last saved, or why not. Without a sync folder it says “Settings are not backed up”.
+- **Load settings:** reads a settings file you choose, for example from another device. Northstar names the file and asks, then restarts with its settings. Trip 1, Trip 2 and the fuel level stay as they are.
+- **Trip history:** the values of Trip 1 and Trip 2 at every start and every reset. It helps to find out why a trip is suddenly lower. It contains times and distances, no places, and stays on the device until you share it.
 - **Crash report:** only there after Northstar has crashed, see [](../more/crash-reports.md).
 - **About Northstar:** version, licenses and map attribution.
+
+### Your settings are kept
+
+Northstar keeps your settings in a file in the [sync folder](tracks-and-pois.md#gpx-page), so that they come back after a new installation. There is nothing to tap.
+
+- **Saved by itself:** a few seconds after every change, and when you leave Northstar.
+- **Read at every start:** only if the file is newer than the settings in the app. Northstar then restarts once.
+- **One file per device:** `northstar-settings <device> <code>.json`. Tablet and phone can share a folder.
+- **After a new installation:** choose the same sync folder again. Northstar finds its file and restarts with your settings. The trips start at zero then, and the tank counts as full.
+- **On a new device:** choose the sync folder. Northstar asks whether to use the settings it finds there.
+
+What you have to do again yourself: download maps, elevation data, overlays and imported map themes; allow the permissions; pair the OBD2 adapter, GoPro, iPhone and LoRa node; choose the widget; and set the colors of single tracks and which tracks are hidden.
+
+```{important}
+Keep the file to yourself. It contains your key for online routing and the members of your LoRa group.
+```

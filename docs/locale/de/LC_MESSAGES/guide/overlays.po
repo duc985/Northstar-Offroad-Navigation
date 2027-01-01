@@ -1,0 +1,241 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/guide/overlays.md:1
+msgid "Overlays: UK byways and US public lands"
+msgstr "Overlays: UK byways und US public lands"
+
+#: docs/guide/overlays.md:3
+msgid "Both overlays are optional and off by default. They sit at the end of **Settings › Map**."
+msgstr "Beide Overlays sind freiwillig und anfangs aus. Sie stehen am Ende von **Settings › Map**."
+
+#: docs/guide/overlays.md:5
+msgid "UK byways"
+msgstr "UK byways"
+
+#: docs/guide/overlays.md:7
+msgid ""
+"For riding in Wales and England Northstar can show the **byways open to all traffic (BOATs)** as green lines on the "
+"map. The lines lie below your tracks, so a track stays visible."
+msgstr ""
+"Für Fahrten in Wales und England kann Northstar die **byways open to all traffic (BOATs)**, öffentliche Wege für alle"
+" Fahrzeuge, als grüne Linien auf der Karte zeigen. Die Linien liegen unter deinen Tracks, ein Track bleibt also "
+"sichtbar."
+
+#: docs/guide/overlays.md:9
+msgid "Byways open to all traffic as green lines"
+msgstr "Byways open to all traffic als grüne Linien"
+
+#: docs/guide/overlays.md:12
+msgid "Byways open to all traffic (green)"
+msgstr "Byways open to all traffic (grün)"
+
+#: docs/guide/overlays.md:15
+msgid ""
+"**Setting up:** **Settings › Map**, at the very end: switch on **UK byways**, then the regions you want. Northstar "
+"shows what the data of the region cover and what is missing, and downloads the region (0.5–4.3 MB) once you confirm."
+msgstr ""
+"**Einrichten:** **Settings › Map**, ganz am Ende: Schalte **UK byways** ein und dann die Regionen, die du willst. "
+"Northstar zeigt, was die Daten der Region abdecken und was fehlt, und lädt die Region (0,5–4,3 MB), wenn du "
+"zustimmst."
+
+#: docs/guide/overlays.md:17
+msgid "UK byways with one switch per region"
+msgstr "UK byways mit einem Schalter pro Region"
+
+#: docs/guide/overlays.md:20
+msgid "One switch per region"
+msgstr "Ein Schalter pro Region"
+
+#: docs/guide/overlays.md:23 docs/guide/overlays.md:26
+msgid "What to know about a region before it is downloaded"
+msgstr "Was du über eine Region wissen solltest, bevor sie geladen wird"
+
+#: docs/guide/overlays.md:29
+msgid ""
+"**Regions:** eight regions – Wales and seven areas of England (Hampshire, Wiltshire, Devon, Peak District, North "
+"Yorkshire, Lake District and Westmorland, Northumberland)."
+msgstr ""
+"**Regionen:** acht Regionen, Wales und sieben Gebiete in England (Hampshire, Wiltshire, Devon, Peak District, North "
+"Yorkshire, Lake District and Westmorland, Northumberland)."
+
+#: docs/guide/overlays.md:30
+msgid ""
+"**Check for updates:** loads the current list of regions and new data for the regions on the device. New regions "
+"appear without an update of the app."
+msgstr ""
+"**Check for updates:** lädt die aktuelle Liste der Regionen und neue Daten für die Regionen auf dem Gerät. Neue "
+"Regionen erscheinen ohne Update der App."
+
+#: docs/guide/overlays.md:31
+msgid "**Delete unused:** removes the files of the regions that are switched off."
+msgstr "**Delete unused:** entfernt die Dateien der ausgeschalteten Regionen."
+
+#: docs/guide/overlays.md:32
+msgid "**Overlay opacity:** 40, 60, 80 (default) or 100 %."
+msgstr "**Overlay opacity:** Deckkraft 40, 60, 80 (Standard) oder 100 %."
+
+#: docs/guide/overlays.md:33
+msgid ""
+"**Offline:** after the download everything comes from the device. Northstar only goes online when you download a "
+"region or check for updates."
+msgstr ""
+"**Offline:** Nach dem Download kommt alles vom Gerät. Northstar geht nur ins Netz, wenn du eine Region lädst oder "
+"nach Updates suchst."
+
+#: docs/guide/overlays.md:35
+msgid ""
+"**Dots on tracks:** green dots mark the parts of your tracks that run on a byway of a region that is on, also while "
+"you follow the track. Crossing a byway gives no dots. The switch is on by default."
+msgstr ""
+"**Dots on tracks:** Grüne Punkte markieren die Teile deiner Tracks, die auf einem Byway einer eingeschalteten Region "
+"verlaufen, auch während du dem Track folgst. Kreuzt du nur einen Byway, gibt es keine Punkte. Der Schalter ist von "
+"Anfang an an."
+
+#: docs/guide/overlays.md:37
+msgid "Green dots on a followed track"
+msgstr "Grüne Punkte auf einem gefolgten Track"
+
+#: docs/guide/overlays.md:40
+msgid "Green dots where the followed track runs on a byway"
+msgstr "Grüne Punkte, wo der gefolgte Track auf einem Byway verläuft"
+
+#: docs/guide/overlays.md:44
+msgid ""
+"Lines and dots are no permission to ride and no legal advice. Routes known or reported to be closed to motorcycles "
+"are left out, but that list is not complete, and closures can be new, seasonal or temporary. Signs on site and the "
+"Definitive Map take precedence."
+msgstr ""
+"Linien und Punkte sind keine Erlaubnis zum Fahren und keine Rechtsberatung. Wege, die bekanntermaßen oder laut "
+"Meldungen für Motorräder gesperrt sind, fehlen, aber diese Liste ist nicht vollständig, und Sperrungen können neu, "
+"saisonal oder vorübergehend sein. Schilder vor Ort und die Definitive Map gehen vor."
+
+#: docs/guide/overlays.md:46
+msgid ""
+"The other way round, no line does not mean closed: ordinary roads and unclassified roads (most green lanes in Devon) "
+"are not in the data. On Salisbury Plain red flags mean closed."
+msgstr ""
+"Umgekehrt heißt keine Linie nicht gesperrt: Normale Straßen und „unclassified roads“ (die meisten Green Lanes in "
+"Devon) sind nicht in den Daten. Auf der Salisbury Plain bedeuten rote Flaggen gesperrt."
+
+#: docs/guide/overlays.md:49
+msgid ""
+"**Quality of the data:** the lines are not as exact and complete as the Ordnance Survey maps and do not replace them."
+" They come from the open data of the local authorities – the only way we found to offer byways free of charge and "
+"offline in Northstar. For planning, compare with an Ordnance Survey map (Explorer or Landranger)."
+msgstr ""
+"**Qualität der Daten:** Die Linien sind nicht so genau und vollständig wie die Karten des Ordnance Survey und "
+"ersetzen sie nicht. Sie kommen aus den offenen Daten der örtlichen Behörden; einen anderen Weg, Byways kostenlos und "
+"offline in Northstar anzubieten, haben wir nicht gefunden. Vergleiche beim Planen mit einer Karte des Ordnance Survey"
+" (Explorer oder Landranger)."
+
+#: docs/guide/overlays.md:51
+msgid "US public lands"
+msgstr "US public lands"
+
+#: docs/guide/overlays.md:53
+msgid "For riding in the USA Northstar can lay two official maps over the map, semi-transparent:"
+msgstr "Für Fahrten in den USA kann Northstar zwei amtliche Karten halb durchsichtig über die Karte legen:"
+
+#: docs/guide/overlays.md:55
+msgid ""
+"**Motor Vehicle Use Map (MVUM):** the U.S. Forest Service map of the forest roads and trails that are open to motor "
+"vehicles, with their numbers."
+msgstr ""
+"**Motor Vehicle Use Map (MVUM):** die Karte des U.S. Forest Service mit den Forststraßen und Wegen, die für "
+"Motorfahrzeuge offen sind, mit ihren Nummern."
+
+#: docs/guide/overlays.md:56
+msgid ""
+"**BLM Surface Management:** who manages the land – yellow BLM, green Forest Service, purple National Park, blue "
+"state, orange tribal, pink military land. Private land stays clear."
+msgstr ""
+"**BLM Surface Management:** wer das Land verwaltet: gelb BLM, grün Forest Service, lila National Park, blau "
+"Bundesstaat, orange Stammesland, rosa Militär. Privatland bleibt frei."
+
+#: docs/guide/overlays.md:58
+msgid "BLM land around Moab"
+msgstr "BLM-Land rund um Moab"
+
+#: docs/guide/overlays.md:61
+msgid "BLM land around Moab: yellow BLM, green Forest Service, blue state land (picture from version 0.7.2)"
+msgstr "BLM-Land rund um Moab: gelb BLM, grün Forest Service, blau Land des Bundesstaats (Bild aus Version 0.7.2)"
+
+#: docs/guide/overlays.md:64
+msgid "Forest Service roads in the La Sal Mountains"
+msgstr "Straßen des Forest Service in den La Sal Mountains"
+
+#: docs/guide/overlays.md:67
+#, python-format
+msgid "Forest Service roads in the La Sal Mountains, MVUM at 40 % opacity (picture from version 0.7.2)"
+msgstr "Straßen des Forest Service in den La Sal Mountains, MVUM mit 40 % Deckkraft (Bild aus Version 0.7.2)"
+
+#: docs/guide/overlays.md:70
+msgid ""
+"**Setting up:** **Settings › Map**, near the end: switch on **US public lands**, then the overlays you want – both "
+"are off until you switch them on. While a download runs, switching US public lands off asks first."
+msgstr ""
+"**Einrichten:** **Settings › Map**, nahe am Ende: Schalte **US public lands** ein und dann die Overlays, die du "
+"willst; beide sind aus, bis du sie einschaltest. Läuft gerade ein Download, fragt das Ausschalten von US public lands"
+" zuerst nach."
+
+#: docs/guide/overlays.md:72 docs/guide/overlays.md:75
+msgid "US public lands in the map settings"
+msgstr "US public lands in den Karten-Einstellungen"
+
+#: docs/guide/overlays.md:78
+msgid "**Opacity:** 30, 40 (default), 50 or 60 %."
+msgstr "**Opacity:** Deckkraft 30, 40 (Standard), 50 oder 60 %."
+
+#: docs/guide/overlays.md:79
+msgid ""
+"**Download visible area:** loads the tiles for the area the map shows: BLM for zoom 6–12, MVUM for zoom 11–14; closer"
+" zoom levels enlarge them. The page shows the size of the area and the number of tiles. Large areas ask first, very "
+"large ones must be zoomed in first. Tiles already on the device are skipped, so a stopped download continues where it"
+" ended."
+msgstr ""
+"**Download visible area:** lädt die Kacheln für das Gebiet, das die Karte zeigt: BLM für Zoom 6–12, MVUM für Zoom "
+"11–14; näher heran werden sie vergrößert. Die Seite zeigt die Größe des Gebiets und die Zahl der Kacheln. Bei großen "
+"Gebieten fragt Northstar zuerst, in sehr große musst du erst hineinzoomen. Kacheln, die schon auf dem Gerät sind, "
+"werden übersprungen; ein gestoppter Download geht also dort weiter, wo er aufgehört hat."
+
+#: docs/guide/overlays.md:80
+msgid ""
+"**Offline:** after the download the overlays come from the device. Northstar only goes online while a download runs –"
+" load the area at home over Wi-Fi."
+msgstr ""
+"**Offline:** Nach dem Download kommen die Overlays vom Gerät. Northstar geht nur während eines Downloads ins Netz; "
+"lade das Gebiet zu Hause im WLAN."
+
+#: docs/guide/overlays.md:81
+msgid "**Delete:** removes the tiles of one overlay from the device."
+msgstr "**Delete:** entfernt die Kacheln eines Overlays vom Gerät."
+
+#: docs/guide/overlays.md:84
+msgid ""
+"The printed Motor Vehicle Use Map of the ranger district is the legal reference. Its line styles show which vehicle "
+"classes may use a road or trail and in which season. Temporary closures and fire restrictions are not in the overlay."
+msgstr ""
+"Rechtlich gilt die gedruckte Motor Vehicle Use Map des Ranger District. Ihre Linienarten zeigen, welche Fahrzeuge "
+"eine Straße oder einen Weg in welcher Jahreszeit benutzen dürfen. Vorübergehende Sperrungen und Feuerverbote sind "
+"nicht im Overlay."
+

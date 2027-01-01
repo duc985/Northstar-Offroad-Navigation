@@ -1,0 +1,198 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/guide/functions.md:1
+msgid "Functions"
+msgstr "Funktionen (Functions)"
+
+#: docs/guide/functions.md:3
+msgid ""
+"**Settings › System › Functions.** The riding aids are on by default; all other functions (modules) are off until you"
+" switch them on. A function that is off runs no code. Offline routing needs no switch, it [comes with the "
+"maps](navigation.md#routing-files). Handlebar remote, camera control, iPhone messages, LoRa group ride, US public "
+"lands and UK byways are not on this page: they are switched on and set up in their own settings (Remote, Camera, "
+"iPhone, LoRa, Map)."
+msgstr ""
+"**Settings › System › Functions.** Die Fahrhilfen sind von Anfang an an; alle anderen Funktionen (Module) sind aus, "
+"bis du sie einschaltest. Eine ausgeschaltete Funktion tut nichts. Offline-Routing braucht keinen Schalter, es [kommt "
+"mit den Karten](navigation.md#routing-files). Fernbedienung, Kamerasteuerung, iPhone-Nachrichten, LoRa-Gruppenfahrt, "
+"US public lands und UK byways stehen nicht auf dieser Seite: Du schaltest sie in ihren eigenen Einstellungen ein "
+"(Remote, Camera, iPhone, LoRa, Map)."
+
+#: docs/guide/functions.md:5
+msgid "Riding aids"
+msgstr "Fahrhilfen"
+
+#: docs/guide/functions.md:7 docs/guide/functions.md:10
+msgid "Riding aids and the first functions"
+msgstr "Fahrhilfen und die ersten Funktionen"
+
+#: docs/guide/functions.md:13
+msgid ""
+"**Off-track warning:** red frame around the map when you leave the track; a tap on the red card routes back to the "
+"nearest point."
+msgstr ""
+"**Off-track warning:** roter Rahmen um die Karte, wenn du den Track verlässt; ein Tipp auf die rote Karte führt zum "
+"nächsten Punkt zurück."
+
+#: docs/guide/functions.md:14
+msgid "**Quick waypoint:** hold button B on the handlebar remote to save your position into “My POIs”."
+msgstr "**Quick waypoint:** Halte Taste B der Fernbedienung, um deine Position in „My POIs“ zu speichern."
+
+#: docs/guide/functions.md:15
+msgid ""
+"**Fuel on track warning:** warns you when your range gets tight for the next fuel station on the track, or does not "
+"reach it, see [Fuel warning](riding-screens.md#fuel-warning)."
+msgstr ""
+"**Fuel on track warning:** warnt dich, wenn die Reichweite bis zur nächsten Tankstelle am Track knapp wird oder nicht"
+" reicht, siehe [Tankwarnung](riding-screens.md#fuel-warning)."
+
+#: docs/guide/functions.md:16
+msgid ""
+"**Fuel nearby:** shows the direction and straight distance to the nearest fuel station, while you follow a track only"
+" in place of “Fuel on track”, if it is clearly nearer than the next one on the track (see [](riding-screens.md#fuel-"
+"nearby))."
+msgstr ""
+"**Fuel nearby:** zeigt Richtung und Luftlinie zur nächsten Tankstelle. Solange du einem Track folgst, steht sie nur "
+"anstelle von „Fuel on track“ da, wenn sie deutlich näher ist als die nächste am Track (siehe [](riding-screens.md"
+"#fuel-nearby))."
+
+#: docs/guide/functions.md:17
+msgid "**Daylight:** shows sunset and the remaining daylight in the status bar (calculated offline)."
+msgstr "**Daylight:** zeigt den Sonnenuntergang und das restliche Tageslicht in der Statuszeile (offline berechnet)."
+
+#: docs/guide/functions.md:19
+msgid "Modules"
+msgstr "Module"
+
+#: docs/guide/functions.md:21
+msgid "Functions page with the modules"
+msgstr "Die Seite Functions mit den Modulen"
+
+#: docs/guide/functions.md:24
+msgid "The modules further down the page"
+msgstr "Die Module weiter unten auf der Seite"
+
+#: docs/guide/functions.md:27
+msgid "**Ride recording:** records your ride as a GPX file."
+msgstr "**Ride recording:** zeichnet deine Fahrt als GPX-Datei auf."
+
+#: docs/guide/functions.md:28
+msgid "**Online routing:** calculates routes and finds addresses with GraphHopper. You need internet and your own API key."
+msgstr ""
+"**Online routing:** berechnet Routen und findet Adressen mit GraphHopper. Du brauchst Internet und einen eigenen API-"
+"Schlüssel."
+
+#: docs/guide/functions.md:29
+msgid "**Start with the device:** opens Northstar when the device starts – for tablets wired to the bike."
+msgstr "**Start with the device:** öffnet Northstar, wenn das Gerät startet, für fest angeschlossene Tablets."
+
+#: docs/guide/functions.md:30
+msgid "**Debug log:** records data for troubleshooting. It is not needed for riding. The log contains your positions."
+msgstr ""
+"**Debug log:** zeichnet Daten für die Fehlersuche auf. Zum Fahren brauchst du es nicht. Das Log enthält deine "
+"Positionen."
+
+#: docs/guide/functions.md:32
+msgid "Ride recording"
+msgstr "Fahrt aufzeichnen"
+
+#: docs/guide/functions.md:34
+msgid ""
+"With Ride recording switched on, the map bar has a white record button (a dot in a ring). Tap it to start: it turns "
+"red, and the recording continues in the background, with the screen off and after a restart, until you finish it. "
+"While it runs, the button opens this panel:"
+msgstr ""
+"Ist Ride recording eingeschaltet, hat die Knopfleiste der Karte einen weißen Aufnahmeknopf (ein Punkt in einem Ring)."
+" Tippe darauf, um zu starten: Er wird rot, und die Aufnahme läuft im Hintergrund weiter, auch bei ausgeschaltetem "
+"Bildschirm und nach einem Neustart, bis du sie beendest. Solange sie läuft, öffnet der Knopf dieses Feld:"
+
+#: docs/guide/functions.md:36 docs/guide/functions.md:39
+msgid "Recording panel on the map"
+msgstr "Aufnahmefeld auf der Karte"
+
+#: docs/guide/functions.md:42
+msgid "**Pause / Resume:** interrupts the recording, for example during a break."
+msgstr "**Pause / Resume:** unterbricht die Aufnahme, zum Beispiel in einer Pause."
+
+#: docs/guide/functions.md:43
+msgid "**Add waypoint:** saves your position as a waypoint in the recording. The button shows its name for a moment."
+msgstr "**Add waypoint:** speichert deine Position als Wegpunkt in der Aufnahme. Der Knopf zeigt kurz seinen Namen."
+
+#: docs/guide/functions.md:44
+msgid "**Finish:** asks first. **Save** stops the recording and stores it, **Cancel** carries on recording."
+msgstr "**Finish:** fragt zuerst nach. **Save** beendet und speichert die Aufnahme, **Cancel** nimmt weiter auf."
+
+#: docs/guide/functions.md:46
+msgid ""
+"The panel stays open, and your position on the map moves up so that it stays visible above it. Close the panel with "
+"**✕** to have the map to yourself again. The recording goes on. To bring the panel back, tap the map to show the map "
+"bar and tap the red record button (amber while paused)."
+msgstr ""
+"Das Feld bleibt offen, und deine Position rückt auf der Karte nach oben, damit sie darüber sichtbar bleibt. Schließe "
+"das Feld mit **✕**, um die Karte wieder für dich zu haben. Die Aufnahme läuft weiter. Um das Feld zurückzuholen, "
+"tippe auf die Karte und dann in der Knopfleiste auf den roten Aufnahmeknopf (in der Pause gelb)."
+
+#: docs/guide/functions.md:48
+msgid "Question before the recording is saved"
+msgstr "Rückfrage, bevor die Aufnahme gespeichert wird"
+
+#: docs/guide/functions.md:51
+msgid "Finishing and saving a recording"
+msgstr "Eine Aufnahme beenden und speichern"
+
+#: docs/guide/functions.md:54
+msgid ""
+"Two files are saved: the original and a copy “… clean.gpx” without GPS jumps. The first 20 seconds after the GPS "
+"starts are left out, because the position can still be far off. If the storage is full, “NOT RECORDING” appears in "
+"the status line. On the function page you can share, save, add as track or delete recordings. The info button shows "
+"the figures of a ride and lets you rename it, see [](tracks-and-pois.md)."
+msgstr ""
+"Gespeichert werden zwei Dateien: das Original und eine Kopie „… clean.gpx“ ohne GPS-Sprünge. Die ersten 20 Sekunden "
+"nach dem GPS-Start fehlen, weil die Position dann noch weit daneben liegen kann. Ist der Speicher voll, steht „NOT "
+"RECORDING“ in der Statuszeile. Auf der Seite der Funktion kannst du Aufnahmen teilen, speichern, als Track übernehmen"
+" oder löschen. Der Info-Knopf zeigt die Zahlen einer Fahrt, dort kannst du sie auch umbenennen, siehe [](tracks-and-"
+"pois.md)."
+
+#: docs/guide/functions.md:56
+msgid "Start with the device"
+msgstr "Mit dem Gerät starten"
+
+#: docs/guide/functions.md:58
+msgid ""
+"For tablets that are wired to the bike: Northstar opens by itself when the device starts. Android only lets an app "
+"open itself with the permission “Display over other apps”. As long as it is missing, the function does not work and "
+"the switch says “Not working yet” in red; tap **Allow** and switch the permission on for Northstar."
+msgstr ""
+"Für Tablets, die fest am Motorrad angeschlossen sind: Northstar öffnet sich von selbst, wenn das Gerät startet. "
+"Android erlaubt das nur mit der Berechtigung „Über anderen Apps einblenden“. Solange sie fehlt, geht die Funktion "
+"nicht, und am Schalter steht rot „Not working yet“; tippe auf **Allow** und schalte die Berechtigung für Northstar "
+"ein."
+
+#: docs/guide/functions.md:60
+msgid "Start with the device without its permission"
+msgstr "Start with the device ohne die Berechtigung"
+
+#: docs/guide/functions.md:63
+msgid "Not working yet: the permission is still missing"
+msgstr "Not working yet: Die Berechtigung fehlt noch"
+

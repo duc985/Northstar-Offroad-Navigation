@@ -6,6 +6,10 @@ build:
   os: ubuntu-24.04
   tools:
     python: "3.13"
+  jobs:
+    post_build:
+      # German beside English, at /en/latest/de/: one project for both languages
+      - env GUIDE_LANGUAGE=de python -m sphinx -W -b html docs $READTHEDOCS_OUTPUT/html/de
 
 sphinx:
   configuration: docs/conf.py

@@ -1,0 +1,66 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/guide/search.md:1
+msgid "Search"
+msgstr "Suche"
+
+#: docs/guide/search.md:3
+msgid "The search looks for places in the installed maps and works offline."
+msgstr "Die Suche findet Orte in den installierten Karten und geht offline."
+
+#: docs/guide/search.md:5 docs/guide/search.md:8
+msgid "Search with shortcuts for fuel, café, hotel, restaurant and workshop"
+msgstr "Suche mit Schnellknöpfen für Tankstelle, Café, Hotel, Restaurant und Werkstatt"
+
+#: docs/guide/search.md:11
+msgid "**Fuel station, Café, Hotel, Restaurant:** lists the nearest ones within about 10 km."
+msgstr "**Fuel station, Café, Hotel, Restaurant:** listet die nächsten im Umkreis von etwa 10 km auf."
+
+#: docs/guide/search.md:12
+msgid ""
+"**Workshop:** lists motorcycle dealers first, then car dealers, within about 30 km. The maps contain only dealers: a "
+"workshop that sells no vehicles is not found, and not every dealer repairs."
+msgstr ""
+"**Workshop:** listet erst Motorradhändler, dann Autohändler im Umkreis von etwa 30 km auf. Die Karten enthalten nur "
+"Händler: Eine Werkstatt, die keine Fahrzeuge verkauft, wird nicht gefunden, und nicht jeder Händler repariert."
+
+#: docs/guide/search.md:13
+msgid ""
+"**Text field:** finds towns within about 100 km, and streets and places within about 10 km. While you type, the "
+"shortcuts are hidden so that more results fit above the keyboard."
+msgstr ""
+"**Textfeld:** findet Orte im Umkreis von etwa 100 km, Straßen und Plätze im Umkreis von etwa 10 km. Beim Tippen sind "
+"die Schnellknöpfe ausgeblendet, damit über der Tastatur mehr Treffer Platz haben."
+
+#: docs/guide/search.md:14
+msgid "Tap a result to show it on the map and use it as your destination, see [](navigation.md)."
+msgstr "Tippe auf einen Treffer, um ihn auf der Karte zu zeigen und als Ziel zu nehmen, siehe [](navigation.md)."
+
+#: docs/guide/search.md:15
+msgid ""
+"**Online address search:** with the “Online routing” function switched on you can also search addresses at "
+"GraphHopper. You choose offline or online yourself."
+msgstr ""
+"**Adresssuche online:** Ist die Funktion „Online routing“ eingeschaltet, kannst du auch Adressen bei GraphHopper "
+"suchen. Offline oder online wählst du selbst."
+

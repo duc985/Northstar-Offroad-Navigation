@@ -1,0 +1,224 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/guide/map-view.md:1
+msgid "Full-screen map"
+msgstr "Karte im Vollbild"
+
+#: docs/guide/map-view.md:3
+msgid "The map fills the screen. A short tap on the map shows the button bar for about ten seconds."
+msgstr "Die Karte füllt den Bildschirm. Ein kurzer Tipp auf die Karte zeigt etwa zehn Sekunden lang die Knopfleiste."
+
+#: docs/guide/map-view.md:5 docs/guide/map-view.md:8
+msgid "Full-screen map with the button bar"
+msgstr "Vollbildkarte mit der Knopfleiste"
+
+#: docs/guide/map-view.md:11
+msgid "The buttons from left to right:"
+msgstr "Die Knöpfe von links nach rechts:"
+
+#: docs/guide/map-view.md:13
+msgid "**Back:** returns to the dashboard."
+msgstr "**Zurück:** führt zum Dashboard."
+
+#: docs/guide/map-view.md:14
+msgid "**GPX:** opens the tracks and POIs. It is filled with the accent color while a track is on the map."
+msgstr "**GPX:** öffnet die Tracks und POIs. Der Knopf ist in der Akzentfarbe gefüllt, solange ein Track auf der Karte liegt."
+
+#: docs/guide/map-view.md:15
+msgid "**Search:** finds a place."
+msgstr "**Suche:** findet einen Ort."
+
+#: docs/guide/map-view.md:16
+msgid "**Layers:** changes the map theme."
+msgstr "**Ebenen:** wechselt das Kartenthema."
+
+#: docs/guide/map-view.md:17
+msgid "**Arrow:** switches between “track up” (the map turns with you) and “north up”."
+msgstr "**Pfeil:** wechselt zwischen „track up“ (die Karte dreht sich mit dir) und „north up“ (Norden oben)."
+
+#: docs/guide/map-view.md:18
+msgid "**Position:** centers the map on your position again and follows you."
+msgstr "**Position:** holt die Karte zu deiner Position zurück und folgt dir."
+
+#: docs/guide/map-view.md:19
+msgid "**Minus and plus:** zoom out and in. While the map follows you, your position keeps its place on the screen."
+msgstr ""
+"**Minus und Plus:** heraus- und hineinzoomen. Solange die Karte dir folgt, bleibt deine Position an ihrer Stelle auf "
+"dem Bildschirm."
+
+#: docs/guide/map-view.md:21
+msgid ""
+"When **Ride recording** is switched on the bar also has a record button (white, red while recording), and with the "
+"**LoRa group ride** switched on a group button; both sit after Layers."
+msgstr ""
+"Ist **Ride recording** eingeschaltet, hat die Leiste auch einen Aufnahmeknopf (weiß, während der Aufnahme rot), und "
+"mit **LoRa group ride** einen Gruppenknopf; beide sitzen hinter den Ebenen."
+
+#: docs/guide/map-view.md:23
+msgid "What you see on the map"
+msgstr "Was du auf der Karte siehst"
+
+#: docs/guide/map-view.md:25
+msgid "**Red arrow with a white rim:** you. It is grey when the GPS position is lost."
+msgstr "**Roter Pfeil mit weißem Rand:** du. Er ist grau, wenn die GPS-Position verloren ist."
+
+#: docs/guide/map-view.md:26
+msgid ""
+"**Wide blue line:** the track you follow or your route. If you chose a [color of your own](tracks-and-pois.md#track-"
+"information), it keeps that one."
+msgstr ""
+"**Breite blaue Linie:** der Track, dem du folgst, oder deine Route. Hast du eine [eigene Farbe](tracks-and-pois.md"
+"#track-information) gewählt, behält er sie."
+
+#: docs/guide/map-view.md:27
+msgid "**Top left:** the next two hints, see [The next two hints](navigation.md#the-next-two-hints)."
+msgstr "**Oben links:** die nächsten zwei Hinweise, siehe [Die nächsten zwei Hinweise](navigation.md#the-next-two-hints)."
+
+#: docs/guide/map-view.md:28
+msgid ""
+"**Trip box:** arrival, time and distance left, the fuel in the tank and the next fuel station, see [The trip "
+"box](navigation.md#the-trip-box)."
+msgstr ""
+"**Fahrt-Box:** Ankunft, Zeit und Strecke bis zum Ziel, der Sprit im Tank und die nächste Tankstelle, siehe [Die "
+"Fahrt-Box](navigation.md#the-trip-box)."
+
+#: docs/guide/map-view.md:29
+msgid "**Pin:** your destination. Tap its head to open it."
+msgstr "**Pin:** dein Ziel. Tippe auf seinen Kopf, um es zu öffnen."
+
+#: docs/guide/map-view.md:31
+msgid "Tap a track or a POI"
+msgstr "Einen Track oder POI antippen"
+
+#: docs/guide/map-view.md:33
+msgid ""
+"A tap on a track on the map opens its [track information](tracks-and-pois.md#track-information) with the button "
+"**Start**, which asks how to [start the track](tracks-and-pois.md#starting-a-track). For the track you are following,"
+" the window has **Reverse** and **Stop following** instead; both ask once more."
+msgstr ""
+"Ein Tipp auf einen Track auf der Karte öffnet seine [Track-Info](tracks-and-pois.md#track-information) mit dem Knopf "
+"**Start**. Er fragt, wie du [den Track starten](tracks-and-pois.md#starting-a-track) willst. Bei dem Track, dem du "
+"folgst, hat das Fenster stattdessen **Reverse** und **Stop following**; beide fragen noch einmal nach."
+
+#: docs/guide/map-view.md:35
+msgid ""
+"A tap on a ford (F), gate (G) or barrier (B) of the followed track shows how far away it is and which ones come after"
+" it."
+msgstr ""
+"Ein Tipp auf eine Furt (F), ein Tor (G) oder eine Schranke (B) am gefolgten Track zeigt, wie weit sie weg ist und "
+"welche danach kommen."
+
+#: docs/guide/map-view.md:37
+msgid ""
+"A tap on a POI shows its address and distance; below them, **Navigate here** takes you there. This works for your own"
+" POIs and for those of the map, such as fuel stations, cafés and named peaks. A POI of the map also has **Save as "
+"POI**, which copies it into “My POIs”."
+msgstr ""
+"Ein Tipp auf einen POI zeigt Adresse und Entfernung; **Navigate here** darunter führt dich hin. Das geht bei deinen "
+"eigenen POIs und bei denen der Karte, etwa Tankstellen, Cafés und Gipfeln mit Namen. Ein POI der Karte hat auch "
+"**Save as POI**, das ihn in „My POIs“ kopiert."
+
+#: docs/guide/map-view.md:39
+msgid ""
+"**Show on map** moves the map to the whole track. The map then stays there as long as you stand still, however long "
+"you look; it also does so when you have a POI or a search result shown. **Back to my position** at the bottom takes "
+"you back. If you ride, the map returns by itself after half a minute without a touch. It then has the zoom it had "
+"before."
+msgstr ""
+"**Show on map** zeigt den ganzen Track auf der Karte. Die Karte bleibt dort, solange du stehst, egal wie lange du "
+"schaust; ebenso bei einem POI oder Suchtreffer. **Back to my position** unten bringt dich zurück. Fährst du, kehrt "
+"die Karte nach einer halben Minute ohne Berührung von selbst zurück, mit dem Zoom von vorher."
+
+#: docs/guide/map-view.md:41
+msgid "A tap anywhere else on the map shows the button bar."
+msgstr "Ein Tipp irgendwo sonst auf die Karte zeigt die Knopfleiste."
+
+#: docs/guide/map-view.md:43
+msgid "Track information opened from the map, with the Start button"
+msgstr "Track-Info von der Karte aus geöffnet, mit dem Knopf Start"
+
+#: docs/guide/map-view.md:46
+msgid "A tap on a track on the map"
+msgstr "Ein Tipp auf einen Track auf der Karte"
+
+#: docs/guide/map-view.md:49
+msgid "Address of a POI opened from the map, with Navigate here below it"
+msgstr "Adresse eines POI von der Karte aus geöffnet, darunter Navigate here"
+
+#: docs/guide/map-view.md:52
+msgid "A tap on a POI on the map"
+msgstr "Ein Tipp auf einen POI auf der Karte"
+
+#: docs/guide/map-view.md:55
+msgid "The whole track on the map with the button Back to my position"
+msgstr "Der ganze Track auf der Karte mit dem Knopf Back to my position"
+
+#: docs/guide/map-view.md:58
+msgid "A track shown on the map: it stays until you go back"
+msgstr "Ein Track auf der Karte: Er bleibt, bis du zurückgehst"
+
+#: docs/guide/map-view.md:61
+msgid "A point on the map"
+msgstr "Ein Punkt auf der Karte"
+
+#: docs/guide/map-view.md:63
+msgid ""
+"If you move the map by hand (or, on the full-screen map, with the joystick of the remote), a crosshair appears in the"
+" middle. Tap it, press button A on the remote, or press and hold any spot on the map to open **This point**:"
+msgstr ""
+"Verschiebst du die Karte von Hand (oder auf der Vollbildkarte mit dem Joystick der Fernbedienung), erscheint in der "
+"Mitte ein Fadenkreuz. Tippe darauf, drücke Taste A der Fernbedienung oder halte eine beliebige Stelle der Karte "
+"gedrückt, um **This point** zu öffnen:"
+
+#: docs/guide/map-view.md:65
+msgid "**Name and Save as POI:** saves the point into “My POIs”."
+msgstr "**Name und Save as POI:** speichert den Punkt in „My POIs“."
+
+#: docs/guide/map-view.md:66
+msgid ""
+"**Navigate here:** sets the point as destination and calculates the route; choose Road or Offroad and **Offline** or "
+"**Online**."
+msgstr ""
+"**Navigate here:** macht den Punkt zum Ziel und berechnet die Route; wähle Road oder Offroad und **Offline** oder "
+"**Online**."
+
+#: docs/guide/map-view.md:68
+msgid "If the crosshair is right on a POI, the POI opens instead."
+msgstr "Liegt das Fadenkreuz genau auf einem POI, öffnet sich stattdessen der POI."
+
+#: docs/guide/map-view.md:70
+msgid ""
+"After the time set under “Crosshair off after” (10 s by default) without operation, the map jumps back to your "
+"position."
+msgstr ""
+"Nach der Zeit unter „Crosshair off after“ (10 s, wenn du nichts änderst) ohne Bedienung springt die Karte zu deiner "
+"Position zurück."
+
+#: docs/guide/map-view.md:72
+msgid "“This point” menu"
+msgstr "Menü „This point“"
+
+#: docs/guide/map-view.md:75
+msgid "“This point” menu for a point on the map"
+msgstr "Menü „This point“ für einen Punkt auf der Karte"
+
