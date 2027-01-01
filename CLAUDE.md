@@ -275,7 +275,7 @@ Fährt man auf dem Rückweg einfach am Track weiter, gilt er als erreicht, sobal
 Wird die Tankstelle erst kurz davor gewählt (unter 150 m), merkt sich Northstar den Track trotzdem: Route ab 60 m, näher gilt sie als erreicht. Das ✕ der Zielkarte beendet nur die Navigation
 zu diesem Ziel, nie eine zum Track (`RouteNavigator.removeDestination`). Auswahl und "Back to track"-Dialog bleiben offen, bis die Route da ist, dann kommt eine Meldung: nie still enden lassen.
 Was die Navigation tut und warum, steht ohne Orte und Namen im Logcat (`RouteNavigator.note`).
-"Simulate ride" (nur Debug) fragt nach, endet von selbst, sobald das GPS echte Fahrt meldet (core `nav/RealRide.kt`), und zählt nicht für Trips und Tank. In Test-Apps für die Straße gehört der Knopf nicht.
+"Simulate ride" (nur Debug; in der ⓘ eines Tracks, `ui/SimulateRow.kt`, nie neben "Start") fragt nach, endet von selbst, sobald das GPS echte Fahrt meldet (core `nav/RealRide.kt`), und zählt nicht für Trips und Tank.
 
 Tankstellen heißen überall "Fuel on track" (nächste am Track, Strecke am Track) und "Fuel nearby" (nächste rundherum, Luftlinie). Es steht immer nur eine da: "Fuel nearby" (mit Richtungspfeil) nimmt den Platz von "Fuel on track" ein,
 wenn sie deutlich näher ist; auf der ganzen Karte in der Fahrt-Box, eigene Karte nur ohne Box und abseits des Tracks. Nur neben der Tankwarnung (die gilt der Tankstelle am Track) bleibt sie dazu stehen. Farbe bei "Fuel nearby":
