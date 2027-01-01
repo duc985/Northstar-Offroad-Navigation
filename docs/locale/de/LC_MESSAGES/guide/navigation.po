@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Northstar 0.7.6.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"POT-Creation-Date: 2027-01-01 21:15+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -190,7 +190,8 @@ msgstr ""
 "Banner **Next: …** sie fünf Minuten lang mit dem Knopf **Follow** an; das Kreuz schließt es. Rundkurse und Tracks, "
 "die nah am Start enden, gelten erst nach der halben Länge als gefahren."
 
-#: docs/guide/navigation.md:47 docs/guide/navigation.md:54
+#: docs/guide/navigation.md:47
+#: docs/guide/navigation.md:54
 msgid "Off the track"
 msgstr "Neben dem Track"
 
@@ -357,7 +358,8 @@ msgstr ""
 "Parkplatz stehst, wartet es. Die Route wird als „Northstar route.gpx“ in der Trackliste gespeichert, und eine "
 "laufende Navigation geht nach einem Neustart der App weiter."
 
-#: docs/guide/navigation.md:103 docs/guide/navigation.md:106
+#: docs/guide/navigation.md:103
+#: docs/guide/navigation.md:106
 msgid "Navigating to a destination with the turn card"
 msgstr "Zu einem Ziel navigieren, mit den nächsten Abbiegungen"
 
@@ -461,7 +463,8 @@ msgstr ""
 "Änderst du unterwegs etwas, tippe auf **Update route**. Northstar berechnet die Route dann neu. Ein Track, dem du "
 "folgst, bleibt, wie er ist: Die Optionen gelten für Wege zu einem Track oder Ziel und um eine gesperrte Straße herum."
 
-#: docs/guide/navigation.md:143 docs/guide/navigation.md:145
+#: docs/guide/navigation.md:143
+#: docs/guide/navigation.md:145
 msgid "Profile"
 msgstr "Profil"
 
@@ -548,12 +551,12 @@ msgstr ""
 "sucht einen Weg herum und zeigt, wie viel länger er ist. Erst **Take detour** ändert die Route."
 
 #: docs/guide/navigation.md:169
-msgid "“Road blocked” with the detour and how much longer it is"
-msgstr "„Road blocked“ mit dem Umweg und wie viel länger er ist"
+msgid "“Road blocked” with a detour that is no longer than the route before"
+msgstr "„Road blocked“ mit einem Umweg, der nicht länger ist als die Route vorher"
 
 #: docs/guide/navigation.md:172
-msgid "The detour is shown before you take it"
-msgstr "Du siehst den Umweg, bevor du ihn nimmst"
+msgid "The detour is shown before you take it, here one that is no longer"
+msgstr "Der Umweg wird gezeigt, bevor du ihn nimmst, hier einer ohne Mehrweg"
 
 #: docs/guide/navigation.md:175
 msgid "It also works on a track: the detour leads behind the closed stretch, and the track goes on there."

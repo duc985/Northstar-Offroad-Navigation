@@ -167,9 +167,9 @@ Avoiding is a strong penalty, not a ban: where there is no other way, the route 
 The road ahead is closed? Tap **Road blocked** and choose how far: 100 m, 500 m or 2 km. Northstar looks for a way round and shows how much longer it is. Only **Take detour** changes the route.
 
 ```{figure} ../images/road-blocked.webp
-:alt: “Road blocked” with the detour and how much longer it is
+:alt: “Road blocked” with a detour that is no longer than the route before
 
-The detour is shown before you take it
+The detour is shown before you take it, here one that is no longer
 ```
 
 - It also works on a track: the detour leads behind the closed stretch, and the track goes on there.
