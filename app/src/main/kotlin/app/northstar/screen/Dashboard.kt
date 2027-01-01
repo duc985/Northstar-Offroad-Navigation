@@ -130,7 +130,7 @@ internal fun DashPanels(
     val ok = gps.gpsOk && nav != null
     // A group of its own for the remote's frame: left and right stay in the panels
     Row(modifier.focusGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SpeedPanel(engine, nav.takeIf { ok }, match, coolantWarnC, screenUpDeg, { onSettings(SettingsSection.DASHBOARD) }, Modifier.weight(0.5f).fillMaxHeight(), onBackToTrack)
+        SpeedPanel(engine, nav.takeIf { ok }, match, coolantWarnC, screenUpDeg, offTrackLabel(tracks.activeKey), { onSettings(SettingsSection.DASHBOARD) }, Modifier.weight(0.5f).fillMaxHeight(), onBackToTrack)
         FuelPanel(nav, match, tracks, { onSettings(SettingsSection.FUEL) }, Modifier.weight(0.5f).fillMaxHeight(), nearestFuel, screenUpDeg, onFuel, fuelAhead, notice, timeLeft, onTime, trackEnd = !tripBox)
     }
 }
@@ -140,7 +140,7 @@ internal fun DashPanels(
 /** Heading (gear at its right), speed, the next curve / way back to the track (the largest field: it is why one looks here), then coolant, engine light and battery ([engine]). */
 @Composable
 private fun SpeedPanel(
-    engine: Boolean, nav: NavState?, match: TrackMatch?, coolantWarnC: Int, screenUpDeg: () -> Float, onSettings: () -> Unit, modifier: Modifier,
+    engine: Boolean, nav: NavState?, match: TrackMatch?, coolantWarnC: Int, screenUpDeg: () -> Float, offLabel: String, onSettings: () -> Unit, modifier: Modifier,
     onBackToTrack: (() -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier.panel().padding(12.dp)) {
@@ -159,7 +159,7 @@ private fun SpeedPanel(
             Text(nav?.let { "${units.speed(it.speedMps)}" } ?: NO_VALUE, color = Color.White, fontSize = (h.value * 0.23f).coerceIn(56f, 140f).sp, lineHeight = (h.value * 0.21f).coerceIn(52f, 130f).sp, style = MapNumber, maxLines = 1)
             Text(if (nav?.fix?.simulated == true) "${units.speedUnit} · SIM" else units.speedUnit, color = NorthstarColors.Muted, fontSize = 16.sp)
             Spacer(Modifier.weight(1f))
-            Guidance(nav, match, screenUpDeg, Modifier.fillMaxWidth().height((h * if (engine) 0.43f else 0.5f).coerceIn(84.dp, 240.dp)), onBackToTrack, figure = if (engine) 40.sp else 46.sp)
+            Guidance(nav, match, screenUpDeg, offLabel, Modifier.fillMaxWidth().height((h * if (engine) 0.43f else 0.5f).coerceIn(84.dp, 240.dp)), onBackToTrack, figure = if (engine) 40.sp else 46.sp)
             if (engine) EngineLine(coolantWarnC, Modifier.fillMaxWidth().padding(top = 6.dp))
         }
     }
@@ -242,7 +242,7 @@ private val SMALL_LABEL = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bo
 /** The next two hints (curves, roundabouts, turns) – or, off the track, red with the arrow back to it. */
 @Composable
 internal fun Guidance(
-    nav: NavState?, match: TrackMatch?, screenUpDeg: () -> Float, modifier: Modifier, onBackToTrack: (() -> Unit)? = null,
+    nav: NavState?, match: TrackMatch?, screenUpDeg: () -> Float, /** "to track" or "to route" ([offTrackLabel]). */ offLabel: String, modifier: Modifier, onBackToTrack: (() -> Unit)? = null,
     figure: TextUnit = 28.sp, /** A phone: short words, small symbol. */ narrow: Boolean = false,
 ) {
     val off = match?.offTrack == true
@@ -265,7 +265,7 @@ internal fun Guidance(
                     DirectionArrow({ (match.bearingToTrackDeg - screenUpDeg()).toFloat() }, Color.White, Modifier.size(symbol))
                     Column {
                         FitText(distance(match.distanceToTrackM), Color.White, MapNumber.copy(fontSize = figure), room)
-                        FitText(if (back == null) "to track" else "Back to track", Color.White, SMALL_LABEL, room)
+                        FitText(if (back == null) offLabel else "Back to track", Color.White, SMALL_LABEL, room)
                     }
                 }
                 else -> Text(

@@ -23,4 +23,13 @@ class ScreenOrientationTest {
         assertTrue(landscape.ignoredRequest(landscape, halfTurn = true))
         assertFalse(landscape.ignoredRequest(landscape, halfTurn = false), "was landscape already")
     }
+
+    @Test
+    fun `a display turned while the app keeps its shape leaves it as a strip`() {
+        assertTrue(ShownScreen(1, landscape = true).leftBehind(landscape))
+        assertTrue(ShownScreen(0, landscape = true).leftBehind(ShownScreen(3, landscape = true)))
+        assertFalse(landscape.leftBehind(landscape), "nothing turned")
+        assertFalse(ShownScreen(2, landscape = true).leftBehind(landscape), "turned by 180°")
+        assertFalse(ShownScreen(1, landscape = false).leftBehind(landscape), "the window turned too")
+    }
 }
