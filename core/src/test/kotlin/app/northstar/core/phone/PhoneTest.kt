@@ -118,6 +118,16 @@ class PhoneTest {
         assertEquals("Hello?", shown.last().text)
     }
 
+    @Test fun `changed while the question is under way`() {
+        val call = { name: String, kind: Int -> phone.added(1, PhoneCategory.INCOMING_CALL, "com.apple.mobilephone", name, "", kind = kind) }
+        session.onEvent(call("+49 1", 0), now)
+        val first = phone.answers(sent.removeFirst())!!
+        session.onEvent(call("Mum", 1), now)
+        session.onWritten(0, now); first.forEach { session.onData(it, now) }
+        answer()
+        assertEquals(listOf("+49 1", "Mum"), shown.map { it.title })
+    }
+
     @Test fun `no answer does not block the next message`() {
         message(1); message(2)
         sent.clear()

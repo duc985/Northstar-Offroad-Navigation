@@ -100,7 +100,8 @@ class AncsSession(
     private fun take(q: AncsQuestion) {
         when (q) {
             is AncsQuestion.About -> {
-                val e = events.remove(q.uid) ?: return // went while the answer was on its way
+                val e = events[q.uid] ?: return // went while the answer was on its way
+                done(q.uid)
                 val a = q.answer
                 val app = a[AncsQuestion.APP].orEmpty()
                 val text = listOf(a[AncsQuestion.SUBTITLE], a[AncsQuestion.MESSAGE]).filter { !it.isNullOrEmpty() }.joinToString(" · ")
@@ -117,10 +118,13 @@ class AncsSession(
 
     private fun drop(q: AncsQuestion) {
         when (q) {
-            is AncsQuestion.About -> events.remove(q.uid)
+            is AncsQuestion.About -> done(q.uid)
             is AncsQuestion.AppName -> name(q.app, "")
         }
     }
+
+    /** Changed while the answer was on its way (the caller's name has come): the event is still needed for the second question. */
+    private fun done(uid: Int) { if (waiting.none { it is AncsQuestion.About && it.uid == uid }) events.remove(uid) }
 
     private fun name(app: String, name: String) {
         if (names.size < 200) names[app] = name

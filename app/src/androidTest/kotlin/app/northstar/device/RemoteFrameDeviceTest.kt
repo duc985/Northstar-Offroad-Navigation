@@ -84,8 +84,9 @@ class RemoteFrameDeviceTest {
         pause(1_000) // the remote is listened to once the map screen has settled
     }
 
+    /** Off at the end: a test that stops halfway would leave the remote's menu mode on for the next one. */
     @After
-    fun close() { onMain { RemoteModule.setWheel(false) }; app.close() }
+    fun close() { onMain { RemoteModule.setWheel(false); Modules.setEnabled(RemoteModule, false) }; app.close() }
 
     @Test
     fun dashboardOneStepPerPush() {
@@ -109,6 +110,17 @@ class RemoteFrameDeviceTest {
         pause(11_000)
         assertEquals(null, framed())
         push(LEFT); assertFramed("GPX")
+    }
+
+    /** Menu mode belongs to the remote: the screen made anew (Exit and back, a new map) is still in it, the frame stays. */
+    @Test
+    fun menuModeOutlastsTheScreen() {
+        down(A); pause(1_200); up(A); waitUntil("the frame") { framed() != null }
+        restart()
+        push(RIGHT); waitUntil("the frame on the new screen") { framed() != null }
+        pause(11_000)
+        assertNotEquals("gone as without menu mode", null, framed())
+        down(A); pause(1_200); up(A); waitUntil("the frame is gone") { framed() == null }
     }
 
     @Test

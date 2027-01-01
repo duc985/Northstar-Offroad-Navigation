@@ -16,6 +16,22 @@ class SettingsBackupTest {
     }
 
     @Test
+    fun `a ride being recorded goes on, also if recording is off in the file`() {
+        for (file in listOf(mapOf("remote" to true), mapOf("recording" to false))) {
+            val prefs = HashMap<String, FakePrefs>()
+            val get = { name: String -> prefs.getOrPut(name) { FakePrefs() } }
+            get("modules").edit().putBoolean("recording", true).apply()
+            get("recording").edit().putString("file", "Ride_1.gpx").apply()
+            SettingsBackup.apply(mapOf("modules" to file), prefs = get)
+            assertEquals(true, get("modules").getBoolean("recording", false))
+            // Nothing is being recorded: as in the file
+            get("recording").edit().clear().apply()
+            SettingsBackup.apply(mapOf("modules" to file), prefs = get)
+            assertEquals(false, get("modules").getBoolean("recording", false))
+        }
+    }
+
+    @Test
     fun `the tracks file keeps what is no setting`() {
         val tracks = FakePrefs().apply { edit().putString("followed", "a.gpx").putBoolean("sort_by_date", true).apply() }
         assertEquals(0, SettingsBackup.apply(mapOf("tracks" to mapOf("followed" to "b.gpx"))) { tracks })
