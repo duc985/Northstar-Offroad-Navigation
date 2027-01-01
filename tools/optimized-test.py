@@ -92,7 +92,7 @@ def choose_folder():
 
 
 def settings_file():
-    names = shell(f"ls {FOLDER}/*.json 2>/dev/null", check=False).splitlines()
+    names = shell(f"ls {FOLDER}/northstar/*.json 2>/dev/null", check=False).splitlines()
     if not names:
         return None
     assert len(names) == 1, f"more than one file: {names}"
@@ -129,6 +129,7 @@ def open_units():
 
 
 def main():
+    shell("settings put secure immersive_mode_confirmations confirmed")  # Android's "Viewing full screen" would lie over the app
     shell(f"rm -rf {FOLDER}; mkdir -p {FOLDER}")
     install()
     choose_folder()
