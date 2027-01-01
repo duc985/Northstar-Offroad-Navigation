@@ -45,9 +45,18 @@ object GraphHopperFormat {
     }
 
     /** Route from a `/route` answer with `points_encoded=false` and instructions. */
-    fun parseRoute(text: String): Route {
-        val root = Json.parse(text)
-        val path = root.arr("paths")?.firstOrNull() ?: throw RoutingException(errorMessage(text) ?: "No route found")
+    fun parseRoute(text: String): Route = parseRoutes(text).first()
+
+    /** All routes of the answer, the best one first. */
+    fun parseRoutes(text: String): List<Route> {
+        val paths = Json.parse(text).arr("paths").orEmpty().take(MAX_PATHS)
+        if (paths.isEmpty()) throw RoutingException(errorMessage(text) ?: "No route found")
+        return paths.map(::route)
+    }
+
+    private const val MAX_PATHS = 5
+
+    private fun route(path: Any?): Route {
         val points = readLonLat(path.obj("points").arr("coordinates"))
         if (points.size < 2) throw RoutingException("No route found")
         val steps = path.arr("instructions").orEmpty().mapNotNull { ins ->

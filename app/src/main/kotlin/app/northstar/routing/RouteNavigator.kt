@@ -7,6 +7,8 @@ import android.util.Log
 import androidx.core.content.edit
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
+import app.northstar.core.gpx.GpxParser
+import app.northstar.core.gpx.TrackPoint
 import app.northstar.core.nav.JoinPoint
 import app.northstar.core.nav.NavState
 import app.northstar.core.nav.isCurrent
@@ -69,6 +71,8 @@ object RouteNavigator {
         val then: TrackRef? = null,
         /** Round a closed road on that track: where the rider left it ([RoadBlocked.rejoinedAt]). */
         val leftAtM: Double? = null,
+        /** The rider picked it over the router's best one ([OtherRoute]): computed again it goes on along the same roads. */
+        val chosen: Boolean = false,
     ) {
         val guidance = RouteGuidance(route)
         val goal = RouteGoal(destination, then)
@@ -323,6 +327,7 @@ object RouteNavigator {
         provider: RouteProvider, destination: NamedPlace, profile: RouteProfile, from: GeoPoint, heading: Double?,
         reroute: Boolean, then: TrackRef?, /** The track the rider leaves for this route. */ leaving: TrackDetour.Left? = null,
         /** Road found closed on this navigation. */ blocked: List<GeoPoint> = emptyList(), leftAtM: Double? = null,
+        /** The line of the route the rider chose ([Active.chosen]), read off the main thread. */ along: (() -> List<TrackPoint>)? = null,
     ) {
         job?.cancel()
         readyWithFix = null
@@ -338,9 +343,13 @@ object RouteNavigator {
         job = scope.launch {
             try {
                 wayBackCheck.stop()
-                val route = runRouter { provider.route(from, GeoPoint(destination.lat, destination.lon), profile, heading, avoid.copy(blocked = RoadBlock.clearOf(avoid.blocked, from))) }
+                val to = GeoPoint(destination.lat, destination.lon); val closed = avoid.copy(blocked = RoadBlock.clearOf(avoid.blocked, from))
+                val route = runRouter {
+                    val chosen = along?.invoke()?.takeIf { it.size >= 2 }
+                    if (chosen == null) provider.route(from, to, profile, heading, closed) else routeAlong(chosen, provider, from, to, profile, heading, closed)
+                }
                 if (!reroute) parked = ParkedThere()
-                take(Active(destination, provider, profile, route, avoid, then, leftAtM), leaving)
+                take(Active(destination, provider, profile, route, avoid, then, leftAtM, chosen = along != null), leaving)
             } catch (e: RoutingException) {
                 if (e.missingFiles.isNotEmpty() && !reroute) waiting = WaitingRoute(provider.label, RouteGoal(destination, then), e.missingFiles, repo?.activeKey)
                 if (!reroute || waiting == null) {
@@ -388,24 +397,24 @@ object RouteNavigator {
         _active.value = a
         // On to a track instead: the route before is over
         if (before?.isSame(a.goal) == false) forgetDestination(before)
-        Saved(a.destination, a.provider.label, a.profile, a.then, a.avoid.blocked, a.leftAtM).write(prefs())
+        Saved(a.destination, a.provider.label, a.profile, a.then, a.avoid.blocked, a.leftAtM, a.chosen).write(prefs())
         _follow.value = FollowRequest(KEY, ++requests)
     }
 
     /**
-     * Only computes ([RoadBlocked] shows the way round before the rider takes it): nothing changes for the navigation under
-     * way, except that it isn't computed again meanwhile. [done] gets the route or the reason why there is none, never after
-     * [cancelRouting].
+     * Only computes ([RoadBlocked] and [OtherRoute] show the result before the rider takes it): nothing changes for the
+     * navigation under way, except that it isn't computed again meanwhile. [ask] runs off the main thread and gets what to
+     * avoid for the router; [done] gets its answer or the reason why there is none, never after [cancelRouting].
      */
-    internal fun preview(to: NamedPlace, provider: RouteProvider, profile: RouteProfile, avoid: RouteAvoid, from: GeoPoint, heading: Double?, done: (Result<Route>) -> Unit) {
+    internal fun <T> preview(text: String, provider: RouteProvider, avoid: RouteAvoid, from: GeoPoint, ask: CoroutineScope.(RouteAvoid) -> T, done: (Result<T>) -> Unit) {
         cancelRouting()
-        _busy.value = "Finding a way round …"
+        _busy.value = text
         computing = provider
         rerouting = false
         job = scope.launch {
             val result = try {
                 wayBackCheck.stop()
-                Result.success(runRouter { provider.route(from, GeoPoint(to.lat, to.lon), profile, heading, avoid.copy(blocked = RoadBlock.clearOf(avoid.blocked, from))) })
+                Result.success(runRouter { ask(avoid.copy(blocked = RoadBlock.clearOf(avoid.blocked, from))) })
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -531,7 +540,7 @@ object RouteNavigator {
     /** Off the route: the same navigation from here. */
     internal fun recalculate(a: Active, s: NavState) {
         val here = GeoPoint(s.fix.lat, s.fix.lon)
-        compute(a.provider, a.destination, a.profile, here, s.fix.bearingDeg, reroute = true, a.then, blocked = RoadBlocked.stillClosed(a), leftAtM = a.leftAtM)
+        compute(a.provider, a.destination, a.profile, here, s.fix.bearingDeg, reroute = true, a.then, blocked = RoadBlocked.stillClosed(a), leftAtM = a.leftAtM, along = if (a.chosen) ({ a.route.points }) else null)
     }
 
     /** True while the engine follows this route (the screen may not have swapped in a new one yet). */
@@ -550,11 +559,14 @@ object RouteNavigator {
         val provider = provider(r.provider)
         // Its destination stays: the rider can pick another router there
         if (provider == null) { endRoute(); return }
-        compute(provider, r.destination, r.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, r.then, blocked = RoadBlock.afterRestart(r.blocked, GeoPoint(s.fix.lat, s.fix.lon)), leftAtM = r.leftAtM)
+        compute(provider, r.destination, r.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, r.then, blocked = RoadBlock.afterRestart(r.blocked, GeoPoint(s.fix.lat, s.fix.lon)), leftAtM = r.leftAtM, along = if (r.chosen) ::savedLine else null)
     }
 
+    /** The route from before the restart. */
+    private fun savedLine(): List<TrackPoint> = runCatching { routeFile().inputStream().use { GpxParser.parse(it) }.tracks.first().points }.getOrDefault(emptyList())
+
     /** What is needed to continue a navigation after a restart (the route itself is computed again). */
-    private class Saved(val destination: NamedPlace, val provider: String, val profile: RouteProfile, val then: TrackRef?, val blocked: List<GeoPoint>, val leftAtM: Double?) {
+    private class Saved(val destination: NamedPlace, val provider: String, val profile: RouteProfile, val then: TrackRef?, val blocked: List<GeoPoint>, val leftAtM: Double?, val chosen: Boolean) {
         val goal get() = RouteGoal(destination, then)
 
         fun write(p: SharedPreferences) = p.edit {
@@ -563,11 +575,11 @@ object RouteNavigator {
             putString("provider", provider); putString("route_profile", profile.name)
             putString("then_key", then?.key); putBoolean("then_reversed", then?.reversed == true)
             putString("then_along", then?.alongM?.toString())
-            putString("blocked", RoadBlock.write(blocked).ifEmpty { null }); putString("left_at", leftAtM?.toString())
+            putString("blocked", RoadBlock.write(blocked).ifEmpty { null }); putString("left_at", leftAtM?.toString()); putBoolean("chosen", chosen)
         }
 
         companion object {
-            private val KEYS = listOf("dest_name", "dest_kind", "dest_lat", "dest_lon", "provider", "route_profile", "then_key", "then_reversed", "then_along", "blocked", "left_at")
+            private val KEYS = listOf("dest_name", "dest_kind", "dest_lat", "dest_lon", "provider", "route_profile", "then_key", "then_reversed", "then_along", "blocked", "left_at", "chosen")
 
             fun read(p: SharedPreferences): Saved? {
                 val name = p.getString("dest_name", null) ?: return null
@@ -576,7 +588,7 @@ object RouteNavigator {
                 val provider = p.getString("provider", null) ?: return null
                 val profile = RouteProfile.entries.firstOrNull { it.name == p.getString("route_profile", null) } ?: return null
                 val then = p.getString("then_key", null)?.let { TrackRef(it, p.getBoolean("then_reversed", false), p.getString("then_along", null)?.toDoubleOrNull()) }
-                return Saved(NamedPlace(name, p.getString("dest_kind", null).orEmpty(), lat, lon), provider, profile, then, RoadBlock.read(p.getString("blocked", null)), p.getString("left_at", null)?.toDoubleOrNull()?.takeIf { it.isFinite() })
+                return Saved(NamedPlace(name, p.getString("dest_kind", null).orEmpty(), lat, lon), provider, profile, then, RoadBlock.read(p.getString("blocked", null)), p.getString("left_at", null)?.toDoubleOrNull()?.takeIf { it.isFinite() }, p.getBoolean("chosen", false))
             }
 
             fun clear(p: SharedPreferences) = p.edit { for (k in KEYS) remove(k) }

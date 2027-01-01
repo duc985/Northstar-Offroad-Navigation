@@ -20,8 +20,12 @@ class RoutingService : Service() {
     }
 
     private val binder = object : IRoutingService.Stub() {
-        override fun route(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double, profile: String, headingDeg: Int, nogos: String, answerFile: String): String? =
-            guarded { File(answerFile).writeText(engine.route(GeoPoint(fromLat, fromLon), GeoPoint(toLat, toLon), profile, headingDeg.takeIf { it >= 0 }, nogos.takeIf { it.isNotEmpty() })); null }
+        override fun route(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double, profile: String, headingDeg: Int, nogos: String, alternative: Int, answerFile: String): String? =
+            guarded {
+                val answer = engine.route(GeoPoint(fromLat, fromLon), GeoPoint(toLat, toLon), profile, headingDeg.takeIf { it >= 0 }, nogos.takeIf { it.isNotEmpty() }, alternative)
+                File(answerFile).writeText(answer)
+                null
+            }
 
         override fun cancel() = engine.cancel()
 

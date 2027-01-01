@@ -2,6 +2,7 @@ package app.northstar.brouter
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.util.Log
 import androidx.compose.runtime.Composable
 import app.northstar.core.GeoPoint
 import app.northstar.core.route.BRouterFormat
@@ -44,10 +45,19 @@ object BRouterModule : NorthstarModule() {
     override val routeProvider: RouteProvider = object : RouteProvider {
         override val label = "Offline"
         override val online = false
-        override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route {
+        override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route = compute(from, to, profile, headingDeg, avoid, 0)
+
+        override fun routes(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Sequence<Route> = sequence {
+            yield(route(from, to, profile, headingDeg, avoid))
+            // Out of time or memory for the second one: the best one is still good
+            val other = try { compute(from, to, profile, headingDeg, avoid, 1) } catch (e: RoutingException) { Log.i("Routing", "no other route", e); null }
+            if (other != null) yield(other)
+        }
+
+        private fun compute(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid, alternative: Int): Route {
             val c = context; val f = files
             if (c == null || f == null) throw RoutingException("Offline routing is not ready – try again")
-            val answer = RoutingClient.route(c, from, to, BRouterProfiles.apply(profileText(c, profile), profile, avoid), headingDeg, RoadBlock.nogos(avoid.blocked))
+            val answer = RoutingClient.route(c, from, to, BRouterProfiles.apply(profileText(c, profile), profile, avoid), headingDeg, RoadBlock.nogos(avoid.blocked), alternative)
             answer.error?.let { error ->
                 val missing = BRouterFormat.missingTile(error) ?: throw BRouterFormat.error(error)
                 // BRouter names only the first one it misses: the others on the way are needed in any case
