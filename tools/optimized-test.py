@@ -101,7 +101,7 @@ def choose_folder():
     if find("ns-test", 5, optional=True) is None:
         tap("Documents")
     tap("ns-test")
-    find("(?i)Files in ns-test|No items|(?i)use this folder")
+    find("Files in ns-test")
     tap("(?i)use this folder")
     tap("(?i)allow")
 
