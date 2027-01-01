@@ -42,6 +42,15 @@ class RouteTest {
     }
 
     @Test
+    fun `GraphHopper's other routes come after the best one`() {
+        val path = ghAnswer.substringAfter("\"paths\":[").substringBeforeLast("],\n").trim()
+        val two = GraphHopperFormat.parseRoutes("{\"paths\":[$path,$path]}")
+        assertEquals(2, two.size); assertEquals(5, two[1].points.size)
+        assertEquals(1, GraphHopperFormat.parseRoutes("{\"paths\":[$path]}").size)
+        assertFailsWith<RoutingException> { GraphHopperFormat.parseRoutes("{\"paths\":[]}") }
+    }
+
+    @Test
     fun `GraphHopper errors give the service's message`() {
         val e = assertFailsWith<RoutingException> { GraphHopperFormat.parseRoute("""{"message":"Cannot find point 0","hints":[]}""") }
         assertEquals("Cannot find point 0", e.message)

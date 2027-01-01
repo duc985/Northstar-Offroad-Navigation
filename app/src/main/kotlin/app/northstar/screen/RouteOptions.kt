@@ -5,13 +5,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +49,7 @@ import app.northstar.routing.RouteNavigator
 import app.northstar.ui.ChoiceChips
 import app.northstar.ui.FocusInk
 import app.northstar.ui.NorthstarColors
+import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.buttonFace
 import app.northstar.ui.frameAround
 
@@ -52,9 +58,9 @@ import app.northstar.ui.frameAround
 
 private val CHIP = 56.dp
 
-/** [onBlocked]: "Road blocked" has its own window ([RoadBlockedDialog]). */
+/** [onBlocked], [onOther]: "Road blocked" and "Other route" have their own windows ([RoadBlockedDialog], [OtherRouteDialog]). */
 @Composable
-internal fun RouteOptionsDialog(tracks: TrackController, onBlocked: () -> Unit, onDismiss: () -> Unit) {
+internal fun RouteOptionsDialog(tracks: TrackController, onBlocked: () -> Unit, onOther: () -> Unit, onDismiss: () -> Unit) {
     val active by RouteNavigator.active.collectAsState()
     val profile by RouteNavigator.profile.collectAsState()
     val avoid by RouteNavigator.avoid.collectAsState()
@@ -63,7 +69,7 @@ internal fun RouteOptionsDialog(tracks: TrackController, onBlocked: () -> Unit, 
     if (stale) return
     val route = active?.takeIf { tracks.activeKey == RouteNavigator.KEY }
     ToolDialog("Route options", onDismiss) {
-        BlockedButton(onBlocked)
+        WayButtons(onBlocked, onOther.takeIf { route != null })
         val profiles = RouteProfile.entries
         ChoiceChips(profiles.map { it.label }, { profiles[it] == profile }, CHIP) { RouteNavigator.setProfile(profiles[it]) }
         ToolHint(profile.about + if (profile.offroad && route?.provider?.online == true) " Online routing knows only one offroad level." else "")
@@ -93,21 +99,37 @@ private val RouteProfile.about: String
         RouteProfile.OFFROAD_HARD -> "Looks for soft and rough tracks. Expect ruts, mud and rocks."
     }
 
+/** What changes the way: "Road blocked" and, on a route, "Other route" ([onOther]), side by side where there is room. */
 @Composable
-private fun BlockedButton(onClick: () -> Unit) {
+private fun WayButtons(onBlocked: () -> Unit, onOther: (() -> Unit)?) = BoxWithConstraints {
+    val blocked = @Composable { m: Modifier ->
+        WayButton("Road blocked", "Finds a way round and shows the detour first", NorthstarColors.Warn, NorthstarColors.OnSignal, m, onBlocked) { NoEntry(Modifier.size(36.dp)) }
+    }
+    val other = @Composable { m: Modifier ->
+        if (onOther != null) WayButton("Other route", "Shows a second way on the map", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White, m, onOther) { ink ->
+            Icon(NorthstarIcons.Route, null, Modifier.size(36.dp), tint = ink)
+        }
+    }
+    if (onOther != null && maxWidth >= 500.dp) Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        blocked(Modifier.weight(1f).fillMaxHeight()); other(Modifier.weight(1f).fillMaxHeight())
+    } else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { blocked(Modifier.fillMaxWidth()); other(Modifier.fillMaxWidth()) }
+}
+
+@Composable
+private fun WayButton(title: String, hint: String, background: Color, content: Color, modifier: Modifier, onClick: () -> Unit, symbol: @Composable (ink: Color) -> Unit) {
     val touch = remember { MutableInteractionSource() }
     val focused by touch.collectIsFocusedAsState()
     val shape = RoundedCornerShape(14.dp)
-    val ink = if (focused) FocusInk else NorthstarColors.OnSignal
+    val ink = if (focused) FocusInk else content
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).buttonFace(shape, NorthstarColors.Warn, focused, line = null).clip(shape)
+        modifier.heightIn(min = 64.dp).buttonFace(shape, background, focused, line = null).clip(shape)
             .clickable(touch, frameAround(shape), role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        NoEntry(Modifier.size(36.dp))
+        symbol(if (focused) FocusInk else MaterialTheme.colorScheme.primary)
         Column {
-            Text("Road blocked", color = ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text("Finds a way round and shows the detour first", color = ink, fontSize = 14.sp)
+            Text(title, color = ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(hint, color = ink, fontSize = 14.sp, lineHeight = 17.sp)
         }
     }
 }

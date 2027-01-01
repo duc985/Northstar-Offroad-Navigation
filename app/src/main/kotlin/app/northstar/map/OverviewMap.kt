@@ -15,7 +15,7 @@ import org.mapsforge.map.rendertheme.XmlRenderTheme
  * Small second map (like DMD2's "Second Map"): north-up overview of the whole active track with the
  * own position. Separate map files and tile cache; labels rendered into tiles (no rotation needed).
  */
-class OverviewMap(context: Context, stores: List<MapDataStore>, theme: XmlRenderTheme, overviewFile: java.io.File? = null) {
+class OverviewMap(context: Context, stores: List<MapDataStore>, theme: XmlRenderTheme, overviewFile: java.io.File? = null, /** One per map that is open at the same time. */ cacheName: String = "overviewcache") {
 
     val view: MapView = MapView(context).apply {
         isClickable = false
@@ -32,7 +32,7 @@ class OverviewMap(context: Context, stores: List<MapDataStore>, theme: XmlRender
 
     init {
         stores.forEach { dataStore.addMapDataStore(it, false, false) }
-        val cache = AndroidUtil.createTileCache(context, "overviewcache", view.model.displayModel.tileSize, 1f, view.model.frameBufferModel.overdrawFactor)
+        val cache = AndroidUtil.createTileCache(context, cacheName, view.model.displayModel.tileSize, 1f, view.model.frameBufferModel.overdrawFactor)
         val tiles = TileRendererLayer(cache, dataStore, view.model.mapViewPosition, false, true, false, AndroidGraphicFactory.INSTANCE)
         tiles.setXmlRenderTheme(theme)
         // Long tracks are fitted at low zoom: there the raster overview map is much faster than the vector maps

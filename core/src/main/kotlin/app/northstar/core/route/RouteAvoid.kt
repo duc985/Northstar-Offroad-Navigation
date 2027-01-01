@@ -63,11 +63,14 @@ object GraphHopperRequest {
     /** Priority factor for avoided roads: GraphHopper advises 0.01 instead of 0 so a route is still found. */
     private const val AVOID_PRIORITY = "0.01"
 
+    /** Parameters for a second route on other roads, in the query as well as in the body. */
+    val OTHERS = listOf("algorithm" to "alternative_route", "alternative_route.max_paths" to "2")
+
     /**
      * JSON body for `POST /route` with a custom model that keeps off what [avoid] names (flexible mode,
      * `ch.disable`). Answer format as the GET request: `points_encoded=false`, instructions on.
      */
-    fun routeBody(from: GeoPoint, to: GeoPoint, profile: RouteProfile, avoid: RouteAvoid): String {
+    fun routeBody(from: GeoPoint, to: GeoPoint, profile: RouteProfile, avoid: RouteAvoid, /** With a second way to choose from. */ others: Boolean = false): String {
         val areas = avoid.blocked.chunked((avoid.blocked.size + MAX_AREAS - 1) / MAX_AREAS + 1).map { it.first() }
         val rules = buildList {
             if (avoid.motorways) add("road_class == MOTORWAY")
@@ -79,6 +82,7 @@ object GraphHopperRequest {
             append("""{"points":[""").append(lonLat(from)).append(',').append(lonLat(to)).append("],")
             append(""""profile":"""").append(GraphHopperFormat.profile(profile)).append("\",")
             append(""""locale":"en","instructions":true,"calc_points":true,"points_encoded":false,"elevation":false,""")
+            if (others) append(OTHERS.joinToString("") { (k, v) -> """"$k":${v.toIntOrNull() ?: "\"$v\""},""" })
             append(""""ch.disable":true,"custom_model":{"priority":[""").append(rules).append(']')
             if (areas.isNotEmpty()) append(""","areas":{"type":"FeatureCollection","features":[""").append(areas.withIndex().joinToString(",") { (i, p) -> square(i, p) }).append("]}")
             append("}}")

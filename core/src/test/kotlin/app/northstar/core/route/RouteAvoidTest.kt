@@ -65,6 +65,15 @@ class RouteAvoidTest {
     }
 
     @Test
+    fun `GraphHopper body asks for a second route only when it is wanted`() {
+        val one = Json.parse(GraphHopperRequest.routeBody(a, b, RouteProfile.ROAD, RouteAvoid(tolls = true))) as Map<*, *>
+        val two = Json.parse(GraphHopperRequest.routeBody(a, b, RouteProfile.ROAD, RouteAvoid(tolls = true), others = true)) as Map<*, *>
+        assertEquals(null, one["algorithm"])
+        assertEquals("alternative_route", two["algorithm"]); assertEquals(2.0, two["alternative_route.max_paths"])
+        assertEquals(one, two - "algorithm" - "alternative_route.max_paths")
+    }
+
+    @Test
     fun `GraphHopper body for tolls only on the offroad profile`() {
         val body = Json.parse(GraphHopperRequest.routeBody(a, b, RouteProfile.OFFROAD, RouteAvoid(tolls = true)))
         assertEquals("bike", body.str("profile"))

@@ -25,6 +25,13 @@ interface RouteProvider {
      */
     fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route
 
+    /**
+     * The same with other ways to choose from ("Other route"): the best one first, as [route] gives it, then others as far as
+     * the router knows any. They may still be much the same. Each is only computed when it is asked for; to be read once.
+     */
+    fun routes(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Sequence<Route> =
+        sequence { yield(route(from, to, profile, headingDeg, avoid)) }
+
     /** The rider doesn't want the running [route] any more: end it soon. Main thread, must not block. */
     fun cancel() {}
 }

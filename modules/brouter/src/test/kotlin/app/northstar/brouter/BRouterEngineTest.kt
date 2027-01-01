@@ -7,6 +7,7 @@ import app.northstar.core.route.Maneuver
 import app.northstar.core.route.RoadBlock
 import app.northstar.core.route.Route
 import app.northstar.core.route.RouteAvoid
+import app.northstar.core.route.RouteChoice
 import app.northstar.core.route.RouteProfile
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.io.TempDir
@@ -40,8 +41,8 @@ class BRouterEngineTest {
     private fun at(x: Double, y: Double) = GeoPoint(10 + y / m, -30 + x / (m * cos(10 * PI / 180)))
     private val a = at(20.0, 0.0); private val c = at(2000.0, 1490.0); private val d = at(4990.0, 1500.0)
 
-    private fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, avoid: RouteAvoid = RouteAvoid.NONE, heading: Int? = null): Route =
-        BRouterFormat.parse(engine.route(from, to, BRouterProfiles.apply(asset(BRouterProfiles.file(profile)).readText(), profile, avoid), heading, RoadBlock.nogos(avoid.blocked)))
+    private fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, avoid: RouteAvoid = RouteAvoid.NONE, heading: Int? = null, alternative: Int = 0): Route =
+        BRouterFormat.parse(engine.route(from, to, BRouterProfiles.apply(asset(BRouterProfiles.file(profile)).readText(), profile, avoid), heading, RoadBlock.nogos(avoid.blocked), alternative))
 
     private val Route.km: Double get() = points.zipWithNext { p, q -> hypot((q.lat - p.lat) * m, (q.lon - p.lon) * m * cos(10 * PI / 180)) }.sum() / 1000
 
@@ -80,6 +81,31 @@ class BRouterEngineTest {
         assertFalse(RoadBlock.isOn(round.points, blocked))
         assertEquals(0.75 + 3.5, round.km, 0.15)
         assertEquals(1.75, route(here, c, RouteProfile.OFFROAD).km, 0.1, "the next route knows nothing of it")
+    }
+
+    @Test
+    fun `the other route goes on other roads, and the best one from the second`() {
+        // Between the gravel track and the road round it, where both are about as good
+        val here = at(2000.0, 500.0)
+        val best = route(here, a, RouteProfile.OFFROAD); val second = route(here, a, RouteProfile.OFFROAD, alternative = 1)
+        assertEquals(3.5, best.km, 0.1); assertEquals(2.5, second.km, 0.1)
+        assertEquals(second, RouteChoice.other(best.points, listOf(best, second)))
+        assertEquals(best, RouteChoice.other(second.points, listOf(best, second)))
+        assertEquals(3.5, route(here, a, RouteProfile.OFFROAD).km, 0.1, "the next route knows nothing of it")
+    }
+
+    @Test
+    fun `where every other way is bad BRouter gives the same route again, and that is none`() {
+        val best = route(a, c, RouteProfile.ROAD)
+        assertNull(RouteChoice.other(best.points, listOf(best, route(a, c, RouteProfile.ROAD, alternative = 1))), "the gravel track on a road bike")
+    }
+
+    @Test
+    fun `no other route round a closed road`() {
+        val blocked = listOf(at(1000.0, 750.0))
+        val second = route(a, c, RouteProfile.OFFROAD, RouteAvoid(blocked = blocked), alternative = 1)
+        assertFalse(RoadBlock.isOn(second.points, blocked))
+        assertNull(RouteChoice.other(route(a, c, RouteProfile.OFFROAD, RouteAvoid(blocked = blocked)).points, listOf(second)))
     }
 
     @Test
