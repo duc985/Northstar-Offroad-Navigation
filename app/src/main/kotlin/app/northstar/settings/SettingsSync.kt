@@ -3,6 +3,7 @@ package app.northstar.settings
 import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
+import androidx.annotation.Keep
 import androidx.core.content.edit
 import app.northstar.core.settings.AutoSettings
 import app.northstar.core.settings.AutoSettings.Step
@@ -32,7 +33,11 @@ object SettingsSync {
     private const val SAVE_AFTER_MS = 5_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
-    private var listeners: List<Any> = emptyList()
+    /**
+     * Android holds these listeners only weakly. Nobody reads this field, so without [Keep] the optimizer of a release takes it
+     * out: the listeners are gone with the next garbage collection, and no change is saved (tools/optimized-test.py).
+     */
+    @Keep private var listeners: List<Any> = emptyList()
     private var job: Job? = null
     @Volatile private var checked = false
 
@@ -77,6 +82,14 @@ object SettingsSync {
     private fun saveSoon(context: Context) {
         job?.cancel()
         job = scope.launch { delay(SAVE_AFTER_MS); saveChanges(context) }
+    }
+
+    /** Northstar leaves the screen ("Exit", home, another app) and may be ended any moment: a change still waiting is saved now. */
+    fun leaving(context: Context) {
+        if (job?.isActive != true) return
+        job?.cancel()
+        val app = context.applicationContext
+        job = scope.launch { saveChanges(app) }
     }
 
     /** Before the first check after the install nothing is written: this device's file from before could still be in the folder. */

@@ -31,6 +31,9 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
   Byways-Werkzeuge: `python3 -m unittest discover -s tools/overlays/tests` (braucht Pillow).
 - Gerätetests (`app/src/androidTest`) nur für Android-Grenzen: Berechtigungen, Einstellungen sichern/laden, Drehen, Neustart. Nur im Emulator
   über `tools/device-tests.sh`, **nie** `connectedAndroidTest` (löscht die App samt Karten und Tracks vom Gerät; ist gesperrt).
+- Gerätetests laufen im Debug-Build; was erst der Optimierer (R8) im Feldtest-/Release-Build kaputt macht, prüft `tools/optimized-test.py` (Teil von
+  `tools/device-tests.sh`, allein: `tools/device-tests.sh optimized`) von außen über die Texte auf dem Bildschirm. Felder, die nur etwas festhalten (schwach gehaltene
+  Listener wie bei SharedPreferences), brauchen `@Keep`, sonst entfernt R8 sie.
 - CI: `.github/workflows/ci.yml` bei jedem Push (Unit-Tests, Lint, Debug-Build); `device-tests.yml` nur von Hand oder mit dem Label
   `device-tests` am Pull Request.
 - Handbuch: `docs/` (Englisch, Markdown, Sphinx + Furo), gebaut von Read the Docs bei jedem Push auf `main`; lokal

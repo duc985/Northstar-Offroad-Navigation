@@ -33,6 +33,7 @@ import android.view.MotionEvent
 import app.northstar.screen.zoomKeys
 import app.northstar.routing.RouteNavigator
 import app.northstar.settings.Settings
+import app.northstar.settings.SettingsSync
 import app.northstar.settings.applyUnits
 import app.northstar.ui.NorthstarDarkTheme
 import kotlinx.coroutines.launch
@@ -122,6 +123,11 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         if (isFinishing) leaveRoutes()
         super.onPause()
+    }
+
+    override fun onStop() {
+        SettingsSync.leaving(this)
+        super.onStop()
     }
 
     private fun leaveRoutes() { if (RouteNavigator.screen === routeScreen) RouteNavigator.screen = null }
