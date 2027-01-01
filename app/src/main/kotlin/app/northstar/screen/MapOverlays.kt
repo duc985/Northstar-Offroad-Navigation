@@ -136,6 +136,12 @@ private const val HINT_FROM_M = 1500.0
 /** Less than this is no overview of a track any more. */
 private val OVERVIEW_MIN_HEIGHT = 100.dp
 
+/** Lower maps (small phone on its side) have the cameras below each other. */
+private val TILES_BESIDE_HEIGHT = 320.dp
+
+/** The map's scale at the bottom right, with its margin. */
+private val SCALE_BAR_HEIGHT = 14.dp
+
 /** The menu bar (dock): hidden, a short tap on the map shows it for 10 s (every button press restarts the timer). */
 @Stable
 internal class DockState(showAtStart: Boolean = true) {
@@ -149,8 +155,8 @@ internal class DockState(showAtStart: Boolean = true) {
 
 /**
  * Everything on top of the map. Cards sit close to the screen edges, all with one width: speed, curve,
- * elevation and overview on the left (top group / bottom group in one column, so they never overlap),
- * navigation data on the right, dock and banners at the bottom. The map's
+ * and cameras on the left (top group / bottom group in one column, so they never overlap), navigation data and below it
+ * the elevation or the overview on the right, dock and banners at the bottom. The map's
  * scale bar is in the bottom right corner.
  */
 @Composable
@@ -343,10 +349,14 @@ internal fun MapOverlays(
         var bottomHeightPx by remember { mutableIntStateOf(0) }
         val coveredPx by animateIntAsState(if (bannerHeight > 0.dp) bottomHeightPx else 0, label = "covered")
         LaunchedEffect(coveredPx, map) { map.coverBottom(coveredPx, camera.follow) }
-        val sideLift = if (dockCoversSides) barLift + (if (bannerHeight > 0.dp) bannerHeight + 16.dp else 0.dp) else 0.dp
-
-        // Tiles of modules (cameras): beside each other below the banners where the map is narrow, else in the column on the left
+        
+        // Tiles of modules (cameras): beside each other below the banners where the map is narrow, else in the column on the left –
+        // on a phone on its side that one is full with the next turns, they are at the bottom right there
         val tilesBelow = panels || maxHeight > maxWidth
+        val tilesRight = !tilesBelow && low
+        // Those tiles are always there: the side cards stay above them
+        val aboveBanners = if (tilesBelow && bannerHeight > 0.dp) bannerHeight + 16.dp else 0.dp
+        val sideLift = (if (dockCoversSides) barLift else 0.dp) + aboveBanners
 
         // Dashboard: what is left of the followed track by surface (the full map has it in its card on the right), where
         // the other cards leave room for it – with the bar, else without
@@ -381,20 +391,8 @@ internal fun MapOverlays(
             }
             },
             bottom = {
-            // Bottom: tiles of modules (cameras), elevation profile and overview map
-            if (!tilesBelow) ModuleTiles(sideBySide = false, Modifier.fillMaxWidth())
-            val prof = tracks.trackData?.elevation
-            val match = nav?.match
-            if (settings.elevationCard && prof != null && match != null && !compact && !panels) {
-                ElevationCard(prof, match.alongM, tracks.activeReversed, Modifier.fillMaxWidth())
-            }
-            // Only as a whole or nearly so: where the other cards leave just a strip (curve and route on a phone) it says nothing
-            overview?.let { ov ->
-                BoxWithConstraints { if (maxHeight >= OVERVIEW_MIN_HEIGHT) AndroidView(
-                    factory = { ov.view },
-                    modifier = Modifier.size(cardWidth, if (compact) 140.dp else cardWidth).clip(RoundedCornerShape(16.dp)).border(2.dp, NorthstarColors.MapCard, RoundedCornerShape(16.dp)),
-                ) }
-            }
+            // Bottom: tiles of modules (cameras)
+            if (!tilesBelow && !tilesRight) ModuleTiles(sideBySide = false, Modifier.fillMaxWidth())
             },
         )
 
@@ -403,9 +401,23 @@ internal fun MapOverlays(
         val mapNotice = notice?.takeIf { !noticeHidden && !(dashPanels && !apps) }
         val noticeRight = !panels && !low
         // Top right: navigation data
-        if (!panels) Column(
-            Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(end = edge, top = edge),
-            horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp),
+        val match = nav?.match
+        val elevation: (@Composable () -> Unit)? = tracks.trackData?.elevation?.takeIf { settings.elevationCard && match != null }
+            ?.let { p -> { ElevationCard(p, match!!.alongM, tracks.activeReversed, Modifier.width(textCardWidth)) } }
+        if (!panels) RightCards(
+            Modifier.matchParentSize().safeDrawingPadding().padding(start = edge, end = edge, top = edge, bottom = edge + sideLift),
+            leftWidth = cardWidth + 8.dp, scale = if (aboveBanners > 0.dp) 0.dp else SCALE_BAR_HEIGHT,
+            // Side by side on a very low map they would cover the rider's own position
+            tiles = if (tilesRight) ({ if (maxHeight >= TILES_BESIDE_HEIGHT) ModuleTiles(sideBySide = true) else ModuleTiles(sideBySide = false, Modifier.width(cardWidth)) }) else null,
+            // Elevation or overview, never both. Not on the small map of a dashboard, like the speed, nor on a phone on its side:
+            // there it would cover the track
+            card = if (low) null else elevation ?: overview?.let { ov -> {
+                AndroidView(
+                    factory = { ov.view },
+                    modifier = Modifier.size(cardWidth, if (compact) 140.dp else cardWidth).clip(RoundedCornerShape(16.dp)).border(2.dp, NorthstarColors.MapCard, RoundedCornerShape(16.dp)),
+                )
+            } },
+            lowest = if (elevation == null) OVERVIEW_MIN_HEIGHT else null,
         ) {
             val onTrack = nav?.takeIf { tracks.activeKey != null && it.match != null }
             // One fuel station only: in the trip box, or on its own card without a box (and off the track, where the box leads back)

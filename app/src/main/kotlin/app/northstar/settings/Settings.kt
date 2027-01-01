@@ -40,7 +40,19 @@ class Settings(context: Context) {
     /** Accent color of the menu and the map cards (saved by name since 0.5.4, "accent" held a number). */
     var accent by pref(NorthstarAccent.saved(prefs.getString("accentName", null), prefs.getInt("accent", 0))) { putString("accentName", it.name) }
     var colorBySurface by pref(prefs.getBoolean("colorBySurface", false)) { putBoolean("colorBySurface", it) }
-    var overviewMap by pref(prefs.getBoolean("overviewMap", false)) { putBoolean("overviewMap", it) }
+    // Both at the bottom right of the whole map: one of them at a time, switching one on switches the other off. Both on is
+    // from an older version or its settings file: the elevation stays
+    init { if (prefs.getBoolean("elevationCard", false) && prefs.getBoolean("overviewMap", false)) prefs.edit { putBoolean("overviewMap", false) } }
+    private var overviewOn by pref(prefs.getBoolean("overviewMap", false)) { putBoolean("overviewMap", it) }
+    private var elevationOn by pref(prefs.getBoolean("elevationCard", false)) { putBoolean("elevationCard", it) }
+    /** Small map of the whole track. */
+    var overviewMap: Boolean
+        get() = overviewOn
+        set(on) { overviewOn = on; if (on) elevationOn = false }
+    /** Elevation profile of the track ahead. */
+    var elevationCard: Boolean
+        get() = elevationOn
+        set(on) { elevationOn = on; if (on) overviewOn = false }
     /** Follow mode zooms by speed (closer when slow, wider when fast). Off: the zoom stays where the rider put it. */
     var autoZoom by pref(prefs.getBoolean("autoZoom", false)) { putBoolean("autoZoom", it) }
     /** Map turned in the riding direction (track-up) or north up – the button in the dock, the remote's B. */
@@ -76,7 +88,6 @@ class Settings(context: Context) {
     /** The time left on the track instead of the time of day at its end; a tap on either changes it. */
     var timeLeft by pref(prefs.getBoolean("timeLeft", false)) { putBoolean("timeLeft", it) }
     var aheadArrival by pref(prefs.getBoolean("aheadArrival", true)) { putBoolean("aheadArrival", it) }
-    var elevationCard by pref(prefs.getBoolean("elevationCard", false)) { putBoolean("elevationCard", it) }
     /** Folder with elevation data (*.hgt) for hillshading and elevation profiles. Needs a map reload. */
     /** Elevation download: US tiles from USGS 3DEP (bare-earth lidar, ~50 MB per tile) instead of SRTM. */
     var usgsElevation by pref(prefs.getBoolean("usgsElevation", false)) { putBoolean("usgsElevation", it) }

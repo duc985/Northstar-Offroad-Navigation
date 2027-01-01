@@ -271,6 +271,39 @@ class RemoteFrameDeviceTest {
         waitUntil("the start dialog") { shown("Start: Test track") }
     }
 
+    /** A way to the track chosen with A: the frame goes on to the button that starts it, A again starts. */
+    @Test
+    fun startsATrackFromAfar() {
+        importTrack().activeKey = null
+        shell("appops set ${context.packageName} android:mock_location allow")
+        val gps = DemoRide(context).apply { ride((0..50).map { TrackPoint(40.05 + it * 0.001, -40.0) }, 300.0) }
+        val thread = gps.start()
+        try {
+            restart()
+            waitUntil("a position") { LocationHub.state.value != null }
+            push(RIGHT); push(A)
+            waitUntil("the track") { shown("Test track") }
+            pause(800)
+            reach(DOWN, "the track's row") { it.contains("Test track") && !it.contains("1 POI") }
+            reach(RIGHT, "Start") { it == "Start" }
+            push(A)
+            waitUntil("the start dialog") { shown("Navigate to the start") }
+            pause(1_000) // the window takes the keys a moment after it is drawn
+            push(DOWN); reach(DOWN, "a way") { "Navigate to" in it || "Follow without" in it }
+            reach(LEFT, "the start") { "Navigate to the start" in it }
+            reach(RIGHT, "the nearest point") { "Navigate to the nearest point" in it }
+            push(A); assertFramed("Offline")
+            reach(UP, "the ways again") { "Navigate to" in it || "Follow without" in it }
+            reach(RIGHT, "no navigation") { "Follow without navigation" in it }
+            push(A); assertFramed("Follow track now")
+            push(A)
+            waitUntil("the track is followed") { GpxRepository(context).activeKey != null && !shown("Follow track now") }
+        } finally {
+            GpxRepository(context).activeKey = null // the next tests expect the dashboards without a track
+            gps.stop(); thread.join(3_000)
+        }
+    }
+
     /** On the way "End" in the trip box stands for the destination's card; its question answered with the remote, then the card and its cross. */
     @Test
     fun destinationCard() {
@@ -459,6 +492,26 @@ class RemoteFrameDeviceTest {
         } finally {
             shell("wm density 216")
         }
+    }
+
+    /** The small overview map belongs to the whole map, a dashboard has no room for it. */
+    @Test
+    fun overviewOnTheWholeMapOnly() {
+        Settings(context).overviewMap = true
+        try {
+            restart(); pause(2_000)
+            assertEquals("maps on the dashboard", 1, maps())
+            onMain { click("Map") }; waitUntil("the overview") { maps() == 2 }
+            onMain { click("Back to dashboard") }; waitUntil("the dashboard without it") { maps() == 1 }
+            onMain { click("Map") }; waitUntil("the overview again") { maps() == 2 }
+        } finally {
+            Settings(context).overviewMap = false
+        }
+    }
+
+    private fun maps(): Int = onMain {
+        fun count(v: View): Int = if (!v.isShown) 0 else if (v is org.mapsforge.map.android.view.MapView) 1 else (v as? ViewGroup)?.let { g -> (0 until g.childCount).sumOf { count(g.getChildAt(it)) } } ?: 0
+        WindowInspector.getGlobalWindowViews().sumOf(::count)
     }
 
     /** Turned while a page is open: it is still there, or the riding dashboard where fuel has no page of its own. */

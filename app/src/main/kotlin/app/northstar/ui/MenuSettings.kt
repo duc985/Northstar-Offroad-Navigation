@@ -189,8 +189,8 @@ private fun SettingsContent(
             }
             ToggleGrid(
                 { m -> ToggleTile(NorthstarIcons.Speed, "Speed card", "On the map, top left", s.showSpeed, m) { s.showSpeed = it } },
-                { m -> ToggleTile(NorthstarIcons.Chart, "Elevation", "On the map, while following", s.elevationCard, m) { s.elevationCard = it } },
-                { m -> ToggleTile(NorthstarIcons.Map, "Track overview", "Whole track, bottom left", s.overviewMap, m) { s.overviewMap = it } },
+                { m -> ToggleTile(NorthstarIcons.Chart, "Elevation", "Bottom right while following, instead of the overview", s.elevationCard, m) { s.elevationCard = it } },
+                { m -> ToggleTile(NorthstarIcons.Map, "Track overview", "Whole track, bottom right, instead of the elevation", s.overviewMap, m) { s.overviewMap = it } },
                 { m -> ToggleTile(NorthstarIcons.AutoZoom, "Auto-zoom", "Close when slow, wider when fast", s.autoZoom, m) { s.autoZoom = it } },
                 { m -> ToggleTile(NorthstarIcons.Contrast, "High contrast", "Stronger colors for bright sunlight", s.highContrast, m) { s.highContrast = it } },
                 { m ->
