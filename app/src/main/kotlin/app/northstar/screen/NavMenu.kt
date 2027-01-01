@@ -118,6 +118,8 @@ internal fun NavMenu(
     LaunchedEffect(menu.isOpen, menu.page) {
         if (menu.isOpen && menu.page == MenuPage.TRACKS) folderSync.sync()
     }
+    SyncFolderQuestion(noFolder = folderSync.label == null) { pickSyncFolder.launch(null) }
+    folderSync.foundSettings?.let { f -> LoadSettingsDialog(f) { folderSync.foundSettings = null } }
     // Map list: queried from the content providers once in the background (adding or removing a map
     // recreates the screen anyway) – no "0 maps" flash when the menu opens
     val menuMaps by produceState(emptyList<MapStorage.MapEntry>()) {

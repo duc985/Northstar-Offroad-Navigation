@@ -1,0 +1,152 @@
+package app.northstar.settings
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.util.Log
+import androidx.core.content.edit
+import app.northstar.core.settings.AutoSettings
+import app.northstar.core.settings.AutoSettings.Step
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Keeps the settings file in the sync folder up to date by itself: written a few seconds after a setting has changed, read
+ * at every start ([AutoSettings] decides). The folder can be slow, so the start never waits for it: a file to take over is
+ * put aside ([INCOMING]) and read at the next start of the app's process, before anything else has read the settings.
+ * Distances counted while riding (trips, tank) are never set back this way.
+ */
+@SuppressLint("StaticFieldLeak") // application context only
+object SettingsSync {
+    private const val PREFS = "settingsFile"
+    private const val TAG = "SettingsSync"
+    private const val INCOMING = "settings-incoming.json"
+    private const val KEY_AUTO = "auto"
+    private const val KEY_ASKED = "folderAsked"
+    private const val SAVE_AFTER_MS = 5_000L
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+    private var listeners: List<Any> = emptyList()
+    private var job: Job? = null
+    @Volatile private var checked = false
+
+    private val _problem = MutableStateFlow<String?>(null)
+    /** Why the last save didn't work, null = it did. Tried again with the next change and at the next start. */
+    val problem: StateFlow<String?> = _problem
+    private val _saves = MutableStateFlow(0)
+    /** Counts the saves, so that the settings page shows the new time. */
+    val saves: StateFlow<Int> = _saves
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    fun isOn(context: Context): Boolean = prefs(context).getBoolean(KEY_AUTO, true)
+    fun setOn(context: Context, on: Boolean) {
+        prefs(context).edit { putBoolean(KEY_AUTO, on) }
+        val app = context.applicationContext
+        if (on) scope.launch { save(app) }
+    }
+
+    /** The question for a sync folder at the first start was answered, whatever the answer: it doesn't come again. */
+    fun folderAsked(context: Context): Boolean = prefs(context).getBoolean(KEY_ASKED, false)
+    fun setFolderAsked(context: Context) = prefs(context).edit { putBoolean(KEY_ASKED, true) }
+
+    /** First thing at the start of the app: takes over the file put aside. A broken one changes nothing and is not tried again. */
+    fun takeIncoming(context: Context) {
+        val f = File(context.filesDir, INCOMING)
+        if (!f.exists()) return
+        runCatching {
+            val bytes = f.readBytes()
+            f.delete()
+            SettingsBackup.load(context, bytes, byItself = true)
+            val file = SettingsFile(context)
+            // The settings of another device ([take]) are not in this one's file yet: then they are saved as a change
+            file.last?.takeIf { it.file == AutoSettings.digest(bytes) }?.let { file.inStep(SettingsBackup.fingerprint(context), bytes, it.fileAtMs) }
+        }.onFailure { f.delete(); Log.w(TAG, "the settings file could not be read", it) }
+    }
+
+    /** From now on every change is saved. Main thread. */
+    fun init(context: Context) {
+        listeners = SettingsBackup.watch(context) { saveSoon(context) }
+    }
+
+    private fun saveSoon(context: Context) {
+        job?.cancel()
+        job = scope.launch { delay(SAVE_AFTER_MS); saveChanges(context) }
+    }
+
+    /** Before the first check after the install nothing is written: this device's file from before could still be in the folder. */
+    private fun saveChanges(context: Context) {
+        val last = SettingsFile(context).last ?: return
+        if (SettingsBackup.fingerprint(context) != last.settings) save(context)
+    }
+
+    @Synchronized
+    private fun save(context: Context) {
+        val file = SettingsFile(context)
+        // A file is waiting to be read at the next start: it must not be written over before
+        if (!isOn(context) || !file.hasFolder || File(context.filesDir, INCOMING).exists()) return
+        // The fingerprint first: what changes in between is saved the next time
+        val now = SettingsBackup.fingerprint(context)
+        runCatching { file.save(SettingsBackup.text(context), now) }
+            .onSuccess { _problem.value = null; _saves.value++ }
+            .onFailure { Log.w(TAG, "settings not saved", it); _problem.value = it.message?.take(60) ?: it.javaClass.simpleName }
+    }
+
+    /** Once per start, from the screen: saves or puts a newer file aside; true = Northstar has to start anew to read it. Background thread. */
+    fun atStart(context: Context): Boolean {
+        if (checked) return false
+        checked = true
+        val file = SettingsFile(context)
+        if (!isOn(context) || !file.hasFolder) return false
+        val own = file.newest(onlyOwn = true)
+        return when (AutoSettings.atStart(file.last, SettingsBackup.fingerprint(context), own?.let { AutoSettings.digest(it.bytes) }, own?.modifiedMs ?: 0)) {
+            Step.NOTHING -> false
+            Step.SAVE -> { save(context); false }
+            Step.LOAD -> putAside(context, own!!) && seen(context, file, own)
+        }
+    }
+
+    /** What the sync folder just chosen holds. */
+    sealed interface Chosen {
+        data object Nothing : Chosen
+        /** This device's own file from before a reinstall: read with the restart that is due now. */
+        data object Restart : Chosen
+        /** Only files of other devices, or of older versions, which don't say whose they are: the rider decides. */
+        class Ask(val found: SettingsFile.Found) : Chosen
+    }
+
+    fun folderChosen(context: Context): Chosen {
+        if (!isOn(context)) return Chosen.Nothing
+        val file = SettingsFile(context)
+        val isNew = file.last == null
+        val own = if (isNew) file.newest(onlyOwn = true) else null
+        if (own != null && putAside(context, own) && seen(context, file, own)) return Chosen.Restart
+        val other = if (isNew && !wasUpdated(context)) file.newest() else null
+        save(context)
+        return if (other != null) Chosen.Ask(other) else Chosen.Nothing
+    }
+
+    /** Northstar was here before this version: it has settings of its own, nothing to ask. */
+    private fun wasUpdated(context: Context) = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).let { it.lastUpdateTime > it.firstInstallTime } }.getOrDefault(false)
+
+    /** The rider wants the settings of [found]; true = Northstar has to start anew to read them. */
+    fun take(context: Context, found: SettingsFile.Found): Boolean = putAside(context, found)
+
+    /** The own file [found] is known from now on: if it turns out to be broken, it is not read at every start. */
+    private fun seen(context: Context, file: SettingsFile, found: SettingsFile.Found): Boolean {
+        file.inStep(SettingsBackup.fingerprint(context), found.bytes, found.modifiedMs)
+        return true
+    }
+
+    private fun putAside(context: Context, found: SettingsFile.Found): Boolean = runCatching {
+        val f = File(context.filesDir, INCOMING)
+        val tmp = File(f.path + ".tmp")
+        tmp.writeBytes(found.bytes)
+        check(tmp.renameTo(f)) { "cannot write $INCOMING" }
+    }.onFailure { Log.w(TAG, "settings file not put aside", it) }.isSuccess
+}

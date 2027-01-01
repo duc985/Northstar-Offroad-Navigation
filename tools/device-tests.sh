@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 ADB="${ANDROID_HOME:?ANDROID_HOME is not set}/platform-tools/adb"
 APP=io.github.duc985.northstar
 CODE=app.northstar   # package of the test classes (namespace), not the application id
-RUNNER=$APP.test/androidx.test.runner.AndroidJUnitRunner
+RUNNER=$APP.test/app.northstar.NorthstarTestRunner
 
 SERIAL=$("$ADB" devices | awk '/^emulator-[0-9]+[ \t]+device/ {print $1; exit}')
 [ -n "$SERIAL" ] || { echo "No running emulator (real devices are never used)"; exit 1; }
@@ -43,6 +43,7 @@ fi
 
 fresh; run PermissionFlowDeviceTest
 fresh; allow; run SettingsBackupDeviceTest
+fresh; allow; run SyncFolderQuestionDeviceTest
 fresh; allow; run OfflineRoutingDeviceTest
 fresh; allow; run OrientationDeviceTest
 fresh; allow; run RemoteFrameDeviceTest

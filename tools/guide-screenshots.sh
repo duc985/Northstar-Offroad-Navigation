@@ -62,7 +62,7 @@ adb logcat -c || true
 adb logcat -s Guide:V Overlays:W AndroidRuntime:E & LOG=$!
 run_scene() { # "am instrument" reports success even when tests fail
   RESULT=$(timeout 270 "$ADB" -s "$SERIAL" shell am instrument -w -e class app.northstar.guide.GuideScreenshots -e scenes "$1" \
-    $APP.test/androidx.test.runner.AndroidJUnitRunner </dev/null) || true
+    $APP.test/app.northstar.NorthstarTestRunner </dev/null) || true
   grep -q '^OK (' <<<"$RESULT"
 }
 for scene in ${SCENES//,/ }; do

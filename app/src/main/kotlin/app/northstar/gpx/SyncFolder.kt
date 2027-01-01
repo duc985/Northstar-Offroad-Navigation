@@ -259,6 +259,28 @@ class SyncFolder internal constructor(private val context: Context, private val 
         ok
     }
 
+    /** The rider's permission for the chosen folder is still there. */
+    val usable: Boolean get() = tree?.readable == true && baseId != null
+
+    /** Writes [bytes] to the file [name] beside tracks/ and poi/, over the one that is there ([SafeReplace]). Returns its time. Throws on failure. */
+    fun put(name: String, bytes: ByteArray): Long = synchronized(LOCK) {
+        val tree = requireNotNull(tree) { "no sync folder" }
+        val base = requireNotNull(baseId) { "no sync folder" }
+        val id = tree.children(base).firstOrNull { !it.isDir && it.name == name }?.id ?: tree.create(base, name, dir = false)
+        SafeReplace.write(bytes, { tree.read(id) }, { tree.write(id) })
+        tree.children(base).firstOrNull { it.id == id }?.modifiedMs ?: 0
+    }
+
+    internal class Beside(val name: String, val modifiedMs: Long, val bytes: ByteArray)
+
+    /** The files beside tracks/ and poi/ whose name is [wanted], newest first, read one by one; larger than [maxBytes] or unreadable: left out. */
+    internal fun filesBeside(maxBytes: Int, wanted: (String) -> Boolean): Sequence<Beside> {
+        val tree = tree?.takeIf { it.readable } ?: return emptySequence()
+        val base = baseId ?: return emptySequence()
+        return tree.children(base).filter { !it.isDir && it.size <= maxBytes && wanted(it.name) }.sortedByDescending { it.modifiedMs }.asSequence()
+            .mapNotNull { c -> runCatching { Beside(c.name, c.modifiedMs, tree.read(c.id).use { it.readBytes() }) }.getOrNull() }
+    }
+
     /** Copies new or changed [files] into the folder [dirId]; what was copied is remembered under [key]. Returns (copied, failed). */
     private fun upload(tree: SyncTree, dirId: String, files: List<File>, key: String): Pair<Int, Int> {
         var copied = 0; var failed = 0

@@ -130,7 +130,7 @@ internal fun SyncProblem(sync: SyncFolderUi) {
 private fun SyncFolderDialog(onDismiss: () -> Unit, onChoose: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text("Sync folder") },
-    text = { Text("Keep tracks, POIs and recordings in step with e.g. Google Drive (via a sync app)") },
+    text = { Text("Keeps tracks, POIs and recordings in step with e.g. Google Drive (via a sync app), and a file with your settings (incl. API key) for a reinstall") },
     confirmButton = { Button(onClick = onChoose, modifier = Modifier.height(48.dp)) { Text("Choose folder") } },
     dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.height(48.dp)) { Text("Cancel") } },
 )
