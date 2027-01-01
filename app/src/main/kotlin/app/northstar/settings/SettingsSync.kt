@@ -3,7 +3,6 @@ package app.northstar.settings
 import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
-import androidx.annotation.Keep
 import androidx.core.content.edit
 import app.northstar.core.settings.AutoSettings
 import app.northstar.core.settings.AutoSettings.Step
@@ -37,7 +36,7 @@ object SettingsSync {
      * Android holds these listeners only weakly. Nobody reads this field, so without [Keep] the optimizer of a release takes it
      * out: the listeners are gone with the next garbage collection, and no change is saved (tools/optimized-test.py).
      */
-    @Keep private var listeners: List<Any> = emptyList()
+    private var listeners: List<Any> = emptyList()
     private var job: Job? = null
     @Volatile private var checked = false
 
