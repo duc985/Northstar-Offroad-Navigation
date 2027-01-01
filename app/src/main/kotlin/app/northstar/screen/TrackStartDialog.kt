@@ -1,15 +1,22 @@
 package app.northstar.screen
 
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -17,21 +24,42 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.northstar.core.nav.StartWay
 import app.northstar.core.nav.TrackJoin
+import app.northstar.core.nav.TrackStart
 import app.northstar.core.search.NamedPlace
 import app.northstar.core.search.distanceLabel
+import app.northstar.core.units
 import app.northstar.location.LocationHub
 import app.northstar.routing.RouteGoal
 import app.northstar.routing.RouteNavigator
+import app.northstar.ui.ButtonSymbol
+import app.northstar.ui.FocusInk
+import app.northstar.ui.NorthstarColors
+import app.northstar.ui.NorthstarIcons
+import app.northstar.ui.buttonFace
+import app.northstar.ui.frameAround
 
 /**
- * "Start" on a track: the rider picks the direction (forward or reversed) and where to join it – its start or the
- * nearest point from here ("start from here") – then either navigates there first (Offline or Online and the
- * profile – never automatic; the track is followed on arrival) or follows the track right away (joined at the
- * nearest point).
+ * "Start" on a track: the rider picks the direction and how to get onto the track – navigation to its start or to its
+ * nearest point, or no navigation at all. Each way says what it does, and below them is only the button that carries out
+ * the chosen one: Offline or Online (never automatic; the track is followed on arrival) or "Follow track now".
  */
 @Composable
 internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key: String?, reversed: Boolean) -> Unit, onOpenModule: (String) -> Unit, onDismiss: () -> Unit) {
@@ -40,78 +68,133 @@ internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key
     val fix = currentFix(nav)
     val name = track.name.ifBlank { entry.title }
     var reversed by remember(key) { mutableStateOf(false) }
-    var chosen by remember(key) { mutableStateOf<Boolean?>(null) }
+    var chosen by remember(key) { mutableStateOf<StartWay?>(null) }
     val start = TrackJoin.start(track, reversed, fix?.lat, fix?.lon)!!
     val nearest = fix?.let { TrackJoin.nearest(track, it.lat, it.lon) }
-    // Already on the track: join it here, not at a start that may be far behind. The rider's own choice comes first
-    val onTrack = nearest != null && nearest.distanceM < AT_TRACK_M
-    val fromHere = chosen ?: onTrack
-    val target = if (fromHere && nearest != null) nearest else start
-    val toTarget = target.distanceM.takeIf { fix != null }
+    val startM = start.distanceM.takeIf { fix != null }
+    val way = TrackStart.way(chosen, startM, nearest?.distanceM)
+    val skippedM = nearest?.let { if (reversed) track.lengthMeters - it.alongM else it.alongM }
 
-    ToolDialog("Start: $name", onDismiss, maxWidth = 640.dp) {
+    ToolDialog("Start: $name", onDismiss, maxWidth = 680.dp) {
         // Direction: as recorded or reversed (end → start)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Choice("Forward", !reversed, Modifier.weight(1f)) { reversed = false }
             Choice("Reverse", reversed, Modifier.weight(1f)) { reversed = true }
         }
-        // Join at the start or at the nearest point ("start from here")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Choice("From the start", !fromHere, Modifier.weight(1f)) { chosen = false }
-            Choice("From here", fromHere, Modifier.weight(1f)) { chosen = true }
-        }
-        ToolHint(
-            when {
-                toTarget == null -> "No GPS right now – navigation to the track needs a position."
-                toTarget < AT_TRACK_M -> if (fromHere) "You are at the track." else "You are at the start of the track."
-                fromHere -> "Nearest point of the track: ${distanceLabel(toTarget)} away"
-                else -> "Start of the track${if (reversed) " (reversed)" else ""}: ${distanceLabel(toTarget)} away"
-            },
-        )
-        // Navigation to the track stays in its place when there is nothing to navigate, only dimmed: the dialog keeps its
-        // height, so the next tap hits what the rider aims at
-        val away = toTarget != null && toTarget >= AT_TRACK_M
-        val follow = @Composable {
-            PanelButton(
-                "Follow track now", if (away) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.primary,
-                if (away) Color.White else MaterialTheme.colorScheme.onPrimary,
-            ) {
-                follow(key, reversed)
-                onDismiss()
-            }
-        }
-        follow()
-        ToolHint(
-            when {
-                toTarget == null -> "Navigate there once there is GPS"
-                !away -> "No navigation needed from here"
-                fromHere -> "Or navigate to the nearest point first"
-                else -> "Or navigate to the start first"
-            },
-        )
-        Box {
-            Column(
-                // Dimmed: out of reach for the remote and screen readers too, not only for fingers
-                if (away) Modifier else Modifier.alpha(0.35f).focusProperties { canFocus = false }.clearAndSetSemantics { },
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                ProfileButton()
-                val goal = RouteGoal(NamedPlace(name, if (fromHere) "Track" else "Track start", target.lat, target.lon), RouteNavigator.TrackRef(key, reversed, target.alongM))
-                CloseWhenNavigating(goal, onDismiss)
-                RouterButtons(goal, toTarget, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
-                    RouteNavigator.start(p, goal.destination, goal.then)
-                    onDismiss()
+        val atTrack = nearest != null && nearest.distanceM < TrackStart.AT_TRACK_M
+        // A phone on its side: no question and no symbols, or the button that starts is below the edge
+        val low = LocalConfiguration.current.screenHeightDp < LOW
+        if (!low) ToolHint("How do you want to get to the track?")
+        BoxWithConstraints {
+            val wide = low || maxWidth >= SIDE_BY_SIDE * LocalDensity.current.fontScale
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Ways(wide) { w, modifier ->
+                    WayTile(
+                        w, if (w == StartWay.FOLLOW && atTrack) "Follow from here" else w.title, wayNote(w, startM, nearest?.distanceM, skippedM),
+                        w == way, TrackStart.isOffered(w, startM, nearest?.distanceM), upright = wide, symbol = !low, modifier,
+                    ) { chosen = w }
+                }
+                // Both stay in place, only the chosen one is there for eyes, fingers and the remote: the dialog keeps its height
+                Box {
+                    val target = if (way == StartWay.TO_NEAREST && nearest != null) nearest else start
+                    val goal = RouteGoal(NamedPlace(name, if (way == StartWay.TO_NEAREST) "Track" else "Track start", target.lat, target.lon), RouteNavigator.TrackRef(key, reversed, target.alongM))
+                    CloseWhenNavigating(goal, onDismiss)
+                    Column(Modifier.thereIf(way != StartWay.FOLLOW), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ToolHint("Route there, then follow the track")
+                        ProfileAndRouters(wide) {
+                            RouterButtons(goal, target.distanceM.takeIf { fix != null }, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
+                                RouteNavigator.start(p, goal.destination, goal.then)
+                                onDismiss()
+                            }
+                        }
+                    }
+                    if (way == StartWay.FOLLOW) Column(Modifier.matchParentSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.weight(1f)) { ToolHint(if (atTrack) "No navigation needed" else if (wide) "No route and no turns until you are on the track" else "No route and no turns until you are on the track, only the red line and arrow") }
+                        PanelButton("Follow track now", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.heightIn(min = 56.dp)) {
+                            follow(key, reversed)
+                            onDismiss()
+                        }
+                    }
                 }
             }
-            if (!away) Box(Modifier.matchParentSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } })
         }
     }
 }
 
-/** Closer than this counts as being at the track (or its start). */
-private const val AT_TRACK_M = 150.0
+/** The three ways: side by side where there is room, else one below the other. */
+@Composable
+private fun Ways(wide: Boolean, tile: @Composable (StartWay, Modifier) -> Unit) {
+    if (wide) Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (w in StartWay.entries) tile(w, Modifier.weight(1f).fillMaxHeight()) }
+    else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { for (w in StartWay.entries) tile(w, Modifier) }
+}
 
-/** One of two choices (direction, where to join): the chosen one tinted with the accent color. */
+@Composable
+private fun ProfileAndRouters(wide: Boolean, routers: @Composable () -> Unit) {
+    if (wide) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) { Box(Modifier.weight(1f)) { ProfileButton(Modifier.heightIn(min = 56.dp)) }; Column(Modifier.weight(2f), verticalArrangement = Arrangement.spacedBy(12.dp)) { routers() } }
+    else { ProfileButton(); routers() }
+}
+
+/** Under the name of a way: how far it is, or why it can't be chosen. */
+private fun wayNote(way: StartWay, startM: Double?, nearestM: Double?, skippedM: Double?): String = when (way) {
+    StartWay.TO_START -> when {
+        startM == null -> "Needs GPS"
+        startM < TrackStart.AT_TRACK_M -> "You are there"
+        else -> "${distanceLabel(startM)} away"
+    }
+    StartWay.TO_NEAREST -> when {
+        nearestM == null -> "Needs GPS"
+        nearestM < TrackStart.AT_TRACK_M -> "You are there"
+        else -> "${distanceLabel(nearestM)} away" + if (skippedM != null && skippedM >= SKIP_SHOWN_M) ", skips ${units.longDistance(skippedM).replace(' ', NO_BREAK)}" else ""
+    }
+    StartWay.FOLLOW -> if (nearestM != null && nearestM < TrackStart.AT_TRACK_M) "You are at the track" else "Only a straight red line to the track"
+}
+
+/** One way onto the track: what it does and how far it is. */
+@Composable
+private fun WayTile(way: StartWay, title: String, note: String, selected: Boolean, offered: Boolean, upright: Boolean, symbol: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
+    val shape = RoundedCornerShape(12.dp)
+    val face = modifier.fillMaxWidth().heightIn(min = 64.dp).alpha(if (offered) 1f else 0.4f)
+        .buttonFace(shape, MaterialTheme.colorScheme.surfaceContainerHighest, focused, selected, null).clip(shape)
+        .selectable(selected, touch, frameAround(shape), enabled = offered, role = Role.RadioButton, onClick = onClick).padding(10.dp)
+    val words = @Composable { m: Modifier ->
+        Column(m, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, color = if (focused) FocusInk else Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 19.sp)
+            Text(note, color = if (focused) FocusInk else NorthstarColors.Muted, fontSize = 13.sp, lineHeight = 17.sp)
+        }
+    }
+    val icon = @Composable { if (symbol) ButtonSymbol(way.icon, null, focused, selected) }
+    if (upright) Column(face, verticalArrangement = Arrangement.spacedBy(8.dp)) { icon(); words(Modifier) }
+    else Row(face, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { icon(); words(Modifier.weight(1f)) }
+}
+
+private val StartWay.title get() = when (this) {
+    StartWay.TO_START -> "Navigate to the start"
+    StartWay.TO_NEAREST -> "Navigate to the nearest point"
+    StartWay.FOLLOW -> "Follow without navigation"
+}
+
+private val StartWay.icon: ImageVector get() = when (this) {
+    StartWay.TO_START -> NorthstarIcons.Flag
+    StartWay.TO_NEAREST -> NorthstarIcons.Pin
+    StartWay.FOLLOW -> NorthstarIcons.Route
+}
+
+/** Not [there]: keeps its place, but is out of reach for eyes, fingers, the remote and screen readers. */
+@Composable
+private fun Modifier.thereIf(there: Boolean): Modifier = if (there) this else alpha(0f).focusProperties { canFocus = false }.clearAndSetSemantics { }
+    .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } }
+
+/** Lower screens than this (dp) have no room to spare. */
+private const val LOW = 480
+private const val NO_BREAK = '\u00A0'
+/** Room for three ways side by side (with the usual system font). */
+private val SIDE_BY_SIDE = 440.dp
+/** Less than this skipped at the beginning isn't worth a word. */
+private const val SKIP_SHOWN_M = 500.0
+
+/** One of two directions: the chosen one tinted with the accent color. */
 @Composable
 private fun Choice(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     PanelButton(
