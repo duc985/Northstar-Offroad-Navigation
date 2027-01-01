@@ -275,9 +275,11 @@ class GuideScreenshots {
         scene("camera", at = 1_300.0, prepare = { module("camera", true) }) {
             settled(); openSettings("Camera")
             if (!shows("Demo Cam", start = true)) { scrollTo("Add camera", toY = 0.5); tap("Add camera"); tap("Demo Cam", start = true) }
-            pause(1_500); scrollTo("Demo Cam", start = true, toY = 0.3); picture("settings-camera")
+            pause(1_500); scrollTo("Demo Cam", start = true, toY = 0.3)
+            runCatching { waitUntil("the camera found", 30_000) { !shows("Looking for the camera", start = true) } }
+            pause(1_000); picture("settings-camera")
             closeAll(); tap("Map"); pause(8_000); tap("Demo Cam", start = true)
-            waitFor("Demo Cam ABC123: recording", 60_000, start = true); pause(4_000); picture("camera-tile")
+            waitFor("Demo Cam: recording", 60_000, start = true); pause(4_000); picture("camera-tile")
         }
         scene("iphone", at = 1_300.0, prepare = { module("phone", true) }) {
             settled(); openSettings("iPhone"); picture("settings-iphone")
@@ -319,7 +321,7 @@ class GuideScreenshots {
         }
         scene("gpx-search", prepare = { for (t in sections) repo.importFile(gpx(t)) }) {
             openGpx(); pause(1_500); picture("gpx-long-list")
-            tap("Search tracks"); type("Elan"); pause(1_500); picture("gpx-search")
+            tap("Search tracks"); type("Elan"); pause(4_000); picture("gpx-search")
         }
         scene("track-info") {
             openGpx(); tap("Track info")
@@ -335,7 +337,7 @@ class GuideScreenshots {
         }
         // Away from the track: all three ways can be chosen
         scene("start-dialog", follow = false, at = 1_300.0, aside = 700.0) {
-            openGpx(); tap("Start"); waitFor("Navigate to the start"); pause(1_000); picture("start-dialog")
+            settled(); openGpx(); tap("Start"); waitFor("Navigate to the start"); pause(1_000); picture("start-dialog")
         }
         scene("pois") {
             openGpx(); scrollTo("List the POIs"); tap("List the POIs"); scrollTo("POI info")
@@ -404,6 +406,7 @@ class GuideScreenshots {
             Log.e(TAG, name, e)
             runCatching { Log.e(TAG, "On the screen: ${screen.words()}") }
             runCatching { screen.picture("FAILED-$name") }
+            runCatching { Log.e(TAG, "Map: following ${repo.activeKey}, destination ${Destination.place.value?.kind}") }
             failed += "$name: ${e.message}"
         } finally {
             instrumentation.runOnMainSync { RouteNavigator.stop(); TrackDetour.forget(); Destination.set(null); activities().forEach { it.finish() } }

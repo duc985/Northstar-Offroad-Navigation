@@ -43,7 +43,12 @@ adb shell svc power stayon true
 adb shell settings put secure immersive_mode_confirmations confirmed
 
 # Map and terrain, in the folders the app itself uses
-adb shell mkdir -p $FILES/maps $FILES/dem $FILES/brouter
+# (a fresh emulator now and then loses its shared storage for a moment: "Software caused connection abort")
+for try in 1 2 3 4 5 6; do
+  adb shell mkdir -p $FILES/maps $FILES/dem $FILES/brouter && break
+  [ $try -lt 6 ] || exit 1
+  sleep 10
+done
 adb push "$MAP" "$FILES/maps/UK-Wales_oam.osm.map" >/dev/null
 # Routing file beside the map, so that the workflow keeps it too (140 MB, brouter.de is run on donations)
 SEGMENT=$(dirname "$MAP")/W5_N50.rd5

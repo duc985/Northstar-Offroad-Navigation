@@ -95,6 +95,15 @@ jobs:
           git ls-files --modified --others --exclude-standard docs/images | xargs -r -I{} cp {} "$RUNNER_TEMP/changed/"
           for p in "$RUNNER_TEMP"/pictures/[!F]*.png; do cp "docs/images/$(basename "$p" .png).webp" "$RUNNER_TEMP/images/" || true; done
           cp "$RUNNER_TEMP"/pictures/FAILED-*.png "$RUNNER_TEMP/images/failed/" 2>/dev/null || true
+      # Small and as text: also readable where only the log can be opened
+      - name: Screens of failed scenes
+        if: failure()
+        run: |
+          for p in "$RUNNER_TEMP"/images/failed/*.png; do
+            [ -s "$p" ] || continue
+            echo "SCREEN $(basename "$p")"
+            "$RUNNER_TEMP/venv/bin/python" -c "import base64,io,sys; from PIL import Image; b=io.BytesIO(); Image.open(sys.argv[1]).convert('RGB').resize((800,500)).save(b,'JPEG',quality=50); print(base64.b64encode(b.getvalue()).decode())" "$p"
+          done
       - uses: actions/upload-artifact@v7
         if: always() && steps.take.outcome != 'skipped'
         with:
