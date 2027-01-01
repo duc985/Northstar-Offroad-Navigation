@@ -133,13 +133,19 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     nur während der Fahrt (bis 5 min nach dem letzten Meter). Bei einem Startversuch nicht gefunden (`CameraView.away`): Kachel geht nach 10 s weg (`CameraHub.hidden`),
                     nie nach einer Verbindung, die während der Aufnahme verloren ging. Debug-Build: "Demo Cam", "Silent Cam", "Far Cam" und "Demo GoPro" unter "Add camera".
                     Gezeigt in Settings › Camera (ui/CameraSection.kt)
+:modules:phone      "iPhone messages": Nachrichten und Anrufe eines iPhones als Banner im `MapPanel` (unter den Warnungen; 5 s, Anruf solange es klingelt; Tipp blendet aus),
+                    über Apples Dienst ANCS (Bluetooth LE, das iPhone ist der Server), nur anzeigen. `PhoneLink.kt` = Verbindung auf eigenem Thread (Fehler dort beenden
+                    nur sie), `PhonePairing.kt` = erstes Koppeln (Tablet sucht oder lässt sich finden; Kameras und LoRa-Nodes nie koppeln), `PhoneHub.kt` = Zustand.
+                    Protokoll, Banner-Regeln und App-Schalter in core `phone/` (`PhoneApps`: Messenger an, alles andere erst nach Einschalten). Prefs "phone" im Backup,
+                    "phoneDevice" (Adresse des iPhones) nicht; Namen und Texte nie speichern oder loggen. Debug-Build: "Demo message"/"Demo call".
+                    Gezeigt in Settings › iPhone (ui/PhoneSection.kt)
 :cameratest         eigene kleine App in `tools/cameratest/` (nicht Teil von Northstar): prüft Insta360 X5/Ace Pro 2 per Bluetooth LE (Start/Stop,
                     Status, Akku) mit Bericht zum Zurückschicken; Protokoll und Ablauf in core `camera/` (inoffiziell, Quellen im README dort)
 :goprotest          ebenso für GoPro (HERO9 bis HERO13, gedacht für die HERO13) in `tools/goprotest/`: koppeln, Start/Stop, wecken, Bericht; Protokoll und
                     Ablauf in core `gopro/` nach der offiziellen Schnittstelle "Open GoPro" (Quellen und Messwerte im README dort). Erprobt mit einer GoPro Max, HERO13 offen
 :phonetest          ebenso in `tools/phonetest/`: zeigt Nachrichten und Anrufe eines iPhones über Bluetooth LE (Apples Dienst ANCS, ohne iPhone-App),
                     drei Wege zum Koppeln, Bericht ohne Namen und Texte; Protokoll, Ablauf und Banner-Regeln in core `phone/` (nicht vertrauenswürdig →
-                    `PhoneTest`). Mit echtem iPhone ungetestet; klappt es, wird daraus ein Modul
+                    `PhoneTest`). Erprobt mit einem iPhone am Nor7 (Weg 1: Nachricht, Anruf, Bluetooth aus/an); daraus wurde `:modules:phone`
 ```
 
 Routing zum Ziel: Logik in `core/…/core/route/` (Route, Maneuver, RouteGuidance, RerouteGate, Antwort-Formate von

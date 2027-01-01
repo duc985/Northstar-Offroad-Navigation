@@ -19,7 +19,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "northstar"
-include(":core", ":module-api", ":app", ":modules:recording", ":modules:ridelog", ":modules:autostart", ":modules:remote", ":modules:brouter", ":modules:graphhopper", ":modules:group", ":modules:publiclands", ":modules:overlays", ":modules:camera")
+include(":core", ":module-api", ":app", ":modules:recording", ":modules:ridelog", ":modules:autostart", ":modules:remote", ":modules:brouter", ":modules:graphhopper", ":modules:group", ":modules:publiclands", ":modules:overlays", ":modules:camera", ":modules:phone")
 
 // Field tests for controlling Insta360 and GoPro cameras – apps of their own, not part of Northstar
 include(":cameratest")

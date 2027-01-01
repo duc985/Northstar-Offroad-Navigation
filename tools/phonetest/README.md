@@ -33,14 +33,16 @@ iPhone is always the GATT server, no matter who connected to whom.
 ## Sources
 
 - Apple, ANCS specification: https://developer.apple.com/library/archive/documentation/CoreBluetooth/Reference/AppleNotificationCenterServiceSpecification/Specification/Specification.html
-  (values: appendix of the same document). The figures with the byte order were not readable; little endian is an assumption
-  until the first real iPhone answers.
+  (values: appendix of the same document). The figures with the byte order were not readable; little endian was an assumption
+  until the first real iPhone confirmed it.
 - README of WearBridge (ANCS on Wear OS, MIT; no code taken): https://github.com/k97/WearBridge
 - "The Bluetooth Accessory iOS Would Not Show" (one author, one device): https://dev.to/harrisonsec/the-bluetooth-accessory-ios-would-not-show-512e
 
 ## Not known yet
 
-Nothing here has met a real iPhone. Checked so far: the logic against a simulated iPhone, and the Bluetooth part against a simulated
+Tried with one iPhone and a Nor7 (Android 16), 2027-01-01, the iPhone already paired (first way): connected within a second, message and
+app name after about 0.1 s, a call, back by itself after Bluetooth was switched off and on. Not tried: the other two ways, coming back into
+reach after a while, other Bluetooth devices at the same time. Also checked: the logic against a simulated iPhone, and the Bluetooth part against a simulated
 radio (connect, pair, loss and return, Bluetooth off and on, no permission on the iPhone).
 
 Messages that arrive while the connection is gone are not shown later: after the return iOS reports them as old.

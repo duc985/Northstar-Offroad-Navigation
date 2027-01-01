@@ -210,4 +210,51 @@ class PhoneTest {
         b.add(note(1), 0); b.at(0); b.remove(1)
         assertNull(b.at(1))
     }
+
+    @Test fun `tapped away stays away, also when the caller's name comes later`() {
+        val b = PhoneBanner()
+        val call = PhoneNote(7, PhoneCategory.INCOMING_CALL, "phone", "", "+49", "")
+        b.add(PhoneNote(1, PhoneCategory.SOCIAL, whatsapp, "", "Anna", "Hi"), 0)
+        b.add(call, 100)
+        b.hide()
+        assertEquals(1, b.at(200)?.note?.uid) // the message behind it
+        b.add(call.copy(title = "Mum"), 300)
+        assertEquals(1, b.at(300)?.note?.uid)
+        b.hide()
+        assertNull(b.at(400))
+        b.remove(7)
+        b.add(call, 500) // the same number, a new call
+        assertEquals(7, b.at(500)?.note?.uid)
+    }
+
+    // ---- which apps ----
+
+    private fun note(app: String, category: PhoneCategory, name: String = "") = PhoneNote(1, category, app, name, "A", "b")
+
+    @Test fun `messengers are on, other apps only when switched on`() {
+        val chat = note(whatsapp, PhoneCategory.SOCIAL, "WhatsApp"); val news = note("news", PhoneCategory.NEWS, "News")
+        val apps = PhoneApps().seen(chat).seen(news)
+        assertTrue(apps.shows(chat)); assertFalse(apps.shows(news))
+        assertTrue(PhoneApps().shows(note("com.apple.MobileSMS", PhoneCategory.OTHER))) // whatever iOS calls it
+        val changed = apps.set("news", true).set(whatsapp, false)
+        assertFalse(changed.shows(chat)); assertTrue(changed.shows(news))
+        assertFalse(changed.seen(chat).shows(chat)) // stays off
+        assertEquals(changed.all, PhoneApps.read(changed.write()).all)
+    }
+
+    @Test fun `known apps and calls change nothing, a name that comes later does`() {
+        val apps = PhoneApps().seen(note("a", PhoneCategory.SOCIAL))
+        assertTrue(apps === apps.seen(note("a", PhoneCategory.SOCIAL)))
+        assertTrue(apps === apps.seen(note("phone", PhoneCategory.INCOMING_CALL)))
+        assertEquals("Chat", apps.seen(note("a", PhoneCategory.SOCIAL, "Chat")).all.single().name)
+    }
+
+    @Test fun `damaged or hostile list of apps`() {
+        assertEquals(emptyList(), PhoneApps.read(null).all)
+        assertEquals(listOf("ok"), PhoneApps.read("x\n+\t\tname\n?\ta\tb\n+\tok\tOK\n-\tok\tagain").all.map { it.id })
+        val many = PhoneApps.read((1..5_000).joinToString("\n") { "+\tapp$it\t${"n".repeat(500)}" })
+        assertEquals(60, many.all.size); assertTrue(many.all.all { it.name.length <= 100 })
+        val r = Random(1)
+        repeat(2_000) { PhoneApps.read(String(CharArray(r.nextInt(80)) { "+-\t\nab\u202E".random(r) })).let { a -> assertEquals(a.all, PhoneApps.read(a.write()).all) } }
+    }
 }

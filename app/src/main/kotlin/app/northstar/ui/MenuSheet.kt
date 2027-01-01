@@ -232,6 +232,7 @@ fun MenuSheet(
                         when (id) {
                             REMOTE_MODULE -> onSettings(SettingsSection.REMOTE)
                             CAMERA_MODULE -> onSettings(SettingsSection.CAMERA)
+                            PHONE_MODULE -> onSettings(SettingsSection.PHONE)
                             GROUP_MODULE -> onSettings(SettingsSection.LORA)
                             PUBLIC_LANDS_MODULE, OVERLAYS_MODULE -> onSettings(SettingsSection.MAP)
                             else -> { modules.onOpen(id); onPage(MenuPage.MODULE) }

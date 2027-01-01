@@ -66,6 +66,7 @@ internal class MenuState(open: MutableState<Boolean>, page: MutableState<MenuPag
         when (id) {
             app.northstar.ui.REMOTE_MODULE -> showSettings(SettingsSection.REMOTE)
             app.northstar.ui.CAMERA_MODULE -> showSettings(SettingsSection.CAMERA)
+            app.northstar.ui.PHONE_MODULE -> showSettings(SettingsSection.PHONE)
             app.northstar.ui.GROUP_MODULE -> showSettings(SettingsSection.LORA)
             app.northstar.ui.PUBLIC_LANDS_MODULE -> showSettings(SettingsSection.MAP)
             else -> { openModule = id; page = MenuPage.MODULE; isOpen = true }
