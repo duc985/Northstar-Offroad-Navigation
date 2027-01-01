@@ -34,8 +34,33 @@ class OrientationDeviceTest {
         return ScreenOrientation.entries[prefs.getInt("orientation", -1)]
     }
 
+    /** The saved choice after the rider turned the device from landscape to portrait while the app was open. */
+    private fun choiceAfterTurning(displayIgnoresApps: Boolean): ScreenOrientation {
+        shell("wm set-ignore-orientation-request $displayIgnoresApps")
+        shell("settings put system accelerometer_rotation 0"); shell("settings put system user_rotation 1")
+        SystemClock.sleep(2_000)
+        prefs.edit().putInt("orientation", ScreenOrientation.LANDSCAPE.ordinal).commit()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            SystemClock.sleep(8_000)
+            assertEquals("landscape on a landscape display", ScreenOrientation.LANDSCAPE.ordinal, prefs.getInt("orientation", -1))
+            shell("settings put system user_rotation 0")
+            SystemClock.sleep(12_000)
+        }
+        return ScreenOrientation.entries[prefs.getInt("orientation", -1)]
+    }
+
     @After
-    fun restore() = shell("wm set-ignore-orientation-request false")
+    fun restore() {
+        shell("wm set-ignore-orientation-request false")
+        shell("settings put system user_rotation 0"); shell("settings put system accelerometer_rotation 1")
+    }
+
+    /** Else the app stays a narrow strip on the turned display until it is started again. */
+    @Test
+    fun autoOnceTheDisplayIsTurnedWithoutTheApp() = assertEquals(ScreenOrientation.AUTO, choiceAfterTurning(displayIgnoresApps = true))
+
+    @Test
+    fun landscapeStaysWhenTheDeviceIsTurned() = assertEquals(ScreenOrientation.LANDSCAPE, choiceAfterTurning(displayIgnoresApps = false))
 
     @Test
     fun landscapeStaysWhereTheDisplayTurns() = assertEquals(ScreenOrientation.LANDSCAPE, choiceAfterStart(displayIgnoresApps = false))
