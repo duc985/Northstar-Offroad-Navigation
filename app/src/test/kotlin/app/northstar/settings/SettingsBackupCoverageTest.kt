@@ -73,7 +73,7 @@ class SettingsBackupCoverageTest {
             assertNotEquals(saved, name in leftOut, "${s.file.name}: the preferences file \"$name\" is neither in SettingsBackup nor left out here for a reason (or both)")
             if (how == "settingsPrefs") assertTrue(saved, "${s.file.name}: \"$name\" is read as a settings file, but not saved")
         }
-        assertTrue(seen.size > 20 && seen.containsAll(saved() - "phone"), "found only $seen")
+        assertTrue(seen.size > 20 && seen.containsAll(saved()), "found only $seen")
     }
 
     @Test

@@ -84,6 +84,7 @@ dependencies {
     implementation(project(":modules:publiclands"))
     implementation(project(":modules:overlays"))
     implementation(project(":modules:camera"))
+    implementation(project(":modules:phone"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
