@@ -75,22 +75,28 @@ internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key
     val way = TrackStart.way(chosen, startM, nearest?.distanceM)
     val skippedM = nearest?.let { if (reversed) track.lengthMeters - it.alongM else it.alongM }
 
-    ToolDialog("Start: $name", onDismiss, maxWidth = 680.dp) {
+    val fontScale = LocalDensity.current.fontScale
+    // Height counted in lines of text: a large system font leaves as little room as a low screen
+    val screenHeight = LocalConfiguration.current.screenHeightDp
+    val height = screenHeight / fontScale
+
+    ToolDialog("Start: $name", onDismiss, maxWidth = WIDTH * (fontScale / USUAL_LARGE_FONT).coerceAtLeast(1f)) {
         // Direction: as recorded or reversed (end → start)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Choice("Forward", !reversed, Modifier.weight(1f)) { reversed = false }
             Choice("Reverse", reversed, Modifier.weight(1f)) { reversed = true }
         }
         val atTrack = nearest != null && nearest.distanceM < TrackStart.AT_TRACK_M
-        // A phone on its side: no question and no symbols, or the button that starts is below the edge
-        val low = LocalConfiguration.current.screenHeightDp < LOW
-        if (!low) ToolHint("How do you want to get to the track?")
         BoxWithConstraints {
-            val wide = low || maxWidth >= SIDE_BY_SIDE * LocalDensity.current.fontScale
+            val wide = maxWidth >= SIDE_BY_SIDE * fontScale || height < LOW_WIDE && maxWidth >= SQUEEZED
+            // Little room: no question and no symbols, or the button that starts is below the edge
+            val hints = !wide || height >= NO_HINTS && screenHeight >= NO_HINTS_DP
+            val low = height < if (wide) LOW_WIDE else LOW_NARROW
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (!low) ToolHint("How do you want to get to the track?")
                 Ways(wide) { w, modifier ->
                     WayTile(
-                        w, if (w == StartWay.FOLLOW && atTrack) "Follow from here" else w.title, wayNote(w, startM, nearest?.distanceM, skippedM),
+                        w, if (w == StartWay.FOLLOW && atTrack) "Follow from here" else w.title, wayNote(w, startM, nearest?.distanceM, skippedM, if (wide) "\n" else ", "),
                         w == way, TrackStart.isOffered(w, startM, nearest?.distanceM), upright = wide, symbol = !low, modifier,
                     ) { chosen = w }
                 }
@@ -100,7 +106,7 @@ internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key
                     val goal = RouteGoal(NamedPlace(name, if (way == StartWay.TO_NEAREST) "Track" else "Track start", target.lat, target.lon), RouteNavigator.TrackRef(key, reversed, target.alongM))
                     CloseWhenNavigating(goal, onDismiss)
                     Column(Modifier.thereIf(way != StartWay.FOLLOW), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ToolHint("Route there, then follow the track")
+                        if (hints) ToolHint("Route there, then follow the track")
                         ProfileAndRouters(wide) {
                             RouterButtons(goal, target.distanceM.takeIf { fix != null }, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
                                 RouteNavigator.start(p, goal.destination, goal.then)
@@ -109,7 +115,7 @@ internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key
                         }
                     }
                     if (way == StartWay.FOLLOW) Column(Modifier.matchParentSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(Modifier.weight(1f)) { ToolHint(if (atTrack) "No navigation needed" else if (wide) "No route and no turns until you are on the track" else "No route and no turns until you are on the track, only the red line and arrow") }
+                        if (hints) Box(Modifier.weight(1f)) { ToolHint(if (atTrack) "No navigation needed" else if (wide) "No route and no turns until you are on the track" else "No route and no turns until you are on the track, only the red line and arrow") }
                         PanelButton("Follow track now", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.heightIn(min = 56.dp)) {
                             follow(key, reversed)
                             onDismiss()
@@ -135,7 +141,7 @@ private fun ProfileAndRouters(wide: Boolean, routers: @Composable () -> Unit) {
 }
 
 /** Under the name of a way: how far it is, or why it can't be chosen. */
-private fun wayNote(way: StartWay, startM: Double?, nearestM: Double?, skippedM: Double?): String = when (way) {
+private fun wayNote(way: StartWay, startM: Double?, nearestM: Double?, skippedM: Double?, then: String): String = when (way) {
     StartWay.TO_START -> when {
         startM == null -> "Needs GPS"
         startM < TrackStart.AT_TRACK_M -> "You are there"
@@ -144,9 +150,9 @@ private fun wayNote(way: StartWay, startM: Double?, nearestM: Double?, skippedM:
     StartWay.TO_NEAREST -> when {
         nearestM == null -> "Needs GPS"
         nearestM < TrackStart.AT_TRACK_M -> "You are there"
-        else -> "${distanceLabel(nearestM)} away" + if (skippedM != null && skippedM >= SKIP_SHOWN_M) ", skips ${units.longDistance(skippedM).replace(' ', NO_BREAK)}" else ""
+        else -> "${distanceLabel(nearestM)} away" + if (skippedM != null && skippedM >= SKIP_SHOWN_M) "${then}skips ${units.longDistance(skippedM)}" else ""
     }
-    StartWay.FOLLOW -> if (nearestM != null && nearestM < TrackStart.AT_TRACK_M) "You are at the track" else "Only a straight red line to the track"
+    StartWay.FOLLOW -> if (nearestM != null && nearestM < TrackStart.AT_TRACK_M) "You are at the track" else "Only a red line to the track"
 }
 
 /** One way onto the track: what it does and how far it is. */
@@ -157,7 +163,7 @@ private fun WayTile(way: StartWay, title: String, note: String, selected: Boolea
     val shape = RoundedCornerShape(12.dp)
     val face = modifier.fillMaxWidth().heightIn(min = 64.dp).alpha(if (offered) 1f else 0.4f)
         .buttonFace(shape, MaterialTheme.colorScheme.surfaceContainerHighest, focused, selected, null).clip(shape)
-        .selectable(selected, touch, frameAround(shape), enabled = offered, role = Role.RadioButton, onClick = onClick).padding(10.dp)
+        .selectable(selected, touch, frameAround(shape), enabled = offered, role = Role.RadioButton, onClick = onClick).padding(8.dp)
     val words = @Composable { m: Modifier ->
         Column(m, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, color = if (focused) FocusInk else Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 19.sp)
@@ -186,11 +192,19 @@ private val StartWay.icon: ImageVector get() = when (this) {
 private fun Modifier.thereIf(there: Boolean): Modifier = if (there) this else alpha(0f).focusProperties { canFocus = false }.clearAndSetSemantics { }
     .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } }
 
-/** Lower screens than this (dp) have no room to spare. */
-private const val LOW = 480
-private const val NO_BREAK = '\u00A0'
+/** Width of the window; wider only for a font larger than [USUAL_LARGE_FONT] (the Nor7's). */
+private val WIDTH = 560.dp
+private const val USUAL_LARGE_FONT = 1.3f
 /** Room for three ways side by side (with the usual system font). */
-private val SIDE_BY_SIDE = 440.dp
+private val SIDE_BY_SIDE = 390.dp
+/** … and on a low screen with a large font. */
+private val SQUEEZED = 480.dp
+/** Screens lower than this have no room to spare: with the ways side by side, or one below the other. */
+private const val LOW_WIDE = 400f
+private const val LOW_NARROW = 620f
+/** Lower still: only the buttons. */
+private const val NO_HINTS = 300f
+private const val NO_HINTS_DP = 400
 /** Less than this skipped at the beginning isn't worth a word. */
 private const val SKIP_SHOWN_M = 500.0
 
