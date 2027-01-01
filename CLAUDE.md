@@ -321,6 +321,8 @@ Bildschirm neu aufgebaut. Gespeichert wird immer in Litern; die Gallonen-/mpg-Kn
 GPS-Start (core `nav/GpsStart.kt`): in den ersten 20 s nach dem Einschalten oder einer Lücke ab 10 s kann der Empfänger kilometerweit falsch liegen –
 die Aufnahme lässt sie aus, und `nav/AltitudeFilter.kt` hält unplausible Höhen zurück. Angezeigt und aufgezeichnet wird `NavState.altitudeM`, nie
 `fix.altitudeM` (Rohwert, nur fürs Ride-Log).
+Den GPS-Dienst fordert `NavService.start` erst an, wenn der Hauptthread nach dem Aufbau des Bildschirms wieder mitkommt (core `CalmThread.kt`): Android beendet die App,
+wenn der Dienst danach nicht binnen 10 s bereit ist. Geht Northstar vorher in den Hintergrund und wird GPS gebraucht, sofort (`startNow`).
 Nach einem Trackwechsel gilt der letzte `NavState` noch für den vorigen Track: in der Oberfläche immer `NavState.on(track, reversed)` lesen (macht `NavigationScreen`).
 Standort in Android erst nach dem Start eingeschaltet: Android 16 bedient eine Anfrage von vorher nie (`dumpsys location`: `{na} … (inactive)`), Android 14 schon.
 `location/GpsRenewal.kt` fragt deshalb nach dem Einschalten neu an.
