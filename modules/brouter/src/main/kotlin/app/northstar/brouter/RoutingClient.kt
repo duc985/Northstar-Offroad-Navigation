@@ -17,13 +17,13 @@ internal object RoutingClient {
     /** BRouter's answer: [text] is GeoJSON, or [error] says in BRouter's words why there is none. */
     class Answer(val text: String, val error: String?)
 
-    fun route(c: Context, from: GeoPoint, to: GeoPoint, profile: String, headingDeg: Double?, nogos: String?): Answer {
+    fun route(c: Context, from: GeoPoint, to: GeoPoint, profile: String, headingDeg: Double?, nogos: String?, alternative: Int = 0): Answer {
         val out = File.createTempFile("route", ".json", c.cacheDir)
         try {
             val heading = headingDeg?.takeIf { it.isFinite() }?.roundToInt()?.mod(360) ?: -1
             val error = call(c) {
                 routing = it
-                try { it.route(from.lat, from.lon, to.lat, to.lon, profile, heading, nogos.orEmpty(), out.path) } finally { routing = null }
+                try { it.route(from.lat, from.lon, to.lat, to.lon, profile, heading, nogos.orEmpty(), alternative, out.path) } finally { routing = null }
             }
             return Answer(if (error == null) out.readText() else "", error)
         } finally {

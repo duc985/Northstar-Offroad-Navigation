@@ -67,15 +67,22 @@ object GraphHopperModule : NorthstarModule() {
     override val routeProvider: RouteProvider = object : RouteProvider {
         override val label = "Online"
         override val online = true
-        override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route {
+        override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route = GraphHopperFormat.parseRoute(ask(from, to, profile, avoid, others = false))
+
+        /** One request for all of them. */
+        override fun routes(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Sequence<Route> =
+            sequence { yieldAll(GraphHopperFormat.parseRoutes(ask(from, to, profile, avoid, others = true))) }
+
+        private fun ask(from: GeoPoint, to: GeoPoint, profile: RouteProfile, avoid: RouteAvoid, others: Boolean): String {
             // Avoiding needs a custom model, which only the POST request takes (flexible mode: paid plans only)
-            if (avoid.any) return GraphHopperFormat.parseRoute(post("route", GraphHopperRequest.routeBody(from, to, profile, avoid)))
+            if (avoid.any) return post("route", GraphHopperRequest.routeBody(from, to, profile, avoid, others))
             val q = buildString {
                 append("point=").append(pt(from)).append("&point=").append(pt(to))
                 append("&profile=").append(GraphHopperFormat.profile(profile))
                 append("&locale=en&instructions=true&calc_points=true&points_encoded=false&elevation=false")
+                if (others) for ((k, v) in GraphHopperRequest.OTHERS) append("&").append(k).append("=").append(v)
             }
-            return GraphHopperFormat.parseRoute(get("route", q))
+            return get("route", q)
         }
     }
 

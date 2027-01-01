@@ -55,11 +55,16 @@ object RoadBlocked {
         val avoid = RouteNavigator.avoid.value.copy(blocked = (a?.avoid?.blocked.orEmpty() + blocked).distinct())
         _state.value = State.Searching
         val profile = a?.profile ?: RouteNavigator.profile.value
-        RouteNavigator.preview(goal.place, provider, profile, avoid, here, s.fix.bearingDeg) { result ->
+        val to = GeoPoint(goal.place.lat, goal.place.lon)
+        // Behind the detour it goes on along the route the rider picked, not back to the router's best one
+        val chosen = a?.takeIf { it.chosen }?.route?.points
+        RouteNavigator.preview("Finding a way round …", provider, avoid, here, { closed ->
+            if (chosen == null) provider.route(here, to, profile, s.fix.bearingDeg, closed) else routeAlong(chosen, provider, here, to, profile, s.fix.bearingDeg, closed)
+        }) { result ->
             _state.value = result.fold(
                 { route ->
                     if (RoadBlock.isOn(route.points, blocked)) State.None("There is no other way.")
-                    else RouteNavigator.Active(goal.place, provider, profile, route, avoid, goal.then, if (a != null) a.leftAtM else m.alongM)
+                    else RouteNavigator.Active(goal.place, provider, profile, route, avoid, goal.then, if (a != null) a.leftAtM else m.alongM, chosen = chosen != null)
                         .let { State.Found(it.guidance.lengthM - goal.directM, it.guidance.lengthM, it, track.takeIf { a == null }) }
                 },
                 { e -> State.None(reason(e, provider)) },

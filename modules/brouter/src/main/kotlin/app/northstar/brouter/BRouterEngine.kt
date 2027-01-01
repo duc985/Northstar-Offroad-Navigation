@@ -20,13 +20,13 @@ internal class BRouterEngine(private val segments: File, private val work: File,
 
     @Volatile private var running: RoutingEngine? = null
 
-    /** GeoJSON route, or [Failed] with BRouter's error text. A new request ends the one before (the rider changed their mind). */
-    fun route(from: GeoPoint, to: GeoPoint, profile: String, headingDeg: Int?, /** BRouter's closed places. */ nogos: String? = null, timeoutMs: Long = TIMEOUT_MS): String {
+    /** GeoJSON route, or [Failed] with BRouter's error text. [alternative] 1 = on other roads than the best one, which BRouter computes first. A new request ends the one before (the rider changed their mind). */
+    fun route(from: GeoPoint, to: GeoPoint, profile: String, headingDeg: Int?, /** BRouter's closed places. */ nogos: String? = null, alternative: Int = 0, timeoutMs: Long = TIMEOUT_MS): String {
         running?.terminate()
         return synchronized(this) {
             // Without the folder (no file was ever loaded) BRouter complains about it instead of naming the file it needs
             segments.mkdirs()
-            val context = RoutingContext().apply { memoryclass = memoryMb; localFunction = profileFile(profile).path }
+            val context = RoutingContext().apply { memoryclass = memoryMb; localFunction = profileFile(profile).path; setAlternativeIdx(alternative) }
             val params = RoutingParamCollector()
             val points: List<OsmNodeNamed> = params.getWayPointList("${from.lon},${from.lat}|${to.lon},${to.lat}")
             // A real map: BRouter takes "nogos" out of it
@@ -38,7 +38,7 @@ internal class BRouterEngine(private val segments: File, private val work: File,
             val engine = RoutingEngine(null, null, segments, points, context, RoutingEngine.BROUTER_ENGINEMODE_ROUTING)
             engine.quite = true
             running = engine
-            try { engine.doRun(timeoutMs) } finally { running = null }
+            try { engine.doRun(if (alternative > 0) minOf(timeoutMs, OTHER_TIMEOUT_MS) else timeoutMs) } finally { running = null }
             engine.errorMessage?.let { throw Failed(it) }
             FormatJson(context).format(engine.foundTrack ?: throw Failed("no track found"))
         }
@@ -75,6 +75,8 @@ internal class BRouterEngine(private val segments: File, private val work: File,
         /** Turn instructions in the "OsmAnd" style – the JSON voice hints use BRouter's plain command numbers then. */
         const val TURN_INSTRUCTION_MODE = "3"
         const val TIMEOUT_MS = 60_000L
+        /** The rider already has a route: waiting longer for a second one is not worth it. */
+        const val OTHER_TIMEOUT_MS = 30_000L
         val LOOKUP_VERSION = Regex("---lookupversion:(\\d+)")
     }
 }

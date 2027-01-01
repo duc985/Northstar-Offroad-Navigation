@@ -55,7 +55,7 @@ fails if it reaches into the core. The core does not know any module except for 
 | Last position measured by the GPS, with its age | `ModuleHost.lastFix()` | group (call for help) |
 | Ask Northstar to zoom/pan/recenter/move the focus frame | `ModuleHost.remote(RemoteAction)` | remote (carried out by `screen/RemoteSync.kt`) |
 | Own manifest entries (receiver, permissions) – enabled only while on | `onEnable()`/`onDisable()` switch the component | start with the device: boot receiver |
-| Router for "Navigate" below the destination card (one button per module, the rider picks) | `routeProvider` | offline (BRouter), online (GraphHopper) |
+| Router for "Navigate" below the destination card (one button per module, the rider picks); other ways to choose from with `RouteProvider.routes` | `routeProvider` | offline (BRouter), online (GraphHopper) |
 | Files for the area of every map, loaded together with it and listed on the Maps page | `mapCompanion` | – (offline routing: routing files) |
 | Source in the search dialog besides the offline map search (the rider picks) | `placeSearch` | online address search (GraphHopper) |
 | Small tiles in the lower left of the map, there all the time (side by side on the dashboards and in portrait) | `MapTiles()` | – (cameras: record button, battery) |
