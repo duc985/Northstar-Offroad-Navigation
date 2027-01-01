@@ -43,7 +43,7 @@ class SettingsBackupCoverageTest {
             "hidden" to "belongs to the tracks, which are not in the file", "removed_parts" to "likewise", "colors" to "likewise", "color_slots" to "likewise",
             "active" to "the trip under way", "reversed" to "likewise",
         ),
-        "routing" to listOf("dest_name", "dest_kind", "dest_lat", "dest_lon", "provider", "route_profile", "then_key", "then_reversed", "then_along", "blocked", "left_at")
+        "routing" to listOf("dest_name", "dest_kind", "dest_lat", "dest_lon", "provider", "route_profile", "then_key", "then_reversed", "then_along", "blocked", "left_at", "chosen")
             .associateWith { "the navigation under way" },
     )
 
