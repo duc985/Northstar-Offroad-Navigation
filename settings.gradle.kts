@@ -26,3 +26,7 @@ include(":cameratest")
 project(":cameratest").projectDir = file("tools/cameratest")
 include(":goprotest")
 project(":goprotest").projectDir = file("tools/goprotest")
+
+// Field test for messages of an iPhone on the tablet – also an app of its own
+include(":phonetest")
+project(":phonetest").projectDir = file("tools/phonetest")

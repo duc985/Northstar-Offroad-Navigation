@@ -137,6 +137,9 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     Status, Akku) mit Bericht zum Zurückschicken; Protokoll und Ablauf in core `camera/` (inoffiziell, Quellen im README dort)
 :goprotest          ebenso für GoPro (HERO9 bis HERO13, gedacht für die HERO13) in `tools/goprotest/`: koppeln, Start/Stop, wecken, Bericht; Protokoll und
                     Ablauf in core `gopro/` nach der offiziellen Schnittstelle "Open GoPro" (Quellen und Messwerte im README dort). Erprobt mit einer GoPro Max, HERO13 offen
+:phonetest          ebenso in `tools/phonetest/`: zeigt Nachrichten und Anrufe eines iPhones über Bluetooth LE (Apples Dienst ANCS, ohne iPhone-App),
+                    drei Wege zum Koppeln, Bericht ohne Namen und Texte; Protokoll, Ablauf und Banner-Regeln in core `phone/` (nicht vertrauenswürdig →
+                    `PhoneTest`). Mit echtem iPhone ungetestet; klappt es, wird daraus ein Modul
 ```
 
 Routing zum Ziel: Logik in `core/…/core/route/` (Route, Maneuver, RouteGuidance, RerouteGate, Antwort-Formate von
