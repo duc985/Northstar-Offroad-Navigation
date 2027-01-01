@@ -67,14 +67,6 @@ object TripMeters {
         _state.value.let { TripLog.add(TripHistory.Entry(System.currentTimeMillis(), Kind.RESET, it.trip1Km, it.trip2Km, s.trip1Km, s.trip2Km)) }
     }
 
-    /** A settings file has replaced the saved trips; the app restarts right after this. */
-    fun loaded() {
-        if (!::prefs.isInitialized) return
-        fun km(key: String) = prefs.getFloat(key, 0f).toDouble()
-        TripLog.add(TripHistory.Entry(System.currentTimeMillis(), Kind.LOADED, km("trip1Km"), km("trip2Km")))
-        TripLog.finish()
-    }
-
     private fun save() {
         unsavedM = 0.0
         if (!::prefs.isInitialized) return

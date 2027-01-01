@@ -124,12 +124,12 @@ class SettingsBackupCoverageTest {
     }
 
     @Test
-    fun `a file read by itself never sets back what is counted while riding`() {
+    fun `a file never sets back what is counted while riding`() {
         val c = FakeContext(tmp)
         c.getSharedPreferences("trips", 0).edit().putFloat("trip1Km", 120f).apply()
         c.getSharedPreferences("fuel", 0).edit().putFloat("sinceRefuelKm", 200f).putFloat("tankL", 15f).apply()
         val file = mapOf("trips" to mapOf("trip1Km" to 5f, "trip2Km" to 6f), "fuel" to mapOf("sinceRefuelKm" to 1f, "day" to "2026-12-28", "tankL" to 18f))
-        SettingsBackup.apply(file, byItself = true) { c.getSharedPreferences(it, 0) }
+        SettingsBackup.apply(file) { c.getSharedPreferences(it, 0) }
         assertEquals(mapOf<String, Any?>("trip1Km" to 120f), c.getSharedPreferences("trips", 0).all.toMap())
         assertEquals(mapOf<String, Any?>("sinceRefuelKm" to 200f, "tankL" to 18f), c.getSharedPreferences("fuel", 0).all.toMap())
     }
