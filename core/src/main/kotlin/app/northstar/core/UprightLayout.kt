@@ -24,7 +24,17 @@ enum class HomePage {
  * one of the [HomePage]s and the button bar. Same heights on every page, so the map never jumps.
  * [narrow]: phones – fields one below the other, fewer and lower buttons.
  */
-data class UprightLayout(val narrow: Boolean, val map: Float, val strip: Float, val page: Float, val bar: Float) {
+data class UprightLayout(val narrow: Boolean, val map: Float, val strip: Float, val page: Float, val bar: Float, val width: Float) {
+    /**
+     * Font size of the speed, [digits] long. Three digits stay as large as two, the field beside them gives way; only on a small
+     * phone with the [engine] values in the same strip they are smaller, or the distance to the next curve would be cut.
+     */
+    fun speedSp(digits: Int, engine: Boolean): Float = when {
+        !narrow -> 64f
+        digits > 2 && engine && width < FULL_SPEED_FROM -> 38f
+        else -> 48f
+    }
+
     companion object {
         const val GAP = 8f
         /** Space above and below the buttons of the bar. */
@@ -36,6 +46,8 @@ data class UprightLayout(val narrow: Boolean, val map: Float, val strip: Float, 
         /** The page's text follows the system font size up to this; key figures are large already, and the map needs its room. */
         const val MAX_FONT_WIDE = 1.3f
         const val MAX_FONT_NARROW = 1.15f
+        /** From this width on three large digits, both hints and the engine values fit side by side (drawn with 360, 393 and 432 dp). */
+        private const val FULL_SPEED_FROM = 390f
         private const val MIN_MAP = 240f
 
         /**
@@ -50,7 +62,7 @@ data class UprightLayout(val narrow: Boolean, val map: Float, val strip: Float, 
             val page = (if (narrow) 282f else 276f) * (1f + 0.5f * font)
             val bar = (if (narrow) 64f else 72f) + 2 * BAR_PADDING + bottomInset
             val map = height - bar - page - strip - 3 * GAP
-            return if (map < MIN_MAP) null else UprightLayout(narrow, map, strip, page, bar)
+            return if (map < MIN_MAP) null else UprightLayout(narrow, map, strip, page, bar, width)
         }
     }
 }

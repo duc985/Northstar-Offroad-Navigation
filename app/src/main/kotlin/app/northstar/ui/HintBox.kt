@@ -110,6 +110,9 @@ private val BELOW_FROM = 104.dp
 private val BELOW_HEIGHT = 48.dp
 private val BESIDE_FROM = 240.dp
 private val BESIDE_WIDTH = 64.dp
+/** Room beside the next one's picture that "then", its picture and its distance need. */
+private val INSTEAD_FROM = 118.dp
+private val STACKED_THEN = 24.dp
 
 /**
  * In the dashboard's own field of [width] × [height]: the second one below the first where there is height for it, else at
@@ -126,6 +129,7 @@ internal fun HintPanel(hints: Hints, width: Dp, height: Dp, figure: TextUnit, na
     val main = if (below) height - BELOW_HEIGHT else height
     val sign = minOf(main, width * if (narrow || beside) 0.3f else 0.36f)
     val room = width - sign - gap - if (beside) BESIDE_WIDTH + 1.dp + gap * 2 else 0.dp
+    if (instead && room < INSTEAD_FROM) { StackedHints(next, then, width, height, figure); return }
     Column {
         Row(Modifier.fillMaxWidth().height(main), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
             HintSign(next, sign)
@@ -162,6 +166,25 @@ internal fun HintPanel(hints: Hints, width: Dp, height: Dp, figure: TextUnit, na
                     TextStyle(fontSize = 12.sp, lineHeight = 14.sp), maxLines = 2, Modifier.weight(1f),
                 )
             }
+        }
+    }
+}
+
+/** A narrow field on a phone: each one has the whole width, so that no distance is cut. The word only where it fits. */
+@Composable
+private fun StackedHints(next: Hint, then: Hint, width: Dp, height: Dp, figure: TextUnit) {
+    val gap = 6.dp
+    val sign = (height - STACKED_THEN - 4.dp).coerceIn(STACKED_THEN, (width * 0.33f).coerceIn(STACKED_THEN, 44.dp))
+    val word = if (width >= 110.dp) 28.dp + gap else 0.dp
+    Column(Modifier.height(height), verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
+        Row(Modifier.height(sign), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
+            HintSign(next, sign)
+            FitText(curveDistance(next.distanceM), Color.White, MapNumber.copy(fontSize = figure), width - sign - gap)
+        }
+        Row(Modifier.height(STACKED_THEN), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
+            if (word > 0.dp) Text("then", color = NorthstarColors.Muted, fontSize = 13.sp, maxLines = 1, softWrap = false)
+            HintSign(then, STACKED_THEN)
+            FitText(thenDistance(then.distanceM), Color.White, THEN_DISTANCE.copy(fontSize = 16.sp), width - STACKED_THEN - gap - word)
         }
     }
 }
