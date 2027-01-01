@@ -2,6 +2,7 @@ package app.northstar.routing
 
 import app.northstar.core.GeoPoint
 import app.northstar.core.destination
+import app.northstar.core.distanceMeters
 import app.northstar.core.gpx.TrackPoint
 import app.northstar.core.nav.GpsFix
 import app.northstar.core.nav.poseAt
@@ -444,6 +445,120 @@ class TrackDetourTest {
         main { RouteNavigator.providers = { emptyList() } }
         restartedAt(fork)
         assertNull(RouteNavigator.active.value); assertEquals(hotel, Destination.place.value)
+    }
+
+    /** Turned off without a route, the station tapped only just before it: closer than any other destination needs a route. */
+    @Test
+    fun `a station chosen just before it keeps the track too`() {
+        follow()
+        ride(at(4_000.0), 0.0, 1_000.0)
+        ride(fork, 270.0, 1_880.0)
+        toStation() // 120 m before it
+        assertEquals(KEY, TrackDetour.state.value!!.track.key)
+        ride(destination(fork, 270.0, 1_880.0), 270.0, 100.0)
+        fix(stationAt); fix(stationAt)
+        waitFor("not arrived") { RouteNavigator.active.value == null }
+        screen()
+        val back = TrackDetour.back.value!!
+        assertEquals(5_000.0, back.turnOff.alongM, 60.0)
+        main { RouteNavigator.backToTrack(back.turnOff) }
+        waitFor("no route back") { RouteNavigator.active.value != null && RouteNavigator.busy.value == null }
+    }
+
+    /** The same a few metres later, where no route is needed any more: following ends, and the way back is offered. */
+    @Test
+    fun `a station chosen when already there keeps the track too`() {
+        follow()
+        ride(at(4_000.0), 0.0, 1_000.0)
+        ride(fork, 270.0, 1_960.0)
+        main { Destination.set(station); RouteNavigator.start(router, station) }
+        assertNull(RouteNavigator.active.value); assertNull(RouteNavigator.busy.value)
+        assertTrue(RouteNavigator.followRequest.value!!.leave)
+        screen()
+        assertNull(repo.activeKey); assertNull(Destination.place.value)
+        assertEquals(5_000.0, TrackDetour.back.value!!.turnOff.alongM, 60.0)
+    }
+
+    /** The red warning leads back: what stays of the station must not hide that the route is there. */
+    @Test
+    fun `the way back from the red warning takes the station away`() {
+        follow()
+        ride(at(4_000.0), 0.0, 1_000.0)
+        ride(fork, 270.0, 2_000.0)
+        main {
+            Destination.set(station)
+            RouteNavigator.start(router, NamedPlace("Tour", "Back to track", fork.lat, fork.lon), RouteNavigator.TrackRef(KEY, false, 5_000.0))
+        }
+        waitFor("no way back") { RouteNavigator.active.value != null && RouteNavigator.busy.value == null }
+        assertNull(Destination.place.value)
+    }
+
+    /** The ✕ of the station's card, still there beside the way back: it took the whole route along, without a word. */
+    @Test
+    fun `taking another destination off the map leaves the way back alone`() {
+        follow()
+        ride(at(4_000.0), 0.0, 1_000.0)
+        ride(fork, 270.0, 2_000.0)
+        val back = NamedPlace("Tour", "Back to track", fork.lat, fork.lon); val tour = RouteNavigator.TrackRef(KEY, false, 5_000.0)
+        main { RouteNavigator.start(router, back, tour) }
+        waitFor("no way back") { RouteNavigator.active.value != null && RouteNavigator.busy.value == null }
+        screen()
+        main { Destination.set(station); RouteNavigator.removeDestination() }
+        assertNull(Destination.place.value)
+        assertEquals(tour, RouteNavigator.active.value!!.then)
+        screen()
+        assertEquals(RouteNavigator.KEY, repo.activeKey, "still followed")
+        // Also while it is worked out
+        main { RouteNavigator.stop() }
+        router.gate = java.util.concurrent.CountDownLatch(1)
+        main { Destination.set(station); RouteNavigator.start(router, back, tour); RouteNavigator.removeDestination() }
+        assertNotNull(RouteNavigator.busy.value)
+        router.gate!!.countDown()
+        waitFor("no way back") { RouteNavigator.active.value?.then == tour }
+    }
+
+    @Test
+    fun `taking the destination off the map ends the navigation there`() {
+        follow(); fix(at(4_000.0)); fix(at(4_000.0))
+        toStation()
+        main { RouteNavigator.removeDestination() }
+        assertNull(RouteNavigator.active.value); assertNull(Destination.place.value)
+    }
+
+    /** The whole ride with the GPS's own positions: wherever the rider is, the arrow is there and never somewhere on the track. */
+    @Test
+    fun `the arrow stays where the GPS is, to the station and back`() {
+        var worst = 0.0
+        fun check(p: GeoPoint, speed: Double = 14.0) {
+            fix(p, speed)
+            val d = LocationHub.state.value!!.display
+            worst = maxOf(worst, distanceMeters(p, GeoPoint(d.lat, d.lon)))
+        }
+        fun go(from: GeoPoint, bearing: Double, meters: Double) { var m = 0.0; while (m <= meters) { check(destination(from, bearing, m)); m += 14.0 } }
+        for (nearest in listOf(false, true)) for (detour in listOf(0.0, 400.0)) {
+            reset()
+            follow()
+            go(at(4_000.0), 0.0, 1_000.0)
+            go(fork, 270.0, 1_000.0) // turned off before the station is chosen
+            toStation()
+            go(destination(fork, 270.0, 1_000.0), 270.0, 980.0)
+            repeat(40) { check(stationAt, 0.0) }
+            waitFor("not arrived") { RouteNavigator.active.value == null }
+            screen()
+            repeat(5) { check(stationAt, 0.0) }
+            val b = TrackDetour.back.value!!
+            main { RouteNavigator.backToTrack(if (nearest) b.nearest ?: b.turnOff else b.turnOff) }
+            waitFor("no way back") { RouteNavigator.active.value != null && RouteNavigator.busy.value == null }
+            screen()
+            // By the road shown, and by another one beside it
+            val start = destination(stationAt, 180.0, detour)
+            go(stationAt, 180.0, detour)
+            go(start, 90.0, 2_000.0)
+            screen()
+            go(destination(fork, 180.0, detour), 0.0, 1_000.0)
+            screen()
+        }
+        assertTrue(worst < 21.0, "arrow $worst m from the GPS")
     }
 
     companion object {

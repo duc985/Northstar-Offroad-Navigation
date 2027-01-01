@@ -474,7 +474,7 @@ internal fun MapOverlays(
                 val control by LocationHub.replayControl.collectAsState()
                 val c = control
                 if (replaying && c != null) ReplayBar(c) { NavService.stopSimulation(context) }
-                else Button(onClick = { NavService.stopSimulation(context) }) { Text(if (replaying) "Stop replay" else "Stop simulation") }
+                else Button(onClick = { NavService.stopSimulation(context) }) { Text(if (replaying) "Stop replay" else "Simulated, not your position – stop") }
             }
         }
     }

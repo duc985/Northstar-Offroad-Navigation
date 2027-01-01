@@ -14,12 +14,14 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import app.northstar.MainActivity
 import app.northstar.R
 import app.northstar.core.CalmThread
 import app.northstar.core.gpx.Track
+import app.northstar.core.nav.RealRide
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -94,9 +96,16 @@ class NavService : Service() {
     }
 
     private fun startReplay(replay: FixSource) {
-        gps.stop()
         replayJob?.cancel()
         LocationHub.setSimulating(true)
+        // The receiver goes on: once it says that the rider is really under way, the arrow must be where they are
+        val real = RealRide()
+        gps.start { fix ->
+            if (replayJob != null && real.update(fix)) {
+                stopReplay()
+                Toast.makeText(this, "You are riding – simulation ended, GPS is back", Toast.LENGTH_LONG).show()
+            }
+        }
         replayJob = replay.start(scope, Navigation::onFix) { stopReplay() }
     }
 
@@ -105,7 +114,6 @@ class NavService : Service() {
         replayJob = null
         LocationHub.setSimulating(false)
         gps.start(Navigation::onFix)
-        // Nobody listened for the location switch meanwhile
         showNotification()
     }
 
@@ -216,7 +224,7 @@ class NavService : Service() {
 
         fun simulate(context: Context, track: Track, speedKmh: Double = 40.0) = replay(context, TrackReplay(track, speedKmh))
 
-        /** Positions from [source] instead of GPS until it ends or [stopSimulation]. */
+        /** Positions from [source] instead of GPS until it ends, [stopSimulation], or the GPS says that the rider is riding ([RealRide]). */
         fun replay(context: Context, source: FixSource) {
             wanted = true
             pendingReplay = source

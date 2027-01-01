@@ -250,7 +250,7 @@ internal fun DestinationCard(place: NamedPlace, from: LatLong?, onShow: () -> Un
         }
         Box(
             Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Remove destination") {
-                Destination.set(null); app.northstar.routing.RouteNavigator.stop()
+                app.northstar.routing.RouteNavigator.removeDestination()
             },
             contentAlignment = Alignment.Center,
         ) { Icon(NorthstarIcons.Close, "Remove destination", tint = Color.White) }

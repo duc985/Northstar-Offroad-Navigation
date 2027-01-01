@@ -38,5 +38,7 @@ class TripMetersTest {
         assertEquals(listOf(111.0, 222.0, true), log[0].let { listOf(it.trip1Km, it.trip2Km, it.found) })
         assertEquals(listOf(111.0, 0.0, 222.0), log[1].let { listOf(it.trip1Km, it.trip2Km, it.was2Km) })
         assertEquals(log, TripLog.entries.value)
+
+        assertOnlyRealRidesCount { TripMeters.state.value.let { listOf(it.trip1Km, it.trip2Km) } }
     }
 }

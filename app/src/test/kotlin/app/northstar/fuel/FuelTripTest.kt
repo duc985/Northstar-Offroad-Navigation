@@ -31,5 +31,7 @@ class FuelTripTest {
         FuelTrip.setTank(16.0); FuelTrip.setConsumption(5.0); FuelTrip.refuel()
         assertEquals(320.0, state().gauge.rangeKm, 0.01)
         assertEquals(listOf(16f, 5f, 0f), listOf("tankL", "lPer100", "sinceRefuelKm").map { prefs.getFloat(it, -1f) }, "kept for the next start")
+
+        assertOnlyRealRidesCount { state().let { listOf(it.sinceRefuelKm, it.todayKm) } }
     }
 }

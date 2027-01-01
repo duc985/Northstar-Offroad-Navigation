@@ -45,17 +45,20 @@ internal fun BackToTrackDialog(tracks: TrackController, onOpenModule: (String) -
     val track = tracks.activeTrack
     val join = if (track != null && fix != null) TrackJoin.nearest(track, fix.lat, fix.lon) else null
     if (key == null || track == null || key == RouteNavigator.KEY) { LaunchedEffect(Unit) { onDismiss() }; return }
+    val busy by RouteNavigator.busy.collectAsState()
     val name = track.name.ifBlank { tracks.activeEntry?.title ?: "track" }
     ToolDialog("Back to track", onDismiss) {
         ToolHint(join?.let { "Nearest point of “$name”: ${distanceLabel(it.distanceM)} away" } ?: "No GPS right now – routing needs a position.")
         if (join != null) {
-            ProfileButton()
-            ToolHint("Navigate there, then follow the track again")
             val goal = RouteGoal(NamedPlace(name, "Back to track", join.lat, join.lon), RouteNavigator.TrackRef(key, tracks.activeReversed, join.alongM))
             CloseWhenNavigating(goal, onDismiss)
+            // Stays open until the route is there: closed at once, nothing would tell whether the tap did anything
+            busy?.let { RoutingNow(it); return@ToolDialog }
+            ProfileButton()
+            ToolHint("Navigate there, then follow the track again")
             RouterButtons(goal, join.distanceM, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
                 RouteNavigator.start(p, goal.destination, goal.then)
-                onDismiss()
+                if (RouteNavigator.busy.value == null) onDismiss()
             }
         }
     }

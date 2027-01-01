@@ -47,6 +47,7 @@ object FuelTrip {
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             LocationHub.state.filterNotNull().collect { s ->
                 val f = s.fix
+                if (f.simulated) return@collect // not ridden
                 val m = odometer.add(f.lat, f.lon, f.speedMps, f.receivedAtMs)
                 if (m > 0) add(m)
             }

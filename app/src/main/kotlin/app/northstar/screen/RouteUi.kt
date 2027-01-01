@@ -82,7 +82,7 @@ internal fun RouteSync(tracks: TrackController, follow: (key: String?, reversed:
         tracks.reload()
         if (!RouteNavigator.takeRequest(r)) return@LaunchedEffect
         if (r.key != null) { follow(r.key, r.reversed); tracks.resumeAtM = r.alongM }
-        else if (tracks.activeKey == RouteNavigator.KEY) follow(null, false)
+        else if (r.leave || tracks.activeKey == RouteNavigator.KEY) follow(null, false)
     }
     // The rider follows another track (or stops following): the navigation to the destination ends
     LaunchedEffect(tracks.activeKey) {

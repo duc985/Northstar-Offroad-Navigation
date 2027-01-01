@@ -23,7 +23,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -105,7 +107,15 @@ internal fun WaysBackDialog(tracks: TrackController, onForget: () -> Unit, onDis
     DisposableEffect(Unit) { RouteNavigator.choosingWayBack(true); onDispose { RouteNavigator.choosingWayBack(false) } }
     ToolDialog("Back to track", onDismiss, maxWidth = 520.dp) {
         ToolHint("Northstar leads you there and follows “${s.name}” again in the same direction.")
-        WaysBack(onDismiss)
+        // Stays open until the route is there, or for another try
+        var asked by remember { mutableStateOf(false) }
+        val busy by RouteNavigator.busy.collectAsState()
+        LaunchedEffect(busy) {
+            if (!asked || busy != null) return@LaunchedEffect
+            asked = false
+            if (RouteNavigator.active.value?.then?.isSame(s.track) == true) onDismiss()
+        }
+        WaysBack { if (RouteNavigator.busy.value == null) onDismiss() else asked = true }
         // The card's ✕, out of the remote's reach on the map alone; not on the way to the station
         if (backOffered(tracks)) PanelButton("Discard the way back", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White, onClick = onForget)
     }
@@ -120,10 +130,7 @@ private fun WaysBack(onStart: () -> Unit = {}) {
     val wayBack by RouteNavigator.wayBack.collectAsState()
     val b = back
     when {
-        busy != null -> {
-            Text(busy!!, color = Color.White, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 4.dp))
-            PanelButton("Cancel", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) { RouteNavigator.cancelRouting() }
-        }
+        busy != null -> RoutingNow(busy!!)
         // For a moment on arrival: the buttons must not change places under the rider's finger
         wayBack == WayBackCheck.Result.CHECKING -> ToolHint("Comparing the ways back …")
         b == null -> ToolHint("No GPS position yet – routing needs one.")
@@ -148,6 +155,13 @@ private fun WaysBack(onStart: () -> Unit = {}) {
             }
         }
     }
+}
+
+/** In place of the buttons while the router works. */
+@Composable
+internal fun RoutingNow(text: String) {
+    Text(text, color = Color.White, fontSize = 16.sp, modifier = Modifier.padding(horizontal = 4.dp))
+    PanelButton("Cancel", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) { RouteNavigator.cancelRouting() }
 }
 
 private class Way(val title: String, val note: String, val to: JoinPoint)

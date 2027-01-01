@@ -59,6 +59,7 @@ fresh; run PermissionFlowDeviceTest
 fresh; allow; run SettingsBackupDeviceTest
 fresh; allow; run SyncFolderQuestionDeviceTest
 fresh; allow; run OfflineRoutingDeviceTest
+fresh; allow; run DestinationCardDeviceTest
 fresh; allow; run OrientationDeviceTest
 fresh; allow; run RemoteFrameDeviceTest
 for t in zoomGlidesWithTheSpeed touchDuringTheGlide mapStaysStillWhileStandingInABend followingEndsBehindTheLastPoint; do
