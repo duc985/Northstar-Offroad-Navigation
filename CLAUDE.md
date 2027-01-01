@@ -306,6 +306,8 @@ vor den Track in die Datei (core `gpx/RecordedWaypoints.kt`). Speicher voll: Chi
 Motorwerte statt vom OBD2-Adapter aus der WunderLINQ-App (Settings › OBD2, `wunderLinqData`, nur eine Quelle zugleich): `obd/WunderLinq.kt` hört
 deren Broadcast (nicht vertrauenswürdig, Prüfung und Verfall in core `obd/BikeData.kt`: die App wiederholt alte Werte), Anzeige über `ObdHub.state`,
 Reichweite über `FuelTrip.setBikeRange` (dann ohne "~"); keine Fehlercodes (`readsFaults`).
+OBD2-Adapter: das Gespräch (Kennung, Abfragen, was bei fehlender Antwort gilt) steht in core `obd/ObdReader.kt`, app `obd/Obd.kt` macht nur Bluetooth. Drei fehlende Antworten in Folge =
+Wert weg, nie ein alter; schweigt der Adapter ganz, wird neu verbunden. Getestet mit dem nachgestellten Motorrad `core/src/test/…/obd/SimulatedBike.kt` (`ObdReaderTest`): neue Fälle dort ergänzen.
 OBD2-Fehlerspeicher: core `obd/Dtc.kt` (`DtcMonitor`: erst nach 2 min Motorlauf, Fehler zählt nach zwei Abfragen
 in Folge), Motorlampe und Popup in `obd/EngineFault.kt` (nur auf dem Dashboard zwischen Kühlwasser und Batterie unten im Tempo-Panel, nicht auf der Karte;
 nur mit eingeschalteten Motordaten (`Settings.engineData`), dann immer da: hellgrau ohne Fehler, gelb mit Fehler), Texte in `assets/obd_dtc_en.json`.
