@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.heightIn
 import app.northstar.core.nav.FuelNotice
 import app.northstar.ui.accentColors
 import app.northstar.ui.HintPanel
+import app.northstar.ui.FitName
 import app.northstar.ui.FitText
 import app.northstar.ui.frameAround
 import app.northstar.ui.FocusInk
@@ -238,6 +239,8 @@ private fun EngineValue(icon: ImageVector, description: String, value: String?, 
     }
 }
 
+/** Off track: with less room beside the arrow (phone, three digits of speed) the words take two lines. */
+private val TWO_LINES_BELOW = 80.dp
 private val SMALL_LABEL = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold)
 
 /** The next two hints (curves, roundabouts, turns) – or, off the track, red with the arrow back to it. */
@@ -266,7 +269,10 @@ internal fun Guidance(
                     DirectionArrow({ (match.bearingToTrackDeg - screenUpDeg()).toFloat() }, Color.White, Modifier.size(symbol))
                     Column {
                         FitText(distance(match.distanceToTrackM), Color.White, MapNumber.copy(fontSize = figure), room)
-                        FitText(if (back == null) offLabel else "Back to track", Color.White, SMALL_LABEL, room)
+                        val label = if (back == null) offLabel else "Back to track"
+                        // In one line it would be tiny or cut there
+                        if (room < TWO_LINES_BELOW) FitName(label, Color.White, SMALL_LABEL.copy(fontSize = 14.sp, lineHeight = 16.sp), maxLines = 2, Modifier.width(room))
+                        else FitText(label, Color.White, SMALL_LABEL, room)
                     }
                 }
                 else -> Text(

@@ -75,7 +75,7 @@ internal class UprightData(
 internal fun UprightPanels(data: UprightData, page: HomePage, layout: UprightLayout, modifier: Modifier) {
     Column(modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(UprightLayout.GAP.dp)) {
         // Its figures are large already: a larger system font would only push them out
-        FontUpTo(if (layout.narrow) 1f else 1.08f) { Strip(data, layout.narrow, Modifier.fillMaxWidth().height(layout.strip.dp)) }
+        FontUpTo(if (layout.narrow) 1f else 1.08f) { Strip(data, layout, Modifier.fillMaxWidth().height(layout.strip.dp)) }
         val m = Modifier.fillMaxWidth().height(layout.page.dp)
         FontUpTo(if (layout.narrow) UprightLayout.MAX_FONT_NARROW else UprightLayout.MAX_FONT_WIDE) {
             when (page) {
@@ -96,7 +96,8 @@ internal fun FontUpTo(max: Float, content: @Composable () -> Unit) {
 
 /** Speed with the heading, the next curve (or red: the way back to the track), coolant, battery and the engine light – on every page. */
 @Composable
-private fun Strip(data: UprightData, narrow: Boolean, modifier: Modifier) {
+private fun Strip(data: UprightData, layout: UprightLayout, modifier: Modifier) {
+    val narrow = layout.narrow
     val nav = data.nav.takeIf { data.gpsOk }
     Row(
         modifier.panel().padding(horizontal = if (narrow) 8.dp else 12.dp, vertical = 8.dp),
@@ -105,8 +106,7 @@ private fun Strip(data: UprightData, narrow: Boolean, modifier: Modifier) {
         val speed = nav?.let { "${units.speed(it.speedMps)}" } ?: "–"
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                // On a phone three digits are a bit smaller: the distance to the curve needs its room too
-                speed, color = Color.White, fontSize = if (!narrow) 64.sp else if (speed.length > 2) 38.sp else 48.sp,
+                speed, color = Color.White, fontSize = layout.speedSp(speed.length, data.settings.engineData).sp,
                 lineHeight = if (narrow) 50.sp else 66.sp, style = MapNumber, maxLines = 1, softWrap = false,
             )
             val heading = nav?.let { it.display.headingDeg ?: it.fix.bearingDeg }?.let { "${cardinal(it)} ${it.roundToInt() % 360}°" }

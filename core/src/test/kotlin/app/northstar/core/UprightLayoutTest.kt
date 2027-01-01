@@ -40,6 +40,16 @@ class UprightLayoutTest {
     }
 
     @Test
+    fun `three digits of speed are as large as two, except beside engine values on a small phone`() {
+        fun sp(width: Float, digits: Int, engine: Boolean) = UprightLayout.of(width, 960f, 0f, 1f)!!.speedSp(digits, engine)
+        for (w in listOf(360f, 393f, 432f, 617f)) for (engine in listOf(true, false)) {
+            val smaller = w == 360f && engine
+            assertEquals(!smaller, sp(w, 3, engine) == sp(w, 2, engine), "$w dp, engine $engine")
+        }
+        assertEquals(38f, sp(360f, 3, engine = true))
+    }
+
+    @Test
     fun `no dashboard in landscape and where the map would be too small`() {
         assertNull(UprightLayout.of(1097f, 590f, 0f, 1f))
         assertNull(UprightLayout.of(360f, 616f, 24f, 1f)) // small phone
