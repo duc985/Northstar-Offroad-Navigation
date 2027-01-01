@@ -262,6 +262,9 @@ class SyncFolder internal constructor(private val context: Context, private val 
     /** The rider's permission for the chosen folder is still there. */
     val usable: Boolean get() = tree?.readable == true && baseId != null
 
+    /** Whether the folder is there right now: it can be deleted, or its app gone, while the permission stays. Background thread. */
+    val reachable: Boolean get() = usable && runCatching { tree!!.children(baseId!!) }.isSuccess
+
     /** Writes [bytes] to the file [name] beside tracks/ and poi/, over the one that is there ([SafeReplace]). Returns its time. Throws on failure. */
     fun put(name: String, bytes: ByteArray): Long = synchronized(LOCK) {
         val tree = requireNotNull(tree) { "no sync folder" }

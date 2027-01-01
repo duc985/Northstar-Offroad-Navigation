@@ -3,6 +3,7 @@ package app.northstar.settings
 import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
+import androidx.annotation.Keep
 import androidx.core.content.edit
 import app.northstar.core.settings.AutoSettings
 import app.northstar.core.settings.AutoSettings.Step
@@ -32,13 +33,20 @@ object SettingsSync {
     private const val SAVE_AFTER_MS = 5_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
-    private var listeners: List<Any> = emptyList()
+    /**
+     * Android holds these listeners only weakly. Nobody reads this field, so without [Keep] the optimizer of a release takes it
+     * out: the listeners are gone with the next garbage collection, and no change is saved (tools/optimized-test.py).
+     */
+    @Keep private var listeners: List<Any> = emptyList()
     private var job: Job? = null
     @Volatile private var checked = false
 
-    private val _problem = MutableStateFlow<String?>(null)
+    /** The folder is gone or out of reach; or it is there, but the file could not be written. */
+    enum class Problem { NO_FOLDER, NOT_WRITTEN }
+
+    private val _problem = MutableStateFlow<Problem?>(null)
     /** Why the last save didn't work, null = it did. Tried again with the next change and at the next start. */
-    val problem: StateFlow<String?> = _problem
+    val problem: StateFlow<Problem?> = _problem
     private val _saves = MutableStateFlow(0)
     /** Counts the saves, so that the settings page shows the new time. */
     val saves: StateFlow<Int> = _saves
@@ -79,6 +87,14 @@ object SettingsSync {
         job = scope.launch { delay(SAVE_AFTER_MS); saveChanges(context) }
     }
 
+    /** Northstar leaves the screen ("Exit", home, another app) and may be ended any moment: a change still waiting is saved now. */
+    fun leaving(context: Context) {
+        if (job?.isActive != true) return
+        job?.cancel()
+        val app = context.applicationContext
+        job = scope.launch { saveChanges(app) }
+    }
+
     /** Before the first check after the install nothing is written: this device's file from before could still be in the folder. */
     private fun saveChanges(context: Context) {
         val last = SettingsFile(context).last ?: return
@@ -94,7 +110,7 @@ object SettingsSync {
         val now = SettingsBackup.fingerprint(context)
         runCatching { file.save(SettingsBackup.text(context), now) }
             .onSuccess { _problem.value = null; _saves.value++ }
-            .onFailure { Log.w(TAG, "settings not saved", it); _problem.value = it.message?.take(60) ?: it.javaClass.simpleName }
+            .onFailure { Log.w(TAG, "settings not saved", it); _problem.value = if (file.folderReachable) Problem.NOT_WRITTEN else Problem.NO_FOLDER }
     }
 
     /** Once per start, from the screen: saves or puts a newer file aside; true = Northstar has to start anew to read it. Background thread. */

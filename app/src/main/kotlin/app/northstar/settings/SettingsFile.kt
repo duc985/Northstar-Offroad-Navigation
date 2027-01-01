@@ -25,6 +25,8 @@ class SettingsFile internal constructor(private val context: Context, private va
 
     /** A sync folder was chosen, and Northstar may still write there. */
     val hasFolder: Boolean get() = folder.usable
+    /** The folder is there right now ([SyncFolder.reachable]). Background thread. */
+    internal val folderReachable: Boolean get() = folder.reachable
     /** The folder's name, also when the access to it is gone; null = none was chosen. */
     val folderName: String? get() = folder.label
 

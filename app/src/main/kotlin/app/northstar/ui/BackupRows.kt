@@ -28,7 +28,8 @@ internal fun BackupRows(onTracks: () -> Unit) {
     val problem by SettingsSync.problem.collectAsState()
     val file = remember(saves) { SettingsFile(context.applicationContext) }
     var on by remember { mutableStateOf(SettingsSync.isOn(context)) }
-    if (remember(file) { file.hasFolder }) {
+    val hasFolder = remember(file) { file.hasFolder }
+    if (hasFolder && (problem != SettingsSync.Problem.NO_FOLDER || !on)) {
         val saved = remember(file) { file.savedAtMs }
         ToggleTile(
             NorthstarIcons.Settings, "Auto-save settings",
@@ -38,11 +39,11 @@ internal fun BackupRows(onTracks: () -> Unit) {
                 else -> "Saved ${savedTime(saved)} to ${file.folderName}/${file.name} (incl. API key)"
             },
             on, Modifier.fillMaxWidth(),
-            legend = problem?.takeIf { on }?.let { p -> { Text("Not saved: $p", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) } },
+            legend = problem?.takeIf { on }?.let { { Text("Not saved: the file could not be written. Is the storage full?", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) } },
         ) { on = it; SettingsSync.setOn(context, it) }
     } else LinkRow(
         NorthstarIcons.Settings, "Settings are not backed up",
-        if (file.folderName != null) "No access to the sync folder any more: choose it again on the GPX page" else "Choose a sync folder on the GPX page: then they are kept for a reinstall",
+        if (file.folderName != null) "The sync folder ${file.folderName} can’t be found. Tap here, then on the red line to choose it again" else "Choose a sync folder on the GPX page: then they are kept for a reinstall",
         onTracks,
     )
     val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->

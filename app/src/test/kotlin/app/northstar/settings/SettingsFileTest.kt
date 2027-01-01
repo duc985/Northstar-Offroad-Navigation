@@ -46,6 +46,16 @@ class SettingsFileTest {
     }
 
     @Test
+    fun `a folder that was deleted is told from a file that can't be written`() {
+        assertTrue(file().folderReachable)
+        cloud.writesOnly = 20
+        assertFailsWith<Exception> { file().save(settings(1, a), "one") }
+        assertTrue(file().folderReachable)
+        cloud.broken = true // the permission stays
+        assertTrue(file().hasFolder); assertFalse(file().folderReachable)
+    }
+
+    @Test
     fun `devices and test apps in one folder never write over each other`() {
         val phone = device("phone"); val test = device("test", "app.northstar.look")
         // The same model with the same beginning of its id
