@@ -31,7 +31,7 @@ internal fun BackupRows(onTracks: () -> Unit) {
     if (remember(file) { file.hasFolder }) {
         val saved = remember(file) { file.savedAtMs }
         ToggleTile(
-            NorthstarIcons.Settings, "Save settings by itself",
+            NorthstarIcons.Settings, "Auto-save settings",
             when {
                 !on -> "Off: after a reinstall the settings would be gone"
                 saved == 0L -> "After every change, to ${file.folderName}/${file.name} (incl. API key)"
@@ -41,7 +41,7 @@ internal fun BackupRows(onTracks: () -> Unit) {
             legend = problem?.takeIf { on }?.let { p -> { Text("Not saved: $p", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) } },
         ) { on = it; SettingsSync.setOn(context, it) }
     } else LinkRow(
-        NorthstarIcons.Settings, "Settings are not saved to a file",
+        NorthstarIcons.Settings, "Settings are not backed up",
         if (file.folderName != null) "No access to the sync folder any more: choose it again on the GPX page" else "Choose a sync folder on the GPX page: then they are kept for a reinstall",
         onTracks,
     )

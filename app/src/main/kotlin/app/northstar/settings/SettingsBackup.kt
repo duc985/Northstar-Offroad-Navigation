@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
 import androidx.core.content.edit
+import app.northstar.core.camera.PairedCamera
 import app.northstar.core.settings.AutoSettings
 import app.northstar.fuel.TripMeters
 import org.json.JSONArray
@@ -63,9 +64,11 @@ object SettingsBackup {
     internal fun counted(name: String, key: String) = name == "trips" || name == "fuel" && key in COUNTED
     private val COUNTED = setOf("sinceRefuelKm", "todayKm", "day")
 
-    /** Tells whether a setting has changed; what is counted while riding doesn't matter. */
+    /** Tells whether a setting has changed; what is counted while riding doesn't matter, nor the batteries of the cameras. */
     fun fingerprint(context: Context): String = AutoSettings.fingerprint(
-        collect { context.getSharedPreferences(it, Context.MODE_PRIVATE) }.mapValues { (name, v) -> v.filterKeys { !counted(name, it) } },
+        collect { context.getSharedPreferences(it, Context.MODE_PRIVATE) }.mapValues { (name, v) ->
+            v.filterKeys { !counted(name, it) }.mapValues { (k, x) -> if (name == "camera" && k == "cameras" && x is String) PairedCamera.store(PairedCamera.parse(x).map { it.copy(battery = null) }) else x }
+        },
     )
 
     /** Calls [onChange] for every setting that changes, as long as the returned listeners are kept. */

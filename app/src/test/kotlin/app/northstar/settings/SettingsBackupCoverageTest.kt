@@ -134,6 +134,15 @@ class SettingsBackupCoverageTest {
         assertEquals(mapOf<String, Any?>("sinceRefuelKm" to 200f, "tankL" to 18f), c.getSharedPreferences("fuel", 0).all.toMap())
     }
 
+    @Test
+    fun `a camera's battery is no change of a setting`() {
+        val c = FakeContext(tmp)
+        fun print(line: String): String { c.getSharedPreferences("camera", 0).edit().putString("cameras", line).apply(); return SettingsBackup.fingerprint(c) }
+        val full = print("X5 ABC\tAA:BB:CC:DD:EE:FF\tX5\t1\t90")
+        assertEquals(full, print("X5 ABC\tAA:BB:CC:DD:EE:FF\tX5\t1\t89"))
+        assertTrue(full != print("X5 ABC\tAA:BB:CC:DD:EE:FF\tLeft\t1\t90"))
+    }
+
     private fun saved() = SettingsBackup.collect { app.northstar.testing.FakePrefs() }.keys
 
     /** Another valid value than [v]. */

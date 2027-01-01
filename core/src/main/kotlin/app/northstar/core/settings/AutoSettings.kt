@@ -20,6 +20,12 @@ object AutoSettings {
         else -> Step.NOTHING
     }
 
+    /**
+     * Just installed, so there is nothing of its own yet that settings from before a reinstall could replace unasked.
+     * After a day, or an update, the rider has set up something.
+     */
+    fun justInstalled(installedMs: Long, updatedMs: Long, nowMs: Long): Boolean = updatedMs <= installedMs && nowMs - installedMs in 0..24 * 3_600_000L
+
     /** The same for the same [values] (preferences file → its values), in whatever order they come. */
     fun fingerprint(values: Map<String, Map<String, Any>>): String = digest(
         values.toSortedMap().filterValues { it.isNotEmpty() }.map { (name, v) ->

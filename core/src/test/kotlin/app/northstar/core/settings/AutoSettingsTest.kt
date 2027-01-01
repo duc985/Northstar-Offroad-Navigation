@@ -7,6 +7,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 class AutoSettingsTest {
+    @Test
+    fun `only a fresh installation takes over its old settings unasked`() {
+        val h = 3_600_000L
+        assertEquals(true, AutoSettings.justInstalled(100 * h, 100 * h, 101 * h))
+        assertEquals(false, AutoSettings.justInstalled(100 * h, 100 * h, 130 * h), "set up for a month, then the folder")
+        assertEquals(false, AutoSettings.justInstalled(100 * h, 101 * h, 102 * h), "updated")
+        assertEquals(false, AutoSettings.justInstalled(100 * h, 100 * h, 2 * h), "clock not set yet")
+    }
+
     private val last = InStep("mine", "file", 1_000)
 
     @Test

@@ -116,7 +116,7 @@ object SettingsSync {
         data object Nothing : Chosen
         /** This device's own file from before a reinstall: read with the restart that is due now. */
         data object Restart : Chosen
-        /** Only files of other devices, or of older versions, which don't say whose they are: the rider decides. */
+        /** Files of other devices or of older versions, which don't say whose they are, or the own one, but this installation has been set up since: the rider decides. */
         class Ask(val found: SettingsFile.Found) : Chosen
     }
 
@@ -125,14 +125,15 @@ object SettingsSync {
         val file = SettingsFile(context)
         val isNew = file.last == null
         val own = if (isNew) file.newest(onlyOwn = true) else null
-        if (own != null && putAside(context, own) && seen(context, file, own)) return Chosen.Restart
-        val other = if (isNew && !wasUpdated(context)) file.newest() else null
+        if (own != null && justInstalled(context) && putAside(context, own) && seen(context, file, own)) return Chosen.Restart
+        val other = own ?: if (isNew && !wasUpdated(context)) file.newest() else null
         save(context)
         return if (other != null) Chosen.Ask(other) else Chosen.Nothing
     }
 
     /** Northstar was here before this version: it has settings of its own, nothing to ask. */
     private fun wasUpdated(context: Context) = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).let { it.lastUpdateTime > it.firstInstallTime } }.getOrDefault(false)
+    private fun justInstalled(context: Context) = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).let { AutoSettings.justInstalled(it.firstInstallTime, it.lastUpdateTime, System.currentTimeMillis()) } }.getOrDefault(false)
 
     /** The rider wants the settings of [found]; true = Northstar has to start anew to read them. */
     fun take(context: Context, found: SettingsFile.Found): Boolean = putAside(context, found)
