@@ -506,6 +506,8 @@ class TrackDetourTest {
         main { Destination.set(station); RouteNavigator.removeDestination() }
         assertNull(Destination.place.value)
         assertEquals(tour, RouteNavigator.active.value!!.then)
+        screen()
+        assertEquals(RouteNavigator.KEY, repo.activeKey, "still followed")
         // Also while it is worked out
         main { RouteNavigator.stop() }
         router.gate = java.util.concurrent.CountDownLatch(1)

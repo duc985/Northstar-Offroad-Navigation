@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
  * Keeps the settings file in the sync folder up to date by itself: written a few seconds after a setting has changed, read
  * at every start ([AutoSettings] decides). The folder can be slow, so the start never waits for it: a file to take over is
  * put aside ([INCOMING]) and read at the next start of the app's process, before anything else has read the settings.
- * Distances counted while riding (trips, tank) are never set back this way.
+ * Distances counted while riding (trips, tank) are never set back by a file.
  */
 @SuppressLint("StaticFieldLeak") // application context only
 object SettingsSync {
@@ -70,7 +70,7 @@ object SettingsSync {
         runCatching {
             val bytes = f.readBytes()
             f.delete()
-            SettingsBackup.load(context, bytes, byItself = true)
+            SettingsBackup.load(context, bytes)
             val file = SettingsFile(context)
             // The settings of another device ([take]) are not in this one's file yet: then they are saved as a change
             file.last?.takeIf { it.file == AutoSettings.digest(bytes) }?.let { file.inStep(SettingsBackup.fingerprint(context), bytes, it.fileAtMs) }

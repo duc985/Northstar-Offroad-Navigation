@@ -319,9 +319,6 @@ private fun FileCard(entry: GpxRepository.Entry, hidden: Set<String>, activeKey:
                 }
             } else {
                 InfoButton(tracks[0], keys[0], keys[0] in hidden, actions, entry, rename = true)
-                actions.onSimulate?.let { simulate ->
-                    IconButton(onClick = { simulate(tracks[0]) }) { Icon(NorthstarIcons.Play, "Simulate ride (test)") }
-                }
                 FollowButton(isActive = activeIndex == 0, actions) { actions.onFollow(keys[0]) }
             }
         },
@@ -368,9 +365,6 @@ private fun TrackRow(entry: GpxRepository.Entry, track: Track, key: String, hidd
             )
         }
         InfoButton(track, key, key in hidden, actions, entry)
-        actions.onSimulate?.let { simulate ->
-            IconButton(onClick = { simulate(track) }) { Icon(NorthstarIcons.Play, "Simulate ride (test)") }
-        }
         FollowButton(isActive, actions) { actions.onFollow(key) }
     }
 }
@@ -387,6 +381,7 @@ private fun InfoButton(track: Track, key: String, hidden: Boolean, actions: Trac
         onShow = { open = false; if (hidden) actions.onToggle(listOf(key), true); actions.onZoomTo(track.boundingBox) },
         onShare = { shareTrack(context, entry.file) },
         title = entry.title.takeIf { rename }, onRename = onRename?.let { r -> { r(entry, it) } },
+        onSimulate = actions.onSimulate?.let { simulate -> { open = false; simulate(track) } },
     ) { open = false }
 }
 

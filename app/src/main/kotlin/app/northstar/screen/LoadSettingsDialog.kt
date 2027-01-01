@@ -32,8 +32,24 @@ import kotlinx.coroutines.withContext
 internal fun LoadSettingsDialog(found: SettingsFile.Found, onDismiss: () -> Unit) {
     val context = LocalContext.current
     ToolDialog("Use these settings?", onDismiss, maxWidth = 520.dp) {
-        ToolHint("The sync folder holds ${found.name}, saved ${savedTime(found.modifiedMs)}. “Use them” replaces the settings of this device, not its trips and its fuel, and restarts Northstar.")
+        ToolHint("The sync folder holds ${found.name}, saved ${savedTime(found.modifiedMs)}. “Use them” replaces the settings of this device, not its trips and its fuel level, and restarts Northstar.")
         Answers("Keep mine", onDismiss, "Use them") { onDismiss(); if (SettingsSync.take(context.applicationContext, found)) restartWithSettings(context) }
+    }
+}
+
+/** "Load settings" in the settings, after the file was picked: a wrong tap would replace every setting. */
+@Composable
+internal fun LoadPickedDialog(file: SettingsBackup.Picked, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    ToolDialog("Load these settings?", onDismiss, maxWidth = 520.dp) {
+        ToolHint(file.name + (file.savedMs?.let { ", saved ${savedTime(it)}" } ?: ""))
+        ToolHint("They replace all settings of this device, then Northstar restarts. Trip 1, Trip 2 and the fuel level stay as they are.")
+        Answers("Cancel", onDismiss, "Load") {
+            onDismiss()
+            runCatching { SettingsBackup.load(context, file.bytes) }
+                .onSuccess { Toast.makeText(context, "$it settings loaded – Northstar restarts", Toast.LENGTH_LONG).show(); SettingsBackup.restart(context) }
+                .onFailure { Toast.makeText(context, "Not loaded: the settings could not be saved", Toast.LENGTH_LONG).show() }
+        }
     }
 }
 

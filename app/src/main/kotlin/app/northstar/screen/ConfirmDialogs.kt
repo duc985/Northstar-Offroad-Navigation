@@ -50,7 +50,7 @@ internal fun StopDialog(tracks: TrackController, onStop: () -> Unit, onDismiss: 
     }
 }
 
-/** The play button of debug builds sits right beside "Start": on the road a simulated ride shows the rider somewhere else. */
+/** "Simulate ride" of debug builds (track ⓘ): on the road a simulated ride shows the rider somewhere else. */
 @Composable
 internal fun SimulateDialog(track: Track, onDismiss: () -> Unit, onStart: () -> Unit) {
     ToolDialog("Simulate a ride?", onDismiss, maxWidth = 520.dp) {
