@@ -131,6 +131,9 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     Gezeigt in Settings › Camera (ui/CameraSection.kt)
 :cameratest         eigene kleine App in `tools/cameratest/` (nicht Teil von Northstar): prüft Insta360 X5/Ace Pro 2 per Bluetooth LE (Start/Stop,
                     Status, Akku) mit Bericht zum Zurückschicken; Protokoll und Ablauf in core `camera/` (inoffiziell, Quellen im README dort)
+:phonetest          ebenso in `tools/phonetest/`: zeigt Nachrichten und Anrufe eines iPhones über Bluetooth LE (Apples Dienst ANCS, ohne iPhone-App),
+                    drei Wege zum Koppeln, Bericht ohne Namen und Texte; Protokoll, Ablauf und Banner-Regeln in core `phone/` (nicht vertrauenswürdig →
+                    `PhoneTest`). Mit echtem iPhone ungetestet; klappt es, wird daraus ein Modul
 ```
 
 Routing zum Ziel: Logik in `core/…/core/route/` (Route, Maneuver, RouteGuidance, RerouteGate, Antwort-Formate von

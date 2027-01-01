@@ -24,3 +24,7 @@ include(":core", ":module-api", ":app", ":modules:recording", ":modules:ridelog"
 // Field test for controlling Insta360 cameras – an app of its own, not part of Northstar
 include(":cameratest")
 project(":cameratest").projectDir = file("tools/cameratest")
+
+// Field test for messages of an iPhone on the tablet – also an app of its own
+include(":phonetest")
+project(":phonetest").projectDir = file("tools/phonetest")
