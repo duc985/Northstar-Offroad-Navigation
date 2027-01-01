@@ -2,6 +2,7 @@ package app.northstar.gpx
 
 import android.util.Log
 import app.northstar.core.gpx.GpxFile
+import app.northstar.core.gpx.GpxFileName
 import app.northstar.core.gpx.GpxParser
 import java.io.EOFException
 import java.io.File
@@ -116,9 +117,8 @@ class GpxImporter(private val dir: File, private val tempDir: File) {
         const val MAX_ZIP_ENTRIES = 500
         const val MAX_ZIP_UNPACKED_BYTES = 300_000_000L
 
-        /** File name base from a source name: safe characters only, without the extension. */
-        fun baseName(displayName: String) =
-            displayName.substringBeforeLast('.').replace(Regex("[^A-Za-z0-9._ -]"), "_").ifBlank { "import" }
+        /** File name base from a source name ([GpxFileName]), without the extension. */
+        fun baseName(displayName: String) = GpxFileName.base(displayName.substringBeforeLast('.'), "import")
 
         /** Copies at most [max] bytes; more means a broken or hostile file. Returns the bytes copied. */
         fun copyLimited(input: InputStream, out: OutputStream, max: Long, what: String): Long {

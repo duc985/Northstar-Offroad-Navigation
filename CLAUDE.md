@@ -270,6 +270,7 @@ darunter Filter und Sortier-Knopf. Text zum Sync nur bei einem Problem (`FolderS
 GPX-Seite: Karten für Tracks, POI-Dateien und einzelne POIs sind dieselbe Zeile `ui/GpxRow.kt`. Sync-Ordner: eine Ebene Unterordner unter
 `tracks/` und `poi/` (z. B. Tagestrips) wird mit eingelesen, tiefere Ordner bewusst ignoriert; die Trackliste bleibt flach, der Ordner
 kommt aus dem Sync-Pfad (core `gpx/GpxFolders.kt`) und erscheint als zugeklappte Gruppe mit +/− und Auge (`ui/GpxFolderRow.kt`).
+Dateinamen aus Titeln immer über core `gpx/GpxFileName.kt` (Umlaute bleiben). Ein anderer Sync-Ordner fängt neu an (`SyncFolder.connect`): alle Aufnahmen werden hineinkopiert, die Trackliste bleibt.
 Verschieben in einen anderen Ordner behält die lokale Kopie (gleicher Inhalt wird übernommen). Stift (Name + Symbol, `ui/PoiEditDialog.kt`), Mülleimer und
 Auge sitzen an jedem POI (`ui/PoiRow.kt`), "My POIs" selbst hat nur den Pfeil. Ändern/Löschen in core `gpx/PoiFile.kt` (Ergebnis wird
 zurückgelesen), Symbol als GPX-`<sym>` (`PoiSymbols.symOf`), Sichtbarkeit pro POI über Position + Beschreibung (`gpx/PoiVisibility.kt`).

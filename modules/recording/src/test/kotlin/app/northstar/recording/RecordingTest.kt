@@ -452,11 +452,11 @@ class RecordingTest {
             val file = record()
             file.setLastModified(1_700_000_000_000)
             val new = TrackRecorder.rename(ctx, file, " Süd/Alps & more ")
-            assertEquals("S_d_Alps _ more.gpx", new.name)
+            assertEquals("Süd_Alps _ more.gpx", new.name)
             assertEquals("Süd/Alps & more", TrackRecorder.title(new))
             assertEquals(1_700_000_000_000, new.lastModified())
             assertEquals(5, new.inputStream().use { GpxParser.parse(it, "x") }.tracks.single().points.size)
-            val clean = File(new.parentFile, "S_d_Alps _ more clean.gpx")
+            val clean = File(new.parentFile, "Süd_Alps _ more clean.gpx")
             assertEquals("Süd/Alps & more (cleaned)", TrackRecorder.title(clean))
             assertEquals(setOf(new, clean), TrackRecorder.list(ctx).toSet(), "nothing left under the old name")
             assertEquals(listOf(file.name to new.name, file.nameWithoutExtension + " clean.gpx" to clean.name), renamed)
@@ -464,7 +464,7 @@ class RecordingTest {
 
             // The same name again: a file of its own, nothing overwritten
             val second = TrackRecorder.rename(ctx, record(), "Süd/Alps & more")
-            assertEquals("S_d_Alps _ more (2).gpx", second.name)
+            assertEquals("Süd_Alps _ more (2).gpx", second.name)
             assertEquals(4, TrackRecorder.list(ctx).size)
             // Only the cleaned copy: the original keeps its name
             TrackRecorder.rename(ctx, clean, "Short")

@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.util.Log
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
+import app.northstar.core.gpx.GpxFileName
 import app.northstar.core.gpx.GpxRecording
 import app.northstar.core.gpx.GpxRename
 import app.northstar.core.gpx.RecordedWaypoints
@@ -310,7 +311,7 @@ object TrackRecorder {
         cleaning?.join() // its cleaned copy may still be on the way
         check(file != _stats.value?.file && GpxRecording.isFinished(file)) { "recording not finished" }
         val clean = File(file.parentFile, file.nameWithoutExtension + CLEAN_SUFFIX + ".gpx").takeIf { it.exists() }
-        val base = name.replace(Regex("[^A-Za-z0-9._ -]"), "_").trimStart('.').ifBlank { "Ride" }
+        val base = GpxFileName.base(name, "Ride")
         fun cleanOf(f: File) = File(f.parentFile, f.nameWithoutExtension + CLEAN_SUFFIX + ".gpx")
         fun free(f: File, own: File?) = f == own || !f.exists()
         var target = File(file.parentFile, "$base.gpx"); var n = 2

@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 
 class SyncFolderTest {
     @TempDir lateinit var tmp: File
-    private val cloud = MemoryTree()
+    private var cloud = MemoryTree()
     private val context by lazy {
         FakeContext(tmp).apply { getSharedPreferences("sync_folder", Context.MODE_PRIVATE).edit().putString("tree", "test").putString("base", "root").apply() }
     }
@@ -106,6 +106,46 @@ class SyncFolderTest {
         assertEquals(gpxXml("Ride"), cloud.text("recordings/ride.gpx"))
         cloud.remove("recordings/ride.gpx")
         assertEquals(0, folder.sync(listOf(ride))!!.uploaded)
+    }
+
+    @Test
+    fun `a name with umlauts is the same in the list and in the folder`() {
+        cloud.put("tracks/old.gpx", gpxXml("old")); sync()
+        assertTrue(folder.rename(repo.loadAll().single(), "Prüf Straße"))
+        assertEquals(setOf("tracks/Prüf Straße.gpx"), cloud.paths())
+        assertEquals(setOf("Prüf Straße.gpx"), listed().keys)
+        assertFalse(sync().changedTracks)
+    }
+
+    @Test
+    fun `a file named with replaced letters stays one file, and the next renaming gives it its name`() {
+        cloud.put("tracks/Pr_f Stra_e.gpx", gpxXml("Prüf Straße")); sync()
+        assertFalse(sync().changedTracks)
+        assertEquals(setOf("Pr_f Stra_e.gpx"), listed().keys)
+        assertTrue(folder.rename(repo.loadAll().single(), "Prüf Straße"))
+        assertEquals(setOf("tracks/Prüf Straße.gpx"), cloud.paths())
+        assertEquals(setOf("Prüf Straße.gpx"), listed().keys)
+        assertFalse(sync().changedTracks)
+    }
+
+    @Test
+    fun `another folder gets all recordings, and the list keeps its tracks`() {
+        val rides = listOf("a", "b").map { n -> File(tmp, "$n.gpx").apply { writeText(gpxXml(n)) } }
+        cloud.put("tracks/A.gpx", gpxXml("A"))
+        folder.connect("content://docs/tree/one", "root", "one")
+        assertEquals(2, folder.sync(rides)!!.uploaded)
+        // The same folder picked again, from the folder above it: nothing is done twice
+        folder.connect("content://docs/tree/above", "root", "one")
+        folder.sync(rides)!!.let { assertEquals(0, it.uploaded); assertFalse(it.changedTracks) }
+
+        cloud = MemoryTree()
+        folder.connect("content://docs/tree/two", "root/other", "two")
+        folder.sync(rides)!!.let { assertEquals(2 to 0, it.uploaded to it.removed) }
+        assertEquals(setOf("A.gpx"), listed().keys)
+        // The old content put into the new folder later: the copies in the list are taken over
+        cloud.put("other/tracks/A.gpx", gpxXml("A"))
+        folder.sync(rides)
+        assertEquals(setOf("A.gpx"), listed().keys)
     }
 }
 
