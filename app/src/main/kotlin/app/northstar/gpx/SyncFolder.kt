@@ -52,15 +52,27 @@ class SyncFolder internal constructor(private val context: Context, private val 
         val picked = open(uri.toString())
         val base = if (rootName.equals(BASE, ignoreCase = true)) rootId else subDir(picked, rootId, BASE)
         for (sub in SUBFOLDERS) subDir(picked, base, sub)
-        // Another folder than before: what came from the old one is no longer synced
         val old = treeUri?.toUri()
         if (old != null && old != uri) runCatching { resolver.releasePersistableUriPermission(old, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+        connect(uri.toString(), base, if (base == rootId) rootName else "$rootName/$BASE")
+    }
+
+    /**
+     * Remembers the folder [base] in [tree]. In another folder than before nothing is known yet: what came from the old one
+     * stays in the list, no longer synced, and all recordings are copied into the new one. The same folder picked again goes on.
+     */
+    internal fun connect(tree: String, base: String, label: String): Unit = synchronized(LOCK) {
+        val same = treeUri?.let(::provider) == provider(tree) && baseId == base
         prefs.edit {
-            putString(KEY_TREE, uri.toString())
+            if (!same) for (key in listOf(KEY_SYNCED, KEY_UPLOADED, KEY_UPLOADED_LOGS)) remove(key)
+            putString(KEY_TREE, tree)
             putString(KEY_BASE, base)
-            putString(KEY_LABEL, if (base == rootId) rootName else "$rootName/$BASE")
+            putString(KEY_LABEL, label)
         }
     }
+
+    /** The app behind a folder address: "content://provider/tree/…" (document ids are only unique within one). */
+    private fun provider(tree: String) = tree.substringAfter("://").substringBefore('/')
 
     /**
      * Brings the track list in line with tracks/ and poi/, and copies new recordings ([recordings]) to recordings/ and the debug log files ([debugLogs]) to debuglog/.

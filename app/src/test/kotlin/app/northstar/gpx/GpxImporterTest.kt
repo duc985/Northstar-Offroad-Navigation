@@ -30,7 +30,7 @@ class GpxImporterTest {
     @Test
     fun `unsafe characters in the source name are replaced`() {
         importer.import(gpxXml().byteInputStream(), "../../evil:name?.gpx")
-        assertEquals(listOf(".._.._evil_name_.gpx"), dir.list()!!.toList())
+        assertEquals(listOf("_.._evil_name_.gpx"), dir.list()!!.toList())
         assertEquals("import", GpxImporter.baseName(".gpx"))
     }
 
