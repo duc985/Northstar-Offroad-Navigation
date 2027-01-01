@@ -41,9 +41,12 @@ object SettingsSync {
     private var job: Job? = null
     @Volatile private var checked = false
 
-    private val _problem = MutableStateFlow<String?>(null)
+    /** The folder is gone or out of reach; or it is there, but the file could not be written. */
+    enum class Problem { NO_FOLDER, NOT_WRITTEN }
+
+    private val _problem = MutableStateFlow<Problem?>(null)
     /** Why the last save didn't work, null = it did. Tried again with the next change and at the next start. */
-    val problem: StateFlow<String?> = _problem
+    val problem: StateFlow<Problem?> = _problem
     private val _saves = MutableStateFlow(0)
     /** Counts the saves, so that the settings page shows the new time. */
     val saves: StateFlow<Int> = _saves
@@ -107,7 +110,7 @@ object SettingsSync {
         val now = SettingsBackup.fingerprint(context)
         runCatching { file.save(SettingsBackup.text(context), now) }
             .onSuccess { _problem.value = null; _saves.value++ }
-            .onFailure { Log.w(TAG, "settings not saved", it); _problem.value = it.message?.take(60) ?: it.javaClass.simpleName }
+            .onFailure { Log.w(TAG, "settings not saved", it); _problem.value = if (file.folderReachable) Problem.NOT_WRITTEN else Problem.NO_FOLDER }
     }
 
     /** Once per start, from the screen: saves or puts a newer file aside; true = Northstar has to start anew to read it. Background thread. */

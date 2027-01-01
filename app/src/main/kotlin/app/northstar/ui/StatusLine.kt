@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,8 +22,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -57,10 +60,10 @@ fun StatusLine(
         Box(modifier, contentAlignment = Alignment.Center) { LineText(chipText(short = false), fontSize, Color.White) }
         return
     }
-    fun leftText(withChips: Boolean) = buildAnnotatedString {
-        battery?.let {
-            val low = it <= 15 && !charging
-            withStyle(SpanStyle(color = if (low) NorthstarColors.Danger else Color.White)) { append("${if (charging) "⚡" else "🔋"} $it %") }
+    val low = battery != null && battery <= 15 && !charging
+    fun leftText(withChips: Boolean, symbol: Boolean = true, level: Boolean = true, daylight: Pair<String, Boolean>? = null) = buildAnnotatedString {
+        battery?.takeIf { level }?.let {
+            withStyle(SpanStyle(color = if (low) NorthstarColors.Danger else Color.White)) { append("${if (!symbol) "" else if (charging) "⚡ " else "🔋 "}$it %") }
         }
         next(); append(units.clock(nowMs))
         if (withChips && chips.isNotEmpty()) { next(); append(chipText(short = false)) }
@@ -68,6 +71,14 @@ fun StatusLine(
             next()
             if (soon) withStyle(SpanStyle(color = NorthstarColors.Warn)) { append(text) } else append(text)
         }
+    }
+    // From all of it to the clock: the first one that has room is shown. A time that is cut off would be worth nothing
+    fun leftTexts(withChips: Boolean): List<AnnotatedString> {
+        val sun = daylight?.let { it.first.substringBefore(sep) to it.second } // without the time left
+        return listOfNotNull(
+            leftText(withChips, daylight = daylight), leftText(withChips, daylight = sun), leftText(withChips, symbol = false, daylight = sun),
+            leftText(withChips, level = false, daylight = sun).takeIf { !low }, leftText(withChips), leftText(withChips, level = false).takeIf { !low },
+        )
     }
     BoxWithConstraints(modifier) {
         // Narrow (phone upright): no altitude, the devices take the room they need and the left part is shortened. The
@@ -80,7 +91,12 @@ fun StatusLine(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (narrow && chips.isNotEmpty()) LineText(chipText(short = true), fontSize, Color.White, Modifier.padding(end = 8.dp))
             // Wide: equal room left and right, so the middle stays centered
-            Box(Modifier.weight(1f)) { LineText(leftText(withChips = !narrow), fontSize, Color.White) }
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val measurer = rememberTextMeasurer()
+                val style = LocalTextStyle.current.merge(TextStyle(fontSize = fontSize, fontWeight = FontWeight.Bold))
+                val texts = leftTexts(withChips = !narrow)
+                LineText(texts.firstOrNull { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width <= constraints.maxWidth } ?: texts.last(), fontSize, Color.White)
+            }
             if (middle.isNotEmpty()) LineText(middle, fontSize, Color.White, Modifier.padding(horizontal = if (narrow) 8.dp else 12.dp))
             Row(if (narrow) Modifier else Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 for (d in devices) {
