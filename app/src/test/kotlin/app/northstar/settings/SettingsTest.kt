@@ -50,6 +50,23 @@ class SettingsTest {
     }
 
     @Test
+    fun `elevation and overview share their place on the map`() {
+        val ctx = FakeContext(tmp)
+        val s = Settings(ctx)
+        s.overviewMap = true; s.elevationCard = true
+        assertEquals(true to false, s.elevationCard to s.overviewMap)
+        s.overviewMap = true
+        assertEquals(false to true, s.elevationCard to s.overviewMap)
+        assertEquals(false to true, Settings(ctx).let { it.elevationCard to it.overviewMap }, "kept for the next start")
+        // Both on, from an older version or its settings file: the elevation stays, and the overview doesn't come back with it off
+        ctx.getSharedPreferences("ui", 0).edit().putBoolean("elevationCard", true).putBoolean("overviewMap", true).apply()
+        val old = Settings(ctx)
+        assertEquals(true to false, old.elevationCard to old.overviewMap)
+        old.elevationCard = false
+        assertEquals(false to false, Settings(ctx).let { it.elevationCard to it.overviewMap })
+    }
+
+    @Test
     fun `chosen units are kept and used`() {
         val ctx = FakeContext(tmp)
         Settings(ctx).apply { distanceUnits = DistanceUnits.MILES; temperatureUnits = TemperatureUnits.FAHRENHEIT; clockFormat = ClockFormat.H12; volumeUnits = VolumeUnits.GALLONS }

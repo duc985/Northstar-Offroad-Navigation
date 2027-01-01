@@ -91,10 +91,16 @@ class SettingsBackupCoverageTest {
     /** Changes every setting of the app, saves, loads on a fresh device: all are back except those left out. */
     @Test
     fun `every setting of the app comes back`() {
-        val here = FakeContext(File(tmp, "a")); val there = FakeContext(File(tmp, "b"))
+        // Only one of these two can be on, so each is left out once
+        for (off in listOf("OverviewMap", "ElevationCard")) everySettingComesBack(off)
+    }
+
+    private fun everySettingComesBack(off: String) {
+        val here = FakeContext(File(tmp, "$off a")); val there = FakeContext(File(tmp, "$off b"))
         val s = Settings(here); val fresh = Settings(there)
         val all = Settings::class.java.methods.filter { it.name.startsWith("set") && it.parameterCount == 1 && it.name != "setDemFolder" }.map(::Property)
-        assertTrue(all.size > 45, "only ${all.size} settings")
+            .also { l -> assertTrue(l.any { it.name == off }) }.filter { it.name != off }
+        assertTrue(all.size > 44, "only ${all.size} settings")
         for (p in all) p.set(s, other(p.name, p.get(s)))
         s.saveLastPosition(46.0, -30.0, 12)
 

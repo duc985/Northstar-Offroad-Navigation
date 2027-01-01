@@ -124,6 +124,19 @@ class TrackMatcherTest {
     }
 
     @Test
+    fun `a track started from some distance is off track from the first fix`() {
+        val t = build(0.0 to 2000.0)
+        fun aside(m: Double) = destination(t.poseAt(1000.0).let { GeoPoint(it.lat, it.lon) }, 270.0, m)
+        val away = aside(700.0)
+        assertTrue(TrackMatcher(t).update(away.lat, away.lon, null, 0.0, accuracyM = 5.0).offTrack)
+        // At the track it is not, and later a single jump of the GPS still waits for confirmation
+        val m = TrackMatcher(t)
+        val near = aside(60.0)
+        assertFalse(m.update(near.lat, near.lon, null, 0.0, accuracyM = 5.0).offTrack)
+        assertFalse(m.update(away.lat, away.lon, null, 0.0, accuracyM = 5.0).offTrack)
+    }
+
+    @Test
     fun `off track needs several far fixes and clears with hysteresis`() {
         val t = build(0.0 to 3000.0)
         val m = TrackMatcher(t, offTrackEnterM = 50.0, offTrackExitM = 30.0, offTrackEnterFixes = 5)

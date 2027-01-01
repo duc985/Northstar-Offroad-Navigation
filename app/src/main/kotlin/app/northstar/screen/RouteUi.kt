@@ -200,7 +200,7 @@ private fun AvoidItem(text: String, on: Boolean, onChange: (Boolean) -> Unit) {
 @Composable
 internal fun RouterButtons(
     goal: RouteGoal, distanceM: Double?, onOpenModule: (String) -> Unit, failed: Boolean = false, onLater: (() -> Unit)? = null,
-    offline: Boolean = true, onStart: (RouteProvider) -> Unit,
+    offline: Boolean = true, /** For the first button. */ first: Modifier = Modifier, onStart: (RouteProvider) -> Unit,
 ) {
     val enabled by Modules.enabled.collectAsState()
     val routers = Modules.all.filter { m -> m.routeProvider?.let { it.online || offline } == true }.sortedBy { it.routeProvider!!.online }
@@ -218,8 +218,8 @@ internal fun RouterButtons(
             ) { if (on) onStart(p) else onOpenModule(m.id) }
         }
         // Side by side only where the names fit: in the card on the map one below the other
-        if (maxWidth < SIDE_BY_SIDE_WIDTH * LocalDensity.current.fontScale) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { for (m in routers) button(m, Modifier) }
-        else Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (m in routers) button(m, Modifier.weight(1f)) }
+        if (maxWidth < SIDE_BY_SIDE_WIDTH * LocalDensity.current.fontScale) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { for (m in routers) button(m, if (m == routers.first()) first else Modifier) }
+        else Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (m in routers) button(m, (if (m == routers.first()) first else Modifier).weight(1f)) }
     }
 }
 

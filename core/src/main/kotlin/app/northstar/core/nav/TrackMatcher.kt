@@ -47,7 +47,8 @@ data class TrackMatch(
  *   enter when farther than max([offTrackEnterM], 1.5 × accuracy) for [offTrackEnterFixes] fixes,
  *   or immediately when farther than [movingAwayM] and the distance keeps growing (riding away);
  *   or immediately when clearly far away (beyond [clearlyAwayM] and 3 × accuracy – e.g. following a track
- *   from home); leave below [offTrackExitM]; other fixes worse than [maxUsableAccuracyM] don't change the state.
+ *   from home; the very first fix on a track already beyond [startsAwayM], or its turns are shown for some seconds
+ *   to a rider who is not there yet); leave below [offTrackExitM]; other fixes worse than [maxUsableAccuracyM] don't change the state.
  *   The off-track rules count fixes about a second apart: with a faster receiver only every ~1 s fix decides.
  */
 class TrackMatcher(
@@ -59,6 +60,7 @@ class TrackMatcher(
     private val movingAwayM: Double = 30.0,
     private val maxUsableAccuracyM: Double = 100.0,
     private val clearlyAwayM: Double = 1_000.0,
+    private val startsAwayM: Double = 150.0,
 ) {
     var reversed: Boolean = reversed
         set(value) { if (field != value) { field = value; reset() } }
@@ -132,7 +134,7 @@ class TrackMatcher(
         }
 
         lastAlong = best.along
-        if (decide) updateOffTrack(best.dist, accuracyM)
+        if (decide) updateOffTrack(best.dist, accuracyM, first = last == null)
 
         val segBearing = bearingOfSegment(best.seg)
         val travelBearing = if (reversed) normalizeDegrees(segBearing + 180) else segBearing
@@ -211,10 +213,10 @@ class TrackMatcher(
         return best
     }
 
-    private fun updateOffTrack(dist: Double, accuracy: Double?) {
+    private fun updateOffTrack(dist: Double, accuracy: Double?, first: Boolean) {
         val acc = accuracy ?: 0.0
         // Clearly far away – no need to wait for confirmation, even with a poor fix
-        if (!offTrack && dist > max(clearlyAwayM, 3 * acc)) { offTrack = true; farCount = 0 }
+        if (!offTrack && dist > max(if (first) startsAwayM else clearlyAwayM, 3 * acc)) { offTrack = true; farCount = 0 }
         if (acc > maxUsableAccuracyM) return // too imprecise to decide anything
         recentDistances.addLast(dist)
         while (recentDistances.size > 4) recentDistances.removeFirst()

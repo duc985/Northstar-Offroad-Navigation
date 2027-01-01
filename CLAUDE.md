@@ -238,7 +238,7 @@ Fadenkreuz in der Kartenmitte; Tipp darauf, Remote A oder langer Druck auf die K
 "Save as POI", "Navigate here" = Ziel setzen + Route); Remote: A erneut/B schließt bzw. zurück zur Position. Tipp auf Track (auch den verfolgten) oder POI auf der Karte → Info mit
 "Start" bzw. "Navigate here" (`screen/MapInfo.kt`), auch ein POI genau unter dem Fadenkreuz. Der Ziel-Pin liegt darüber und kommt zuerst: Tipp auf seinen Kopf (core `overlay/PinTap.kt`) öffnet `screen/DestinationInfo.kt`. Reihenfolge der Treffer in `TracksLayer.onTap`: eigener POI,
 Hindernis des gefolgten Tracks (F/G/B ab Zoom 13 → `screen/ObstacleDialog.kt`, Logik core `nav/ObstacleAhead.kt`),
-Karten-POI (gezeichnetes Symbol aus `map/SymbolLayer.kt`, was es ist: core `SpotLookup.placeAt`), Track (core `overlay/TrackTap.kt`), sonst Dock. Start-Dialog (`screen/TrackStartDialog.kt`): Richtung (Forward/Reverse), dann der Weg zum Track ("Navigate to the start", "Navigate to the nearest point", "Follow without navigation"; Vorauswahl core `nav/TrackStart.kt`: am Track (< 150 m) folgen, sonst zum Start), darunter nur die Knöpfe zum gewählten Weg; die anderen behalten unsichtbar ihren Platz, damit das Fenster nicht springt. Auto-Zoom
+Karten-POI (gezeichnetes Symbol aus `map/SymbolLayer.kt`, was es ist: core `SpotLookup.placeAt`), Track (core `overlay/TrackTap.kt`), sonst Dock. Start-Dialog (`screen/TrackStartDialog.kt`): Richtung (Forward/Reverse), dann der Weg zum Track ("Navigate to the start", "Navigate to the nearest point", "Follow without navigation"; Vorauswahl core `nav/TrackStart.kt`: am Track (< 150 m) folgen, sonst zum Start), darunter nur die Knöpfe zum gewählten Weg; die anderen behalten unsichtbar ihren Platz, damit das Fenster nicht springt. Remote: A auf einem Weg setzt den Rahmen auf den Knopf, der ihn startet. Auto-Zoom
 behält eigene Zoomschritte als Offset (`MapCamera.zoomOffset`). Vor neuen Funktionen prüfen, ob es sie schon gibt.
 
 Ruhige Karte: Im Stand bleiben Position und Richtung stehen (core `nav/Standstill.kt`), der Kompass dreht die Karte nur, solange es noch keine
@@ -246,6 +246,10 @@ Fahrtrichtung gibt. Auto-Zoom-Stufen in core `nav/AutoZoom.kt` (unter 30 km/h wi
 `map/NorthstarMap.update` stufenlos (core `nav/ZoomGlide.kt`; nur dabei ist Mapsforges `FRACTIONAL_ZOOM` an). Erster Start mit Karte
 (keine gemerkte Zoomstufe): Übersicht der ganzen Karte, mit der ersten Position einmalig auf Stufe 14 (core `nav/StartZoom.kt`); die unberührte Übersicht wird nicht gemerkt. Track zu Ende gefahren: Folgen endet
 von selbst (core `nav/TrackFinish.kt`, `screen/TrackFinishSync.kt`), die nächste Etappe derselben Datei bleibt 5 Minuten als Angebot stehen.
+
+Karten über der ganzen Karte: links `screen/LeftCards.kt` (Tempo, Abbiegungen, Kameras), rechts `screen/RightCards.kt` (Fahrt-Box, unten rechts "Elevation" **oder** "Track overview": nie beide,
+das Einschalten des einen schaltet das andere aus, `Settings.elevationCard`/`overviewMap`). Tempo, Höhenprofil und Übersicht gibt es nie auf der kleinen Karte der Dashboards. Kameras: hoch und auf den Dashboards
+unten nebeneinander, Tablet quer links, Handy quer unten rechts.
 
 Dashboard ausgeschaltet, Querformat (`mapOnly` in `screen/MapOverlays.kt`): nur Karte, keine Knopfleiste. Der Dock (Tipp auf die Karte) ist der
 einzige Weg zurück und hat dort zusätzlich "Back to dashboard" (schaltet die Einstellung wieder ein, nur wo das Dashboard Platz hat)

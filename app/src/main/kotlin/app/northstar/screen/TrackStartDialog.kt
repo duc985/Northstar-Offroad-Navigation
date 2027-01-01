@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,13 +29,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +74,9 @@ internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key
     val name = track.name.ifBlank { entry.title }
     var reversed by remember(key) { mutableStateOf(false) }
     var chosen by remember(key) { mutableStateOf<StartWay?>(null) }
+    // The remote's frame: A on a way takes it to the button that starts, so A again is enough
+    var picks by remember(key) { mutableIntStateOf(0) }
+    val go = remember { FocusRequester() }
     val start = TrackJoin.start(track, reversed, fix?.lat, fix?.lon)!!
     val nearest = fix?.let { TrackJoin.nearest(track, it.lat, it.lon) }
     val startM = start.distanceM.takeIf { fix != null }
@@ -81,6 +89,8 @@ internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key
     val height = screenHeight / fontScale
 
     ToolDialog("Start: $name", onDismiss, maxWidth = WIDTH * (fontScale / USUAL_LARGE_FONT).coerceAtLeast(1f)) {
+        val input = LocalInputModeManager.current // the one of this window
+        LaunchedEffect(picks) { if (picks > 0 && input.inputMode == InputMode.Keyboard) runCatching { go.requestFocus() } }
         // Direction: as recorded or reversed (end → start)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Choice("Forward", !reversed, Modifier.weight(1f)) { reversed = false }
@@ -98,7 +108,7 @@ internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key
                     WayTile(
                         w, if (w == StartWay.FOLLOW && atTrack) "Follow from here" else w.title, wayNote(w, startM, nearest?.distanceM, skippedM, if (wide) "\n" else ", "),
                         w == way, TrackStart.isOffered(w, startM, nearest?.distanceM), upright = wide, symbol = !low, modifier,
-                    ) { chosen = w }
+                    ) { chosen = w; picks++ }
                 }
                 // Both stay in place, only the chosen one is there for eyes, fingers and the remote: the dialog keeps its height
                 Box {
@@ -108,7 +118,7 @@ internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key
                     Column(Modifier.thereIf(way != StartWay.FOLLOW), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (hints) ToolHint("Route there, then follow the track")
                         ProfileAndRouters(wide) {
-                            RouterButtons(goal, target.distanceM.takeIf { fix != null }, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->
+                            RouterButtons(goal, target.distanceM.takeIf { fix != null }, onOpenModule = { onDismiss(); onOpenModule(it) }, first = if (way == StartWay.FOLLOW) Modifier else Modifier.focusRequester(go)) { p ->
                                 RouteNavigator.start(p, goal.destination, goal.then)
                                 onDismiss()
                             }
@@ -116,7 +126,7 @@ internal fun TrackStartDialog(key: String, tracks: TrackController, follow: (key
                     }
                     if (way == StartWay.FOLLOW) Column(Modifier.matchParentSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (hints) Box(Modifier.weight(1f)) { ToolHint(if (atTrack) "No navigation needed" else if (wide) "No route and no turns until you are on the track" else "No route and no turns until you are on the track, only the red line and arrow") }
-                        PanelButton("Follow track now", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.heightIn(min = 56.dp)) {
+                        PanelButton("Follow track now", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.heightIn(min = 56.dp).focusRequester(go)) {
                             follow(key, reversed)
                             onDismiss()
                         }

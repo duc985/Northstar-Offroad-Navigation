@@ -2,6 +2,7 @@ package app.northstar.map
 
 import android.content.Context
 import org.mapsforge.core.model.BoundingBox
+import org.mapsforge.core.model.Dimension
 import org.mapsforge.core.model.LatLong
 import org.mapsforge.core.util.LatLongUtils
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
@@ -27,7 +28,8 @@ class OverviewMap(context: Context, stores: List<MapDataStore>, theme: XmlRender
     private val dataStore = OverlapAwareDataStore()
     val tracks = TracksLayer(context.resources.displayMetrics.density * 0.8f)
     private val position = PositionLayer()
-    private var fitted: BoundingBox? = null
+    /** The track and the size of the view it was fitted for: the view is smaller while other cards need the room. */
+    private var fitted: Pair<BoundingBox, Dimension>? = null
     private val raster: OverviewSwitch?
 
     init {
@@ -45,10 +47,10 @@ class OverviewMap(context: Context, stores: List<MapDataStore>, theme: XmlRender
         position.update(lat, lon, heading)
         val dim = view.dimension ?: return
         if (trackBox != null) {
-            if (trackBox != fitted) {
+            if (trackBox to dim != fitted) {
                 val zoom = LatLongUtils.zoomForBounds(dim, trackBox, view.model.displayModel.tileSize).coerceIn(4, 13)
                 view.setCenter(trackBox.centerPoint); view.setZoomLevel(zoom)
-                fitted = trackBox
+                fitted = trackBox to dim
             }
         } else {
             fitted = null
