@@ -58,6 +58,7 @@ internal enum class SettingsCategory(val title: String, val heading: String) {
     OBD("OBD2", "OBD2 engine"),
     REMOTE("Remote", "Handlebar remote"),
     CAMERA("Camera", "Cameras"),
+    PHONE("iPhone", "iPhone messages"),
     LORA("LoRa", "LoRa group ride"),
     SYSTEM("System", "Units & system");
 
@@ -70,6 +71,7 @@ internal enum class SettingsCategory(val title: String, val heading: String) {
         OBD -> NorthstarIcons.Engine
         REMOTE -> NorthstarIcons.Remote
         CAMERA -> NorthstarIcons.Camera
+        PHONE -> NorthstarIcons.Message
         LORA -> NorthstarIcons.Group
         SYSTEM -> NorthstarIcons.Settings
     }
@@ -87,6 +89,7 @@ internal val SettingsSection.category: SettingsCategory
         SettingsSection.OBD -> SettingsCategory.OBD
         SettingsSection.REMOTE -> SettingsCategory.REMOTE
         SettingsSection.CAMERA -> SettingsCategory.CAMERA
+        SettingsSection.PHONE -> SettingsCategory.PHONE
         SettingsSection.LORA -> SettingsCategory.LORA
         SettingsSection.UNITS, SettingsSection.SYSTEM -> SettingsCategory.SYSTEM
     }
