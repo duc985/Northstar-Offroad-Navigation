@@ -276,6 +276,7 @@ zurückgelesen), Symbol als GPX-`<sym>` (`PoiSymbols.symOf`), Sichtbarkeit pro P
 Datei mit Tracks und POIs: der Mülleimer löscht nur den Teil, an dem er sitzt (core `gpx/GpxParts.kt`, Prefs "tracks" `removed_parts`); die Datei bleibt
 ganz, damit Umbenennen oder POI-Änderungen nie eine halbe Datei in den Sync-Ordner schreiben. Erneuter Import oder Änderung dort bringt den Teil zurück.
 Trip 1/2 (`screen/TripRow.kt`): Tippen markiert nur; der Knopf darunter heißt dann "Reset Trip …", ohne Markierung "Filled up" für den Tank (mit Rückfrage), nie beides (core `TripMarks.kt`; Markierung verfällt nach 15 s).
+Trip-Verlauf (`fuel/TripLog.kt`, Logik core `TripHistory.kt`, Settings › System "Trip history"): gelesene Werte bei jedem Start, jeder Reset, jede geladene Einstellungsdatei, in `files/trips/`; nie gesendet, nicht im Backup.
 Tankbalken: 50-km-Segmente aus core `Fuel.kt` (`FuelGauge.segments`), alle gefüllten in der Farbe der Reichweite, der leere Rest neutral (Gelb und Rot nur, wenn sie stimmen). Ruhe beim Tanken: core `route/RerouteHold.kt`,
 Tankstellen/Parkplätze aus der Karte über `routing/StopFinder.kt`. Aufnahme-Knopf in der Dock-Leiste = `mapButton` der
 Modul-API: startet; läuft die Aufnahme, öffnet er das Feld `RecordingPanel.kt` (Distanz, Pause/Resume, Finish mit Rückfrage Cancel/Save, Add waypoint; bleibt offen bis ✕; die eigene Position rückt darüber, core `nav/LookAhead.kt`).
