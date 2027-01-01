@@ -97,6 +97,8 @@ internal fun rememberGpsStatus(map: NorthstarMap, camera: MapCamera, followingTr
         val lifecycle = (activity as ComponentActivity).lifecycle
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
+                // Closed or covered right after opening, with a followed track or a recording: GPS has to run all the same
+                Lifecycle.Event.ON_PAUSE -> if (keepRunning) NavService.startNow(context)
                 Lifecycle.Event.ON_STOP ->
                     if (!keepRunning && !activity.isChangingConfigurations && !activity.isFinishing) NavService.stop(context)
                 Lifecycle.Event.ON_START -> if (gps.hasPermission) NavService.start(context)
