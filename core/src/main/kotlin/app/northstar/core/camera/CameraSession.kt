@@ -35,9 +35,11 @@ class CameraSession(
     private val onState: (CameraState) -> Unit = {},
     /** Shorter waits in the tests. */
     private val timeScale: Double = 1.0,
-) {
+) : CameraTalk {
     var state = CameraState()
         private set(value) { if (value != field) { field = value; onState(value) } }
+
+    override val status: CaptureStatus? get() = state.status
 
     private val reader = CameraFrameReader()
     private val answers = HashMap<Int, CameraFrame.Message>()
@@ -47,16 +49,16 @@ class CameraSession(
     private var lastKeepAlive = System.nanoTime()
     @Volatile private var cancelled = false
 
-    fun cancel() { cancelled = true }
+    override fun cancel() { cancelled = true }
 
     /** Ready again after a [cancel] that came too late. */
-    fun resume() { cancelled = false }
+    override fun resume() { cancelled = false }
 
     /**
      * True when the camera answers questions. If it stays silent it is asked for permission, unless [mayAsk] is false: a
      * camera in use by the Insta360 app lets others connect but answers nothing, and asking only costs a minute.
      */
-    fun handshake(mayAsk: Boolean = true): Boolean {
+    override fun handshake(mayAsk: Boolean): Boolean {
         send("SYNC", CameraProtocol.sync())
         waitUntil(2_000) { synced }
         log(if (synced) "sync answered" else "no answer to sync")
@@ -88,21 +90,21 @@ class CameraSession(
         return false
     }
 
-    fun queryStatus(): CaptureStatus? {
+    override fun queryStatus(): CaptureStatus? {
         val m = request(CameraProtocol.GET_CAPTURE_STATUS, timeoutMs = 3_000)?.takeIf { it.code == CameraProtocol.OK } ?: return null
         return CameraProtocol.captureStatus(m.body)?.also { state = state.copy(status = it) }
     }
 
-    fun queryBattery(): Int? {
+    override fun queryBattery(): Int? {
         val m = request(CameraProtocol.GET_OPTIONS, CameraProtocol.batteryBody(), 3_000)?.takeIf { it.code == CameraProtocol.OK }
         val percent = m?.let { CameraProtocol.batteryPercent(it.body) }
         state = state.copy(battery = percent)
         return percent
     }
 
-    fun start(): Step = capture("Start", CameraProtocol.START_CAPTURE, wanted = true)
+    override fun start(): Step = capture("Start", CameraProtocol.START_CAPTURE, wanted = true)
 
-    fun stop(): Step = capture("Stop", CameraProtocol.STOP_CAPTURE, wanted = false)
+    override fun stop(): Step = capture("Stop", CameraProtocol.STOP_CAPTURE, wanted = false)
 
     /** Sends the command and waits until the camera itself reports the change – an "OK" alone proves nothing. */
     private fun capture(name: String, code: Int, wanted: Boolean): Step {
@@ -199,7 +201,7 @@ class CameraSession(
     }
 
     /** Works off what comes in for [ms] and keeps the connection alive. */
-    fun pump(ms: Long) = waitUntil(ms) { false }
+    override fun pump(ms: Long) { waitUntil(ms) { false } }
 
     // ---- frames ----
 
@@ -220,7 +222,7 @@ class CameraSession(
     }
 
     /** The link is still there. */
-    val connected: Boolean get() = link.up
+    override val connected: Boolean get() = link.up
 
     private fun alive() = link.up && !cancelled
 

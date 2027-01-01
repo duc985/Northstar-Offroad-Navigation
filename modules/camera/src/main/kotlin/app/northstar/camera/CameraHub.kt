@@ -15,6 +15,7 @@ import androidx.core.content.edit
 import app.northstar.core.camera.CameraButton
 import app.northstar.core.camera.CameraKeeper
 import app.northstar.core.camera.CameraKeeper.Command
+import app.northstar.core.camera.CameraMaker
 import app.northstar.core.camera.CameraNews
 import app.northstar.core.camera.CameraPhase
 import app.northstar.core.camera.CameraRadio
@@ -24,6 +25,7 @@ import app.northstar.core.camera.DemoRadio
 import app.northstar.core.camera.PairedCamera
 import app.northstar.core.camera.RemotePlan
 import app.northstar.core.camera.RidingGate
+import app.northstar.core.gopro.DemoGoProRadio
 import app.northstar.module.MapNote
 import app.northstar.module.settingsPrefs
 import app.northstar.ui.NorthstarColors
@@ -90,7 +92,10 @@ internal object CameraHub {
     private fun attend(cam: PairedCamera, recordingBefore: Boolean = false) {
         val c = context ?: return
         val log = { s: String -> Log.i(TAG, "${cam.label}: $s"); Unit }
-        val radio: CameraRadio = demos[cam.address]?.invoke() ?: BleRadio(c, cam.name, cam.address, log)
+        val radio: CameraRadio = demos[cam.address]?.invoke() ?: when (cam.maker) {
+            CameraMaker.INSTA360 -> BleRadio(c, cam.name, cam.address, log)
+            CameraMaker.GOPRO -> GoProRadio(c, cam.name, cam.address, log)
+        }
         val keeper = CameraKeeper(radio, authId(c), recordingBefore, log, clock = SystemClock::elapsedRealtime) { v -> onView(cam.address, v) }
         val first = CameraView(if (recordingBefore) CameraPhase.UNKNOWN else CameraPhase.READY, battery = cam.battery)
         _views.update { it + (cam.address to first) }
@@ -140,13 +145,13 @@ internal object CameraHub {
     fun rename(address: String, label: String) = change(address) { it.copy(label = label.trim().take(PairedCamera.MAX_LABEL).ifEmpty { it.label }) }
     fun setWithRemote(address: String, on: Boolean) = change(address) { it.copy(withRemote = on) }
 
-    fun add(name: String, address: String) {
+    fun add(name: String, address: String, maker: CameraMaker) {
         if (_cameras.value.size >= PairedCamera.MAX || _cameras.value.any { it.address == address }) return
         val label = PairedCamera.labelFor(name)
         // Two of the same kind: tell them apart
         val used = _cameras.value.map { it.label }
         val own = if (label !in used) label else (2..PairedCamera.MAX).map { "$label ($it)" }.first { it !in used }
-        val cam = PairedCamera(name, address, own)
+        val cam = PairedCamera(name, address, own, maker = maker)
         saveCameras(_cameras.value + cam)
         attend(cam)
         running[address]?.keeper?.send(Command.GREET)
@@ -270,12 +275,16 @@ internal object CameraHub {
 
     fun allowed(c: Context) = permissions.all { c.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
-    /** Imitated cameras for the debug build: one that sleeps first, one that never answers, one that is not there. */
-    val DEMOS = listOf("Demo Cam ABC123" to "00:00:00:00:00:01", "Silent Cam ABC124" to "00:00:00:00:00:02", "Far Cam ABC125" to "00:00:00:00:00:03")
+    /** Imitated cameras for the debug build: one that sleeps first, one that never answers, one that is not there, a GoPro. */
+    val DEMOS = listOf(
+        FoundCamera("Demo Cam ABC123", "00:00:00:00:00:01", CameraMaker.INSTA360), FoundCamera("Silent Cam ABC124", "00:00:00:00:00:02", CameraMaker.INSTA360),
+        FoundCamera("Far Cam ABC125", "00:00:00:00:00:03", CameraMaker.INSTA360), FoundCamera("Demo GoPro 0000", "00:00:00:00:00:04", CameraMaker.GOPRO),
+    )
     private val demos: Map<String, () -> CameraRadio> = mapOf(
-        DEMOS[0].second to { DemoRadio() },
-        DEMOS[1].second to { DemoRadio(DemoCamera(needsPermission = true, confirms = false), awake = true) },
-        DEMOS[2].second to { DemoRadio(inReach = false) },
+        DEMOS[0].address to { DemoRadio() },
+        DEMOS[1].address to { DemoRadio(DemoCamera(needsPermission = true, confirms = false), awake = true) },
+        DEMOS[2].address to { DemoRadio(inReach = false) },
+        DEMOS[3].address to { DemoGoProRadio() },
     )
 
     private const val SHOW_AWAY_MS = 10_000L

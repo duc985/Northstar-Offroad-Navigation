@@ -17,7 +17,7 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
 /**
- * Bluetooth LE connection to one camera. [open] and [write] block and belong to the camera's thread. The test app
+ * Bluetooth LE connection to one Insta360. [open] and [write] block and belong to the camera's thread. The test app
  * (tools/cameratest) has the same with more for its report.
  */
 @SuppressLint("MissingPermission") // checked in BleRadio

@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.northstar.core.camera.CameraButton
+import app.northstar.core.camera.CameraMaker
 import app.northstar.core.camera.CameraPhase
 import app.northstar.core.camera.CameraView
 import app.northstar.core.camera.PairedCamera
@@ -104,8 +105,11 @@ internal fun CameraPage(host: ModuleHost) {
                 )
             }
         }
-        Hint("On the camera, switch on “Bluetooth Wakeup” (Settings › General). A sleeping camera then needs about 20 seconds to start, an awake one about 3.")
-        Hint("A camera serves one device at a time: close the Insta360 app before you ride. If Northstar says “restart camera”, switch the camera off and on. Only the Ace Pro 2 has been tried so far.")
+        if (cameras.isEmpty() || cameras.any { it.maker == CameraMaker.INSTA360 })
+            Hint("Insta360: on the camera, switch on “Bluetooth Wakeup” (Settings › General). A sleeping camera then needs about 20 seconds to start, an awake one about 3.")
+        if (cameras.isEmpty() || cameras.any { it.maker == CameraMaker.GOPRO })
+            Hint("GoPro: a camera that has just fallen asleep needs about 12 seconds to start, a connected one about 1. After a long sleep or switched off with its button: not tried yet.")
+        Hint("A camera serves one device at a time: close the Insta360 or GoPro app before you ride. If Northstar says “restart camera”, switch the camera off and on. Tried so far: Insta360 Ace Pro 2 and GoPro MAX.")
     }
 }
 
@@ -135,6 +139,7 @@ private fun CameraCard(c: PairedCamera, v: CameraView, hidden: Boolean) {
             IconButton(onClick = { renaming = true }) { Icon(NorthstarIcons.Edit, "Rename camera") }
             IconButton(onClick = { removing = true }) { Icon(NorthstarIcons.Delete, "Remove camera") }
         }
+        v.untried?.let { Text("$it: not tried with Northstar yet, it may not work.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
         v.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = NorthstarColors.Warn, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
         if (hidden) Row(Modifier.padding(start = 16.dp, end = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Hidden on the map, the last start did not find it.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
@@ -162,7 +167,7 @@ private fun SearchCard(host: ModuleHost, paired: List<PairedCamera>, onClose: ()
     var running by remember { mutableStateOf(true) }
     var problem by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
-        if (host.debugBuild) found = CameraHub.DEMOS.map { FoundCamera(it.first, it.second) }
+        if (host.debugBuild) found = CameraHub.DEMOS
         problem = searchCameras(host.context, SEARCH_MS) { found = found + it }
         running = false
     }
@@ -175,17 +180,22 @@ private fun SearchCard(host: ModuleHost, paired: List<PairedCamera>, onClose: ()
         for (f in found.filter { f -> paired.none { it.address == f.address } }) {
             Divider()
             Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Pair") { CameraHub.add(f.name, f.address); onClose() }.heightIn(min = 60.dp).padding(horizontal = 16.dp),
+                Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Pair") { CameraHub.add(f.name, f.address, f.maker); onClose() }.heightIn(min = 60.dp).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(NorthstarIcons.Camera, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
-                Text(f.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(horizontal = 14.dp))
+                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                    Text(f.name, style = MaterialTheme.typography.titleMedium)
+                    Text(f.maker.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Icon(NorthstarIcons.Add, "Pair")
             }
         }
         problem?.let { Hint(it) }
-        if (!running && problem == null && found.isEmpty()) Hint("No camera found. Switch it on, close the Insta360 app on every phone nearby and search again.")
-        else if (running && found.isEmpty()) Hint("The camera must be switched on and not connected to the Insta360 app.")
+        if (!running && problem == null && found.isEmpty()) Hint("No camera found. Switch it on, close the Insta360 or GoPro app on every phone nearby and search again.")
+        else if (running && found.isEmpty()) Hint("The camera must be switched on and not connected to its maker’s app.")
+        // Also with another camera in the list: a GoPro missing there has its own reason
+        if (problem == null && found.none { it.maker == CameraMaker.GOPRO }) Hint("A GoPro must be in pairing mode the first time (in its connection menu).")
     }
 }
 
