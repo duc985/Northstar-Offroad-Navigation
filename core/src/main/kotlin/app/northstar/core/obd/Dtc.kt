@@ -100,6 +100,10 @@ class DtcMonitor(
     var confirmed: List<String> = emptyList()
         private set
 
+    /** Whether the fault memory was read at all: before that, "no faults" would only be a guess. */
+    var checked = false
+        private set
+
     /** Every engine speed reading (null = no answer). */
     fun onRpm(rpm: Int?, nowMs: Long) {
         if (rpm == null) { if (nowMs - lastRpmAt > RPM_GAP_MS) runningSince = null; return }
@@ -117,6 +121,7 @@ class DtcMonitor(
     fun onCodes(codes: List<String>?, nowMs: Long) {
         nextAt = nowMs + intervalMs
         if (codes == null) return
+        checked = true
         confirmed = codes.filter { it in previous }
         if (codes.any { it !in previous }) nextAt = nowMs + confirmMs
         previous = codes.toSet()

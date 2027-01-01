@@ -10,9 +10,11 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
-import app.northstar.core.obd.Dtc
 import app.northstar.core.obd.DtcMonitor
 import app.northstar.core.obd.Elm327
+import app.northstar.core.obd.ObdClock
+import app.northstar.core.obd.ObdReader
+import app.northstar.core.obd.ObdValues
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.IOException
@@ -31,6 +33,8 @@ data class ObdState(
     val faults: List<String> = emptyList(),
     /** False: this source has no fault codes (WunderLINQ), so "no faults" would not be true. */
     val readsFaults: Boolean = true,
+    /** False: the fault memory was not read yet (the engine has to run for two minutes first), so nothing is known about faults. */
+    val faultsChecked: Boolean = false,
 )
 
 /** Clearing the fault memory. */
@@ -42,7 +46,7 @@ data class ObdDevice(val name: String, val mac: String, val likely: Boolean)
 /**
  * OBD2 over classic Bluetooth (ELM327 and clones, SPP). Runs on its own thread while the app is open and OBD2 is on:
  * tries the saved adapter first, then the paired devices with typical adapter names, verifies each with ATZ (the answer
- * must be an ELM327/STN/vLinker banner), then polls rpm (every cycle), coolant and voltage (every few seconds).
+ * must be an ELM327/STN/vLinker banner), then polls rpm (every cycle), coolant and voltage (every few seconds): core ObdReader.
  * Fault codes are read only while the engine has been running for a while (core DtcMonitor), never on connecting.
  * Lost connection: a new attempt every few seconds, so it "just works" once the ignition is on.
  * Errors here never touch the navigation.
@@ -102,7 +106,6 @@ object ObdHub {
     private class Worker(private val context: Context, private val savedMac: String?, private val onFound: (String, String) -> Unit) : Thread("obd") {
         @Volatile private var running = true
         @Volatile private var socket: BluetoothSocket? = null
-        private var single = true
         private val monitor = DtcMonitor()
         @Volatile var clearWanted = false
 
@@ -113,7 +116,7 @@ object ObdHub {
         override fun run() {
             while (running) {
                 try {
-                    publish(ObdState(ObdLink.SEARCHING, faults = monitor.confirmed))
+                    publish(searching())
                     for (device in candidates()) {
                         if (!running) break
                         session(device)
@@ -123,8 +126,9 @@ object ObdHub {
                 }
                 if (!running) break
                 monitor.disconnected()
-                if (clearWanted) { clearWanted = false; _clearing.value = ClearFaults.FAILED }
-                publish(ObdState(ObdLink.SEARCHING, faults = monitor.confirmed))
+                // Also when the connection broke in the middle of it
+                if (_clearing.value == ClearFaults.RUNNING) { clearWanted = false; _clearing.value = ClearFaults.FAILED }
+                publish(searching())
                 try { Thread.sleep(RETRY_MS) } catch (_: InterruptedException) { }
             }
         }
@@ -139,7 +143,7 @@ object ObdHub {
             return bonded.filter { Elm327.isLikelyAdapterName(it.name) }
         }
 
-        /** Connects, verifies and polls one device until the connection breaks. */
+        /** Connects, verifies and polls one device until the connection breaks or the adapter falls silent. */
         @SuppressLint("MissingPermission")
         private fun session(device: BluetoothDevice) {
             val s = try {
@@ -150,14 +154,15 @@ object ObdHub {
             }
             try {
                 val name = device.name ?: device.address
-                var banner = command(s, "ATZ", 2_500)
-                if (!Elm327.isAdapterBanner(banner)) banner = command(s, "ATI", 2_000)
-                if (!Elm327.isAdapterBanner(banner)) { Log.i("Obd", "$name is no OBD2 adapter"); return }
+                val reader = ObdReader(s.inputStream, s.outputStream, monitor, SystemTime) { running }
+                if (!reader.open()) { Log.i("Obd", "$name is no OBD2 adapter"); return }
                 onFound(device.address, name)
-                Elm327.INIT.forEach { command(s, it, 1_500) }
-                single = true
-                publish(ObdState(ObdLink.CONNECTED, name, faults = monitor.confirmed))
-                poll(s, name)
+                publish(shown(name, ObdValues()))
+                reader.poll(
+                    clearWanted = { if (clearWanted) { clearWanted = false; true } else false },
+                    onCleared = { _clearing.value = if (it) ClearFaults.DONE else ClearFaults.FAILED },
+                    onFaults = { Log.i("Obd", "fault codes: $it") },
+                ) { publish(shown(name, it)) }
             } catch (e: IOException) {
                 Log.i("Obd", "OBD2 connection lost: ${e.message}")
             } finally {
@@ -166,69 +171,16 @@ object ObdHub {
             }
         }
 
-        private fun poll(s: BluetoothSocket, name: String) {
-            var cycle = 0
-            var misses = 0
-            var st = ObdState(ObdLink.CONNECTED, name, faults = monitor.confirmed)
-            var can: Boolean? = null
-            monitor.disconnected()
-            while (running) {
-                // The first request after ATSP0 may take seconds (protocol search)
-                var answer = command(s, Elm327.rpmRequest(single), if (cycle == 0) 8_000 else 1_500)
-                if (single && Elm327.isUnknownCommand(answer)) { single = false; answer = command(s, Elm327.rpmRequest(false), 1_500) }
-                val rpm = Elm327.parseRpm(answer)
-                if (rpm == null) {
-                    misses++
-                    // Hanging adapter: a short reset of the echo usually helps before giving up the connection
-                    if (misses % 3 == 0) command(s, "ATE0", 1_000)
-                } else misses = 0
-                st = st.copy(rpm = rpm ?: st.rpm.takeIf { misses < 3 })
-                if (cycle % 10 == 0) {
-                    st = st.copy(
-                        coolantC = Elm327.parseCoolant(command(s, Elm327.coolantRequest(single), 1_500)) ?: st.coolantC,
-                        volts = Elm327.parseVoltage(command(s, Elm327.VOLTAGE_REQUEST, 1_500)) ?: st.volts,
-                    )
-                }
-                val now = SystemClock.elapsedRealtime()
-                monitor.onRpm(rpm, now)
-                if (clearWanted) {
-                    clearWanted = false
-                    val ok = Dtc.isCleared(command(s, Dtc.CLEAR, 5_000))
-                    if (ok) monitor.cleared(now)
-                    _clearing.value = if (ok) ClearFaults.DONE else ClearFaults.FAILED
-                } else if (monitor.due(now)) {
-                    if (can == null) can = Dtc.isCan(command(s, Dtc.PROTOCOL, 1_500))
-                    val codes = Dtc.parse(command(s, Dtc.READ, 4_000), can)
-                    if (codes?.isNotEmpty() == true) Log.i("Obd", "fault codes: $codes")
-                    monitor.onCodes(codes, now)
-                }
-                st = st.copy(faults = monitor.confirmed)
-                publish(st)
-                cycle++
-                Thread.sleep(POLL_MS)
-            }
-        }
+        private fun shown(name: String, v: ObdValues) =
+            ObdState(ObdLink.CONNECTED, name, v.rpm, v.coolantC, v.volts, monitor.confirmed, faultsChecked = monitor.checked)
 
-        /** Sends [cmd] + CR and reads up to the prompt '>' (or until [timeoutMs]). */
-        private fun command(s: BluetoothSocket, cmd: String, timeoutMs: Long): String {
-            val out = s.outputStream
-            val inp = s.inputStream
-            while (inp.available() > 0) inp.read() // stale bytes of a late answer
-            out.write("$cmd\r".toByteArray(Charsets.US_ASCII)); out.flush()
-            val sb = StringBuilder()
-            val end = System.currentTimeMillis() + timeoutMs
-            while (System.currentTimeMillis() < end && running) {
-                if (inp.available() > 0) {
-                    val c = inp.read()
-                    if (c < 0) throw IOException("closed")
-                    if (c.toChar() == '>') return sb.toString()
-                    sb.append(c.toChar())
-                } else Thread.sleep(10)
-            }
-            return sb.toString()
-        }
+        private fun searching() = ObdState(ObdLink.SEARCHING, faults = monitor.confirmed, faultsChecked = monitor.checked)
+    }
+
+    private object SystemTime : ObdClock {
+        override fun now() = SystemClock.elapsedRealtime()
+        override fun sleep(ms: Long) = Thread.sleep(ms)
     }
 
     private const val RETRY_MS = 4_000L
-    private const val POLL_MS = 250L
 }

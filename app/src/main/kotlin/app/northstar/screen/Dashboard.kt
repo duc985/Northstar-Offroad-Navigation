@@ -180,7 +180,8 @@ internal fun EngineLine(coolantWarnC: Int, modifier: Modifier, /** One below the
     val hot = CoolantWarning.isHot(coolant, coolantWarnC, warned)
     SideEffect { warned = hot }
     val alpha = if (hot) rememberInfiniteTransition(label = "hot").animateFloat(
-        1f, 0.15f, infiniteRepeatable(tween(450), RepeatMode.Reverse), label = "blink",
+        // Towards full: with animations turned off in Android it stands still there, red – not almost invisible
+        0.15f, 1f, infiniteRepeatable(tween(450), RepeatMode.Reverse), label = "blink",
     ).value else 1f
     val coolantColor = when {
         coolant == null -> NorthstarColors.Muted
