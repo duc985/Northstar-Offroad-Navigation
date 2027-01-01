@@ -273,5 +273,12 @@ class AppHost(private val app: Application) : ModuleHost {
     /** What remote controls ask for – carried out by the screen (screen/RemoteSync.kt). */
     val remoteActions: SharedFlow<RemoteAction> = _remoteActions.asSharedFlow()
 
-    override fun remote(action: RemoteAction) { _remoteActions.tryEmit(action) }
+    /** The remote is in its menu mode. Kept here, because the remote stays in it when the screen is made anew. */
+    @Volatile var remoteMenuMode = false
+        private set
+
+    override fun remote(action: RemoteAction) {
+        if (action is RemoteAction.MenuMode) remoteMenuMode = action.on
+        _remoteActions.tryEmit(action)
+    }
 }

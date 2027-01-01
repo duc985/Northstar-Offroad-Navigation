@@ -225,7 +225,7 @@ internal class PhoneLink(
                     @Suppress("DEPRECATION")
                     val d: BluetoothDevice? = i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
                     val bond = i.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, 0)
-                    if (state == LinkState.UNPAIRED) { if (d?.address == address && bond == BluetoothDevice.BOND_BONDED) { log("paired again"); begin() }; return }
+                    if (state == LinkState.UNPAIRED) { if (d?.address == address && bond == BluetoothDevice.BOND_BONDED) { log("paired again"); end(); begin() }; return }
                     // The pairing is removed while the iPhone is away
                     if (gatt == null && d != null && d.address == address && bond == BluetoothDevice.BOND_NONE) return again()
                     if (d?.address != gatt?.device?.address) return

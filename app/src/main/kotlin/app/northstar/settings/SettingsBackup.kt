@@ -148,7 +148,16 @@ object SettingsBackup {
                 }
             }
         }
+        if ("modules" in files) keepRecording(prefs)
         return n
+    }
+
+    /**
+     * A ride is being recorded: it goes on after the restart, also if the file says that recording is off. Otherwise it would
+     * stop without a word, and the GPX page would not show the unfinished file either.
+     */
+    private fun keepRecording(prefs: (String) -> SharedPreferences) {
+        if (prefs("recording").contains("file")) prefs("modules").edit(commit = true) { putBoolean("recording", true) }
     }
 
     /** Restarts the app so every part (modules included) reads the loaded settings. */
