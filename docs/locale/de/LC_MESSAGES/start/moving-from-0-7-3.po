@@ -1,0 +1,134 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/start/moving-from-0-7-3.md:1
+msgid "Moving from version 0.7.3 or older"
+msgstr "Umzug von 0.7.3 oder älter"
+
+#: docs/start/moving-from-0-7-3.md:3
+msgid ""
+"Newer versions have a new app ID and their own signing key. Android therefore installs them as a second app next to "
+"the old Northstar instead of updating it. You only have to do this once. Keep the old app until everything has "
+"arrived in the new one:"
+msgstr ""
+"Neuere Versionen haben eine neue App-ID und einen eigenen Signaturschlüssel. Android installiert sie deshalb als "
+"zweite App neben dem alten Northstar, statt es zu aktualisieren. Das musst du nur einmal machen. Behalte die alte "
+"App, bis alles in der neuen angekommen ist:"
+
+#: docs/start/moving-from-0-7-3.md:5
+msgid ""
+"**Save the settings.** In the old app tap **Settings › System › Save settings**. Do not pass the file on: it contains"
+" your key for online routing and the members of your LoRa group."
+msgstr ""
+"**Einstellungen speichern.** Tippe in der alten App auf **Settings › System › Save settings**. Gib die Datei nicht "
+"weiter: Sie enthält deinen Schlüssel fürs Online-Routing und die Mitglieder deiner LoRa-Gruppe."
+
+#: docs/start/moving-from-0-7-3.md:6
+msgid ""
+"**Save tracks, POIs and recordings.** What is in your sync folder is safe. If you don't use one, choose a **Sync "
+"folder** on the GPX page of the old app now:"
+msgstr ""
+"**Tracks, POIs und Aufnahmen sichern.** Was in deinem Sync-Ordner liegt, ist sicher. Benutzt du keinen, wähle jetzt "
+"auf der GPX-Seite der alten App einen **Sync-Ordner**:"
+
+#: docs/start/moving-from-0-7-3.md:7
+msgid ""
+"Your recordings are copied to `northstar/recordings` in it. You can also share or save each one under **Settings › "
+"Functions › Ride recording**."
+msgstr ""
+"Deine Aufnahmen werden dort nach `northstar/recordings` kopiert. Du kannst auch jede einzeln unter **Settings › "
+"Functions › Ride recording** teilen oder speichern."
+
+#: docs/start/moving-from-0-7-3.md:8
+msgid ""
+"“My POIs” is written to the folder as soon as you add a POI with **+ POI**; one is enough, the file then holds all of"
+" them."
+msgstr ""
+"„My POIs“ wird in den Ordner geschrieben, sobald du mit **+ POI** einen POI hinzufügst; einer genügt, die Datei "
+"enthält dann alle."
+
+#: docs/start/moving-from-0-7-3.md:9
+msgid "Tracks and POI files you imported by hand can't be exported from the old app. Have the original GPX files ready."
+msgstr ""
+"Von Hand importierte Tracks und POI-Dateien lassen sich aus der alten App nicht exportieren. Halte die ursprünglichen"
+" GPX-Dateien bereit."
+
+#: docs/start/moving-from-0-7-3.md:10
+msgid ""
+"**Install the new version.** With Obtainium, first remove the old entry, because it refuses an app with a new ID: "
+"remove Northstar in Obtainium and choose only “Remove from Obtainium”, not “Uninstall from device”. Then add it again"
+" as described under [Installing and updating](installation.md)."
+msgstr ""
+"**Neue Version installieren.** Entferne bei Obtainium zuerst den alten Eintrag, weil es eine App mit neuer ID "
+"ablehnt: Entferne Northstar in Obtainium und wähle nur „Aus Obtainium entfernen“, nicht „Vom Gerät deinstallieren“. "
+"Füge es dann neu hinzu wie unter [Installieren und aktualisieren](installation.md) beschrieben."
+
+#: docs/start/moving-from-0-7-3.md:11
+msgid ""
+"**Load the settings.** In the new app tap **Settings › System › Load settings**, choose the file and confirm with "
+"**Load**. Trips and the fuel level are not taken over. Allow the permissions again, also “Display over other apps” if"
+" you use “Start with the device”."
+msgstr ""
+"**Einstellungen laden.** Tippe in der neuen App auf **Settings › System › Load settings**, wähle die Datei und "
+"bestätige mit **Load**. Trips und Tankstand werden nicht übernommen. Erlaube die Berechtigungen neu, auch „Über "
+"anderen Apps einblenden“, wenn du „Start with the device“ benutzt."
+
+#: docs/start/moving-from-0-7-3.md:12
+msgid ""
+"**Bring back the tracks.** On the GPX page tap the round button with the two arrows and choose the same sync folder. "
+"Then import the other GPX files with **+ Track**. Recordings are not read back from the folder: import the ones you "
+"want to follow. Colors and hidden tracks have to be set again."
+msgstr ""
+"**Tracks zurückholen.** Tippe auf der GPX-Seite auf den runden Knopf mit den zwei Pfeilen und wähle denselben Sync-"
+"Ordner. Importiere dann die anderen GPX-Dateien mit **+ Track**. Aufnahmen werden nicht aus dem Ordner zurückgelesen:"
+" Importiere die, denen du folgen willst. Farben und ausgeblendete Tracks musst du neu einstellen."
+
+#: docs/start/moving-from-0-7-3.md:13
+msgid ""
+"**Download the maps again** under **Settings › Map**, best with Wi-Fi. The routing files for offline routing come "
+"with them. Elevation data, overlays (UK byways, US public lands) and map themes you imported are needed again too."
+msgstr ""
+"**Karten neu laden** unter **Settings › Map**, am besten im WLAN. Die Routing-Dateien fürs Offline-Routing kommen "
+"mit. Auch Höhendaten, Overlays (UK byways, US public lands) und importierte Kartenthemen brauchst du neu."
+
+#: docs/start/moving-from-0-7-3.md:14
+msgid ""
+"**Check everything, then uninstall the old Northstar.** This deletes its maps, tracks and recordings. Until then use "
+"only one of the two apps at a time, and switch off “Start with the device” in the old one."
+msgstr ""
+"**Alles prüfen, dann das alte Northstar deinstallieren.** Das löscht seine Karten, Tracks und Aufnahmen. Benutze bis "
+"dahin immer nur eine der beiden Apps und schalte „Start with the device“ in der alten aus."
+
+#: docs/start/moving-from-0-7-3.md:16
+msgid "The BRouter app"
+msgstr "Die BRouter-App"
+
+#: docs/start/moving-from-0-7-3.md:18
+msgid ""
+"Offline routing is now built into Northstar. If you installed the separate BRouter app only for Northstar, you can "
+"uninstall it. Keep it if another app uses it, for example OsmAnd or Locus Map. Its routing files can't be taken over;"
+" Northstar downloads its own with the maps."
+msgstr ""
+"Offline-Routing ist jetzt in Northstar eingebaut. Hast du die eigene BRouter-App nur für Northstar installiert, "
+"kannst du sie deinstallieren. Behalte sie, wenn eine andere App sie benutzt, zum Beispiel OsmAnd oder Locus Map. Ihre"
+" Routing-Dateien lassen sich nicht übernehmen; Northstar lädt seine eigenen mit den Karten."
+

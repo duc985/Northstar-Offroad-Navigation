@@ -1,0 +1,12 @@
+New:
+- Next two hints in one box, roundabouts with their exit
+- To the fuel station and back to the track
+- Route options: offroad levels, road blocked, other route
+- Insta360 and GoPro cameras, iPhone messages, BMW Wonder Wheel
+- Share tracks with Quick Share
+- Settings are kept in your sync folder
+
+Improved:
+- "Start" asks how to get to the track
+- Fresher colors, larger hints, "Exit" always asks
+- SOS and waypoints never use an old position silently

@@ -1,0 +1,189 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/start/overview.md:1
+msgid "What you need"
+msgstr "Was du brauchst"
+
+#: docs/start/overview.md:3
+msgid "What Northstar can do is on the [start page](../index.md#features-at-a-glance)."
+msgstr "Was Northstar kann, steht auf der [Startseite](../index.md#features-at-a-glance)."
+
+#: docs/start/overview.md:5
+msgid "Only the Android device is required, everything else is optional."
+msgstr "Nötig ist nur das Android-Gerät, alles andere ist freiwillig."
+
+#: docs/start/overview.md:7
+msgid "Item"
+msgstr "Was"
+
+#: docs/start/overview.md:7
+msgid "What for"
+msgstr "Wofür"
+
+#: docs/start/overview.md:9
+msgid "**Android device**"
+msgstr "**Android-Gerät**"
+
+#: docs/start/overview.md:9
+msgid ""
+"Android 10 or newer with GPS. In landscape the dashboard needs a screen of about 7 inches or more; in portrait it "
+"also works on phones. Without room for it Northstar shows the map with a button bar."
+msgstr ""
+"Android 10 oder neuer mit GPS. Im Querformat braucht das Dashboard einen Bildschirm ab etwa 7 Zoll; im Hochformat "
+"geht es auch auf Handys. Ohne Platz dafür zeigt Northstar die Karte mit einer Knopfleiste."
+
+#: docs/start/overview.md:10
+msgid "**Routing files**"
+msgstr "**Routing-Dateien**"
+
+#: docs/start/overview.md:10
+msgid ""
+"For offline routing to a destination or to the start of a track. They come with the maps, up to 250 MB per area of 5°"
+" × 5°, and can be left out."
+msgstr ""
+"Fürs Offline-Routing zu einem Ziel oder zum Anfang eines Tracks. Sie kommen mit den Karten, bis 250 MB pro Gebiet von"
+" 5° × 5°, und lassen sich weglassen."
+
+#: docs/start/overview.md:11
+msgid "**GraphHopper API key**"
+msgstr "**GraphHopper-API-Schlüssel**"
+
+#: docs/start/overview.md:11
+msgid ""
+"Optional: online routing for long routes and online address search. Register yourself at graphhopper.com and enter "
+"your own key."
+msgstr ""
+"Freiwillig: Online-Routing für lange Routen und Adresssuche online. Melde dich selbst bei graphhopper.com an und trag"
+" deinen eigenen Schlüssel ein."
+
+#: docs/start/overview.md:12
+msgid "**Sync app**"
+msgstr "**Sync-App**"
+
+#: docs/start/overview.md:12
+msgid ""
+"Optional: any tool you like that keeps a local folder in step with a cloud drive, for tracks, POIs, recordings and "
+"your settings (e.g. Autosync for Google Drive)."
+msgstr ""
+"Freiwillig: ein Werkzeug deiner Wahl, das einen Ordner auf dem Gerät mit einem Cloud-Speicher gleich hält, für "
+"Tracks, POIs, Aufnahmen und deine Einstellungen (z. B. Autosync für Google Drive)."
+
+#: docs/start/overview.md:14
+msgid "Remotes, OBD2 adapters and other hardware are optional too, see [](../guide/devices.md)."
+msgstr "Fernbedienungen, OBD2-Adapter und andere Geräte sind auch freiwillig, siehe [](../guide/devices.md)."
+
+#: docs/start/overview.md:16
+msgid "What Northstar is not"
+msgstr "Was Northstar nicht ist"
+
+#: docs/start/overview.md:18
+msgid ""
+"Northstar is not a route planner – plan your routes in any tool you like and import them as GPX. It is not a music "
+"player and not a roadbook reader; other apps already do that well. There is no social part and no sound: Northstar is"
+" a tool, not a toy, and all instructions are visual."
+msgstr ""
+"Northstar ist kein Routenplaner: Plane deine Routen mit einem Werkzeug deiner Wahl und importiere sie als GPX. Es ist"
+" kein Musikplayer und kein Roadbook-Leser; das können andere Apps schon gut. Es gibt nichts Soziales und keinen Ton: "
+"Northstar ist ein Werkzeug, kein Spielzeug, und alle Hinweise sind zum Sehen."
+
+#: docs/start/overview.md:20
+msgid "How the app is organized"
+msgstr "Wie die App aufgebaut ist"
+
+#: docs/start/overview.md:22
+msgid "In landscape, the bar at the bottom of the dashboard leads to every part of the app."
+msgstr "Im Querformat führt die Leiste unten am Dashboard zu jedem Teil der App."
+
+#: docs/start/overview.md:24
+msgid "Button"
+msgstr "Taste"
+
+#: docs/start/overview.md:24
+msgid "Opens"
+msgstr "Öffnet"
+
+#: docs/start/overview.md:26
+msgid "**Home**"
+msgstr "**Home**"
+
+#: docs/start/overview.md:26
+msgid "Dashboard with map, speed and fuel"
+msgstr "Dashboard mit Karte, Tempo und Tank"
+
+#: docs/start/overview.md:27
+msgid "**Map**"
+msgstr "**Map**"
+
+#: docs/start/overview.md:27
+msgid "Map on the full screen"
+msgstr "Karte auf dem ganzen Bildschirm"
+
+#: docs/start/overview.md:28
+msgid "**GPX**"
+msgstr "**GPX**"
+
+#: docs/start/overview.md:28
+msgid "Tracks and points of interest (POIs)"
+msgstr "Tracks und interessante Orte (POIs)"
+
+#: docs/start/overview.md:29
+msgid "**SOS**"
+msgstr "**SOS**"
+
+#: docs/start/overview.md:29
+msgid "Your position in large type for the rescue service"
+msgstr "Deine Position in großer Schrift für den Rettungsdienst"
+
+#: docs/start/overview.md:30
+msgid "**Apps**"
+msgstr "**Apps**"
+
+#: docs/start/overview.md:30
+msgid "The Android home screen; Northstar keeps running"
+msgstr "Den Android-Startbildschirm; Northstar läuft weiter"
+
+#: docs/start/overview.md:31
+msgid "**Settings**"
+msgstr "**Settings**"
+
+#: docs/start/overview.md:31
+msgid "All settings"
+msgstr "Alle Einstellungen"
+
+#: docs/start/overview.md:32
+msgid "**Exit**"
+msgstr "**Exit**"
+
+#: docs/start/overview.md:32
+msgid "Closes Northstar and stops the GPS, after a question"
+msgstr "Schließt Northstar und stoppt das GPS, nach einer Rückfrage"
+
+#: docs/start/overview.md:34
+msgid ""
+"In portrait the bar on tablets is the same; phones leave out Map and Apps, there a button on the map opens the whole "
+"map. On phones in landscape, and wherever the dashboard has no room, the bar has GPX, SOS, Apps, Settings and Exit."
+msgstr ""
+"Im Hochformat ist die Leiste auf Tablets gleich; auf Handys fehlen Map und Apps, dort öffnet ein Knopf auf der Karte "
+"die ganze Karte. Auf Handys im Querformat und überall, wo das Dashboard keinen Platz hat, hat die Leiste GPX, SOS, "
+"Apps, Settings und Exit."
+

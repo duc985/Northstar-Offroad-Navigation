@@ -7,6 +7,10 @@ name: Guide screenshots
 
 on:
   workflow_dispatch:
+    inputs:
+      scenes:
+        description: Only these scenes of GuideScreenshots.kt (scene,scene …), empty = all
+        default: ""
   pull_request:
     types: [labeled]
 
@@ -28,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2]
+        shard: ${{ fromJSON(inputs.scenes && '[0]' || '[0, 1, 2]') }}
     env:
       SHARD: ${{ matrix.shard }}
       SHARDS: 3
@@ -51,7 +55,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: guide-map
-          key: guide-map-uk-wales-1
+          key: guide-map-uk-wales-2
       - name: Download the map
         if: steps.map.outputs.cache-hit != 'true'
         timeout-minutes: 15
@@ -59,6 +63,7 @@ jobs:
           mkdir -p guide-map
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/map.zip" "$MAP_URL"
           unzip -p "$RUNNER_TEMP/map.zip" '*.map' > guide-map/UK-Wales.map
+          curl -fsSL --retry 3 -o guide-map/W5_N50.rd5 https://brouter.de/brouter/segments4/W5_N50.rd5
       - name: Start emulator
         timeout-minutes: 8
         run: |
@@ -80,7 +85,9 @@ jobs:
       - name: Take the pictures
         id: take
         timeout-minutes: 30
-        run: tools/guide-screenshots.sh guide-map/UK-Wales.map "$RUNNER_TEMP/pictures"
+        env:
+          SCENES: ${{ inputs.scenes }}
+        run: tools/guide-screenshots.sh guide-map/UK-Wales.map "$RUNNER_TEMP/pictures" "$SCENES"
       # Also after a failed scene: the pictures that worked are used, the run still ends red
       - name: Into the guide
         if: always() && steps.take.outcome != 'skipped'
@@ -94,6 +101,15 @@ jobs:
           git ls-files --modified --others --exclude-standard docs/images | xargs -r -I{} cp {} "$RUNNER_TEMP/changed/"
           for p in "$RUNNER_TEMP"/pictures/[!F]*.png; do cp "docs/images/$(basename "$p" .png).webp" "$RUNNER_TEMP/images/" || true; done
           cp "$RUNNER_TEMP"/pictures/FAILED-*.png "$RUNNER_TEMP/images/failed/" 2>/dev/null || true
+      # Small and as text: also readable where only the log can be opened
+      - name: Screens of failed scenes
+        if: failure()
+        run: |
+          for p in "$RUNNER_TEMP"/images/failed/*.png; do
+            [ -s "$p" ] || continue
+            echo "SCREEN $(basename "$p")"
+            "$RUNNER_TEMP/venv/bin/python" -c "import base64,io,sys; from PIL import Image; b=io.BytesIO(); Image.open(sys.argv[1]).convert('RGB').resize((800,500)).save(b,'JPEG',quality=50); print(base64.b64encode(b.getvalue()).decode())" "$p"
+          done
       - uses: actions/upload-artifact@v7
         if: always() && steps.take.outcome != 'skipped'
         with:

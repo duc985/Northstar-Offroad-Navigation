@@ -11,33 +11,30 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import app.northstar.MainActivity
-import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
 import app.northstar.core.gpx.GpxRecording
 import app.northstar.core.gpx.RecordedWaypoints
 import app.northstar.core.gpx.TrackPoint
 import app.northstar.core.remote.RemoteKeys
-import app.northstar.core.route.Maneuver
-import app.northstar.core.route.Route
 import app.northstar.core.route.RouteAvoid
 import app.northstar.core.route.RouteProfile
-import app.northstar.core.route.RouteStep
 import app.northstar.core.search.NamedPlace
 import app.northstar.fuel.FuelTrip
 import app.northstar.gpx.GpxRepository
 import app.northstar.location.LocationHub
-import app.northstar.module.RouteProvider
 import app.northstar.modules.Modules
 import app.northstar.obd.ObdHub
 import app.northstar.obd.ObdLink
 import app.northstar.obd.ObdState
 import app.northstar.recording.TrackRecorder
 import app.northstar.routing.RouteNavigator
+import app.northstar.routing.TrackDetour
 import app.northstar.search.Destination
 import app.northstar.settings.ClockFormat
 import app.northstar.settings.DistanceUnits
 import app.northstar.settings.ScreenOrientation
 import app.northstar.settings.Settings
+import app.northstar.settings.SettingsSync
 import app.northstar.settings.TemperatureUnits
 import app.northstar.settings.VolumeUnits
 import app.northstar.ui.lastSettingsCategory
@@ -106,9 +103,8 @@ class GuideScreenshots {
         }
         // No track followed: the nearest fuel station in the fuel panel and on the map
         scene("nearest-fuel", follow = false, at = 700.0) {
-            settled(); picture("nearest-fuel-dashboard")
-            tap("Map"); pause(12_000); picture("nearest-fuel")
-            tap("⛽ Fairfield", start = true); waitFor("Navigate here")
+            settled(); tap("Map"); pause(12_000); picture("nearest-fuel")
+            tap("Fairfield", start = true); waitFor("Navigate here")
         }
         // One push of the joystick over the DMD cable: the yellow frame appears on "GPX"
         scene("remote-frame", at = 700.0, prepare = { module("remote", true) }) {
@@ -192,16 +188,31 @@ class GuideScreenshots {
             waitFor("Fairfield Filling Station", 30_000); tap("Fairfield Filling Station"); pause(6_000); tapAt(0.5, 0.51)
             waitFor("Save as POI"); check(!shows("This point")) { "the point menu instead of the fuel station" }
         }
+        // Real routes: the emulator has the routing file of Wales (tools/guide-screenshots.sh)
         scene("route", follow = false, at = 40.0) {
-            settled()
-            val target = NamedPlace("Elan Valley", "Map point", main.points.last().lat, main.points.last().lon)
-            Destination.set(target)
-            RouteNavigator.start(DemoRouter(main.points), target)
-            waitUntil("route") { RouteNavigator.active.value != null }
+            settled(); rideRoute(150.0)
             tap("Map"); pause(12_000); picture("route")
         }
-        // The emulator has the map but no routing files: offline routing says so and offers them
-        scene("routing-files", follow = false, at = 40.0) {
+        scene("route-options", follow = false, at = 40.0) {
+            settled(); rideRoute(1_500.0)
+            tap("Map"); pause(8_000); tap("Route options"); pause(800); picture("route-options")
+            tap("Road blocked"); tap("500 m"); waitFor("Take detour", 60_000); pause(800); picture("road-blocked")
+        }
+        scene("other-route", follow = false, at = 40.0) {
+            settled(); rideRoute(150.0)
+            tap("Map"); pause(8_000); tap("Route options"); tap("Other route")
+            waitFor("Take other", 90_000); pause(8_000); picture("other-route")
+        }
+        // Leaves the track for a fuel station, stands there, and is offered the ways back
+        scene("way-back", at = 1_800.0) {
+            settled(); tap("Map"); pause(3_000); tap("Fuel ", start = true); tap("Offline")
+            waitUntil("route to the station", 60_000) { RouteNavigator.active.value != null && TrackDetour.state.value != null }
+            val way = RouteNavigator.active.value!!.route.points
+            gps.ride(way, way.zipWithNext { a, b -> distanceMeters(a.toGeoPoint(), b.toGeoPoint()) }.sum(), kmh = 0.0)
+            waitFor("Where you turned off", 60_000); pause(10_000); picture("way-back")
+        }
+        // Without the routing file: offline routing says so and offers it
+        scene("routing-files", follow = false, at = 40.0, prepare = { routingFile(false) }) {
             settled()
             Destination.set(NamedPlace("Elan Valley", "Map point", main.points.last().lat, main.points.last().lon))
             tap("Map"); tap("Offline")
@@ -260,6 +271,21 @@ class GuideScreenshots {
             tap("Adapter: automatic"); pause(800); picture("obd2-adapter")
         }
         scene("settings-remote", prepare = { module("remote", true) }) { openSettings("Remote"); picture("settings-remote") }
+        // The debug build's own camera and messages: no camera and no iPhone needed
+        scene("camera", at = 1_300.0, prepare = { module("camera", true) }) {
+            settled(); openSettings("Camera")
+            if (!shows("Demo Cam", start = true)) { scrollTo("Add camera", toY = 0.5); tap("Add camera"); tap("Demo Cam", start = true) }
+            pause(1_500); scrollTo("Demo Cam", start = true, toY = 0.3)
+            runCatching { waitUntil("the camera found", 30_000) { !shows("Looking for the camera", start = true) } }
+            pause(1_000); picture("settings-camera")
+            closeAll(); tap("Map"); pause(8_000); tap("Demo Cam", start = true)
+            waitFor("Demo Cam: recording", 60_000, start = true); pause(4_000); picture("camera-tile")
+        }
+        scene("iphone", at = 1_300.0, prepare = { module("phone", true) }) {
+            settled(); openSettings("iPhone"); picture("settings-iphone")
+            closeAll(); tap("Map"); pause(10_000)
+            demoMessage(); waitFor("Anna Example", 5_000, start = true); pause(700); picture("iphone-message")
+        }
         scene("settings-lora", prepare = { module("group", true) }) { openSettings("LoRa"); picture("settings-lora") }
         scene("settings-system") {
             openSettings("System"); picture("settings-units")
@@ -295,7 +321,7 @@ class GuideScreenshots {
         }
         scene("gpx-search", prepare = { for (t in sections) repo.importFile(gpx(t)) }) {
             openGpx(); pause(1_500); picture("gpx-long-list")
-            tap("Search tracks"); type("Elan"); pause(1_500); picture("gpx-search")
+            tap("Search tracks"); type("Elan"); pause(4_000); picture("gpx-search")
         }
         scene("track-info") {
             openGpx(); tap("Track info")
@@ -309,9 +335,9 @@ class GuideScreenshots {
             tap("Rename", last = true); type("Elan Valley, Sunday"); tap("Save", last = true)
             waitFor("Elan Valley, Sunday")
         }
-        scene("route-profile", follow = false, at = 1_300.0) {
-            openGpx(); tap("Start"); pause(1_000); picture("start-dialog")
-            tap("Road ▾"); picture("route-profile")
+        // Away from the track: all three ways can be chosen
+        scene("start-dialog", follow = false, at = 1_300.0, aside = 700.0) {
+            settled(); openGpx(); tap("Start"); waitFor("Navigate to the start"); pause(1_000); picture("start-dialog")
         }
         scene("pois") {
             openGpx(); scrollTo("List the POIs"); tap("List the POIs"); scrollTo("POI info")
@@ -369,6 +395,7 @@ class GuideScreenshots {
             Log.i(TAG, "$name …")
             defaults()
             for (m in Modules.all) module(m.id, false)
+            routingFile(true)
             repo.activeKey = if (follow) "${main.file}#0" else null
             repo.activeReversed = false
             prepare()
@@ -379,9 +406,10 @@ class GuideScreenshots {
             Log.e(TAG, name, e)
             runCatching { Log.e(TAG, "On the screen: ${screen.words()}") }
             runCatching { screen.picture("FAILED-$name") }
+            runCatching { Log.e(TAG, "Map: following ${repo.activeKey}, destination ${Destination.place.value?.kind}") }
             failed += "$name: ${e.message}"
         } finally {
-            instrumentation.runOnMainSync { RouteNavigator.stop(); Destination.set(null); activities().forEach { it.finish() } }
+            instrumentation.runOnMainSync { RouteNavigator.stop(); TrackDetour.forget(); Destination.set(null); activities().forEach { it.finish() } }
             SystemClock.sleep(1_500)
         }
     }
@@ -408,6 +436,9 @@ class GuideScreenshots {
         saveLastPosition(main.points.first().lat, main.points.first().lon, MAP_ZOOM)
         obdEnabled = false
         for (t in sections) repo.deleteFile(t.file)
+        // The question for a sync folder at the first start would cover every picture
+        SettingsSync.setFolderAsked(context)
+        RouteNavigator.setProfile(RouteProfile.ROAD); RouteNavigator.setAvoid(RouteAvoid.NONE)
         colorBySurface = false
         overviewMap = false; elevationCard = false; showSpeed = false
         aheadCard = true; aheadBar = true; aheadSurface = true; aheadArrival = true
@@ -445,12 +476,28 @@ class GuideScreenshots {
         (f.get(ObdHub) as MutableStateFlow<ObdState>).value = s
     }
 
-    /** Routes along the demo track, with turns where it bends: no routing app needed. */
-    private class DemoRouter(private val line: List<TrackPoint>) : RouteProvider {
-        override val label = "Offline"
-        override val online = false
-        override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid) =
-            Route(line, listOf(RouteStep(21, Maneuver.LEFT), RouteStep(60, Maneuver.SLIGHT_RIGHT)), durationS = 900.0)
+    /** A real offline route from here to a town, ridden from [startM] on. */
+    private fun Screen.rideRoute(startM: Double) {
+        val offline = checkNotNull(RouteNavigator.provider("Offline")) { "no offline routing" }
+        instrumentation.runOnMainSync { Destination.set(TOWN); RouteNavigator.start(offline, TOWN) }
+        waitUntil("route", 60_000) { RouteNavigator.active.value != null }
+        gps.ride(RouteNavigator.active.value!!.route.points, startM)
+        pause(3_000)
+    }
+
+    /** Puts the routing file of Wales in its place, or beside it. */
+    private fun routingFile(there: Boolean) {
+        val folder = File(context.getExternalFilesDir(null), "brouter")
+        val file = File(folder, "W5_N50.rd5"); val aside = File(folder, "aside")
+        if (there && aside.exists()) aside.renameTo(file)
+        if (!there && file.exists()) check(file.renameTo(aside)) { "routing file could not be put aside" }
+        check(file.exists() == there) { "routing file of Wales: there = ${file.exists()}" }
+    }
+
+    /** "Demo message" of the iPhone page, but with the map in front: it is gone after 5 seconds. The class is internal to its module. */
+    private fun demoMessage() = instrumentation.runOnMainSync {
+        val hub = Class.forName("app.northstar.phone.PhoneHub")
+        hub.getMethod("demo", Boolean::class.javaPrimitiveType).invoke(hub.getField("INSTANCE").get(null), false)
     }
 
     private class DemoTrack(val name: String, val points: List<TrackPoint>) { val file = "$name.gpx" }
@@ -498,6 +545,8 @@ class GuideScreenshots {
     private companion object {
         const val TAG = "Guide"
         const val MAP_ZOOM = 14
+        /** About 25 km from the demo track; there is another way, and a detour near the start. */
+        val TOWN = NamedPlace("Builth Wells", "Town", 52.149, -3.405)
 
         /** Made-up POIs along the demo track. */
         const val POIS = """<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">

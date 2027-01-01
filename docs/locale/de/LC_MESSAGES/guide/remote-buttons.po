@@ -1,0 +1,160 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/guide/remote-buttons.md:1
+msgid "Remote buttons on one page"
+msgstr "Remote-Tasten auf einer Seite"
+
+#: docs/guide/remote-buttons.md:3
+msgid ""
+"To print and take along: use the print function of your browser. The table applies to the DMD Remote 2 as it is set "
+"up at the start."
+msgstr ""
+"Zum Ausdrucken und Mitnehmen: Nimm die Druckfunktion deines Browsers. Die Tabelle gilt für die DMD Remote 2, so wie "
+"sie am Anfang eingestellt ist."
+
+#: docs/guide/remote-buttons.md:5
+msgid "Button"
+msgstr "Taste"
+
+#: docs/guide/remote-buttons.md:5
+msgid "Dashboards"
+msgstr "Dashboards"
+
+#: docs/guide/remote-buttons.md:5
+msgid "Full-screen map"
+msgstr "Karte im Vollbild"
+
+#: docs/guide/remote-buttons.md:5
+msgid "Menus and dialogs"
+msgstr "Menüs und Dialoge"
+
+#: docs/guide/remote-buttons.md:7
+msgid "**Joystick**"
+msgstr "**Joystick**"
+
+#: docs/guide/remote-buttons.md:7
+msgid "Move the yellow frame over the buttons"
+msgstr "Gelben Rahmen über die Knöpfe bewegen"
+
+#: docs/guide/remote-buttons.md:7
+msgid "Move the map – a crosshair appears"
+msgstr "Karte verschieben, ein Fadenkreuz erscheint"
+
+#: docs/guide/remote-buttons.md:7
+msgid "Move the yellow frame"
+msgstr "Gelben Rahmen bewegen"
+
+#: docs/guide/remote-buttons.md:8
+msgid "**A**"
+msgstr "**A**"
+
+#: docs/guide/remote-buttons.md:8
+msgid "Press the framed button; without a frame: back to your position; map moved: menu for the crosshair point"
+msgstr "Gerahmten Knopf drücken; ohne Rahmen: zurück zu deiner Position; Karte verschoben: Menü für den Punkt am Fadenkreuz"
+
+#: docs/guide/remote-buttons.md:8
+msgid "Back to your position; map moved: menu for the crosshair point"
+msgstr "Zurück zu deiner Position; Karte verschoben: Menü für den Punkt am Fadenkreuz"
+
+#: docs/guide/remote-buttons.md:8
+msgid "Press the framed button"
+msgstr "Den gerahmten Knopf drücken"
+
+#: docs/guide/remote-buttons.md:9
+msgid "**B**"
+msgstr "**B**"
+
+#: docs/guide/remote-buttons.md:9
+msgid "Take the frame away; without a frame: track up / north up"
+msgstr "Rahmen wegnehmen; ohne Rahmen: Fahrtrichtung oben / Norden oben"
+
+#: docs/guide/remote-buttons.md:9
+msgid "Switch track up / north up"
+msgstr "Fahrtrichtung oben / Norden oben"
+
+#: docs/guide/remote-buttons.md:9
+msgid "One step back / close; an open delete question first"
+msgstr "Einen Schritt zurück / schließen; eine offene Löschfrage zuerst"
+
+#: docs/guide/remote-buttons.md:10
+msgid "**Rocker**"
+msgstr "**Wippe**"
+
+#: docs/guide/remote-buttons.md:10
+msgid "Zoom in and out (hold to keep zooming)"
+msgstr "Hinein- und herauszoomen (halten zoomt weiter)"
+
+#: docs/guide/remote-buttons.md:10
+msgid "Move the frame five rows"
+msgstr "Rahmen fünf Zeilen weiter"
+
+#: docs/guide/remote-buttons.md:11
+msgid "**A, twice**"
+msgstr "**A, zweimal**"
+
+#: docs/guide/remote-buttons.md:11
+msgid "Without a frame: start or stop the cameras, if set under **Settings › Camera**"
+msgstr "Ohne Rahmen: Kameras starten oder stoppen, wenn unter **Settings › Camera** so eingestellt"
+
+#: docs/guide/remote-buttons.md:11
+msgid "Start or stop the cameras, if set under **Settings › Camera**"
+msgstr "Kameras starten oder stoppen, wenn unter **Settings › Camera** so eingestellt"
+
+#: docs/guide/remote-buttons.md:11 docs/guide/remote-buttons.md:12 docs/guide/remote-buttons.md:13
+msgid "–"
+msgstr "–"
+
+#: docs/guide/remote-buttons.md:12
+msgid "**B, held**"
+msgstr "**B, halten**"
+
+#: docs/guide/remote-buttons.md:12
+msgid "Save a waypoint into “My POIs”, or start and stop the cameras"
+msgstr "Wegpunkt in „My POIs“ speichern oder die Kameras starten und stoppen"
+
+#: docs/guide/remote-buttons.md:13
+msgid "**A, held**"
+msgstr "**A, halten**"
+
+#: docs/guide/remote-buttons.md:13
+msgid "Menu mode on or off"
+msgstr "Menümodus an oder aus"
+
+#: docs/guide/remote-buttons.md:13
+msgid "Menu mode on or off: the frame moves over the buttons on the map, first to the pin of the trip box"
+msgstr "Menümodus an oder aus: Der Rahmen geht über die Knöpfe auf der Karte, zuerst auf den Pin der Fahrt-Box"
+
+#: docs/guide/remote-buttons.md:15
+msgid ""
+"The dashboard with the frame on “GPX”, dashed lines around everything the joystick can reach, and the functions of "
+"joystick, A, B and rocker"
+msgstr ""
+"Das Dashboard mit dem Rahmen auf „GPX“, gestrichelte Linien um alles, was der Joystick erreicht, und die Funktionen "
+"von Joystick, A, B und Wippe"
+
+#: docs/guide/remote-buttons.md:18
+msgid "What the joystick reaches on the dashboard. The dashed lines are drawn into the picture, the app does not show them"
+msgstr ""
+"Was der Joystick auf dem Dashboard erreicht. Die gestrichelten Linien sind ins Bild gezeichnet, die App zeigt sie "
+"nicht"
+

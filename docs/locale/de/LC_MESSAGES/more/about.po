@@ -1,0 +1,82 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/more/about.md:1
+msgid "About and licenses"
+msgstr "Über Northstar und Lizenzen"
+
+#: docs/more/about.md:3
+msgid ""
+"The About page (**Settings › System › About Northstar**, or the “i” at the top right of the settings) shows the "
+"version number, the licenses and the map sources."
+msgstr ""
+"Die Seite About (**Settings › System › About Northstar** oder das „i“ oben rechts in den Einstellungen) zeigt die "
+"Versionsnummer, die Lizenzen und die Quellen der Karten."
+
+#: docs/more/about.md:5
+msgid "About page"
+msgstr "Seite About"
+
+#: docs/more/about.md:8
+msgid "Version and licenses"
+msgstr "Version und Lizenzen"
+
+#: docs/more/about.md:11
+msgid ""
+"Northstar is free software under the GPL-3.0 and is based on “Ivan, the navigator”. The maps come from "
+"[OpenAndroMaps](https://www.openandromaps.org) (CC BY-NC-ND 4.0) and are free for non-commercial use; map data © "
+"OpenStreetMap contributors. The Elevate theme is by Tobias Kühn. Offline routing uses BRouter, online routing "
+"GraphHopper."
+msgstr ""
+"Northstar ist freie Software unter der GPL-3.0 und basiert auf „Ivan, the navigator“. Die Karten kommen von "
+"[OpenAndroMaps](https://www.openandromaps.org) (CC BY-NC-ND 4.0) und sind für nichtkommerzielle Nutzung frei; "
+"Kartendaten © OpenStreetMap-Mitwirkende. Das Elevate-Thema ist von Tobias Kühn. Offline-Routing nutzt BRouter, "
+"Online-Routing GraphHopper."
+
+#: docs/more/about.md:13
+msgid ""
+"The US public lands overlays come from the U.S. Forest Service (Motor Vehicle Use Map) and the Bureau of Land "
+"Management (Surface Management Agency); the optional US elevation data from the USGS 3D Elevation Program. All three "
+"are U.S. government works in the public domain."
+msgstr ""
+"Die Overlays US public lands kommen vom U.S. Forest Service (Motor Vehicle Use Map) und vom Bureau of Land Management"
+" (Surface Management Agency); die optionalen US-Höhendaten vom USGS 3D Elevation Program. Alle drei sind Werke der "
+"US-Regierung und gemeinfrei."
+
+#: docs/more/about.md:15
+msgid ""
+"The UK byways are rights-of-way data of the local authorities, partly via rowmaps.com, under the Open Government "
+"Licence v3.0; they contain Ordnance Survey data © Crown copyright and database right. Closures partly come from "
+"OpenStreetMap contributors (ODbL). The About page of the app names the source, the date and the gaps of every region."
+msgstr ""
+"Die UK byways sind Wegerechtsdaten der örtlichen Behörden, teils über rowmaps.com, unter der Open Government Licence "
+"v3.0; sie enthalten Daten des Ordnance Survey © Crown copyright and database right. Sperrungen kommen teils von "
+"OpenStreetMap-Mitwirkenden (ODbL). Die Seite About der App nennt Quelle, Datum und Lücken jeder Region."
+
+#: docs/more/about.md:17
+msgid ""
+"The demo tracks in the screenshots follow byways of Powys County Council (via rowmaps.com, Open Government Licence "
+"v3.0). They are examples, not riding recommendations."
+msgstr ""
+"Die Demo-Tracks in den Bildern folgen Byways des Powys County Council (über rowmaps.com, Open Government Licence "
+"v3.0). Sie sind Beispiele, keine Fahrempfehlungen."
+

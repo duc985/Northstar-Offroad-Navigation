@@ -1,0 +1,487 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/guide/riding-screens.md:1
+msgid "Dashboard"
+msgstr "Dashboard"
+
+#: docs/guide/riding-screens.md:3
+msgid "Dashboard (Home)"
+msgstr "Dashboard"
+
+#: docs/guide/riding-screens.md:6
+msgid ""
+"In landscape the dashboard needs a screen of about 7 inches or more. Held upright it also works on phones, with other"
+" pages: see [Dashboard in portrait](#dashboard-in-portrait). Where there is no room for it – phones in landscape, "
+"small phones, split screen – Northstar shows the full-screen map with a button bar instead; all other functions are "
+"the same. If the dashboard is missing on a 7-inch tablet, choose a smaller display size in the Android settings."
+msgstr ""
+"Im Querformat braucht das Dashboard einen Bildschirm ab etwa 7 Zoll. Hochkant geht es auch auf Handys, mit anderen "
+"Seiten: siehe [Dashboard im Hochformat](#dashboard-in-portrait). Wo kein Platz dafür ist (Handys im Querformat, "
+"kleine Handys, geteilter Bildschirm), zeigt Northstar stattdessen die Vollbildkarte mit einer Knopfleiste; alle "
+"anderen Funktionen sind gleich. Fehlt das Dashboard auf einem 7-Zoll-Tablet, wähle in den Android-Einstellungen eine "
+"kleinere Anzeigegröße."
+
+#: docs/guide/riding-screens.md:9
+msgid "Where it fits, the dashboard is the start screen. The full-screen map has [a page of its own](map-view.md)."
+msgstr "Wo es passt, ist das Dashboard der Startbildschirm. Die Vollbildkarte hat [eine eigene Seite](map-view.md)."
+
+#: docs/guide/riding-screens.md:11
+msgid "Dashboard with map, speed panel and fuel panel"
+msgstr "Dashboard"
+
+#: docs/guide/riding-screens.md:14
+msgid "Map, speed panel and fuel panel"
+msgstr "Karte, Tempo und Tank"
+
+#: docs/guide/riding-screens.md:17
+msgid ""
+"**Map (left):** your position, tracks and POIs. The gear opens the map settings. While you follow a track or a route,"
+" the [trip box](navigation.md#the-trip-box) shows what is left and when you arrive."
+msgstr ""
+"**Karte (links):** deine Position, Tracks und POIs. Das Zahnrad öffnet die Karten-Einstellungen. Solange du einem "
+"Track oder einer Route folgst, zeigt die [Fahrt-Box](navigation.md#the-trip-box), was noch kommt und wann du "
+"ankommst."
+
+#: docs/guide/riding-screens.md:18
+msgid ""
+"**Speed (center):** heading and speed in large digits, below them the next two hints. At the bottom: coolant "
+"temperature, engine lamp and battery voltage. They are there only when OBD2 or the WunderLINQ is switched on."
+msgstr ""
+"**Tempo (Mitte):** Richtung und Tempo in großen Ziffern, darunter die nächsten zwei Hinweise. Unten: "
+"Kühlwassertemperatur, Motorlampe und Batteriespannung. Sie sind nur da, wenn OBD2 oder die WunderLINQ eingeschaltet "
+"ist."
+
+#: docs/guide/riding-screens.md:19
+msgid ""
+"**Coolant and battery colors:** coolant below 60 °C is blue (engine still cold), then white, and red and blinking "
+"from the warning temperature on (105 °C unless you change it under Settings › OBD2). The battery is white between "
+"12.5 and 14.7 V and red below 12.5 V (battery weak) or above 14.7 V (charging regulator). While the adapter is not "
+"connected both show a dash."
+msgstr ""
+"**Farben von Kühlwasser und Batterie:** Unter 60 °C ist das Kühlwasser blau (Motor noch kalt), dann weiß und ab der "
+"Warntemperatur rot und blinkend (105 °C, wenn du es unter Settings › OBD2 nicht änderst). Die Batterie ist zwischen "
+"12,5 und 14,7 V weiß, unter 12,5 V rot (Batterie schwach) und über 14,7 V rot (Laderegler). Ist der Adapter nicht "
+"verbunden, steht bei beiden ein Strich."
+
+#: docs/guide/riding-screens.md:20
+msgid ""
+"**Next hints:** on a track the next curve or roundabout, on a route the next turn; below the line, after “then”, the "
+"one that follows, see [The next two hints](navigation.md#the-next-two-hints). Off the track the field turns red and "
+"points back; tap it to navigate back to the track."
+msgstr ""
+"**Nächste Hinweise:** auf einem Track die nächste Kurve oder der nächste Kreisverkehr, auf einer Route die nächste "
+"Abbiegung; unter der Linie, nach „then“, was danach kommt, siehe [Die nächsten zwei Hinweise](navigation.md#the-next-"
+"two-hints). Neben dem Track wird das Feld rot und zeigt zurück; tippe darauf, um zum Track zurück zu navigieren."
+
+#: docs/guide/riding-screens.md:21
+msgid ""
+"**Fuel (right):** tank scale (E–F), estimated fuel and range. The “~” in front of the range marks it as an estimate. "
+"Each segment of the bar stands for 50 km. The filled segments have the color of your range: green, amber or red."
+msgstr ""
+"**Tank (rechts):** Tankanzeige (E–F), geschätzter Sprit und Reichweite. Das „~“ vor der Reichweite heißt, dass sie "
+"geschätzt ist. Jedes Segment des Balkens steht für 50 km. Die gefüllten Segmente haben die Farbe deiner Reichweite: "
+"grün, gelb oder rot."
+
+#: docs/guide/riding-screens.md:23
+msgid "Speed panel and fuel panel"
+msgstr "Tempo- und Tankfeld"
+
+#: docs/guide/riding-screens.md:26
+msgid "Speed panel (left) and fuel panel (right)"
+msgstr "Tempofeld (links) und Tankfeld (rechts)"
+
+#: docs/guide/riding-screens.md:29
+msgid "**Since fill-up and Today:** the distances since you last filled up and since this morning."
+msgstr "**Since fill-up und Today:** die Strecken seit dem letzten Volltanken und seit heute Morgen."
+
+#: docs/guide/riding-screens.md:30
+msgid ""
+"**Trip 1 and Trip 2:** tap one or both to mark them. The button below then says “Reset Trip 1”, for example, and sets"
+" only the marked trips to zero. A mark goes away after 15 seconds or with a second tap."
+msgstr ""
+"**Trip 1 und Trip 2:** Tippe einen oder beide an, um sie zu markieren. Auf dem Knopf darunter steht dann zum Beispiel"
+" „Reset Trip 1“, und er setzt nur die markierten Trips auf null. Eine Markierung verschwindet nach 15 Sekunden oder "
+"mit einem zweiten Tipp."
+
+#: docs/guide/riding-screens.md:31
+msgid ""
+"**Fuel on track:** distance to the next fuel station on the track and, below it, the detour off the track to reach it"
+" (e.g. “0.7 km” and “+4.9 km”); the color shows whether the range reaches it (green = yes, amber = less than 30 km "
+"left on arrival, red = no). Tap it to [ride to the station](navigation.md#to-the-fuel-station-and-back)."
+msgstr ""
+"**Fuel on track:** Strecke bis zur nächsten Tankstelle am Track und darunter der Umweg dorthin (z. B. „0.7 km“ und "
+"„+4.9 km“); die Farbe zeigt, ob die Reichweite reicht (grün = ja, gelb = bei der Ankunft weniger als 30 km übrig, rot"
+" = nein). Tippe darauf, um [zur Tankstelle zu fahren](navigation.md#to-the-fuel-station-and-back)."
+
+#: docs/guide/riding-screens.md:32
+msgid ""
+"**Fuel nearby:** takes the place of “Fuel on track” while you follow no track, or when another station is clearly "
+"nearer, see [below](#fuel-nearby)."
+msgstr ""
+"**Fuel nearby:** steht anstelle von „Fuel on track“, wenn du keinem Track folgst oder eine andere Tankstelle deutlich"
+" näher ist, siehe [unten](#fuel-nearby)."
+
+#: docs/guide/riding-screens.md:33
+msgid "**Filled up:** tap it after filling up and confirm with “Tank full”. It is there while no trip is marked."
+msgstr ""
+"**Filled up:** Tippe nach dem Volltanken darauf und bestätige mit „Tank full“. Der Knopf ist da, solange kein Trip "
+"markiert ist."
+
+#: docs/guide/riding-screens.md:34
+msgid ""
+"**Rev bar:** engine speed with the thousands as digits; the last fifth is red. A tap on it opens Settings › OBD2. "
+"Without engine data there is no rev bar, and the map and the panels are higher."
+msgstr ""
+"**Drehzahlleiste:** die Drehzahl mit den Tausendern als Ziffern; das letzte Fünftel ist rot. Ein Tipp darauf öffnet "
+"Settings › OBD2. Ohne Motordaten gibt es keine Drehzahlleiste, und Karte und Felder sind höher."
+
+#: docs/guide/riding-screens.md:35
+msgid "**Exit:** asks before it closes Northstar and ends the navigation."
+msgstr "**Exit:** fragt nach, bevor es Northstar schließt und die Navigation beendet."
+
+#: docs/guide/riding-screens.md:38
+msgid ""
+"Fuel and range are estimates based on your tank size, your consumption and the distance ridden. They are not measured"
+" in the tank."
+msgstr ""
+"Sprit und Reichweite sind Schätzungen aus Tankgröße, Verbrauch und gefahrener Strecke. Sie werden nicht im Tank "
+"gemessen."
+
+#: docs/guide/riding-screens.md:41
+msgid "Fuel nearby"
+msgstr "Tankstelle in der Nähe (Fuel nearby)"
+
+#: docs/guide/riding-screens.md:43
+msgid ""
+"Without a track Northstar shows the nearest fuel station from your offline maps, within 50 km (31 mi): on the "
+"dashboard in the fuel panel, on the full-screen map in a card."
+msgstr ""
+"Ohne Track zeigt Northstar die nächste Tankstelle aus deinen Offline-Karten, bis 50 km (31 mi) entfernt: auf dem "
+"Dashboard im Tankfeld, auf der Vollbildkarte in einer Karte."
+
+#: docs/guide/riding-screens.md:45
+msgid "Full-screen map without a followed track, the nearest fuel station at the top right"
+msgstr "Karte im Vollbild"
+
+#: docs/guide/riding-screens.md:48
+msgid "Fuel nearby on the full-screen map"
+msgstr "Fuel nearby auf der Vollbildkarte"
+
+#: docs/guide/riding-screens.md:51
+msgid "**Arrow and distance:** the direction and the straight-line distance to the station; the road there is usually longer."
+msgstr "**Pfeil und Entfernung:** die Richtung und die Luftlinie zur Tankstelle; die Straße dorthin ist meistens länger."
+
+#: docs/guide/riding-screens.md:52
+msgid ""
+"**Color:** whether your range reaches it (green = yes, amber = less than 30 km left on arrival, red = no). For the "
+"color Northstar reckons with a road 2.5 times as long as the straight line, as in the mountains. In flat country it "
+"therefore warns earlier than needed."
+msgstr ""
+"**Farbe:** ob deine Reichweite reicht (grün = ja, gelb = bei der Ankunft weniger als 30 km übrig, rot = nein). Für "
+"die Farbe rechnet Northstar mit einer Straße, die 2,5-mal so lang ist wie die Luftlinie, wie in den Bergen. Im "
+"Flachland warnt es deshalb früher als nötig."
+
+#: docs/guide/riding-screens.md:53
+msgid "**Tap:** opens the station with its address and **Navigate here**."
+msgstr "**Antippen:** öffnet die Tankstelle mit ihrer Adresse und **Navigate here**."
+
+#: docs/guide/riding-screens.md:55
+msgid ""
+"Only one station is shown at a time. While you follow a track or a route, that is the next one along it (“Fuel on "
+"track”, distance along the track). Another station, off the track or behind you, takes its place when it is clearly "
+"nearer, even with a detour on the road. It is marked **Fuel nearby** and has an arrow: straight-line distance, not "
+"along the track. Next to a fuel warning both are shown. You can switch this off under **Settings › System › Functions"
+" › Fuel nearby**."
+msgstr ""
+"Es steht immer nur eine Tankstelle da. Folgst du einem Track oder einer Route, ist es die nächste daran („Fuel on "
+"track“, Strecke am Track). Eine andere, abseits oder hinter dir, nimmt ihren Platz ein, wenn sie deutlich näher ist, "
+"auch mit dem Umweg auf der Straße. Sie heißt **Fuel nearby** und hat einen Pfeil: Luftlinie, nicht Strecke am Track. "
+"Neben einer Tankwarnung stehen beide da. Ausschalten kannst du das unter **Settings › System › Functions › Fuel "
+"nearby**."
+
+#: docs/guide/riding-screens.md:57
+msgid "Fuel warning"
+msgstr "Tankwarnung"
+
+#: docs/guide/riding-screens.md:59
+msgid "If your range gets tight for the next station on the track, a card takes the place of the station:"
+msgstr "Wird die Reichweite bis zur nächsten Tankstelle am Track knapp, steht an ihrer Stelle eine farbige Karte:"
+
+#: docs/guide/riding-screens.md:61
+msgid "**Yellow:** you reach the station, but with less than 30 km of range left."
+msgstr "**Gelb:** Du erreichst die Tankstelle, aber mit weniger als 30 km Reichweite übrig."
+
+#: docs/guide/riding-screens.md:62
+msgid "**Red:** your range does not reach it."
+msgstr "**Rot:** Deine Reichweite reicht nicht bis dorthin."
+
+#: docs/guide/riding-screens.md:64
+msgid ""
+"Tap the card to open the station. On the full-screen map the card has a **✕** that hides it until the warning "
+"changes. You can switch the warning off under **Settings › System › Functions › Fuel on track warning**."
+msgstr ""
+"Tippe auf die Karte, um die Tankstelle zu öffnen. Auf der Vollbildkarte hat sie ein **✕**, das sie ausblendet, bis "
+"sich die Warnung ändert. Ausschalten kannst du die Warnung unter **Settings › System › Functions › Fuel on track "
+"warning**."
+
+#: docs/guide/riding-screens.md:66
+msgid "With the handlebar remote"
+msgstr "Mit der Fernbedienung"
+
+#: docs/guide/riding-screens.md:68
+msgid ""
+"The joystick of the [handlebar remote](devices.md#remote-controller) moves a yellow frame over the buttons of both "
+"dashboards, button A presses the framed one. In landscape it starts at “GPX”, in portrait at “Home”. The frame goes "
+"away with button B, with a touch or after 10 seconds without a push."
+msgstr ""
+"Der Joystick der [Fernbedienung](devices.md#remote-controller) bewegt einen gelben Rahmen über die Knöpfe beider "
+"Dashboards, Taste A drückt den gerahmten. Im Querformat beginnt er auf „GPX“, im Hochformat auf „Home“. Der Rahmen "
+"verschwindet mit Taste B, bei einer Berührung oder nach 10 Sekunden ohne Bewegung."
+
+#: docs/guide/riding-screens.md:70
+msgid "Dashboard with the yellow frame of the remote around the GPX button"
+msgstr "Dashboard"
+
+#: docs/guide/riding-screens.md:73
+msgid "The yellow frame of the remote, here on “GPX”"
+msgstr "Der gelbe Rahmen der Fernbedienung, hier auf „GPX“"
+
+#: docs/guide/riding-screens.md:76
+msgid "Engine lamp"
+msgstr "Motorlampe"
+
+#: docs/guide/riding-screens.md:78
+msgid ""
+"The engine lamp sits on the dashboard between the coolant and battery values. It is there when OBD2 or the WunderLINQ"
+" is switched on. It is light grey as long as there is no fault and turns yellow when the engine control reports one. "
+"Tap it to see the fault codes (see [](engine-data.md)). The lamp is shown on the dashboard only, not on the full-"
+"screen map."
+msgstr ""
+"Die Motorlampe sitzt auf dem Dashboard zwischen Kühlwasser und Batterie. Sie ist da, wenn OBD2 oder die WunderLINQ "
+"eingeschaltet ist. Ohne Fehler ist sie hellgrau, und sie wird gelb, wenn die Motorsteuerung einen Fehler meldet. "
+"Tippe darauf, um die Fehlercodes zu sehen (siehe [](engine-data.md)). Die Lampe gibt es nur auf dem Dashboard, nicht "
+"auf der Vollbildkarte."
+
+#: docs/guide/riding-screens.md:80 docs/guide/riding-screens.md:87
+msgid "Status line"
+msgstr "Statuszeile"
+
+#: docs/guide/riding-screens.md:82
+msgid "Switched on under **Settings › Dashboard › Status bar**, a thin line at the very top shows:"
+msgstr "Eingeschaltet unter **Settings › Dashboard › Status bar**, zeigt eine dünne Zeile ganz oben:"
+
+#: docs/guide/riding-screens.md:84
+msgid "Status line at the top of the screen"
+msgstr "Statuszeile am oberen Rand des Bildschirms"
+
+#: docs/guide/riding-screens.md:90
+msgid ""
+"**Left:** battery of the device, clock, markers of switched-on functions (e.g. the group ride) and, with the Daylight"
+" riding aid, sunset and the daylight left."
+msgstr ""
+"**Links:** Akku des Geräts, Uhr, Zeichen eingeschalteter Funktionen (z. B. der Gruppenfahrt) und mit der Fahrhilfe "
+"Daylight der Sonnenuntergang und das restliche Tageslicht."
+
+#: docs/guide/riding-screens.md:91
+msgid ""
+"**Middle:** GPS accuracy and altitude. On phones held upright the altitude is left out, so the devices on the right "
+"stay fully visible."
+msgstr ""
+"**Mitte:** GPS-Genauigkeit und Höhe. Auf hochkant gehaltenen Handys fehlt die Höhe, damit die Geräte rechts ganz zu "
+"sehen sind."
+
+#: docs/guide/riding-screens.md:92
+msgid ""
+"**Right:** the Bluetooth devices in use – OBD2, Remote, iPhone and LoRa – each with a Bluetooth symbol: blue when "
+"connected, grey when not. A device appears only when its function is switched on."
+msgstr ""
+"**Rechts:** die benutzten Bluetooth-Geräte (OBD2, Remote, iPhone und LoRa), jedes mit einem Bluetooth-Symbol: blau "
+"verbunden, grau nicht. Ein Gerät erscheint nur, wenn seine Funktion eingeschaltet ist."
+
+#: docs/guide/riding-screens.md:94
+msgid "Dashboard in portrait"
+msgstr "Dashboard im Hochformat"
+
+#: docs/guide/riding-screens.md:96
+msgid "Held upright, tablets and phones show the map on top and the dashboard below it."
+msgstr "Hochkant zeigen Tablets und Handys oben die Karte und darunter das Dashboard."
+
+#: docs/guide/riding-screens.md:98
+msgid "Dashboard in portrait with map, strip and the riding page"
+msgstr "Dashboard im Hochformat mit Karte, Leiste und der Fahrseite"
+
+#: docs/guide/riding-screens.md:102
+msgid "Dashboard in portrait on a tablet: the riding page"
+msgstr "Dashboard im Hochformat auf einem Tablet: die Fahrseite"
+
+#: docs/guide/riding-screens.md:105
+msgid ""
+"**Strip below the map:** on every page the speed and the next two hints (red with the way back when you are off the "
+"track); with engine data also coolant, battery and the engine lamp."
+msgstr ""
+"**Leiste unter der Karte:** auf jeder Seite Tempo und die nächsten zwei Hinweise (rot mit dem Weg zurück, wenn du "
+"neben dem Track bist); mit Motordaten auch Kühlwasser, Batterie und Motorlampe."
+
+#: docs/guide/riding-screens.md:106
+msgid ""
+"**Home** goes to the next page below the strip; the dots on the button show which one you see. Android's Back leads "
+"to the riding page."
+msgstr ""
+"**Home** blättert zur nächsten Seite unter der Leiste; die Punkte auf dem Knopf zeigen, welche du siehst. „Zurück“ "
+"von Android führt zur Fahrseite."
+
+#: docs/guide/riding-screens.md:107
+msgid ""
+"**Riding page:** fuel and range, the trip box with the arrival and what is left, and the fuel station that matters; "
+"with engine data also the rev bar. Without a track it shows today's distance."
+msgstr ""
+"**Fahrseite:** Sprit und Reichweite, die Fahrt-Box mit Ankunft und Rest und die Tankstelle, auf die es ankommt; mit "
+"Motordaten auch die Drehzahl. Ohne Track steht dort die heutige Strecke."
+
+#: docs/guide/riding-screens.md:108
+msgid "**Fuel page:** trips, distance today and since the fill-up, fuel stations and **Filled up** after filling up."
+msgstr "**Tankseite:** Trips, Strecke heute und seit dem Volltanken, Tankstellen und **Filled up** für nach dem Tanken."
+
+#: docs/guide/riding-screens.md:109
+msgid "**Apps page:** your favourite apps and the widget, only with the [apps dashboard](#apps-dashboard) switched on."
+msgstr "**App-Seite:** deine Lieblings-Apps und das Widget, nur wenn das [Apps-Dashboard](#apps-dashboard) eingeschaltet ist."
+
+#: docs/guide/riding-screens.md:111
+msgid "Dashboard in portrait with the fuel page"
+msgstr "Dashboard im Hochformat mit der Tankseite"
+
+#: docs/guide/riding-screens.md:115
+msgid "The fuel page"
+msgstr "Die Tankseite"
+
+#: docs/guide/riding-screens.md:118
+msgid ""
+"Tablets have the buttons Home, Map, GPX, SOS, Apps, Settings and Exit. On phones **Map** and **Apps** are missing "
+"from the bar: the button with the two arrows on the map opens the whole map, **Home** leads back. The fuel page of a "
+"phone shows a little less."
+msgstr ""
+"Tablets haben die Knöpfe Home, Map, GPX, SOS, Apps, Settings und Exit. Auf Handys fehlen **Map** und **Apps** in der "
+"Leiste: Der Knopf mit den zwei Pfeilen auf der Karte öffnet die ganze Karte, **Home** führt zurück. Die Tankseite "
+"zeigt auf dem Handy etwas weniger."
+
+#: docs/guide/riding-screens.md:120
+msgid "Dashboard in portrait on a phone, with the button for the whole map at the top right"
+msgstr "Dashboard im Hochformat auf einem Handy, oben rechts der Knopf für die ganze Karte"
+
+#: docs/guide/riding-screens.md:124
+msgid "On a phone"
+msgstr "Auf dem Handy"
+
+#: docs/guide/riding-screens.md:127
+msgid ""
+"The whole map has no warnings for coolant and engine; they are on the pages of Home. If you want the map alone in "
+"portrait, switch the dashboard off under **Settings › Dashboard**; that also applies in landscape."
+msgstr ""
+"Die ganze Karte zeigt keine Warnungen für Kühlwasser und Motor; die stehen auf den Seiten von Home. Willst du im "
+"Hochformat nur die Karte, schalte das Dashboard unter **Settings › Dashboard** aus; das gilt dann auch im Querformat."
+
+#: docs/guide/riding-screens.md:129
+msgid "Apps dashboard"
+msgstr "Apps-Dashboard"
+
+#: docs/guide/riding-screens.md:131
+msgid ""
+"A second dashboard for the stop or the ride to the trail: the map, your favourite apps and one widget – without the "
+"speed, fuel and rev panels. “Home” in the button bar switches between the two dashboards. If you don’t need it, "
+"switch it off under **Settings › Dashboard › Apps dashboard**. In portrait it is one of the [pages of Home"
+"](#dashboard-in-portrait)."
+msgstr ""
+"Ein zweites Dashboard für die Pause oder die Anfahrt: die Karte, deine Lieblings-Apps und ein Widget, ohne Tempo, "
+"Tank und Drehzahl. „Home“ in der Knopfleiste wechselt zwischen den beiden Dashboards. Brauchst du es nicht, schalte "
+"es unter **Settings › Dashboard › Apps dashboard** aus. Im Hochformat ist es eine der [Seiten von Home](#dashboard-"
+"in-portrait)."
+
+#: docs/guide/riding-screens.md:133
+msgid "Apps dashboard with map, favourite apps and a widget"
+msgstr "Apps-Dashboard"
+
+#: docs/guide/riding-screens.md:136
+msgid "Apps dashboard before apps and a widget are chosen"
+msgstr "Apps-Dashboard"
+
+#: docs/guide/riding-screens.md:139
+msgid "**Apps:** tap an app to open it; “Add” adds an app to your favourites."
+msgstr "**Apps:** Tippe auf eine App, um sie zu öffnen; „Add“ fügt eine App zu deinen Favoriten hinzu."
+
+#: docs/guide/riding-screens.md:140
+msgid "**Widget:** “Choose widget” places one Android widget, for example weather, a music player or a messenger."
+msgstr "**Widget:** „Choose widget“ legt ein Android-Widget ab, zum Beispiel Wetter, einen Musikplayer oder einen Messenger."
+
+#: docs/guide/riding-screens.md:141
+msgid ""
+"**Backup:** the favourite apps are part of the settings backup; after a new installation the widget has to be chosen "
+"again."
+msgstr ""
+"**Sicherung:** Die Lieblings-Apps sind in der Sicherung der Einstellungen; das Widget musst du nach einer "
+"Neuinstallation neu wählen."
+
+#: docs/guide/riding-screens.md:143
+msgid "Screen orientation"
+msgstr "Ausrichtung des Bildschirms"
+
+#: docs/guide/riding-screens.md:145
+msgid ""
+"Landscape is the standard. The screen does not turn by itself, so the picture stays steady on the bike. Change it "
+"under **Settings › Dashboard › Screen orientation**:"
+msgstr ""
+"Querformat ist der Standard. Der Bildschirm dreht sich nicht von selbst, damit das Bild am Motorrad ruhig bleibt. "
+"Ändern kannst du das unter **Settings › Dashboard › Screen orientation**:"
+
+#: docs/guide/riding-screens.md:147
+msgid "**Landscape (default) or Portrait:** holds the screen in that orientation."
+msgstr "**Landscape (Standard) oder Portrait:** hält den Bildschirm im Quer- oder Hochformat."
+
+#: docs/guide/riding-screens.md:148
+msgid "**Auto:** follows the device, in all four directions."
+msgstr "**Auto:** folgt dem Gerät, in alle vier Richtungen."
+
+#: docs/guide/riding-screens.md:149
+msgid ""
+"**Turn by 180°:** turns the held orientation upside down, for a device mounted the other way round. Tap it again to "
+"turn back."
+msgstr ""
+"**Turn by 180°:** stellt die gehaltene Ausrichtung auf den Kopf, für ein andersherum montiertes Gerät. Noch ein Tipp "
+"dreht zurück."
+
+#: docs/guide/riding-screens.md:151
+msgid ""
+"Some navigation tablets, for example the DMD Nor7, do not let an app turn the screen. Northstar notices this after a "
+"few seconds, goes back to **Auto** and says so in the settings. From then on it leaves out **Turn by 180°**, which "
+"has no effect there. The rotation setting of the device itself may still turn the screen: switch on auto-rotate on "
+"the device, hold it the new way, then switch auto-rotate off again so that it does not turn on the way."
+msgstr ""
+"Manche Navi-Tablets, zum Beispiel das DMD Nor7, lassen eine App den Bildschirm nicht drehen. Northstar merkt das nach"
+" ein paar Sekunden, geht auf **Auto** zurück und sagt es in den Einstellungen. Von da an fehlt dort **Turn by 180°**,"
+" weil es nichts bewirkt. Die Dreh-Einstellung des Geräts kann den Bildschirm trotzdem drehen: Schalte am Gerät das "
+"automatische Drehen ein, halte es in die neue Richtung und schalte es wieder aus, damit es sich unterwegs nicht "
+"dreht."
+
+#: docs/guide/riding-screens.md:153
+msgid "What the dashboard looks like upright is described under [Dashboard in portrait](#dashboard-in-portrait)."
+msgstr "Wie das Dashboard hochkant aussieht, steht unter [Dashboard im Hochformat](#dashboard-in-portrait)."
+

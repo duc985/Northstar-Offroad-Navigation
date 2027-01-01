@@ -28,7 +28,7 @@ adb root >/dev/null; adb wait-for-device
 adb uninstall $APP >/dev/null 2>&1 || true
 adb install -t app/build/outputs/apk/debug/app-debug.apk
 adb install -t -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS BLUETOOTH_CONNECT BLUETOOTH_SCAN; do adb shell pm grant $APP android.permission.$p || true; done
+for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS BLUETOOTH_CONNECT BLUETOOTH_SCAN BLUETOOTH_ADVERTISE; do adb shell pm grant $APP android.permission.$p || true; done
 adb shell appops set $APP android:mock_location allow
 
 # The same look every time: 7" tablet in landscape, late morning in Wales, metric, no animations
@@ -43,12 +43,18 @@ adb shell svc power stayon true
 adb shell settings put secure immersive_mode_confirmations confirmed
 
 # Map and terrain, in the folders the app itself uses
-adb shell mkdir -p $FILES/maps $FILES/dem
-adb push "$MAP" "$FILES/maps/UK-Wales_oam.osm.map" >/dev/null
+# (a fresh emulator now and then loses its shared storage for a moment: "connection abort", "failed to read copy response")
+again() { for try in 1 2 3 4 5 6; do "$@" && return 0; echo "Again: $*"; sleep 10; done; return 1; }
+again adb shell mkdir -p $FILES/maps $FILES/dem $FILES/brouter
+again adb push "$MAP" "$FILES/maps/UK-Wales_oam.osm.map" >/dev/null
+# Routing file beside the map, so that the workflow keeps it too (140 MB, brouter.de is run on donations)
+SEGMENT=$(dirname "$MAP")/W5_N50.rd5
+[ -s "$SEGMENT" ] || { curl -fsSL --retry 3 -o "$SEGMENT.part" https://brouter.de/brouter/segments4/W5_N50.rd5 && mv "$SEGMENT.part" "$SEGMENT"; }
+again adb push "$SEGMENT" "$FILES/brouter/W5_N50.rd5" >/dev/null
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 for t in N52W004 N52W005; do
   curl -fsSL --retry 3 "$TERRAIN/${t:0:3}/$t.hgt.gz" | gunzip > "$TMP/$t.hgt"
-  adb push "$TMP/$t.hgt" "$FILES/dem/$t.hgt" >/dev/null
+  again adb push "$TMP/$t.hgt" "$FILES/dem/$t.hgt" >/dev/null
 done
 # Written by the shell: hand them to the app
 OWNER=$(adb shell stat -c %u /data/data/$APP | tr -d '\r')

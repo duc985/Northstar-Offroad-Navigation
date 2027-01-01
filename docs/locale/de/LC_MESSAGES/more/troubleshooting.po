@@ -1,0 +1,458 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/more/troubleshooting.md:1
+msgid "When something does not work"
+msgstr "Wenn etwas nicht geht"
+
+#: docs/more/troubleshooting.md:3
+msgid "Look for what you see. If it is not here, ask in the forum."
+msgstr "Such nach dem, was du siehst. Steht es nicht hier, frag im Forum."
+
+#: docs/more/troubleshooting.md:6
+msgid "Support"
+msgstr "Support"
+
+#: docs/more/troubleshooting.md:8
+msgid "Northstar support: www.koveforum.de"
+msgstr "Northstar-Support: www.koveforum.de"
+
+#: docs/more/troubleshooting.md:11
+msgid ""
+"Questions, problems and ideas about Northstar belong in the section “Support & Anregungen” of the forum: "
+"[www.koveforum.de](https://www.koveforum.de/f36281-Support-Anregungen.html). You can read it without an account; to "
+"write, you need to register. Say which version of Northstar you use, which device you have and what you see on the "
+"screen."
+msgstr ""
+"Fragen, Probleme und Ideen zu Northstar gehören in den Bereich „Support & Anregungen“ im Forum: "
+"[www.koveforum.de](https://www.koveforum.de/f36281-Support-Anregungen.html). Lesen kannst du dort ohne Anmeldung, zum"
+" Schreiben musst du dich registrieren. Schreib dazu, welche Version von Northstar du nutzt, welches Gerät du hast und"
+" was du auf dem Bildschirm siehst."
+
+#: docs/more/troubleshooting.md:14
+msgid ""
+"If you have a GitHub account, you can also report a bug with the [form on GitHub](https://github.com/duc985"
+"/northstar-releases/issues/new?template=bug_report.yml). GPX tracks and debug logs contain the places you rode, so do"
+" not post them in public."
+msgstr ""
+"Mit einem GitHub-Konto kannst du einen Fehler auch über das [Formular auf GitHub](https://github.com/duc985"
+"/northstar-releases/issues/new?template=bug_report.yml) melden. GPX-Tracks und Debug-Logs enthalten die Orte, an "
+"denen du gefahren bist, also stell sie nicht öffentlich ein."
+
+#: docs/more/troubleshooting.md:16
+msgid "Dashboard and screen"
+msgstr "Dashboard und Bildschirm"
+
+#: docs/more/troubleshooting.md:18 docs/more/troubleshooting.md:28 docs/more/troubleshooting.md:37
+#: docs/more/troubleshooting.md:49 docs/more/troubleshooting.md:61 docs/more/troubleshooting.md:71
+#: docs/more/troubleshooting.md:80 docs/more/troubleshooting.md:88
+msgid "What you see"
+msgstr "Was du siehst"
+
+#: docs/more/troubleshooting.md:18 docs/more/troubleshooting.md:28 docs/more/troubleshooting.md:37
+#: docs/more/troubleshooting.md:49 docs/more/troubleshooting.md:61 docs/more/troubleshooting.md:71
+#: docs/more/troubleshooting.md:80 docs/more/troubleshooting.md:88
+msgid "What helps"
+msgstr "Was hilft"
+
+#: docs/more/troubleshooting.md:20
+msgid "The dashboard is missing in landscape"
+msgstr "Im Querformat fehlt das Dashboard"
+
+#: docs/more/troubleshooting.md:20
+msgid ""
+"It needs a screen of about 7 inches or more. On a 7-inch tablet choose a smaller display size in the Android "
+"settings. On a phone turn the screen to portrait"
+msgstr ""
+"Es braucht einen Bildschirm ab etwa 7 Zoll. Wähle auf einem 7-Zoll-Tablet in den Android-Einstellungen eine kleinere "
+"Anzeigegröße. Stell auf einem Handy den Bildschirm auf Hochformat"
+
+#: docs/more/troubleshooting.md:21
+msgid "Only the map, no buttons"
+msgstr "Nur die Karte, keine Knöpfe"
+
+#: docs/more/troubleshooting.md:21
+msgid "The dashboard is switched off. Tap the map, then **Back to dashboard**"
+msgstr "Das Dashboard ist ausgeschaltet. Tippe auf die Karte und dann auf **Back to dashboard**"
+
+#: docs/more/troubleshooting.md:22
+msgid "The screen does not turn"
+msgstr "Der Bildschirm dreht sich nicht"
+
+#: docs/more/troubleshooting.md:22
+msgid ""
+"That is intended: landscape is the standard. Change it under **Settings › Dashboard › Screen orientation**, see "
+"[Screen orientation](../guide/riding-screens.md#screen-orientation)"
+msgstr ""
+"Das ist Absicht: Querformat ist der Standard. Ändere es unter **Settings › Dashboard › Screen orientation**, siehe "
+"[Ausrichtung des Bildschirms](../guide/riding-screens.md#screen-orientation)"
+
+#: docs/more/troubleshooting.md:23
+msgid "No rev bar, no coolant, no battery voltage"
+msgstr "Keine Drehzahl, kein Kühlwasser, keine Batteriespannung"
+
+#: docs/more/troubleshooting.md:23
+msgid "They are there only with engine data. Switch on **OBD2 adapter** or **WunderLINQ (BMW)** under **Settings › OBD2**"
+msgstr "Die gibt es nur mit Motordaten. Schalte **OBD2 adapter** oder **WunderLINQ (BMW)** unter **Settings › OBD2** ein"
+
+#: docs/more/troubleshooting.md:24
+msgid "The map jumps back to your position"
+msgstr "Die Karte springt zu deiner Position zurück"
+
+#: docs/more/troubleshooting.md:24
+msgid "After moving the map by hand it returns by itself. Choose the time under **Settings › Map › Crosshair off after**"
+msgstr "Von Hand verschoben kehrt sie von selbst zurück. Die Zeit wählst du unter **Settings › Map › Crosshair off after**"
+
+#: docs/more/troubleshooting.md:26
+msgid "Position"
+msgstr "Position"
+
+#: docs/more/troubleshooting.md:30
+msgid "“Waiting for GPS”"
+msgstr "„Waiting for GPS“"
+
+#: docs/more/troubleshooting.md:30
+msgid "Go where the device sees the sky. The first position can take a while"
+msgstr "Geh dorthin, wo das Gerät den Himmel sieht. Die erste Position kann eine Weile dauern"
+
+#: docs/more/troubleshooting.md:31
+msgid "Still no position"
+msgstr "Immer noch keine Position"
+
+#: docs/more/troubleshooting.md:31
+msgid "Check that location is switched on in the Android settings, and that Northstar is allowed to use the precise location"
+msgstr "Prüfe, ob der Standort in den Android-Einstellungen an ist und Northstar den genauen Standort benutzen darf"
+
+#: docs/more/troubleshooting.md:32
+msgid "“GPS: location off – tap”"
+msgstr "„GPS: location off – tap“"
+
+#: docs/more/troubleshooting.md:32
+msgid "Location is switched off in Android. Tap the message and switch it on; the position then comes by itself"
+msgstr ""
+"Der Standort ist in Android ausgeschaltet. Tippe auf die Meldung und schalte ihn ein; die Position kommt dann von "
+"selbst"
+
+#: docs/more/troubleshooting.md:33
+msgid "No elevation at the start"
+msgstr "Am Anfang keine Höhe"
+
+#: docs/more/troubleshooting.md:33
+msgid "Northstar holds back implausible values for the first moments. Wait a little"
+msgstr "Northstar hält in den ersten Momenten unglaubwürdige Werte zurück. Warte kurz"
+
+#: docs/more/troubleshooting.md:35
+msgid "Tracks and maps"
+msgstr "Tracks und Karten"
+
+#: docs/more/troubleshooting.md:39
+msgid "No surface, no fuel stations in the track info"
+msgstr "Kein Untergrund, keine Tankstellen in der Track-Info"
+
+#: docs/more/troubleshooting.md:39
+msgid "These come from the installed map. Download the map of the area"
+msgstr "Die kommen aus der installierten Karte. Lade die Karte der Gegend"
+
+#: docs/more/troubleshooting.md:40
+msgid "No climb and no elevation profile"
+msgstr "Kein Anstieg und kein Höhenprofil"
+
+#: docs/more/troubleshooting.md:40
+msgid "Download the elevation data, see [Installed maps and terrain](../guide/maps.md#installed-maps-and-terrain)"
+msgstr "Lade die Höhendaten, siehe [Installierte Karten und Höhendaten](../guide/maps.md#installed-maps-and-terrain)"
+
+#: docs/more/troubleshooting.md:41
+msgid "“No access to the sync folder any more”"
+msgstr "„No access to the sync folder any more“"
+
+#: docs/more/troubleshooting.md:41
+msgid "Tap the message on the GPX page and choose the folder again"
+msgstr "Tippe auf die Meldung auf der GPX-Seite und wähle den Ordner neu"
+
+#: docs/more/troubleshooting.md:42
+msgid "“Settings are not backed up”"
+msgstr "„Settings are not backed up“"
+
+#: docs/more/troubleshooting.md:42
+msgid "No sync folder is chosen, or it can't be found. Choose it on the GPX page"
+msgstr "Es ist kein Sync-Ordner gewählt, oder er ist nicht zu finden. Wähle ihn auf der GPX-Seite"
+
+#: docs/more/troubleshooting.md:43
+msgid "Settings are gone after a new installation"
+msgstr "Nach einer Neuinstallation sind die Einstellungen weg"
+
+#: docs/more/troubleshooting.md:43
+msgid "Choose the same sync folder again, see [Your settings are kept](../guide/settings.md#your-settings-are-kept)"
+msgstr ""
+"Wähle wieder denselben Sync-Ordner, siehe [Deine Einstellungen bleiben erhalten](../guide/settings.md#your-settings-"
+"are-kept)"
+
+#: docs/more/troubleshooting.md:44
+msgid "A GPX file does not open with Northstar"
+msgstr "Eine GPX-Datei öffnet sich nicht mit Northstar"
+
+#: docs/more/troubleshooting.md:44
+msgid "Use “Share” instead of “Open” and choose Northstar"
+msgstr "Nimm „Teilen“ statt „Öffnen“ und wähle Northstar"
+
+#: docs/more/troubleshooting.md:45
+msgid "A deleted track is back"
+msgstr "Ein gelöschter Track ist wieder da"
+
+#: docs/more/troubleshooting.md:45
+msgid "Deleting does not touch the file in the sync folder. If that file changes, its tracks come back"
+msgstr "Das Löschen ändert die Datei im Sync-Ordner nicht. Ändert sich diese Datei, kommen ihre Tracks zurück"
+
+#: docs/more/troubleshooting.md:47
+msgid "Navigation"
+msgstr "Navigation"
+
+#: docs/more/troubleshooting.md:51
+msgid "**Offline** is missing on the destination card"
+msgstr "**Offline** fehlt auf der Zielkarte"
+
+#: docs/more/troubleshooting.md:51
+msgid "Routing files are missing. Tap **Download routing files**"
+msgstr "Routing-Dateien fehlen. Tippe auf **Download routing files**"
+
+#: docs/more/troubleshooting.md:52
+msgid "“Destination too far for offline routing”"
+msgstr "„Destination too far for offline routing“"
+
+#: docs/more/troubleshooting.md:52
+msgid "Use **Online**, or choose a destination closer by"
+msgstr "Nimm **Online** oder wähle ein näheres Ziel"
+
+#: docs/more/troubleshooting.md:53
+msgid "“destination is cut off from your position”, “no road near …”"
+msgstr "„destination is cut off from your position“, „no road near …“"
+
+#: docs/more/troubleshooting.md:53
+msgid "Try the other profile, Road or Offroad"
+msgstr "Probiere das andere Profil, Road oder Offroad"
+
+#: docs/more/troubleshooting.md:54
+msgid "A roundabout has no number"
+msgstr "Ein Kreisverkehr hat keine Zahl"
+
+#: docs/more/troubleshooting.md:54
+msgid "Northstar could not count the exits reliably. Count them yourself"
+msgstr "Northstar konnte die Ausfahrten nicht sicher zählen. Zähle selbst"
+
+#: docs/more/troubleshooting.md:55
+msgid "“No second route here that is really different.”"
+msgstr "„No second route here that is really different.“"
+
+#: docs/more/troubleshooting.md:55
+msgid "The router knows no other sensible way"
+msgstr "Der Router kennt keinen anderen sinnvollen Weg"
+
+#: docs/more/troubleshooting.md:56
+msgid "**Online** does not work"
+msgstr "**Online** geht nicht"
+
+#: docs/more/troubleshooting.md:56
+msgid ""
+"It needs internet, the [Online routing](../guide/functions.md#modules) function switched on and your own GraphHopper "
+"key"
+msgstr ""
+"Es braucht Internet, die eingeschaltete Funktion [Online routing](../guide/functions.md#modules) und deinen eigenen "
+"GraphHopper-Schlüssel"
+
+#: docs/more/troubleshooting.md:57
+msgid "“needs a paid plan”"
+msgstr "„needs a paid plan“"
+
+#: docs/more/troubleshooting.md:57
+msgid "With a free GraphHopper key “Avoid” and “Road blocked” only work offline. Switch them off or use **Offline**"
+msgstr ""
+"Mit einem kostenlosen GraphHopper-Schlüssel gehen „Avoid“ und „Road blocked“ nur offline. Schalte sie aus oder nimm "
+"**Offline**"
+
+#: docs/more/troubleshooting.md:59
+msgid "Remote Controller"
+msgstr "Remote Controller"
+
+#: docs/more/troubleshooting.md:63
+msgid "No button does anything"
+msgstr "Keine Taste tut etwas"
+
+#: docs/more/troubleshooting.md:63
+msgid ""
+"Switch on **Handlebar remote** under **Settings › Remote**. With Bluetooth, pair the remote in the Android settings "
+"first"
+msgstr ""
+"Schalte **Handlebar remote** unter **Settings › Remote** ein. Bei Bluetooth kopple die Fernbedienung zuerst in den "
+"Android-Einstellungen"
+
+#: docs/more/troubleshooting.md:64
+msgid "The remote is on, still nothing happens"
+msgstr "Die Fernbedienung ist an, trotzdem passiert nichts"
+
+#: docs/more/troubleshooting.md:64
+msgid ""
+"Open **Settings › Remote** and press a button. The key monitor at the bottom lists what arrives. If nothing appears, "
+"the remote is not connected"
+msgstr ""
+"Öffne **Settings › Remote** und drücke eine Taste. Der Key monitor unten listet auf, was ankommt. Erscheint nichts, "
+"ist die Fernbedienung nicht verbunden"
+
+#: docs/more/troubleshooting.md:65
+msgid "The monitor says “not used”"
+msgstr "Im Key monitor steht „not used“"
+
+#: docs/more/troubleshooting.md:65
+msgid "That button has no function yet: [teach it](../guide/devices.md#another-remote)"
+msgstr "Diese Taste hat noch keine Funktion: [lerne sie an](../guide/devices.md#another-remote)"
+
+#: docs/more/troubleshooting.md:66
+msgid "The DMD Remote 2 stopped working"
+msgstr "Die DMD Remote 2 geht nicht mehr"
+
+#: docs/more/troubleshooting.md:66
+msgid "Is **BMW Wonder Wheel** switched on? Then every other remote is off, the DMD cable too"
+msgstr "Ist **BMW Wonder Wheel** eingeschaltet? Dann sind alle anderen Fernbedienungen aus, auch das DMD-Kabel"
+
+#: docs/more/troubleshooting.md:67
+msgid "The wheel does nothing"
+msgstr "Das Rad tut nichts"
+
+#: docs/more/troubleshooting.md:67
+msgid "In the WunderLINQ app choose the mode “Default”, not “Media” or “Direct”"
+msgstr "Wähle in der WunderLINQ-App den Modus „Default“, nicht „Media“ oder „Direct“"
+
+#: docs/more/troubleshooting.md:69
+msgid "Action camera"
+msgstr "Action-Kamera"
+
+#: docs/more/troubleshooting.md:73
+msgid "The camera is not found"
+msgstr "Die Kamera wird nicht gefunden"
+
+#: docs/more/troubleshooting.md:73
+msgid "Switch it on and close the Insta360 or GoPro app on every phone nearby. A GoPro must be in pairing mode the first time"
+msgstr ""
+"Schalte sie ein und schließe die Insta360- oder GoPro-App auf jedem Handy in der Nähe. Eine GoPro muss beim ersten "
+"Mal im Kopplungsmodus sein"
+
+#: docs/more/troubleshooting.md:74
+msgid "“not reachable”"
+msgstr "„not reachable“"
+
+#: docs/more/troubleshooting.md:74
+msgid "The camera is off, too far away or its battery is empty. With an Insta360 check **Bluetooth Wakeup**"
+msgstr "Die Kamera ist aus, zu weit weg, oder ihr Akku ist leer. Prüfe bei einer Insta360 **Bluetooth Wakeup**"
+
+#: docs/more/troubleshooting.md:75
+msgid "The tile is gone"
+msgstr "Die Kachel ist weg"
+
+#: docs/more/troubleshooting.md:75
+msgid "The last start did not find the camera. Tap **Show** under **Settings › Camera**"
+msgstr "Der letzte Start hat die Kamera nicht gefunden. Tippe auf **Show** unter **Settings › Camera**"
+
+#: docs/more/troubleshooting.md:76
+msgid "“restart camera”"
+msgstr "„restart camera“"
+
+#: docs/more/troubleshooting.md:76
+msgid "Switch the camera off and on again"
+msgstr "Schalte die Kamera aus und wieder ein"
+
+#: docs/more/troubleshooting.md:78
+msgid "iPhone"
+msgstr "iPhone"
+
+#: docs/more/troubleshooting.md:82
+msgid "“Connected”, but no messages"
+msgstr "„Connected“, aber keine Nachrichten"
+
+#: docs/more/troubleshooting.md:82
+msgid "On the iPhone open **Settings › Bluetooth**, tap ⓘ next to this device and switch on **Share System Notifications**"
+msgstr ""
+"Öffne auf dem iPhone **Einstellungen › Bluetooth**, tippe neben diesem Gerät auf ⓘ und schalte **Systemmitteilungen "
+"teilen** (Share System Notifications) ein"
+
+#: docs/more/troubleshooting.md:83
+msgid "One app is missing"
+msgstr "Eine App fehlt"
+
+#: docs/more/troubleshooting.md:83
+msgid "It is listed once it has sent something. Switch it on under **Settings › iPhone**"
+msgstr "Sie steht in der Liste, sobald sie etwas gesendet hat. Schalte sie unter **Settings › iPhone** ein"
+
+#: docs/more/troubleshooting.md:84
+msgid "“Not paired any more”"
+msgstr "„Not paired any more“"
+
+#: docs/more/troubleshooting.md:84
+msgid "Remove the iPhone under **Settings › iPhone** and connect it again"
+msgstr "Entferne das iPhone unter **Settings › iPhone** und verbinde es neu"
+
+#: docs/more/troubleshooting.md:86
+msgid "Engine data"
+msgstr "Motordaten"
+
+#: docs/more/troubleshooting.md:90
+msgid "“Searching …” does not end"
+msgstr "„Searching …“ hört nicht auf"
+
+#: docs/more/troubleshooting.md:90
+msgid "Switch the ignition on, and pair the adapter in the Bluetooth settings of the device (PIN usually 1234 or 0000)"
+msgstr "Schalte die Zündung ein und kopple den Adapter in den Bluetooth-Einstellungen des Geräts (PIN meistens 1234 oder 0000)"
+
+#: docs/more/troubleshooting.md:91
+msgid "The adapter is paired but not found"
+msgstr "Der Adapter ist gekoppelt, wird aber nicht gefunden"
+
+#: docs/more/troubleshooting.md:91
+msgid "Choose it by hand under **Settings › OBD2 › Adapter**. “Automatic” only tries adapters with a typical name"
+msgstr "Wähle ihn von Hand unter **Settings › OBD2 › Adapter**. „Automatic“ probiert nur Adapter mit einem typischen Namen"
+
+#: docs/more/troubleshooting.md:92
+msgid "The adapter never connects"
+msgstr "Der Adapter verbindet sich nie"
+
+#: docs/more/troubleshooting.md:92
+msgid "Adapters with Wi-Fi or only Bluetooth LE do not work. It has to be classic Bluetooth and ELM327-compatible"
+msgstr "Adapter mit WLAN oder nur Bluetooth LE gehen nicht. Er muss klassisches Bluetooth haben und ELM327-kompatibel sein"
+
+#: docs/more/troubleshooting.md:93
+msgid "No fault codes"
+msgstr "Keine Fehlercodes"
+
+#: docs/more/troubleshooting.md:93
+msgid "Northstar reads them after the engine has run for two minutes. With the WunderLINQ as the source there are none"
+msgstr "Northstar liest sie, wenn der Motor zwei Minuten gelaufen ist. Mit der WunderLINQ als Quelle gibt es keine"
+
+#: docs/more/troubleshooting.md:95
+msgid "Northstar crashed"
+msgstr "Northstar ist abgestürzt"
+
+#: docs/more/troubleshooting.md:97
+msgid ""
+"After the next start Northstar offers a report, see [](crash-reports.md). What is known not to be perfect yet is "
+"listed under [](limitations.md)."
+msgstr ""
+"Nach dem nächsten Start bietet Northstar einen Bericht an, siehe [](crash-reports.md). Was bekanntermaßen noch nicht "
+"perfekt ist, steht unter [](limitations.md)."
+

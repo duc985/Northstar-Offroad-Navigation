@@ -9,18 +9,18 @@ Northstar is a navigator for riding off-road: it shows offline maps, follows you
 
 <b>Following a track</b>
 <ul>
-<li>Next curve, distance left, climb ahead, gates, barriers and fords</li>
+<li>Next two curves, roundabouts with their exit, distance left, climb ahead, gates, barriers and fords</li>
 <li>Warning when you leave the track, and the way back to it</li>
 <li>Paved and unpaved distance left, arrival estimated from your own pace</li>
 <li>Next fuel station on the track and the nearest one around you, tank level and range</li>
-<li>GPX and ZIP import, reverse direction, stages of a trip in folders</li>
+<li>GPX and ZIP import, sharing tracks, reverse direction, stages of a trip in folders</li>
 </ul>
 
 <b>On the motorcycle</b>
 <ul>
 <li>Dashboard for 7-inch tablets, in portrait for phones too, with speed, fuel and engine values from an OBD2 adapter</li>
 <li>Portrait and landscape, night map, high contrast</li>
-<li>Works with handlebar remotes</li>
+<li>Works with handlebar remotes and the BMW Wonder Wheel (WunderLINQ)</li>
 </ul>
 
 <b>Optional modules, all off by default</b>
@@ -28,6 +28,8 @@ Northstar is a navigator for riding off-road: it shows offline maps, follows you
 <li>Record rides as GPX</li>
 <li>Offline routing with the built-in BRouter engine, or online routing with GraphHopper and your own API key</li>
 <li>Group rides over LoRa with a Meshtastic node, without mobile network</li>
+<li>Start and stop Insta360 and GoPro cameras over Bluetooth</li>
+<li>Messages and calls of an iPhone on the map, over Bluetooth</li>
 <li>Overlays for UK byways and US public lands</li>
 </ul>
 

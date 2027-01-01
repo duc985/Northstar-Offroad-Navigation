@@ -1,0 +1,103 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/start/installation.md:1
+msgid "Installing and updating"
+msgstr "Installieren und aktualisieren"
+
+#: docs/start/installation.md:3
+msgid "Northstar is not in the Google Play Store and does not need it. There are two ways to install it."
+msgstr "Northstar ist nicht im Google Play Store und braucht ihn nicht. Es gibt zwei Wege, es zu installieren."
+
+#: docs/start/installation.md:5
+msgid ""
+"**With Obtainium** (recommended): the free app installs Northstar and tells you about updates. In the long run "
+"F-Droid or the Play Store will probably take its place; until then Obtainium is the easiest way to stay up to date."
+msgstr ""
+"**Mit Obtainium** (empfohlen): Die kostenlose App installiert Northstar und meldet Updates. Auf lange Sicht wird "
+"wahrscheinlich F-Droid oder der Play Store ihren Platz einnehmen; bis dahin ist Obtainium der einfachste Weg, aktuell"
+" zu bleiben."
+
+#: docs/start/installation.md:7
+msgid "Install Obtainium."
+msgstr "Installiere Obtainium."
+
+#: docs/start/installation.md:8
+msgid "In Obtainium tap “Add app” and paste `https://github.com/duc985/northstar-releases`."
+msgstr "Tippe in Obtainium auf „App hinzufügen“ und füge `https://github.com/duc985/northstar-releases` ein."
+
+#: docs/start/installation.md:9
+msgid "Tap “Install”. Obtainium checks for new versions from then on."
+msgstr "Tippe auf „Installieren“. Von da an sucht Obtainium nach neuen Versionen."
+
+#: docs/start/installation.md:11
+msgid "**By hand:**"
+msgstr "**Von Hand:**"
+
+#: docs/start/installation.md:13
+msgid ""
+"Open the [releases on GitHub](https://github.com/duc985/northstar-releases/releases) on the device and download the "
+"newest `Northstar-….apk`."
+msgstr ""
+"Öffne die [Releases auf GitHub](https://github.com/duc985/northstar-releases/releases) auf dem Gerät und lade die "
+"neueste `Northstar-….apk` herunter."
+
+#: docs/start/installation.md:14
+msgid "Open the downloaded file and tap “Install”."
+msgstr "Öffne die heruntergeladene Datei und tippe auf „Installieren“."
+
+#: docs/start/installation.md:16
+msgid "Android asks for a permission"
+msgstr "Android fragt nach einer Erlaubnis"
+
+#: docs/start/installation.md:19
+msgid ""
+"Android does not let every app install others. The first time it says that the browser, the file app or Obtainium is "
+"not allowed to install unknown apps. Tap “Settings” in this message, switch on “Allow from this source” and go back. "
+"The words differ a little from device to device."
+msgstr ""
+"Android lässt nicht jede App andere installieren. Beim ersten Mal sagt es, dass der Browser, die Datei-App oder "
+"Obtainium keine unbekannten Apps installieren darf. Tippe in dieser Meldung auf „Einstellungen“, schalte „Dieser "
+"Quelle vertrauen“ ein und geh zurück. Der Wortlaut ist je nach Gerät etwas anders."
+
+#: docs/start/installation.md:22
+msgid ""
+"Updates install over the old version; your maps, tracks and settings are kept. If you uninstall Northstar, maps and "
+"tracks are deleted; your settings stay in the [sync folder](../guide/settings.md#your-settings-are-kept), if you "
+"chose one."
+msgstr ""
+"Updates werden über die alte Version installiert; Karten, Tracks und Einstellungen bleiben. Deinstallierst du "
+"Northstar, sind Karten und Tracks gelöscht; deine Einstellungen bleiben im [Sync-Ordner](../guide/settings.md#your-"
+"settings-are-kept), wenn du einen gewählt hast."
+
+#: docs/start/installation.md:25
+msgid "Coming from version 0.7.3 or older"
+msgstr "Umstieg von Version 0.7.3 oder älter"
+
+#: docs/start/installation.md:27
+msgid ""
+"You need a few extra steps once, because Android installs the newer versions as a second app: see [](moving-"
+"from-0-7-3.md). From 0.7.5 on it is a normal update."
+msgstr ""
+"Du brauchst einmal ein paar zusätzliche Schritte, weil Android die neueren Versionen als zweite App installiert: "
+"siehe [](moving-from-0-7-3.md). Ab 0.7.5 ist es ein normales Update."
+

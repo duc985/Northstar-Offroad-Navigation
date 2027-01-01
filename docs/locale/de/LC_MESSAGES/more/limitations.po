@@ -1,0 +1,94 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/more/limitations.md:1
+msgid "Known limitations"
+msgstr "Bekannte Grenzen"
+
+#: docs/more/limitations.md:3
+msgid "These apply to version {{ version }}."
+msgstr "Das gilt für Version {{ version }}."
+
+#: docs/more/limitations.md:5
+msgid "The group ride over LoRa has not been tested on a real ride yet."
+msgstr "Die Gruppenfahrt über LoRa ist noch nicht auf einer echten Fahrt getestet."
+
+#: docs/more/limitations.md:6
+msgid "US public lands and the USGS 3DEP elevation data have been tested in the emulator only, not yet on a ride."
+msgstr "US public lands und die Höhendaten USGS 3DEP sind nur im Emulator getestet, noch nicht auf einer Fahrt."
+
+#: docs/more/limitations.md:7
+msgid "UK byways have been tested in the emulator only, not yet on a ride."
+msgstr "UK byways sind nur im Emulator getestet, noch nicht auf einer Fahrt."
+
+#: docs/more/limitations.md:8
+msgid "The arrival estimated from your own pace has been tested on simulated rides only."
+msgstr "Die aus deinem eigenen Tempo geschätzte Ankunft ist nur auf simulierten Fahrten getestet."
+
+#: docs/more/limitations.md:9
+msgid "Camera control has been tried with an Insta360 Ace Pro 2 and a GoPro MAX only."
+msgstr "Die Kamerasteuerung ist nur mit einer Insta360 Ace Pro 2 und einer GoPro MAX ausprobiert."
+
+#: docs/more/limitations.md:10
+msgid "iPhone messages have been tried with one iPhone only."
+msgstr "iPhone-Nachrichten sind nur mit einem iPhone ausprobiert."
+
+#: docs/more/limitations.md:11
+msgid "The engine values from the WunderLINQ app have been tried with simulated data only."
+msgstr "Die Motorwerte aus der WunderLINQ-App sind nur mit simulierten Daten ausprobiert."
+
+#: docs/more/limitations.md:12
+msgid ""
+"The exit number of a roundabout is missing where the map and the track do not agree clearly, and at large or uneven "
+"roundabouts."
+msgstr ""
+"Die Ausfahrtnummer eines Kreisverkehrs fehlt, wo Karte und Track nicht eindeutig zusammenpassen, und bei großen oder "
+"ungleichmäßigen Kreisverkehren."
+
+#: docs/more/limitations.md:13
+msgid "“Avoid”, “Road blocked” and “Other route” have not been tried with online routing."
+msgstr "„Avoid“, „Road blocked“ und „Other route“ sind mit Online-Routing nicht ausprobiert."
+
+#: docs/more/limitations.md:14
+msgid "The distance under “Fuel nearby” is a straight line; the road there is usually longer."
+msgstr "Die Entfernung bei „Fuel nearby“ ist die Luftlinie; die Straße dorthin ist meistens länger."
+
+#: docs/more/limitations.md:15
+msgid "The search finds workshops only if they sell motorcycles or cars; the maps don't contain the others."
+msgstr "Die Suche findet Werkstätten nur, wenn sie Motorräder oder Autos verkaufen; die anderen stehen nicht in den Karten."
+
+#: docs/more/limitations.md:16
+msgid "Elevation values from GPS can be missing for the first moments after the start: Northstar holds back implausible ones."
+msgstr "Höhenwerte vom GPS können in den ersten Momenten nach dem Start fehlen: Northstar hält unglaubwürdige zurück."
+
+#: docs/more/limitations.md:18
+msgid ""
+"Northstar crashed? See [](crash-reports.md). Found something odd? Tell us in the [support "
+"forum](troubleshooting.md#support) or open an [issue on GitHub](https://github.com/duc985/northstar-"
+"releases/issues/new?template=bug_report.yml). GPX tracks and ride logs contain your positions, so do not post them in"
+" public."
+msgstr ""
+"Northstar ist abgestürzt? Siehe [](crash-reports.md). Etwas ist seltsam? Schreib es ins [Support-"
+"Forum](troubleshooting.md#support) oder eröffne ein [Issue auf GitHub](https://github.com/duc985/northstar-"
+"releases/issues/new?template=bug_report.yml). GPX-Tracks und Ride-Logs enthalten deine Positionen, also stell sie "
+"nicht öffentlich ein."
+

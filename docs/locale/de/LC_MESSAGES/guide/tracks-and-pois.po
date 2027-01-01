@@ -1,0 +1,437 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 20:31+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/guide/tracks-and-pois.md:1
+msgid "Tracks and POIs"
+msgstr "Tracks und POIs"
+
+#: docs/guide/tracks-and-pois.md:3 docs/guide/tracks-and-pois.md:10
+msgid "GPX page"
+msgstr "GPX-Seite"
+
+#: docs/guide/tracks-and-pois.md:5
+msgid "All tracks and POIs are managed here."
+msgstr "Hier verwaltest du alle Tracks und POIs."
+
+#: docs/guide/tracks-and-pois.md:7
+msgid "GPX page with tracks and POIs"
+msgstr "GPX-Seite mit Tracks und POIs"
+
+#: docs/guide/tracks-and-pois.md:13
+msgid ""
+"**+ Track:** adds GPX or ZIP files. You can also open or share a file from another app, see [Send and receive tracks"
+"](#send-and-receive-tracks)."
+msgstr ""
+"**+ Track:** fügt GPX- oder ZIP-Dateien hinzu. Du kannst eine Datei auch aus einer anderen App öffnen oder teilen, "
+"siehe [Tracks senden und empfangen](#send-and-receive-tracks)."
+
+#: docs/guide/tracks-and-pois.md:14
+msgid ""
+"**Sync folder:** keeps tracks, POIs and recordings in step with a folder on the device, for example one that a sync "
+"app such as Autosync connects to Google Drive. The round button with the two arrows at the top right syncs now; the "
+"first time it asks for the folder. The line below “GPX” shows the folder and the time of the last sync; tap it to "
+"choose another folder. Your tracks then stay in the list, and all recordings are copied to the new folder. A file "
+"with your settings is kept there too, see [Your settings are kept](settings.md#your-settings-are-kept). If something "
+"went wrong, a red line says what; tap it to choose the folder again."
+msgstr ""
+"**Sync-Ordner:** hält Tracks, POIs und Aufnahmen mit einem Ordner auf dem Gerät gleich, zum Beispiel einem, den eine "
+"Sync-App wie Autosync mit Google Drive verbindet. Der runde Knopf mit den zwei Pfeilen oben rechts gleicht jetzt ab; "
+"beim ersten Mal fragt er nach dem Ordner. Die Zeile unter „GPX“ zeigt den Ordner und den letzten Abgleich; tippe "
+"darauf, um einen anderen Ordner zu wählen. Deine Tracks bleiben dann in der Liste, und alle Aufnahmen werden in den "
+"neuen Ordner kopiert. Auch eine Datei mit deinen Einstellungen liegt dort, siehe [Deine Einstellungen bleiben "
+"erhalten](settings.md#your-settings-are-kept). Ging etwas schief, sagt eine rote Zeile, was; tippe darauf, um den "
+"Ordner neu zu wählen."
+
+#: docs/guide/tracks-and-pois.md:15
+msgid ""
+"**Search:** the magnifier at the top right opens a text field for the names of the tracks. “✕” closes it. In "
+"landscape only the matching tracks are listed while the keyboard is open. Search and filter appear from six tracks "
+"on."
+msgstr ""
+"**Suche:** Die Lupe oben rechts öffnet ein Textfeld für die Namen der Tracks. „✕“ schließt es. Im Querformat stehen "
+"nur die passenden Tracks da, solange die Tastatur offen ist. Suche und Filter erscheinen ab sechs Tracks."
+
+#: docs/guide/tracks-and-pois.md:16
+msgid "**All, Shown, Hidden:** lists all tracks, only those shown on the map, or only the hidden ones."
+msgstr "**All, Shown, Hidden:** alle Tracks, nur die auf der Karte gezeigten oder nur die ausgeblendeten."
+
+#: docs/guide/tracks-and-pois.md:17
+msgid ""
+"**Subfolders:** files from subfolders of the sync folder (for example one folder per day of a tour) appear as groups "
+"with a folder symbol and the number of files and tracks or POIs. Groups start closed: “+” opens one, “−” closes it. "
+"The eye of a group shows or hides all its files on the map at once. Only one level of subfolders is read; folders "
+"inside a day folder are ignored. While you search, track groups with a match open by themselves. Files imported by "
+"hand are not in a group."
+msgstr ""
+"**Unterordner:** Dateien aus Unterordnern des Sync-Ordners (zum Beispiel ein Ordner pro Tag einer Tour) erscheinen "
+"als Gruppen mit einem Ordnersymbol und der Zahl der Dateien und Tracks oder POIs. Gruppen sind zuerst zu: „+“ öffnet "
+"eine, „−“ schließt sie. Das Auge einer Gruppe blendet alle ihre Dateien auf der Karte ein oder aus. Nur eine Ebene "
+"von Unterordnern wird gelesen; Ordner in einem Tagesordner werden übergangen. Beim Suchen öffnen sich Gruppen mit "
+"einem Treffer von selbst. Von Hand importierte Dateien sind in keiner Gruppe."
+
+#: docs/guide/tracks-and-pois.md:18
+msgid ""
+"**Sort:** the button with the two arrows on the right shows the order, by name or newest first; a tap changes it. On "
+"narrow phones it shows only the arrows. The name is the one stored in the GPX file, or else the file name; if the "
+"only track in a file is called something else, its name is shown below."
+msgstr ""
+"**Sortieren:** Der Knopf mit den zwei Pfeilen rechts zeigt die Reihenfolge, nach Name oder neueste zuerst; ein Tipp "
+"ändert sie. Auf schmalen Handys zeigt er nur die Pfeile. Der Name ist der aus der GPX-Datei, sonst der Dateiname; "
+"heißt der einzige Track einer Datei anders, steht sein Name darunter."
+
+#: docs/guide/tracks-and-pois.md:19
+msgid ""
+"**Bin:** deletes a track, a POI file or a single POI after a confirmation. A GPX file with both tracks and POIs is "
+"listed in both sections: the bin at the track deletes only its tracks, the bin at the POI file only its POIs. The "
+"question then says what stays. Neither changes the file in the sync folder; what you deleted comes back when that "
+"file changes there. Deleting a single POI does remove it from the file in the sync folder."
+msgstr ""
+"**Mülleimer:** löscht nach einer Rückfrage einen Track, eine POI-Datei oder einen einzelnen POI. Eine GPX-Datei mit "
+"Tracks und POIs steht in beiden Abschnitten: Der Mülleimer am Track löscht nur ihre Tracks, der an der POI-Datei nur "
+"ihre POIs. Die Rückfrage sagt dann, was bleibt. Beides ändert die Datei im Sync-Ordner nicht; das Gelöschte kommt "
+"zurück, wenn sich die Datei dort ändert. Löschst du einen einzelnen POI, verschwindet er dagegen auch aus der Datei "
+"im Sync-Ordner."
+
+#: docs/guide/tracks-and-pois.md:20
+msgid "**Eye:** shows or hides a track or POI on the map."
+msgstr "**Auge:** blendet einen Track oder POI auf der Karte ein oder aus."
+
+#: docs/guide/tracks-and-pois.md:21
+msgid "**Info (i):** opens the track information; at a POI it shows the address."
+msgstr "**Info (i):** öffnet die Track-Info; bei einem POI zeigt es die Adresse."
+
+#: docs/guide/tracks-and-pois.md:22
+msgid ""
+"**Start:** starts the track. For the followed track the button reads “Following”; tap it to reverse the direction or "
+"stop. Both ask first."
+msgstr ""
+"**Start:** startet den Track. Bei dem gefolgten Track steht „Following“ auf dem Knopf; tippe darauf, um die Richtung "
+"umzukehren oder zu beenden. Beides fragt zuerst nach."
+
+#: docs/guide/tracks-and-pois.md:23
+msgid "**+ POI:** adds a POI from the search."
+msgstr "**+ POI:** fügt einen POI aus der Suche hinzu."
+
+#: docs/guide/tracks-and-pois.md:24
+msgid "**Pencil:** edits the name and symbol of a POI."
+msgstr "**Stift:** ändert Name und Symbol eines POI."
+
+#: docs/guide/tracks-and-pois.md:26
+msgid "Question before a track is deleted"
+msgstr "Rückfrage, bevor ein Track gelöscht wird"
+
+#: docs/guide/tracks-and-pois.md:29
+msgid "Deleting a track asks for a confirmation"
+msgstr "Das Löschen eines Tracks fragt nach"
+
+#: docs/guide/tracks-and-pois.md:32
+msgid "GPX page with seven tracks, magnifier at the top right and the buttons All, Shown and Hidden"
+msgstr "GPX-Seite mit sieben Tracks, der Lupe oben rechts und den Knöpfen All, Shown und Hidden"
+
+#: docs/guide/tracks-and-pois.md:35
+msgid "From six tracks on: the magnifier at the top right, below it “All”, “Shown” and “Hidden”"
+msgstr "Ab sechs Tracks: oben rechts die Lupe, darunter „All“, „Shown“ und „Hidden“"
+
+#: docs/guide/tracks-and-pois.md:38
+msgid "Search field in place of the title, tracks with the word Elan below it"
+msgstr "Suchfeld anstelle des Titels, darunter Tracks mit dem Wort Elan"
+
+#: docs/guide/tracks-and-pois.md:41
+msgid "Search: the field takes the place of the title"
+msgstr "Suche: Das Feld steht anstelle des Titels"
+
+#: docs/guide/tracks-and-pois.md:44 docs/guide/tracks-and-pois.md:48
+msgid "Track information"
+msgstr "Track-Info"
+
+#: docs/guide/tracks-and-pois.md:46
+msgid "The info button analyzes the track using the installed maps and the elevation data."
+msgstr "Der Info-Knopf wertet den Track mit den installierten Karten und den Höhendaten aus."
+
+#: docs/guide/tracks-and-pois.md:51
+msgid "Surface, climb, fuel stations and riding time of a track"
+msgstr "Untergrund, Anstieg, Tankstellen und Fahrzeit eines Tracks"
+
+#: docs/guide/tracks-and-pois.md:54
+msgid ""
+"**Progress:** only for the track you are following: kilometers ridden and left, each for unpaved, paved and unknown "
+"surface, and the estimated arrival, see [](navigation.md)."
+msgstr ""
+"**Progress:** nur bei dem Track, dem du folgst: gefahrene und restliche Kilometer, jeweils für unbefestigt, Asphalt "
+"und unbekannt, und die geschätzte Ankunft, siehe [](navigation.md)."
+
+#: docs/guide/tracks-and-pois.md:55
+msgid ""
+"**Surface:** share of paved, gravel, unpaved and trail sections. Off the asphalt the colors are those of [Track by "
+"surface](settings.md#tracks) on the map."
+msgstr ""
+"**Surface:** Anteil von Asphalt, Schotter, unbefestigt und Pfad. Neben dem Asphalt sind die Farben dieselben wie bei "
+"[Track by surface](settings.md#tracks) auf der Karte."
+
+#: docs/guide/tracks-and-pois.md:56
+msgid ""
+"**Climb:** meters (or feet) up and down, and the highest point. For the followed track in your riding direction, also"
+" after \"Reverse\". It needs the elevation data, see [](maps.md)."
+msgstr ""
+"**Climb:** Meter (oder Fuß) bergauf und bergab und der höchste Punkt. Beim gefolgten Track in deiner Fahrtrichtung, "
+"auch nach „Reverse“. Dafür braucht es die Höhendaten, siehe [](maps.md)."
+
+#: docs/guide/tracks-and-pois.md:57
+msgid "**Fuel:** number of fuel stations within 5 km (3 mi) of the track."
+msgstr "**Fuel:** Zahl der Tankstellen bis 5 km (3 mi) neben dem Track."
+
+#: docs/guide/tracks-and-pois.md:58
+msgid "**Riding time:** rough estimate at 50 km/h on roads and 30 km/h off-road, without breaks."
+msgstr "**Riding time:** grobe Schätzung mit 50 km/h auf Straßen und 30 km/h offroad, ohne Pausen."
+
+#: docs/guide/tracks-and-pois.md:59
+msgid ""
+"**Color on the map:** gives this track its own color, which comes before the color in Settings › Tracks. It is kept "
+"after a restart and when you rename the track. “Auto” goes back to the color from the settings; if that is “Auto” "
+"too, the color stored in the GPX file is used, so tours that mark harder variants in red keep doing so. In a file "
+"with several tracks, each track has its own info button and color."
+msgstr ""
+"**Color on the map:** gibt diesem Track eine eigene Farbe, die vor der Farbe aus Settings › Tracks gilt. Sie bleibt "
+"nach einem Neustart und beim Umbenennen. „Auto“ geht zur Farbe aus den Einstellungen zurück; steht dort auch „Auto“, "
+"gilt die Farbe aus der GPX-Datei. Touren, die schwerere Varianten rot markieren, bleiben also so. Hat eine Datei "
+"mehrere Tracks, hat jeder seinen eigenen Info-Knopf und seine eigene Farbe."
+
+#: docs/guide/tracks-and-pois.md:60
+msgid "**Pencil:** renames the track."
+msgstr "**Stift:** benennt den Track um."
+
+#: docs/guide/tracks-and-pois.md:61
+msgid ""
+"**Share:** the button “Share GPX file” at the top hands the whole GPX file to another app or device, see [Send and "
+"receive tracks](#send-and-receive-tracks)."
+msgstr ""
+"**Teilen:** Der Knopf „Share GPX file“ oben gibt die ganze GPX-Datei an eine andere App oder ein anderes Gerät "
+"weiter, siehe [Tracks senden und empfangen](#send-and-receive-tracks)."
+
+#: docs/guide/tracks-and-pois.md:62
+msgid ""
+"**Show on map:** moves the map to the whole track, see [](map-view.md#tap-a-track-or-a-poi). A hidden track is made "
+"visible."
+msgstr ""
+"**Show on map:** zeigt den ganzen Track auf der Karte, siehe [](map-view.md#tap-a-track-or-a-poi). Ein ausgeblendeter"
+" Track wird dabei eingeblendet."
+
+#: docs/guide/tracks-and-pois.md:64
+msgid "Recordings"
+msgstr "Aufnahmen"
+
+#: docs/guide/tracks-and-pois.md:66
+msgid ""
+"Finished ride recordings are listed at the bottom of the GPX page, see [](functions.md). Tap one, or its info button,"
+" to see the figures of the ride."
+msgstr ""
+"Fertige Aufnahmen stehen unten auf der GPX-Seite, siehe [](functions.md). Tippe auf eine oder auf ihren Info-Knopf, "
+"um die Zahlen der Fahrt zu sehen."
+
+#: docs/guide/tracks-and-pois.md:68 docs/guide/tracks-and-pois.md:71
+msgid "Recordings at the end of the GPX page"
+msgstr "Aufnahmen am Ende der GPX-Seite"
+
+#: docs/guide/tracks-and-pois.md:74
+msgid "Figures of a recorded ride"
+msgstr "Zahlen einer aufgezeichneten Fahrt"
+
+#: docs/guide/tracks-and-pois.md:77
+msgid "Distance, riding time, speed and climb of a recorded ride"
+msgstr "Strecke, Fahrzeit, Tempo und Anstieg einer aufgezeichneten Fahrt"
+
+#: docs/guide/tracks-and-pois.md:81
+msgid "**Date and time:** the start and end of the ride."
+msgstr "**Datum und Zeit:** Anfang und Ende der Fahrt."
+
+#: docs/guide/tracks-and-pois.md:82
+msgid "**Distance:** the recorded way, and the number of waypoints."
+msgstr "**Distance:** der aufgezeichnete Weg und die Zahl der Wegpunkte."
+
+#: docs/guide/tracks-and-pois.md:83
+msgid "**Riding time:** the time on the move, with breaks and the total time below it. Stops and pauses count as breaks."
+msgstr "**Riding time:** die Zeit in Bewegung, darunter Pausen und Gesamtzeit. Halte und Unterbrechungen zählen als Pausen."
+
+#: docs/guide/tracks-and-pois.md:84
+msgid ""
+"**Average speed:** without breaks, and the top speed. Both are calculated from the recorded positions, so they can "
+"differ a little from the speedometer."
+msgstr ""
+"**Average speed:** ohne Pausen, dazu das höchste Tempo. Beide werden aus den aufgezeichneten Positionen berechnet und"
+" können deshalb etwas vom Tacho abweichen."
+
+#: docs/guide/tracks-and-pois.md:85
+msgid "**Climb:** meters (or feet) up and down, and the highest point, from the GPS heights."
+msgstr "**Climb:** Meter (oder Fuß) bergauf und bergab und der höchste Punkt, aus den GPS-Höhen."
+
+#: docs/guide/tracks-and-pois.md:86
+msgid "**Pencil:** renames the recording. Its cleaned copy and the copy in the sync folder get the new name too."
+msgstr "**Stift:** benennt die Aufnahme um. Auch ihre bereinigte Kopie und die Kopie im Sync-Ordner bekommen den neuen Namen."
+
+#: docs/guide/tracks-and-pois.md:87
+msgid "**Share:** “Share recording” hands the recording to another app or device."
+msgstr "**Teilen:** „Share recording“ gibt die Aufnahme an eine andere App oder ein anderes Gerät weiter."
+
+#: docs/guide/tracks-and-pois.md:89
+msgid "**Add to tracks** takes a recording into the track list, so you can follow it."
+msgstr "**Add to tracks** übernimmt eine Aufnahme in die Trackliste, damit du ihr folgen kannst."
+
+#: docs/guide/tracks-and-pois.md:91
+msgid "Starting a track"
+msgstr "Einen Track starten"
+
+#: docs/guide/tracks-and-pois.md:93
+msgid "Start asks how you want to ride the track."
+msgstr "Start fragt, wie du den Track fahren willst."
+
+#: docs/guide/tracks-and-pois.md:95 docs/guide/tracks-and-pois.md:98
+msgid "Choices before a track is started"
+msgstr "Auswahl, bevor ein Track startet"
+
+#: docs/guide/tracks-and-pois.md:101
+msgid "**Forward or Reverse:** the riding direction."
+msgstr "**Forward oder Reverse:** die Fahrtrichtung, vorwärts oder umgekehrt."
+
+#: docs/guide/tracks-and-pois.md:102
+msgid "**Navigate to the start:** a route to the beginning of the track."
+msgstr "**Navigate to the start:** eine Route zum Anfang des Tracks."
+
+#: docs/guide/tracks-and-pois.md:103
+msgid "**Navigate to the nearest point:** a route to the nearest place on the track. It says how much of the track you skip."
+msgstr ""
+"**Navigate to the nearest point:** eine Route zur nächsten Stelle des Tracks. Dort steht auch, wie viel vom Track du "
+"auslässt."
+
+#: docs/guide/tracks-and-pois.md:104
+msgid "**Follow without navigation:** no route and no turns. A red line shows the way to the track."
+msgstr "**Follow without navigation:** keine Route und keine Abbiegungen. Eine rote Linie zeigt den Weg zum Track."
+
+#: docs/guide/tracks-and-pois.md:106
+msgid "Below are only the buttons for the way you chose:"
+msgstr "Darunter stehen nur die Knöpfe für den Weg, den du gewählt hast:"
+
+#: docs/guide/tracks-and-pois.md:108
+msgid ""
+"**Navigating:** the [profile](navigation.md#profile) and **Offline** or **Online**. Northstar leads you to the track "
+"and follows it from there. Offline routing needs the [routing files](navigation.md#routing-files) of the area, online"
+" routing the “Online routing” function with your API key."
+msgstr ""
+"**Navigieren:** das [Profil](navigation.md#profile) und **Offline** oder **Online**. Northstar führt dich zum Track "
+"und folgt ihm von dort an. Offline-Routing braucht die [Routing-Dateien](navigation.md#routing-files) der Gegend, "
+"Online-Routing die Funktion „Online routing“ mit deinem API-Schlüssel."
+
+#: docs/guide/tracks-and-pois.md:109
+msgid "**Following:** **Follow track now**."
+msgstr "**Folgen:** **Follow track now**."
+
+#: docs/guide/tracks-and-pois.md:111
+msgid ""
+"The start is chosen for you. If you are within 150 m of the track, “Follow from here” is chosen instead: no "
+"navigation is needed there. Without a GPS position you can only follow."
+msgstr ""
+"Der Start ist schon ausgewählt. Bist du höchstens 150 m vom Track entfernt, ist stattdessen „Follow from here“ "
+"gewählt: Dort braucht es keine Navigation. Ohne GPS-Position kannst du nur folgen."
+
+#: docs/guide/tracks-and-pois.md:113
+msgid ""
+"With the handlebar remote, button A on a way moves the yellow frame to the button that starts it. Press A again to "
+"start."
+msgstr ""
+"Mit der Fernbedienung springt der gelbe Rahmen nach Taste A auf einem der Wege zu dem Knopf, der ihn startet. Noch "
+"einmal A startet."
+
+#: docs/guide/tracks-and-pois.md:115
+msgid "Send and receive tracks"
+msgstr "Tracks senden und empfangen"
+
+#: docs/guide/tracks-and-pois.md:117
+msgid "With **Quick Share** or a messenger, tracks go from one device to another, without internet if you use Quick Share."
+msgstr "Mit **Quick Share** oder einem Messenger gehen Tracks von einem Gerät zum anderen, mit Quick Share auch ohne Internet."
+
+#: docs/guide/tracks-and-pois.md:119
+msgid ""
+"**Send:** open the info of a track and tap the share button, or the info of a recording and **Share recording**. "
+"Choose Quick Share and the other device. Northstar always sends the whole GPX file."
+msgstr ""
+"**Senden:** Öffne die Info eines Tracks und tippe auf den Teilen-Knopf, oder die Info einer Aufnahme und **Share "
+"recording**. Wähle Quick Share und das andere Gerät. Northstar sendet immer die ganze GPX-Datei."
+
+#: docs/guide/tracks-and-pois.md:121
+msgid ""
+"**Receive:** accept the file, tap it and open it with Northstar. The track is then on your GPX page. If Android "
+"offers only “Share” for the file, share it with Northstar."
+msgstr ""
+"**Empfangen:** Nimm die Datei an, tippe sie an und öffne sie mit Northstar. Der Track steht dann auf deiner GPX-"
+"Seite. Bietet Android für die Datei nur „Teilen“ an, teile sie mit Northstar."
+
+#: docs/guide/tracks-and-pois.md:123
+msgid "A GPX file contains the places you rode. Send it only to people who may know them."
+msgstr "Eine GPX-Datei enthält die Orte, an denen du gefahren bist. Sende sie nur Leuten, die das wissen dürfen."
+
+#: docs/guide/tracks-and-pois.md:125
+msgid "POIs"
+msgstr "POIs"
+
+#: docs/guide/tracks-and-pois.md:127
+msgid "Address of a POI"
+msgstr "Adresse eines POI"
+
+#: docs/guide/tracks-and-pois.md:129
+msgid ""
+"The info button next to a POI shows its address and coordinates, read offline from the installed maps, and its "
+"distance from you."
+msgstr ""
+"Der Info-Knopf neben einem POI zeigt Adresse und Koordinaten, offline aus den installierten Karten gelesen, und die "
+"Entfernung von dir."
+
+#: docs/guide/tracks-and-pois.md:131 docs/guide/tracks-and-pois.md:134
+msgid "Address and coordinates of a POI"
+msgstr "Adresse und Koordinaten eines POI"
+
+#: docs/guide/tracks-and-pois.md:137
+msgid "Editing a POI"
+msgstr "Einen POI bearbeiten"
+
+#: docs/guide/tracks-and-pois.md:139
+msgid "The pencil next to a POI opens this window."
+msgstr "Der Stift neben einem POI öffnet dieses Fenster."
+
+#: docs/guide/tracks-and-pois.md:141 docs/guide/tracks-and-pois.md:144
+msgid "Name and symbol of a POI"
+msgstr "Name und Symbol eines POI"
+
+#: docs/guide/tracks-and-pois.md:147
+msgid "Change the name, choose one of the symbols and tap Save."
+msgstr "Ändere den Namen, wähle eines der Symbole und tippe auf Save."
+
+#: docs/guide/tracks-and-pois.md:148
+msgid "Save becomes available as soon as something has changed."
+msgstr "Save ist verfügbar, sobald sich etwas geändert hat."
+
+#: docs/guide/tracks-and-pois.md:149
+msgid ""
+"Quick waypoint: tap the pin in the trip box, or hold button B on the handlebar remote, to save your position into “My"
+" POIs”. This needs a current GPS position."
+msgstr ""
+"Schneller Wegpunkt: Tippe auf den Pin in der Fahrt-Box oder halte Taste B der Fernbedienung, um deine Position in „My"
+" POIs“ zu speichern. Dafür braucht es eine aktuelle GPS-Position."
+

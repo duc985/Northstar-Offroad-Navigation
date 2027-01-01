@@ -4,6 +4,65 @@ What changed in each published version, newest first. The APK files are on [GitH
 
 Older notes describe the app as it was then: buttons and pages may have moved since. Not every version number was published.
 
+## 0.8.0
+
+**Coming from 0.7.3 or older?** Android installs this version as a second app next to the old one. Please follow the steps in [Installing and updating](../start/installation.md#coming-from-version-0-7-3-or-older) first. From 0.7.5 it is a normal update.
+
+**New: What comes next, at a glance**
+
+- The next two hints stand in one box: curves and roundabouts on a track, turns on a route, each with its distance
+- Roundabouts show the exit to take. Where the map and the track do not agree clearly, there is no number
+- The trip box shows when you arrive, what is left and how much of it is unpaved. The pin saves this place, "End" stops after a question, the three dots open the route options
+- The followed track is a strong blue line, and you are a red arrow
+
+**New: To the fuel station and back**
+
+- Tap a fuel station and let Northstar lead you there. Afterwards "Back to track" offers the nearest point or the place where you turned off
+- Yellow fuel warning when you only just reach the next station on the track, red when you don't
+- Only one fuel station is shown at a time, the one that matters
+
+**New: Route options**
+
+- Offroad light, medium and hard, and "Bad ways" to avoid
+- "Road blocked" finds a way round a closed road and shows how much longer it is before you take it
+- "Other route" shows a second way on a small map
+
+**New: Devices** (all off until you switch them on)
+
+- Action cameras: see the battery, start and stop recording from the map or with the remote. Tried with the Insta360 Ace Pro 2 and the GoPro MAX only
+- iPhone messages: new messages and calls appear on the map for a moment
+- BMW Wonder Wheel through a WunderLINQ as the remote, and engine values from the WunderLINQ app instead of an OBD2 adapter
+
+**New: Share tracks, keep settings**
+
+- Send a track or a recording with Quick Share or any messenger, and open received GPX files with a tap
+- Your settings are saved in your sync folder by themselves and come back after a new installation. Northstar asks for the folder once. "Save settings" is gone, it is no longer needed
+
+**Improved**
+
+- "Start" on a track asks how you want to get there: navigate to the start, navigate to the nearest point, or follow without navigation
+- Fresher colors, larger hints, and no empty gauges without engine data
+- "Exit" always asks first
+- Tap Trip 1 or Trip 2 to mark it, then "Reset" sets back only that one. For the tank the button is now called "Filled up"
+- The destination goes from the map when you arrive. Tap its pin for the address and "Stop navigation"
+- "Elevation" and "Track overview" are at the bottom right of the full-screen map, one of them at a time
+- Auto-zoom comes closer after two seconds instead of five
+- "Load settings" asks first and leaves the trips and the fuel level alone
+- Dark start screen instead of a white one
+
+**Fixes**
+
+- SOS, waypoints and new routes never use an old position without saying so
+- The position comes by itself when you switch on location after the start
+- Gates and barriers beside the road are no longer announced
+- OBD2: old values leave the dashboard when the adapter stops answering
+- File names keep their umlauts, and a new sync folder gets all your recordings
+- A crash at the start on very slow devices
+
+**Please try**
+
+- Cameras, iPhone messages and the WunderLINQ have been tried with very few devices. The engine values from the WunderLINQ app have not been checked on a motorcycle yet. Tell us what works and what doesn't in the [support forum](https://www.koveforum.de/f36281-Support-Anregungen.html)
+
 ## 0.7.6.1
 
 *Published 2026-12-28*

@@ -1,0 +1,148 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) Northstar (GPL-3.0). Maps in the screenshots: OpenAndroMaps,
+# map data © OpenStreetMap contributors
+# This file is distributed under the same license as the Northstar package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Northstar 0.7.6.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2027-01-01 17:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: docs/guide/iphone.md:1
+msgid "iPhone messages"
+msgstr "iPhone-Nachrichten"
+
+#: docs/guide/iphone.md:3
+msgid ""
+"New messages and calls of your iPhone appear on the map for a moment. Northstar only shows them: you can't answer "
+"them there. It uses Bluetooth, without internet and without an app on the iPhone."
+msgstr ""
+"Neue Nachrichten und Anrufe deines iPhones erscheinen für einen Moment auf der Karte. Northstar zeigt sie nur: "
+"Antworten kannst du dort nicht. Das geht per Bluetooth, ohne Internet und ohne App auf dem iPhone."
+
+#: docs/guide/iphone.md:5
+msgid "What has been tested"
+msgstr "Was ausprobiert ist"
+
+#: docs/guide/iphone.md:8
+msgid "Tried with one iPhone so far. Android phones are not supported."
+msgstr "Bisher mit einem iPhone ausprobiert. Android-Handys werden nicht unterstützt."
+
+#: docs/guide/iphone.md:11
+msgid "Banner with a message at the bottom of the map"
+msgstr "Banner mit einer Nachricht unten auf der Karte"
+
+#: docs/guide/iphone.md:14
+msgid "A message on the map (made-up example)"
+msgstr "Eine Nachricht auf der Karte (erfundenes Beispiel)"
+
+#: docs/guide/iphone.md:17
+msgid "Connecting"
+msgstr "Verbinden"
+
+#: docs/guide/iphone.md:19
+msgid "Open **Settings › iPhone** and switch on **iPhone messages**. Allow “Nearby devices” (Bluetooth) when Android asks."
+msgstr ""
+"Öffne **Settings › iPhone** und schalte **iPhone messages** ein. Erlaube „Geräte in der Nähe“ (Bluetooth), wenn "
+"Android fragt."
+
+#: docs/guide/iphone.md:20
+msgid "On the iPhone open **Settings › Bluetooth** and leave that page open."
+msgstr "Öffne auf dem iPhone **Einstellungen › Bluetooth** und lass die Seite offen."
+
+#: docs/guide/iphone.md:21
+msgid "In Northstar tap **Search for the iPhone** and choose it."
+msgstr "Tippe in Northstar auf **Search for the iPhone** und wähle es aus."
+
+#: docs/guide/iphone.md:22
+msgid "Confirm the number on both devices. Allow the iPhone to share notifications when it asks."
+msgstr "Bestätige die Zahl auf beiden Geräten. Erlaube dem iPhone, Mitteilungen zu teilen, wenn es fragt."
+
+#: docs/guide/iphone.md:24
+msgid ""
+"If the search finds nothing, tap **Let the iPhone find this device** and choose the device in the Bluetooth settings "
+"of the iPhone."
+msgstr ""
+"Findet die Suche nichts, tippe auf **Let the iPhone find this device** und wähle das Gerät in den Bluetooth-"
+"Einstellungen des iPhones."
+
+#: docs/guide/iphone.md:26
+msgid ""
+"From then on the iPhone connects by itself when it is near. With the status bar switched on, “iPhone” is blue there "
+"while it is connected."
+msgstr ""
+"Von da an verbindet sich das iPhone von selbst, wenn es in der Nähe ist. Ist die Statuszeile eingeschaltet, ist "
+"„iPhone“ dort blau, solange es verbunden ist."
+
+#: docs/guide/iphone.md:28
+msgid "Connected, but nothing appears?"
+msgstr "Verbunden, aber es erscheint nichts?"
+
+#: docs/guide/iphone.md:31
+msgid "On the iPhone open **Settings › Bluetooth**, tap ⓘ next to this device and switch on **Share System Notifications**."
+msgstr ""
+"Öffne auf dem iPhone **Einstellungen › Bluetooth**, tippe neben diesem Gerät auf ⓘ und schalte **Systemmitteilungen "
+"teilen** (Share System Notifications) ein."
+
+#: docs/guide/iphone.md:34
+msgid "What you see"
+msgstr "Was du siehst"
+
+#: docs/guide/iphone.md:36
+msgid "**Message:** for 5 seconds, with the sender and the text."
+msgstr "**Nachricht:** 5 Sekunden lang, mit Absender und Text."
+
+#: docs/guide/iphone.md:37
+msgid "**Call:** as long as it rings."
+msgstr "**Anruf:** solange es klingelt."
+
+#: docs/guide/iphone.md:38
+msgid "**Tap:** hides the banner."
+msgstr "**Antippen:** blendet das Banner aus."
+
+#: docs/guide/iphone.md:40
+msgid ""
+"Hints, warnings and the trip box stay visible. In the menu no banner appears. What arrives while the iPhone is out of"
+" reach is not shown later."
+msgstr ""
+"Hinweise, Warnungen und die Fahrt-Box bleiben sichtbar. Im Menü erscheint kein Banner. Was ankommt, während das "
+"iPhone außer Reichweite ist, wird später nicht gezeigt."
+
+#: docs/guide/iphone.md:42
+msgid "Under **Settings › iPhone** you choose what is shown:"
+msgstr "Unter **Settings › iPhone** wählst du, was erscheint:"
+
+#: docs/guide/iphone.md:44
+msgid "**Hide text:** shows only who it is from."
+msgstr "**Hide text:** zeigt nur, von wem es ist."
+
+#: docs/guide/iphone.md:45
+msgid "**Calls:** switches calls on or off."
+msgstr "**Calls:** schaltet Anrufe ein oder aus."
+
+#: docs/guide/iphone.md:46
+msgid "**Apps:** every app is listed once it has sent something. Messengers are on from the start, all others are off."
+msgstr ""
+"**Apps:** Jede App steht in der Liste, sobald sie etwas gesendet hat. Messenger sind von Anfang an an, alle anderen "
+"aus."
+
+#: docs/guide/iphone.md:48
+msgid "Northstar never saves names or texts."
+msgstr "Northstar speichert nie Namen oder Texte."
+
+#: docs/guide/iphone.md:51
+msgid "Watch the road. Switch the messages off if they distract you."
+msgstr "Schau auf die Straße. Schalte die Nachrichten aus, wenn sie dich ablenken."
+
