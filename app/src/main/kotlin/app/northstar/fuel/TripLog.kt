@@ -28,6 +28,6 @@ internal object TripLog {
         writer.execute { runCatching { h.add(e) }; runCatching { _entries.value = h.entries() } }
     }
 
-    /** The app is about to restart: waits for what is still to be written. */
+    /** Waits for what is still to be written (tests). */
     fun finish() { runCatching { writer.submit {}.get(2, java.util.concurrent.TimeUnit.SECONDS) } }
 }

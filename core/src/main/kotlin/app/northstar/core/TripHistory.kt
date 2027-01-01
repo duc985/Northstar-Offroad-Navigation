@@ -13,6 +13,7 @@ import java.util.Locale
  * not be read, or really said 0.
  */
 class TripHistory(private val file: File) {
+    /** [LOADED]: a settings file replaced the trips; only up to 0.7.6.1, but the rider's history can still hold it. */
     enum class Kind { START, RESET, LOADED }
 
     /**

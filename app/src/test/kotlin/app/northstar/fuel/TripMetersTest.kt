@@ -32,12 +32,11 @@ class TripMetersTest {
         assertEquals(tank, FuelTrip.state.value)
 
         // What happened, in a file of its own
-        prefs.edit().putFloat("trip1Km", 7f).apply(); TripMeters.loaded()
+        TripLog.finish()
         val log = TripHistory(File(ctx.filesDir, "trips/history.txt")).entries()
-        assertEquals(listOf(Kind.START, Kind.RESET, Kind.RESET, Kind.LOADED), log.map { it.kind })
+        assertEquals(listOf(Kind.START, Kind.RESET, Kind.RESET), log.map { it.kind })
         assertEquals(listOf(111.0, 222.0, true), log[0].let { listOf(it.trip1Km, it.trip2Km, it.found) })
         assertEquals(listOf(111.0, 0.0, 222.0), log[1].let { listOf(it.trip1Km, it.trip2Km, it.was2Km) })
-        assertEquals(7.0, log[3].trip1Km)
         assertEquals(log, TripLog.entries.value)
     }
 }

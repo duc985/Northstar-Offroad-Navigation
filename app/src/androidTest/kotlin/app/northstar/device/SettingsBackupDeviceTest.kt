@@ -23,8 +23,9 @@ class SettingsBackupDeviceTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val file = File(context.cacheDir, "settings-test.json")
     private val uri = Uri.fromFile(file)
+    private fun load() = SettingsBackup.load(context, SettingsBackup.pick(context, uri).bytes)
     private fun prefs(name: String) = context.getSharedPreferences(name, Context.MODE_PRIVATE)
-    private val used = listOf("ui", "fuel", "routing", "tracks", "destination")
+    private val used = listOf("ui", "fuel", "trips", "routing", "tracks", "destination")
 
     @Before @After
     fun clean() { for (n in used) prefs(n).edit().clear().commit(); file.delete() }
@@ -40,8 +41,27 @@ class SettingsBackupDeviceTest {
         // Changed and added after saving: back to the saved state, additions gone
         prefs("ui").edit().clear().putInt("maxRpm", 5000).putBoolean("autoZoom", true).commit()
         prefs("fuel").edit().putFloat("tankL", 3f).commit()
-        assertEquals(7, SettingsBackup.load(context, uri))
+        assertEquals(7, load())
         for (n in used) assertEquals(n, before[n], prefs(n).all)
+    }
+
+    /** "Load settings": nothing changes before the rider has confirmed, and the distances never do. */
+    @Test
+    fun aPickedFileIsNamedFirstAndLeavesTheDistances() {
+        prefs("ui").edit().putInt("maxRpm", 9000).commit()
+        prefs("trips").edit().putFloat("trip1Km", 5f).commit()
+        prefs("fuel").edit().putFloat("sinceRefuelKm", 50f).commit()
+        file.writeText(SettingsBackup.text(context))
+        prefs("ui").edit().putInt("maxRpm", 5000).commit()
+        prefs("trips").edit().putFloat("trip1Km", 120f).commit()
+        prefs("fuel").edit().putFloat("sinceRefuelKm", 80f).commit()
+        val picked = SettingsBackup.pick(context, uri)
+        assertEquals("settings-test.json", picked.name)
+        assertEquals(5000, prefs("ui").getInt("maxRpm", 0))
+        SettingsBackup.load(context, picked.bytes)
+        assertEquals(9000, prefs("ui").getInt("maxRpm", 0))
+        assertEquals(120f, prefs("trips").getFloat("trip1Km", 0f))
+        assertEquals(80f, prefs("fuel").getFloat("sinceRefuelKm", 0f))
     }
 
     @Test
@@ -54,7 +74,7 @@ class SettingsBackupDeviceTest {
         assertTrue("sort_by_date" in text)
         assertFalse("secret.gpx" in text || "Home" in text)
         prefs("tracks").edit().putString("active", "now.gpx#1").commit()
-        SettingsBackup.load(context, uri)
+        load()
         assertEquals("now.gpx#1", prefs("tracks").getString("active", null))
     }
 
@@ -95,7 +115,7 @@ class SettingsBackupDeviceTest {
         prefs("fuel").edit().putFloat("tankL", 12f).commit()
         file.writeText("""{"format":"northstar-settings","version":1,"ui":{"nightMode":{"t":"i","v":2},"mapScale":{"t":"f","v":1.25},
             "future":{"t":"x","v":1}},"unknownPart":{"a":{"t":"b","v":true}}}""")
-        assertEquals(2, SettingsBackup.load(context, uri))
+        assertEquals(2, load())
         assertEquals(mapOf("nightMode" to 2, "mapScale" to 1.25f), prefs("ui").all)
         assertEquals("a part the file doesn't have stays", 12f, prefs("fuel").getFloat("tankL", 0f))
         assertTrue(prefs("unknownPart").all.isEmpty())
@@ -110,7 +130,7 @@ class SettingsBackupDeviceTest {
         )
         for (text in bad) {
             file.writeText(text)
-            assertThrows(text.take(60), Exception::class.java) { SettingsBackup.load(context, uri) }
+            assertThrows(text.take(60), Exception::class.java) { load() }
             assertEquals(mapOf("maxRpm" to 9000), prefs("ui").all)
         }
     }

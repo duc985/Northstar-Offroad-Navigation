@@ -5,10 +5,11 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import androidx.core.content.edit
 import app.northstar.core.camera.PairedCamera
 import app.northstar.core.settings.AutoSettings
-import app.northstar.fuel.TripMeters
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -60,7 +61,7 @@ object SettingsBackup {
         return root.toString(2)
     }
 
-    /** Counted while riding, no settings: a file that is read by itself never sets them back. */
+    /** Counted while riding, no settings: a file never sets them back. */
     internal fun counted(name: String, key: String) = name == "trips" || name == "fuel" && key in COUNTED
     private val COUNTED = setOf("sinceRefuelKm", "todayKm", "day")
 
@@ -82,24 +83,36 @@ object SettingsBackup {
         buildMap { for ((k, v) in prefs(name).all) if (v != null && wanted(name, k)) put(k, v) }
     }
 
-    /**
-     * Loads the file; returns the number of values taken over. Throws if it is no Northstar settings file. A setting that
-     * is not in the file had its default when it was saved and gets it back.
-     */
-    fun load(context: Context, uri: Uri): Int {
+    /** A file the rider picked, found good; [savedMs] null = where it lies doesn't say. */
+    class Picked internal constructor(val name: String, val savedMs: Long?, internal val bytes: ByteArray)
+
+    /** Reads and checks the file, changes nothing yet. Throws if it can't be read or is no Northstar settings file. Background thread. */
+    fun pick(context: Context, uri: Uri): Picked {
         val bytes = context.contentResolver.openInputStream(uri)!!.use { inp ->
             val b = inp.readNBytesCompat(MAX_BYTES + 1)
             require(b.size <= MAX_BYTES) { "file too large" }
             b
         }
-        return load(context, bytes)
+        parse(bytes)
+        val about = runCatching { // not every app that offers files knows both
+            context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                fun column(name: String) = c.getColumnIndex(name).takeIf { it >= 0 && !c.isNull(it) }
+                if (!c.moveToFirst()) null else column(OpenableColumns.DISPLAY_NAME)?.let(c::getString) to column(DocumentsContract.Document.COLUMN_LAST_MODIFIED)?.let(c::getLong)
+            }
+        }.getOrNull()
+        return Picked(about?.first ?: uri.lastPathSegment.orEmpty().substringAfterLast('/'), about?.second?.takeIf { it > 0 }, bytes)
     }
 
     /** A whole settings file by its look: one that was cut off has no end. What is in it, [load] checks. */
     internal fun isComplete(bytes: ByteArray): Boolean = String(bytes).trim().let { it.startsWith("{") && it.endsWith("\n}") && "\"northstar-settings\"" in it }
 
-    /** [byItself]: not asked for by the rider, so what is counted while riding stays as it is. */
-    internal fun load(context: Context, bytes: ByteArray, byItself: Boolean = false): Int {
+    /**
+     * Loads the file; returns the number of values taken over. Throws if it is no Northstar settings file. A setting that
+     * is not in the file had its default when it was saved and gets it back. What is counted while riding stays as it is.
+     */
+    internal fun load(context: Context, bytes: ByteArray): Int = apply(parse(bytes)) { context.getSharedPreferences(it, Context.MODE_PRIVATE) }
+
+    private fun parse(bytes: ByteArray): Map<String, Map<String, Any>> {
         require(bytes.size <= MAX_BYTES) { "file too large" }
         val root = JSONObject(String(bytes))
         require(root.optString("format") == "northstar-settings") { "no Northstar settings file" }
@@ -120,15 +133,13 @@ object SettingsBackup {
                 }
             }
         }
-        val n = apply(files, byItself) { context.getSharedPreferences(it, Context.MODE_PRIVATE) }
-        if ("trips" in files && !byItself) TripMeters.loaded()
-        return n
+        return files
     }
 
-    internal fun apply(files: Map<String, Map<String, Any>>, byItself: Boolean = false, prefs: (String) -> SharedPreferences): Int {
+    internal fun apply(files: Map<String, Map<String, Any>>, prefs: (String) -> SharedPreferences): Int {
         var n = 0
         for ((name, values) in files) {
-            fun takes(key: String) = wanted(name, key) && !(byItself && counted(name, key))
+            fun takes(key: String) = wanted(name, key) && !counted(name, key)
             val p = prefs(name)
             val old = p.all.keys.filter { takes(it) && it !in values }
             p.edit(commit = true) {
