@@ -14,6 +14,8 @@ import app.northstar.gpx.GpxRepository
 import app.northstar.gpx.SyncFolder
 import app.northstar.recording.TrackRecorder
 import app.northstar.ridelog.RideLogModule
+import app.northstar.settings.SettingsFile
+import app.northstar.settings.SettingsSync
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -22,6 +24,8 @@ import java.io.File
 @Stable
 internal class FolderSyncState(private val context: Context, private val tracks: TrackController) {
     private val folder = SyncFolder(context, GpxRepository(context))
+    /** Settings of another device or version in the folder just chosen: the rider is asked once whether to use them. */
+    var foundSettings by mutableStateOf<SettingsFile.Found?>(null)
     var label by mutableStateOf(folder.label)
         private set
     var busy by mutableStateOf(false)
@@ -49,7 +53,14 @@ internal class FolderSyncState(private val context: Context, private val tracks:
             .isSuccess
         label = folder.label
         busy = false
-        if (ok) sync()
+        if (!ok) return
+        sync()
+        // After a reinstall the settings from before are here
+        when (val c = withContext(Dispatchers.IO) { SettingsSync.folderChosen(context) }) {
+            SettingsSync.Chosen.Nothing -> Unit
+            SettingsSync.Chosen.Restart -> restartWithSettings(context)
+            is SettingsSync.Chosen.Ask -> foundSettings = c.found
+        }
     }
 
     /** Renames a file of the track list (and its copy in the sync folder). Returns a message for the rider. */

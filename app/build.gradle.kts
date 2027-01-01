@@ -16,7 +16,7 @@ android {
         targetSdk = 36
         versionCode = 42
         versionName = "0.7.6.1"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "app.northstar.NorthstarTestRunner"
     }
 
     // Release signing from a local, unversioned file (keystore/keystore.properties)

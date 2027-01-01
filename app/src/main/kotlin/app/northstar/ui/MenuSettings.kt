@@ -262,7 +262,7 @@ private fun SettingsContent(
             // Switched-on modules show their own card here (e.g. the recording with its Start/Stop)
             for (m in modules.enabled) key(m.id) { m.MenuCard(modules.host) }
             ModulesTile(modules, functionsSummary(ridingAids(s), modules.listed.count { it in modules.enabled }, modules.listed.size)) { onPage(MenuPage.MODULES) }
-            BackupRows()
+            BackupRows { onPage(MenuPage.TRACKS) }
             CrashReportRow()
             TripHistoryRow()
             LinkRow(NorthstarIcons.Info, "About Northstar", "Version, licenses, map attribution") { onPage(MenuPage.ABOUT) }
@@ -310,24 +310,6 @@ private fun FuelSettings() {
         }
     }
     Hint("Fuel left and range on the dashboard are estimated from these values and the distance ridden since the last fill-up.")
-}
-
-/** Settings to a file (e.g. the Northstar folder) and back – for updates without a store. */
-@Composable
-private fun BackupRows() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    fun toast(t: String) = android.widget.Toast.makeText(context, t, android.widget.Toast.LENGTH_LONG).show()
-    val save = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) runCatching { app.northstar.settings.SettingsBackup.save(context, uri) }
-            .onSuccess { toast("Settings saved") }.onFailure { toast("Not saved: ${it.message?.take(60)}") }
-    }
-    val load = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching { app.northstar.settings.SettingsBackup.load(context, uri) }
-            .onSuccess { toast("$it settings loaded – Northstar restarts"); app.northstar.settings.SettingsBackup.restart(context) }
-            .onFailure { toast("Not loaded: ${it.message?.take(60)}") }
-    }
-    LinkRow(NorthstarIcons.Settings, "Save settings", "To a file, e.g. in the Northstar folder (incl. API key)") { save.launch(app.northstar.settings.SettingsBackup.FILE_NAME) }
-    LinkRow(NorthstarIcons.Settings, "Load settings", "After a reinstall: read the saved file, then restart") { load.launch(arrayOf("application/json", "*/*")) }
 }
 
 /** Why a trip is back at 0. */
@@ -467,7 +449,7 @@ private fun PoiPreview(color: Int, scale: Float) {
 }
 
 @Composable
-private fun LinkRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+internal fun LinkRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
     Tile(Modifier.fillMaxWidth(), onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconSquare(icon)

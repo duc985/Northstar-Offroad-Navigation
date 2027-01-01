@@ -4,37 +4,46 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
+import android.os.Build
 import androidx.core.content.edit
+import app.northstar.core.camera.PairedCamera
+import app.northstar.core.settings.AutoSettings
 import app.northstar.fuel.TripMeters
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Settings to a file and back (no Play Store: survives an uninstall or a differently signed APK). Saves the settings
- * of the app and the modules – including the GraphHopper API key – as JSON, e.g. into the Northstar folder.
- * Not saved: maps, tracks, the sync folder (Android needs a new folder permission after a reinstall anyway), the
- * apps dashboard's widget (its id is only valid in this installation; the favorite apps are saved).
+ * Settings as a file and back (no Play Store: survives an uninstall or a differently signed APK), see [SettingsSync]: the settings
+ * of the app and the modules – including the GraphHopper API key – as JSON.
+ * Not saved: maps, tracks, folders and files the rider picked (Android needs a new permission after a reinstall anyway), the
+ * apps dashboard's widget (its id is only valid in this installation; the favorite apps are saved), positions. What stays
+ * out on purpose is listed with its reason in SettingsBackupCoverageTest, which fails for a setting nobody decided about.
  * A loaded file is untrusted: only the known settings files, only simple values, size-limited.
  */
 object SettingsBackup {
-    const val FILE_NAME = "northstar-settings.json"
     private val PREFS = listOf("ui", "graphhopper", "routing", "fuel", "trips", "modules", "remote", "group", "camera", "phone", "publiclands", "overlays", "dashApps", "tracks")
     /** Files that also hold other things than settings: only these keys (the followed and hidden tracks and the navigation under way with its destination stay out). */
     private val ONLY = mapOf(
         "tracks" to mapOf("sort_by_date" to Boolean::class),
         "routing" to mapOf("profile" to String::class, "avoid_motorways" to Boolean::class, "avoid_tolls" to Boolean::class, "avoid_bad_ways" to Boolean::class),
     )
-    private fun wanted(name: String, key: String) = ONLY[name]?.containsKey(key) ?: true
+    /**
+     * Settings files with single values that belong to this device and moment: the place the map opens at (where the rider
+     * was), and the own elevation folder (without its permission the downloaded elevation data would be ignored).
+     */
+    private val LEFT_OUT = mapOf("ui" to setOf("lastLat", "lastLon", "lastZoom", "demFolder"))
+    /** The value [key] of the settings file [name] is saved and loaded. */
+    internal fun wanted(name: String, key: String) = name in PREFS && (ONLY[name]?.containsKey(key) ?: (key !in LEFT_OUT[name].orEmpty()))
     /** The other files are read with [app.northstar.module.settingsPrefs], where a value of the wrong kind does no harm. */
     private fun fits(name: String, key: String, v: Any) = ONLY[name]?.get(key)?.isInstance(v) ?: true
-    private const val MAX_BYTES = 256 * 1024
+    internal const val MAX_BYTES = 256 * 1024
 
-    fun save(context: Context, uri: Uri) {
-        val root = JSONObject().put("format", "northstar-settings").put("version", 1)
-        for (name in PREFS) {
+    /** All settings as the text of a settings file. */
+    fun text(context: Context): String {
+        val root = JSONObject().put("format", "northstar-settings").put("version", 1).put("installation", SettingsFile.installation(context)).put("device", Build.MODEL)
+        for ((name, values) in collect { context.getSharedPreferences(it, Context.MODE_PRIVATE) }) {
             val o = JSONObject()
-            for ((k, v) in context.getSharedPreferences(name, Context.MODE_PRIVATE).all) {
-                if (!wanted(name, k)) continue
+            for ((k, v) in values) {
                 val e = when (v) {
                     is Boolean -> JSONObject().put("t", "b").put("v", v)
                     is Int -> JSONObject().put("t", "i").put("v", v)
@@ -48,7 +57,29 @@ object SettingsBackup {
             }
             root.put(name, o)
         }
-        context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(root.toString(2).toByteArray()) }
+        return root.toString(2)
+    }
+
+    /** Counted while riding, no settings: a file that is read by itself never sets them back. */
+    internal fun counted(name: String, key: String) = name == "trips" || name == "fuel" && key in COUNTED
+    private val COUNTED = setOf("sinceRefuelKm", "todayKm", "day")
+
+    /** Tells whether a setting has changed; what is counted while riding doesn't matter, nor the batteries of the cameras. */
+    fun fingerprint(context: Context): String = AutoSettings.fingerprint(
+        collect { context.getSharedPreferences(it, Context.MODE_PRIVATE) }.mapValues { (name, v) ->
+            v.filterKeys { !counted(name, it) }.mapValues { (k, x) -> if (name == "camera" && k == "cameras" && x is String) PairedCamera.store(PairedCamera.parse(x).map { it.copy(battery = null) }) else x }
+        },
+    )
+
+    /** Calls [onChange] for every setting that changes, as long as the returned listeners are kept. */
+    internal fun watch(context: Context, onChange: () -> Unit): List<Any> = PREFS.map { name ->
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == null || wanted(name, key) && !counted(name, key)) onChange() }
+            .also { context.getSharedPreferences(name, Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(it) }
+    }
+
+    /** What goes into the file: settings file → its values. */
+    internal fun collect(prefs: (String) -> SharedPreferences): Map<String, Map<String, Any>> = PREFS.associateWith { name ->
+        buildMap { for ((k, v) in prefs(name).all) if (v != null && wanted(name, k)) put(k, v) }
     }
 
     /**
@@ -61,6 +92,15 @@ object SettingsBackup {
             require(b.size <= MAX_BYTES) { "file too large" }
             b
         }
+        return load(context, bytes)
+    }
+
+    /** A whole settings file by its look: one that was cut off has no end. What is in it, [load] checks. */
+    internal fun isComplete(bytes: ByteArray): Boolean = String(bytes).trim().let { it.startsWith("{") && it.endsWith("\n}") && "\"northstar-settings\"" in it }
+
+    /** [byItself]: not asked for by the rider, so what is counted while riding stays as it is. */
+    internal fun load(context: Context, bytes: ByteArray, byItself: Boolean = false): Int {
+        require(bytes.size <= MAX_BYTES) { "file too large" }
         val root = JSONObject(String(bytes))
         require(root.optString("format") == "northstar-settings") { "no Northstar settings file" }
         val files = LinkedHashMap<String, Map<String, Any>>() // read completely first: a broken file changes nothing
@@ -80,20 +120,21 @@ object SettingsBackup {
                 }
             }
         }
-        val n = apply(files) { context.getSharedPreferences(it, Context.MODE_PRIVATE) }
-        if ("trips" in files) TripMeters.loaded()
+        val n = apply(files, byItself) { context.getSharedPreferences(it, Context.MODE_PRIVATE) }
+        if ("trips" in files && !byItself) TripMeters.loaded()
         return n
     }
 
-    internal fun apply(files: Map<String, Map<String, Any>>, prefs: (String) -> SharedPreferences): Int {
+    internal fun apply(files: Map<String, Map<String, Any>>, byItself: Boolean = false, prefs: (String) -> SharedPreferences): Int {
         var n = 0
         for ((name, values) in files) {
+            fun takes(key: String) = wanted(name, key) && !(byItself && counted(name, key))
             val p = prefs(name)
-            val old = p.all.keys.filter { wanted(name, it) && it !in values }
+            val old = p.all.keys.filter { takes(it) && it !in values }
             p.edit(commit = true) {
                 for (k in old) remove(k)
                 for ((k, v) in values) {
-                    if (!wanted(name, k) || !fits(name, k, v)) continue
+                    if (!takes(k) || !fits(name, k, v)) continue
                     when (v) {
                         is Boolean -> putBoolean(k, v)
                         is Int -> putInt(k, v)

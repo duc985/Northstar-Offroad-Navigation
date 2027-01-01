@@ -147,16 +147,39 @@ class SyncFolderTest {
         folder.sync(rides)
         assertEquals(setOf("A.gpx"), listed().keys)
     }
+
+    @Test
+    fun `the settings file is replaced, never put beside the old one`() {
+        folder.put("s.json", "{one}".toByteArray()); folder.put("s.json", "{two}".toByteArray())
+        assertEquals("{two}", cloud.text("s.json"))
+        assertEquals(setOf("s.json"), cloud.paths())
+        assertFalse(sync().changedTracks, "no track")
+    }
+
+    @Test
+    fun `a settings file that can't be written completely keeps its old content`() {
+        folder.put("s.json", "{the old one}".toByteArray())
+        cloud.writesOnly = 4
+        assertFailsWith<IOException> { folder.put("s.json", "{the new one}".toByteArray()) }
+        assertEquals("{the old one}", cloud.text("s.json"))
+        // The same without an error from the folder's app
+        cloud.writesOnly = 4; cloud.silent = true
+        assertFailsWith<IOException> { folder.put("s.json", "{the new one}".toByteArray()) }
+        assertEquals("{the old one}", cloud.text("s.json"))
+    }
 }
 
 /** A sync folder in memory; ids are paths below "root". Every change gets a new time. */
-private class MemoryTree : SyncTree {
+internal class MemoryTree : SyncTree {
     private class Node(val dir: Boolean, var bytes: ByteArray = ByteArray(0), var time: Long = 0)
     private val nodes = sortedMapOf<String, Node>()
     private var now = 1L
     var broken = false
     /** Reading ends with an error after so many bytes. */
     var breaksAfter: Int? = null
+    /** The next write ends after so many bytes, with an error unless [silent]. */
+    var writesOnly: Int? = null
+    var silent = false
     override var readable = true
 
     fun put(path: String, text: String) = put(path, text.toByteArray())
@@ -181,7 +204,11 @@ private class MemoryTree : SyncTree {
         }
     }
     override fun write(id: String) = object : ByteArrayOutputStream() {
-        override fun close() { nodes.getValue(id).let { it.bytes = toByteArray(); it.time = ++now } }
+        override fun close() {
+            val end = writesOnly.also { writesOnly = null }
+            nodes.getValue(id).let { it.bytes = toByteArray().let { b -> if (end == null) b else b.copyOf(minOf(end, b.size)) }; it.time = ++now }
+            if (end != null && !silent) throw IOException("full")
+        }
     }
     override fun rename(id: String, name: String) = "${id.substringBeforeLast('/')}/$name".also { nodes[it] = nodes.remove(id)!! }
 }

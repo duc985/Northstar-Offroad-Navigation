@@ -88,7 +88,7 @@ internal fun FilledUpDialog(onDismiss: () -> Unit) {
 
 /** Two large buttons; the one that changes nothing comes first. */
 @Composable
-private fun Answers(
+internal fun Answers(
     no: String, onNo: () -> Unit, yes: String, color: Color = MaterialTheme.colorScheme.primary, textColor: Color = MaterialTheme.colorScheme.onPrimary,
     onYes: () -> Unit,
 ) {

@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.northstar.settings.SettingsBackup
+import app.northstar.settings.SettingsFile
+import app.northstar.settings.SettingsSync
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,7 +35,7 @@ class SettingsBackupDeviceTest {
             .putString("accentName", "RALLY “ä€”").putStringSet("mapPoiCategories", setOf("FUEL", "PARKING")).putLong("someTime", 1L shl 40).commit()
         prefs("fuel").edit().putFloat("tankL", 17.5f).commit()
         val before = used.associateWith { HashMap(prefs(it).all) }
-        SettingsBackup.save(context, uri)
+        file.writeText(SettingsBackup.text(context))
 
         // Changed and added after saving: back to the saved state, additions gone
         prefs("ui").edit().clear().putInt("maxRpm", 5000).putBoolean("autoZoom", true).commit()
@@ -47,13 +49,45 @@ class SettingsBackupDeviceTest {
         prefs("tracks").edit().putString("active", "secret.gpx#0").putBoolean("sort_by_date", true).commit()
         prefs("destination").edit().putString("name", "Home").commit()
         prefs("routing").edit().putString("dest_name", "Home").putString("profile", "ROAD").commit()
-        SettingsBackup.save(context, uri)
+        file.writeText(SettingsBackup.text(context))
         val text = file.readText()
         assertTrue("sort_by_date" in text)
         assertFalse("secret.gpx" in text || "Home" in text)
         prefs("tracks").edit().putString("active", "now.gpx#1").commit()
         SettingsBackup.load(context, uri)
         assertEquals("now.gpx#1", prefs("tracks").getString("active", null))
+    }
+
+    /** What the sync folder's file does at the start: settings are taken over, the distances stay. */
+    @Test
+    fun aFilePutAsideIsReadAtTheStart() {
+        val aside = File(context.filesDir, "settings-incoming.json")
+        try {
+            prefs("ui").edit().putInt("maxRpm", 9000).commit()
+            prefs("fuel").edit().putFloat("sinceRefuelKm", 50f).commit()
+            aside.writeText(SettingsBackup.text(context))
+            prefs("ui").edit().putInt("maxRpm", 5000).commit()
+            prefs("fuel").edit().putFloat("sinceRefuelKm", 80f).commit()
+            SettingsSync.takeIncoming(context)
+            assertEquals(9000, prefs("ui").getInt("maxRpm", 0))
+            assertEquals(80f, prefs("fuel").getFloat("sinceRefuelKm", 0f))
+            assertFalse(aside.exists())
+            // Another device's settings: not in this one's file yet, so they still count as a change to save
+            val file = SettingsFile(context)
+            file.inStep("before", "own".toByteArray(), 1)
+            aside.writeText(SettingsBackup.text(context))
+            SettingsSync.takeIncoming(context)
+            assertEquals("before", file.last!!.settings)
+            // The own file: in step again
+            aside.writeText(SettingsBackup.text(context))
+            file.inStep("before", aside.readBytes(), 1)
+            SettingsSync.takeIncoming(context)
+            assertEquals(SettingsBackup.fingerprint(context), file.last!!.settings)
+            aside.writeText("{broken")
+            SettingsSync.takeIncoming(context)
+            assertEquals(9000, prefs("ui").getInt("maxRpm", 0))
+            assertFalse("not tried again", aside.exists())
+        } finally { aside.delete(); prefs("settingsFile").edit().clear().commit() }
     }
 
     @Test

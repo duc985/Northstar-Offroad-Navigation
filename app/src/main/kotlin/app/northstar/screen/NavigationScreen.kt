@@ -135,6 +135,7 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     RemoteSync(camera, map, settings, dialogs, tracks, frame, markWaypoint)
     TrackSync(tracks, map, look, settings, nav)
     RouteSync(tracks, ::follow)
+    SettingsSyncAtStart()
     TrackDetourSync(tracks)
     val moduleChips = moduleSync(map, tracks, ::follow)
     val gps = rememberGpsStatus(map, camera, followingTrack = tracks.activeKey != null)

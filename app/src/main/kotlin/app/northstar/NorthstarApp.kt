@@ -53,6 +53,8 @@ class NorthstarApp : Application(), AppStarter {
         started = true
         CrashLog.load(this)
         AndroidGraphicFactory.createInstance(this)
+        // A newer settings file from the sync folder – before anything reads the settings
+        app.northstar.settings.SettingsSync.takeIncoming(this)
         // Kilometers or miles, °C or °F – before anything shows or announces a distance
         app.northstar.settings.Settings(this).applyUnits(this)
         // Where the GPS last was, for the emergency card – before the first new fix
@@ -68,6 +70,8 @@ class NorthstarApp : Application(), AppStarter {
         app.northstar.search.Destination.init(this)
         // Navigation to the destination (routes from the routing modules)
         app.northstar.routing.RouteNavigator.init(this)
+        // Every change of a setting goes into the settings file in the sync folder
+        app.northstar.settings.SettingsSync.init(this)
         // Load the geoid grid (GPS height → sea level) before the first fix needs it
         kotlin.concurrent.thread(name = "geoid") { app.northstar.core.Geoid.heightM(0.0, 0.0) }
     }

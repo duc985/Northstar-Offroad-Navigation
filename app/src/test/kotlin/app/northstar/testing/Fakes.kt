@@ -46,7 +46,7 @@ class FakePrefs : SharedPreferences {
 }
 
 /** A Context with real folders below [root] and in-memory preferences. */
-class FakeContext(val root: File) : ContextWrapper(null) {
+open class FakeContext(val root: File) : ContextWrapper(null) {
     val prefs = HashMap<String, FakePrefs>()
     override fun getSharedPreferences(name: String, mode: Int): SharedPreferences = prefs.getOrPut(name) { FakePrefs() }
     override fun getFilesDir() = File(root, "files").apply { mkdirs() }

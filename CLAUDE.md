@@ -315,6 +315,11 @@ Neustart einmal ein Hinweis auf der Karte, sonst Settings › System (`crash/Cra
 öffentlichen Issues: Meldungen von Exceptions nur aus der festen Liste in `CrashReport` (Laufzeitfehler von Java/Kotlin), nie eigene, sie könnten Orte
 oder Tracknamen enthalten. Release-Builds sind deshalb nicht verschleiert (`-dontobfuscate`); genaue Zeilen: `retrace`, siehe `app/proguard-rules.pro`.
 
+Settings-Datei: `settings/SettingsSync.kt` schreibt sie wenige Sekunden nach jeder Änderung in den Sync-Ordner und liest sie bei jedem Start (nur wenn neuer, Entscheidung in core
+`settings/AutoSettings.kt`); je Gerät und App eine eigene Datei (`SettingsFile.kt`, Kennung übersteht die Neuinstallation). Übernommen wird immer erst beim Prozessstart, bevor etwas die
+Settings liest (`takeIncoming`); Trips und Tankstrecke setzt das Automatische nie zurück. Kein "Save settings"-Knopf mehr, ohne Sync-Ordner keine Datei. Jede neue Einstellung gehört in
+`SettingsBackup` oder mit Grund in die Liste in `SettingsBackupCoverageTest` (der Test schlägt sonst fehl).
+
 SOS-Bildschirm (`screen/SosCard.kt`): schließt nur über "Close" oder Zurück, nie durch einen Tipp daneben. "Share position" teilt Text statt Bild (core `EmergencyMessage.kt`: reines ASCII, aktuelle Position passt in eine
 SMS; ohne aktuelles GPS steht das mit dem Alter in der Nachricht). Position nur aus `location/LastPosition.kt` (zuletzt wirklich vom GPS gemessen, Logik core `nav/LastFix.kt`,
 Prefs "lastFix", nicht im Backup), nie aus `Settings.lastPosition()` (nur die Kartenmitte für den nächsten Start) und nie aus einer simulierten Fahrt; gibt es keine, steht das groß da.
