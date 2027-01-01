@@ -272,6 +272,10 @@ und Abzweigstelle bleibt in `routing/TrackDetour.kt` (Prefs "trackDetour", nicht
 Stehen an der Tankstelle gilt als angekommen. Danach Karte `screen/BackToTrackCard.kt`: "Nearest point" (ganzer Track, auch schon gefahren; ab 100 m neben der Abzweigstelle, "skips"/"repeats") vor "Where you turned off", über 10 km oder wenn die Straße dorthin über die Abzweigstelle führt umgekehrt (`LeftTrack.nearestFirst`, `routing/WayBackCheck.kt` rechnet im Stand einmal offline, unterwegs beim Öffnen der Auswahl), mit demselben
 Router; auf der Karte allein öffnet Remote A die Auswahl. ✕ fragt nach (`ForgetWayBackDialog`). Am Track folgt Northstar ab dieser Stelle weiter (`resumeAtM`), nicht ab dem nächsten Punkt irgendwo.
 Fährt man auf dem Rückweg einfach am Track weiter, gilt er als erreicht, sobald die Route auf dem Track verlassen ist, sonst nach 100 m (core `nav/TrackRejoin.kt`).
+Wird die Tankstelle erst kurz davor gewählt (unter 150 m), merkt sich Northstar den Track trotzdem: Route ab 60 m, näher gilt sie als erreicht. Das ✕ der Zielkarte beendet nur die Navigation
+zu diesem Ziel, nie eine zum Track (`RouteNavigator.removeDestination`). Auswahl und "Back to track"-Dialog bleiben offen, bis die Route da ist, dann kommt eine Meldung: nie still enden lassen.
+Was die Navigation tut und warum, steht ohne Orte und Namen im Logcat (`RouteNavigator.note`).
+"Simulate ride" (nur Debug) fragt nach, endet von selbst, sobald das GPS echte Fahrt meldet (core `nav/RealRide.kt`), und zählt nicht für Trips und Tank. In Test-Apps für die Straße gehört der Knopf nicht.
 
 Tankstellen heißen überall "Fuel on track" (nächste am Track, Strecke am Track) und "Fuel nearby" (nächste rundherum, Luftlinie). Es steht immer nur eine da: "Fuel nearby" (mit Richtungspfeil) nimmt den Platz von "Fuel on track" ein,
 wenn sie deutlich näher ist; auf der ganzen Karte in der Fahrt-Box, eigene Karte nur ohne Box und abseits des Tracks. Nur neben der Tankwarnung (die gilt der Tankstelle am Track) bleibt sie dazu stehen. Farbe bei "Fuel nearby":

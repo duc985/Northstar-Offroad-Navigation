@@ -19,6 +19,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
+import app.northstar.core.gpx.Track
 import app.northstar.BuildConfig
 import app.northstar.data.TrackData
 import app.northstar.download.MapDownloads
@@ -133,6 +134,7 @@ internal fun NavMenu(
     var choosingTheme by remember { mutableStateOf(false) }
     var reversing by remember { mutableStateOf(false) }
     var stopping by remember { mutableStateOf(false) }
+    var simulating by remember { mutableStateOf<Track?>(null) }
     if (choosingTheme) ThemeDialog(settings, reload) { choosingTheme = false }
     if (!menu.isOpen) return
     // Finished ride recordings for the bottom of the GPX page (read again each time the page opens)
@@ -148,6 +150,9 @@ internal fun NavMenu(
         }
     }
     if (reversing) ReverseDialog(tracks, onFollow) { reversing = false }
+    simulating?.let { track ->
+        SimulateDialog(track, { simulating = null }) { NavService.simulate(context, track); camera.resumeFollow(); menu.close() }
+    }
     if (stopping) StopDialog(tracks, { onFollow(null, false) }) { stopping = false }
     val ownPoiFile = remember(tracks.entries) { folderSync.ownPoiFile }
     // "+ POI" on the GPX page: the search, a tap on a result adds it to "My POIs"
@@ -174,11 +179,7 @@ internal fun NavMenu(
             // "Start" asks first: navigate to the track's start, or follow it right away
             onFollow = { key -> if (key != null) { menu.close(); onStart(key) } else stopping = true },
             onReverse = { reversing = true },
-            onSimulate = if (BuildConfig.DEBUG) { track ->
-                NavService.simulate(context, track)
-                camera.resumeFollow()
-                menu.close()
-            } else null,
+            onSimulate = if (BuildConfig.DEBUG) ({ simulating = it }) else null,
             onInfo = { trackSummary(it, tracks, map) },
             onPoiInfo = { poiFacts(it, nav, map) },
             onRename = { entry, title ->

@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import app.northstar.core.gpx.Track
 import app.northstar.fuel.FuelTrip
 import app.northstar.routing.RouteNavigator
 import app.northstar.routing.TrackDetour
@@ -46,6 +47,15 @@ internal fun StopDialog(tracks: TrackController, onStop: () -> Unit, onDismiss: 
     ToolDialog(if (route) "End navigation?" else "Stop following?", onDismiss, maxWidth = 520.dp) {
         ToolHint(if (route) "You are on the way to your destination. Northstar will no longer guide you." else "You are following this track. Northstar will no longer guide you.")
         Answers(if (route) "Keep going" else "Keep following", onDismiss, if (route) "End now" else "Stop now", NorthstarColors.Danger, NorthstarColors.Night) { onDismiss(); onStop() }
+    }
+}
+
+/** The play button of debug builds sits right beside "Start": on the road a simulated ride shows the rider somewhere else. */
+@Composable
+internal fun SimulateDialog(track: Track, onDismiss: () -> Unit, onStart: () -> Unit) {
+    ToolDialog("Simulate a ride?", onDismiss, maxWidth = 520.dp) {
+        ToolHint("For testing at the desk: the arrow moves along “${track.name}” by itself and no longer shows where you are.")
+        Answers("Cancel", onDismiss, "Simulate", NorthstarColors.Warn, NorthstarColors.Night) { onDismiss(); onStart() }
     }
 }
 
