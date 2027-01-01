@@ -154,13 +154,13 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
  * "Avoid toll roads" and "Avoid bad ways" (they stay open to set several; the choice is shown under the button).
  */
 @Composable
-internal fun ProfileButton() {
+internal fun ProfileButton(modifier: Modifier = Modifier) {
     val profile by RouteNavigator.profile.collectAsState()
     val avoid by RouteNavigator.avoid.collectAsState()
     var choosing by remember { mutableStateOf(false) }
     Box {
         Column {
-            PanelButton("${profile.label} ▾", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) { choosing = true }
+            PanelButton("${profile.label} ▾", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White, modifier) { choosing = true }
             if (avoid.any) {
                 Text(avoid.label.replaceFirstChar { it.uppercase() }, color = NorthstarColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
             }
