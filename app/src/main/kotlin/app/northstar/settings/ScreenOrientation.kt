@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
 /**
@@ -37,6 +38,12 @@ internal data class ShownScreen(val rotation: Int, val landscape: Boolean) {
      * changed its shape (a narrow strip on a display that stayed as it was), or nothing did after a [halfTurn].
      */
     fun ignoredRequest(before: ShownScreen, halfTurn: Boolean) = rotation == before.rotation && (landscape != before.landscape || halfTurn)
+
+    /**
+     * True if the display was turned by a quarter since [before] but the app's window kept its shape: the device turned it by
+     * itself and shows the app as a narrow strip. Where the request counts, such a turn never happens while the app is open.
+     */
+    fun leftBehind(before: ShownScreen) = (rotation - before.rotation) % 2 != 0 && landscape == before.landscape
 }
 
 /**
@@ -49,7 +56,7 @@ internal var deviceIgnoresOrientation by mutableStateOf(false)
 /**
  * Applies the chosen orientation to [activity] whenever it changes. Some devices (navigation tablets such as the DMD Nor7)
  * ignore the request: Portrait then is a narrow strip and "Turn by 180°" does nothing. There the choice goes back to
- * [ScreenOrientation.AUTO], which fills the screen however the device turns it.
+ * [ScreenOrientation.AUTO], which fills the screen however the device turns it – also when the display is turned only later, while the app is open.
  */
 @Composable
 fun ApplyScreenOrientation(activity: ComponentActivity, settings: Settings) {
@@ -62,6 +69,11 @@ fun ApplyScreenOrientation(activity: ComponentActivity, settings: Settings) {
         if (ignores == deviceIgnoresOrientation) return
         deviceIgnoresOrientation = ignores
         device.edit { putBoolean(IGNORES, ignores) }
+    }
+    fun backToAuto() {
+        noteDevice(ignores = true)
+        settings.orientationFlipped = false
+        settings.orientation = ScreenOrientation.AUTO
     }
     LaunchedEffect(orientation, flipped) {
         val before = activity.shownScreen()
@@ -76,10 +88,17 @@ fun ApplyScreenOrientation(activity: ComponentActivity, settings: Settings) {
         settled[0] = true
         // In a split screen the window has its own shape, and a screen that is off doesn't turn
         if (activity.isInMultiWindowMode || !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect
-        if (activity.shownScreen().ignoredRequest(before, halfTurn)) {
-            noteDevice(ignores = true)
-            settings.orientationFlipped = false
-            settings.orientation = ScreenOrientation.AUTO
+        val shown = activity.shownScreen()
+        if (shown.ignoredRequest(before, halfTurn)) { backToAuto(); return@LaunchedEffect }
+        // Nothing to turn at the start says nothing about the device: the rider can turn it later
+        activity.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var since = 0L
+            while (true) {
+                delay(WATCH_MS)
+                // Coming back from an app in the other orientation the display needs its time to turn again
+                since = if (!activity.isInMultiWindowMode && activity.shownScreen().leftBehind(shown)) since + WATCH_MS else 0
+                if (since >= TURN_TIME_MS) { backToAuto(); break }
+            }
         }
     }
 }
@@ -92,4 +111,5 @@ private fun Activity.shownScreen() = ShownScreen(
 /** A device that turns its display has done it within this time, a slow one too. */
 private const val TURN_TIME_MS = 4_000L
 private const val STEP_MS = 100L
+private const val WATCH_MS = 1_000L
 private const val IGNORES = "ignoresOrientation"

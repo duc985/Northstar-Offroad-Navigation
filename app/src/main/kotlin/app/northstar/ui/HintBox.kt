@@ -156,8 +156,11 @@ internal fun HintPanel(hints: Hints, width: Dp, height: Dp, figure: TextUnit, na
                 Text("then", color = NorthstarColors.Muted, fontSize = 13.sp, maxLines = 1)
                 HintSign(then, 36.dp)
                 Text(thenDistance(then.distanceM), color = Color.White, style = THEN_DISTANCE, maxLines = 1, softWrap = false)
-                // Half a street name helps nobody
-                if (width >= 250.dp) Text(hintLabel(then, short = true), color = NorthstarColors.Muted, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                // Half a street name helps nobody. The angle is in the shape too, and with a large font it was cut ("medium left 9…")
+                if (width >= 250.dp) FitName(
+                    if (then is CurveHint) hintLabel(then).substringBeforeLast(' ') else hintLabel(then, short = true), NorthstarColors.Muted,
+                    TextStyle(fontSize = 12.sp, lineHeight = 14.sp), maxLines = 2, Modifier.weight(1f),
+                )
             }
         }
     }

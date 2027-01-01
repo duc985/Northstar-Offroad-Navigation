@@ -7,6 +7,7 @@ import app.northstar.core.nav.SurfaceClass
 import app.northstar.core.nav.TrackSurface
 import app.northstar.core.nav.ElevationProfile
 import app.northstar.data.TrackData
+import app.northstar.routing.RouteNavigator
 import app.northstar.testing.straightTrack
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,5 +51,12 @@ class ScreenLogicTest {
         assertTrue(ahead.rideHours > track.lengthMeters / 1000 / RideTime.ROAD_KMH, "the track part is off-road")
         val bare = summarize(TrackData(track, emptyList(), null, null), false)
         assertNull(bare.profile); assertNull(bare.surface); assertEquals(0, bare.fuelCount)
+    }
+
+    @Test
+    fun `off the own route the arrow leads to the route`() {
+        assertEquals("to route", offTrackLabel(RouteNavigator.KEY))
+        assertEquals("to track", offTrackLabel("Pyrenees.gpx#0"))
+        assertEquals("to track", offTrackLabel(null))
     }
 }

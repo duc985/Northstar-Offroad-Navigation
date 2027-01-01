@@ -33,6 +33,9 @@ import java.util.Locale
 internal fun backToTrackAction(tracks: TrackController, settings: Settings, open: () -> Unit): (() -> Unit)? =
     open.takeIf { settings.offTrackWarning && tracks.activeKey != null && tracks.activeKey != RouteNavigator.KEY }
 
+/** Under the distance of the red warning: what the arrow leads to. The own route is followed like a track, but it is none for the rider. */
+internal fun offTrackLabel(activeKey: String?): String = if (activeKey == RouteNavigator.KEY) "to route" else "to track"
+
 /** "Back to track": route (offline or online – the rider picks) to the track's nearest point, then follow it again. */
 @Composable
 internal fun BackToTrackDialog(tracks: TrackController, onOpenModule: (String) -> Unit, onDismiss: () -> Unit) {
