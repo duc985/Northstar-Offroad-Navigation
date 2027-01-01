@@ -15,8 +15,8 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The cards at the right edge of the whole map: [top] from the top and in the corner below it [card] (elevation or overview).
- * It has to fit in whole, or at least [lowest] high. [tiles] (cameras) are always there, also in the corner. What finds no
- * room below the top cards (phone on its side) goes beside them, but never over the cards on the left ([leftWidth]).
+ * It has to fit in whole, or at least [lowest] high. [tiles] (cameras) are always there, also in the corner: without room
+ * below the top cards (phone on its side) they go beside them, but never over the cards on the left ([leftWidth]).
  * The map's scale keeps its corner, [scale] high, unless the tiles have no other room.
  */
 @Composable
@@ -37,13 +37,12 @@ internal fun RightCards(
         val tileUnder = used + tile.height <= height
         val tileBottom = if (tileUnder && used + tile.height > floor) height else floor
         val below = floor - used - if (tile.height > 0) tile.height + gap else 0
-        val limit = when { lowest == null -> Constraints.Infinity; below >= lowest.roundToPx() -> below; else -> floor }
+        val limit = when { lowest == null -> Constraints.Infinity; below >= lowest.roundToPx() -> below; else -> 0 }
         val low = cardSlot.first().measure(Constraints(maxHeight = limit))
         layout(width, height) {
             upper.place(width - upper.width, 0)
             if (tile.height > 0) tile.place(width - tile.width - if (tileUnder) 0 else beside, tileBottom - tile.height)
             if (low.height in 1..below) low.place(width - low.width, used + below - low.height)
-            else if (low.height in 1..floor && tile.height == 0 && low.width <= widthBeside) low.place(width - beside - low.width, floor - low.height)
         }
     }
 }

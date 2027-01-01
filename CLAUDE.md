@@ -248,7 +248,7 @@ Fahrtrichtung gibt. Auto-Zoom-Stufen in core `nav/AutoZoom.kt` (unter 30 km/h wi
 von selbst (core `nav/TrackFinish.kt`, `screen/TrackFinishSync.kt`), die nächste Etappe derselben Datei bleibt 5 Minuten als Angebot stehen.
 
 Karten über der ganzen Karte: links `screen/LeftCards.kt` (Tempo, Abbiegungen, Kameras), rechts `screen/RightCards.kt` (Fahrt-Box, unten rechts "Elevation" **oder** "Track overview": nie beide,
-das Einschalten des einen schaltet das andere aus, `Settings.elevationCard`/`overviewMap`). Tempo, Höhenprofil und Übersicht gibt es nie auf der kleinen Karte der Dashboards. Kameras: hoch und auf den Dashboards
+das Einschalten des einen schaltet das andere aus, `Settings.elevationCard`/`overviewMap`). Tempo, Höhenprofil und Übersicht gibt es nie auf der kleinen Karte der Dashboards, Höhenprofil und Übersicht auch nicht auf dem Handy quer. Kameras: hoch und auf den Dashboards
 unten nebeneinander, Tablet quer links, Handy quer unten rechts.
 
 Dashboard ausgeschaltet, Querformat (`mapOnly` in `screen/MapOverlays.kt`): nur Karte, keine Knopfleiste. Der Dock (Tipp auf die Karte) ist der

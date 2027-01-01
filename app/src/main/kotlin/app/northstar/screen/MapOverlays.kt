@@ -409,8 +409,9 @@ internal fun MapOverlays(
             leftWidth = cardWidth + 8.dp, scale = if (aboveBanners > 0.dp) 0.dp else SCALE_BAR_HEIGHT,
             // Side by side on a very low map they would cover the rider's own position
             tiles = if (tilesRight) ({ if (maxHeight >= TILES_BESIDE_HEIGHT) ModuleTiles(sideBySide = true) else ModuleTiles(sideBySide = false, Modifier.width(cardWidth)) }) else null,
-            // Elevation or overview, never both. Not on the small map of a dashboard, like the speed
-            card = elevation ?: overview?.let { ov -> {
+            // Elevation or overview, never both. Not on the small map of a dashboard, like the speed, nor on a phone on its side:
+            // there it would cover the track
+            card = if (low) null else elevation ?: overview?.let { ov -> {
                 AndroidView(
                     factory = { ov.view },
                     modifier = Modifier.size(cardWidth, if (compact) 140.dp else cardWidth).clip(RoundedCornerShape(16.dp)).border(2.dp, NorthstarColors.MapCard, RoundedCornerShape(16.dp)),
