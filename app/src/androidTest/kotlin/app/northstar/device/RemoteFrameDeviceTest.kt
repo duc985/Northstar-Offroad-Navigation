@@ -517,7 +517,10 @@ class RemoteFrameDeviceTest {
             push(A); waitUntil("the profile") { RouteNavigator.profile.value == RouteProfile.OFFROAD_HARD }
             reach(DOWN, "what to avoid") { it.contains("Bad ways") || it.contains("Toll roads") || it.contains("Motorways") }
             reach(DOWN, "Update route") { it == "Update route" }
-            reach(UP, "Road blocked") { it.startsWith("Road blocked") }
+            // Side by side: up leads to one of the two, depending on the button below
+            reach(UP, "the other ways") { it.startsWith("Road blocked") || it.startsWith("Other route") }
+            push(RIGHT); assertTrue(framed().orEmpty(), framed().orEmpty().startsWith("Other route"))
+            push(LEFT); assertTrue(framed().orEmpty(), framed().orEmpty().startsWith("Road blocked"))
             push(A); waitUntil("the way round") { shown("Keep route") }
             pause(1_000)
             reach(DOWN, "Keep route") { it == "Keep route" }
