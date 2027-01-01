@@ -66,6 +66,21 @@ def tap(pattern, seconds=30):
     time.sleep(1)
 
 
+def tap_below(pattern, across):
+    """Like [tap], scrolled into sight; [across]: where on the screen's width the list is."""
+    for _ in range(8):
+        at = find(pattern, 2, optional=True)
+        if at:
+            shell(f"input tap {at[0]} {at[1]}")
+            time.sleep(1)
+            return
+        w, h = sorted(map(int, re.findall(r"\d+", shell("wm size").splitlines()[-1])), reverse=True)  # lies on its side
+        x = int(w * across)
+        shell(f"input swipe {x} {int(h * 0.75)} {x} {int(h * 0.4)} 600")
+        time.sleep(1)
+    tap(pattern, 0)
+
+
 def start():
     shell(f"am start -W -n {ACTIVITY}")
 
@@ -82,11 +97,11 @@ def choose_folder():
     shell("pm clear com.android.documentsui", check=False)
     start()
     tap("Choose folder", 60)
+    # It opens in the device's storage, or in the folder used last
     if find("ns-test", 5, optional=True) is None:
-        tap("Show roots")
-        tap(shell("getprop ro.product.model").strip() + "|Internal storage|Android SDK.*")
         tap("Documents")
     tap("ns-test")
+    find("(?i)Files in ns-test|No items|(?i)use this folder")
     tap("(?i)use this folder")
     tap("(?i)allow")
 
@@ -124,8 +139,8 @@ def collect_garbage():
 
 def open_units():
     tap("Settings")
-    tap("System|Units & system")
-    find("Temperature")
+    tap_below("System", 0.08)
+    find("Distance and speed")
 
 
 def main():
@@ -141,7 +156,7 @@ def main():
 
     open_units()
     collect_garbage()
-    tap("°C")
+    tap_below("°C", 0.6)
     assert saved(CELSIUS, 20), f"a change is not saved, the file has {units()}"
     print("ok: a change is saved by itself")
 
