@@ -7,6 +7,10 @@ name: Guide screenshots
 
 on:
   workflow_dispatch:
+    inputs:
+      scenes:
+        description: Only these scenes of GuideScreenshots.kt (scene,scene …), empty = all
+        default: ""
   pull_request:
     types: [labeled]
 
@@ -28,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2]
+        shard: ${{ fromJSON(inputs.scenes && '[0]' || '[0, 1, 2]') }}
     env:
       SHARD: ${{ matrix.shard }}
       SHARDS: 3
@@ -81,7 +85,9 @@ jobs:
       - name: Take the pictures
         id: take
         timeout-minutes: 30
-        run: tools/guide-screenshots.sh guide-map/UK-Wales.map "$RUNNER_TEMP/pictures"
+        env:
+          SCENES: ${{ inputs.scenes }}
+        run: tools/guide-screenshots.sh guide-map/UK-Wales.map "$RUNNER_TEMP/pictures" "$SCENES"
       # Also after a failed scene: the pictures that worked are used, the run still ends red
       - name: Into the guide
         if: always() && steps.take.outcome != 'skipped'
