@@ -36,10 +36,12 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.northstar.core.route.RouteAvoid
 import app.northstar.core.route.RouteProfile
 import app.northstar.core.units
 import app.northstar.module.RouteProvider
@@ -53,7 +55,7 @@ import app.northstar.ui.NorthstarIcons
 import app.northstar.ui.buttonFace
 import app.northstar.ui.frameAround
 
-// Behind the three dots of the trip box: "Road blocked", the profile and what to avoid. Windows of their own, so the
+// Behind the three dots of the trip box: "Road blocked", the profile, what to avoid and curvy roads. Windows of their own, so the
 // remote's frame moves inside and B closes them.
 
 private val CHIP = 56.dp
@@ -72,23 +74,47 @@ internal fun RouteOptionsDialog(tracks: TrackController, onBlocked: () -> Unit, 
         WayButtons(onBlocked, onOther.takeIf { route != null })
         val profiles = RouteProfile.entries
         ChoiceChips(profiles.map { it.label }, { profiles[it] == profile }, CHIP) { RouteNavigator.setProfile(profiles[it]) }
-        ToolHint(profile.about + if (profile.offroad && route?.provider?.online == true) " Online routing knows only one offroad level." else "")
-        Text("Avoid", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-        val on = listOf(avoid.motorways, avoid.tolls, avoid.badWays)
-        ChoiceChips(listOf("Motorways", "Toll roads", "Bad ways").mapIndexed { i, t -> if (on[i]) "✓ $t" else t }, { on[it] }, CHIP) {
-            RouteNavigator.setAvoid(when (it) {
-                0 -> avoid.copy(motorways = !avoid.motorways)
-                1 -> avoid.copy(tolls = !avoid.tolls)
-                else -> avoid.copy(badWays = !avoid.badWays)
-            })
-        }
+        ToolHint(profile.about + curvyHint(avoid, route?.destination?.kind) + if (profile.offroad && route?.provider?.online == true) " Online routing knows only one offroad level." else "")
+        AvoidAndPrefer(avoid)
         if (route == null) ToolHint("Your track stays as it is. This counts for ways to a track or destination and round a blocked road.")
         else {
-            val changed = route.profile != profile || route.avoid.choice != avoid
+            val changed = route.profile != profile || route.avoid.choice != avoid.toward(route.destination.kind)
             if (changed) PanelButton("Update route", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.heightIn(min = CHIP)) { onDismiss(); RouteNavigator.update() }
             else ToolHint("Your route uses these options.")
         }
     }
+}
+
+private fun curvyHint(avoid: RouteAvoid, kind: String?) = when {
+    !avoid.curvy -> ""
+    !avoid.toward(kind.orEmpty()).curvy -> " Curvy roads have to wait: to a fuel station the way stays short."
+    else -> " Curvy ones before straight ones, so the way gets longer."
+}
+
+/** Side by side where there is room: one more row would push "Update route" off a 7" screen. */
+@Composable
+private fun AvoidAndPrefer(now: RouteAvoid) = BoxWithConstraints {
+    val avoid = @Composable { m: Modifier ->
+        Choices("Avoid", listOf("Motorways", "Toll roads", "Bad ways"), listOf(now.motorways, now.tolls, now.badWays), m) {
+            RouteNavigator.setAvoid(when (it) {
+                0 -> now.copy(motorways = !now.motorways)
+                1 -> now.copy(tolls = !now.tolls)
+                else -> now.copy(badWays = !now.badWays)
+            })
+        }
+    }
+    val prefer = @Composable { m: Modifier -> Choices("Prefer", listOf("Curvy roads"), listOf(now.curvy), m) { RouteNavigator.setAvoid(now.copy(curvy = !now.curvy)) } }
+    if (maxWidth >= SIDE_BY_SIDE * LocalDensity.current.fontScale) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { avoid(Modifier.weight(3f)); prefer(Modifier.weight(1.1f)) }
+    else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { avoid(Modifier); prefer(Modifier) }
+}
+
+private val SIDE_BY_SIDE = 440.dp
+
+/** Switches as chips: each one is on or off by itself. */
+@Composable
+private fun Choices(title: String, labels: List<String>, on: List<Boolean>, modifier: Modifier, onToggle: (Int) -> Unit) = Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+    ChoiceChips(labels.mapIndexed { i, t -> if (on[i]) "✓ $t" else t }, { on[it] }, CHIP, onSelect = onToggle)
 }
 
 private val RouteProfile.about: String

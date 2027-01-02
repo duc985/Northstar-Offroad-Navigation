@@ -26,7 +26,7 @@ object SettingsBackup {
     /** Files that also hold other things than settings: only these keys (the followed and hidden tracks and the navigation under way with its destination stay out). */
     private val ONLY = mapOf(
         "tracks" to mapOf("sort_by_date" to Boolean::class),
-        "routing" to mapOf("profile" to String::class, "avoid_motorways" to Boolean::class, "avoid_tolls" to Boolean::class, "avoid_bad_ways" to Boolean::class),
+        "routing" to mapOf("profile" to String::class, "avoid_motorways" to Boolean::class, "avoid_tolls" to Boolean::class, "avoid_bad_ways" to Boolean::class, "curvy" to Boolean::class),
     )
     /**
      * Settings files with single values that belong to this device and moment: the place the map opens at (where the rider
@@ -102,9 +102,6 @@ object SettingsBackup {
         }.getOrNull()
         return Picked(about?.first ?: uri.lastPathSegment.orEmpty().substringAfterLast('/'), about?.second?.takeIf { it > 0 }, bytes)
     }
-
-    /** A whole settings file by its look: one that was cut off has no end. What is in it, [load] checks. */
-    internal fun isComplete(bytes: ByteArray): Boolean = String(bytes).trim().let { it.startsWith("{") && it.endsWith("\n}") && "\"northstar-settings\"" in it }
 
     /**
      * Loads the file; returns the number of values taken over. Throws if it is no Northstar settings file. A setting that

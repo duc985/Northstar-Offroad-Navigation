@@ -47,6 +47,15 @@ class OfflineRoutingDeviceTest {
         assertTrue("$processes", "${context.packageName}:routing" in processes)
     }
 
+    /** BRouter makes the path model for curvy roads from its name. */
+    @Test
+    fun curvyRoadsAreTaken() {
+        fun at(x: Double) = GeoPoint(10.0, -30 + x / 109_505.7)
+        fun meters(avoid: RouteAvoid) = Modules.byId("brouter")!!.routeProvider!!.route(at(20_010.0), at(23_990.0), RouteProfile.ROAD, null, avoid).toTrack("r").cumulativeMeters.last()
+        assertEquals(4000.0, meters(RouteAvoid.NONE), 150.0)
+        assertEquals(5360.0, meters(RouteAvoid(curvy = true)), 200.0)
+    }
+
     @Test
     fun aMissingFileIsNamed() {
         val e = assertThrows(RoutingException::class.java) { route(GeoPoint(10.1, -34.0), RouteProfile.ROAD) }

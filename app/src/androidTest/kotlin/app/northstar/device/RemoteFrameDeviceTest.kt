@@ -580,7 +580,10 @@ class RemoteFrameDeviceTest {
             reach(DOWN, "the profiles") { it == "Road" || it.startsWith("Offroad") } // one row: the nearest one below
             reach(RIGHT, "Offroad hard") { it == "Offroad hard" }
             push(A); waitUntil("the profile") { RouteNavigator.profile.value == RouteProfile.OFFROAD_HARD }
-            reach(DOWN, "what to avoid") { it.contains("Bad ways") || it.contains("Toll roads") || it.contains("Motorways") }
+            // Side by side: what to prefer is below the last profile, what to avoid left of it
+            reach(DOWN, "what to prefer") { it.contains("Curvy roads") }
+            push(A); waitUntil("curvy roads") { RouteNavigator.avoid.value.curvy }
+            reach(LEFT, "what to avoid") { it.contains("Bad ways") || it.contains("Toll roads") || it.contains("Motorways") }
             reach(DOWN, "Update route") { it == "Update route" }
             // Side by side: up leads to one of the two, depending on the button below
             reach(UP, "the other ways") { it.startsWith("Road blocked") || it.startsWith("Other route") }
@@ -592,7 +595,7 @@ class RemoteFrameDeviceTest {
             push(A); waitUntil("the window is closed") { !shown("Keep route") }
             down(A); pause(1_200); up(A); waitUntil("the frame is gone") { framed() == null }
         } finally {
-            instrumentation.runOnMainSync { RouteNavigator.setProfile(RouteProfile.ROAD); RouteNavigator.stop(); Destination.set(null) }
+            instrumentation.runOnMainSync { RouteNavigator.setProfile(RouteProfile.ROAD); RouteNavigator.setAvoid(RouteAvoid.NONE); RouteNavigator.stop(); Destination.set(null) }
             gps.stop(); thread.join(3_000)
         }
     }

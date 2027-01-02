@@ -6,6 +6,7 @@ import app.northstar.core.gpx.Track
 import app.northstar.core.nav.LeftTrack
 import app.northstar.core.nav.NavState
 import app.northstar.core.nav.TrackRejoin
+import app.northstar.core.nav.courseDeg
 import app.northstar.core.nav.isCurrent
 import app.northstar.core.nav.poseAt
 import app.northstar.core.route.RoadBlock
@@ -52,14 +53,14 @@ object RoadBlocked {
         val goal = if (a != null) Goal(a.destination, a.then, m.remainingM) else behind(track, m.alongM, reversed, stretchM, key, name)
         if (blocked.isEmpty() || goal == null) { _state.value = State.None("The closed stretch reaches to the end. There is no way round it."); return }
         // A road found closed before stays closed
-        val avoid = RouteNavigator.avoid.value.copy(blocked = (a?.avoid?.blocked.orEmpty() + blocked).distinct())
+        val avoid = RouteNavigator.avoid.value.toward(goal.place.kind).copy(blocked = (a?.avoid?.blocked.orEmpty() + blocked).distinct())
         _state.value = State.Searching
         val profile = a?.profile ?: RouteNavigator.profile.value
         val to = GeoPoint(goal.place.lat, goal.place.lon)
         // Behind the detour it goes on along the route the rider picked, not back to the router's best one
         val chosen = a?.takeIf { it.chosen }?.route?.points
         RouteNavigator.preview("Finding a way round …", provider, avoid, here, { closed ->
-            RouteNavigator.ontoTrack(if (chosen == null) provider.route(here, to, profile, s.fix.bearingDeg, closed) else routeAlong(chosen, provider, here, to, profile, s.fix.bearingDeg, closed), goal.then)
+            RouteNavigator.ontoTrack(if (chosen == null) provider.route(here, to, profile, s.fix.courseDeg, closed) else routeAlong(chosen, provider, here, to, profile, s.fix.courseDeg, closed), goal.then)
         }) { result ->
             _state.value = result.fold(
                 { route ->

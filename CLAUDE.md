@@ -158,13 +158,17 @@ Routing zum Ziel: Logik in `core/…/core/route/` (Route, Maneuver, RouteGuidanc
 BRouter/GraphHopper, eigener JSON-Leser in `core/json/`), Ablauf in `app/…/routing/RouteNavigator.kt`, Anzeige in
 `screen/RouteUi.kt` (Offline/Online-Knöpfe unter der DestinationCard, `rememberHints` = die nächsten zwei Hinweise) und `ui/HintBox.kt`. Der Fahrer
 wählt Offline oder Online immer selbst – nie automatisch umschalten. Die Route wird als `Northstar route.gpx` in die
-Trackliste geschrieben und wie ein Track verfolgt; abseits der Route wird mit demselben Router neu berechnet.
+Trackliste geschrieben und wie ein Track verfolgt; abseits der Route wird mit demselben Router neu berechnet. Mehrmals hintereinander wachsen die Pausen bis 2 min (core `RerouteGate`, kurz erst wieder nach 30 s auf der Route).
+Die Fahrtrichtung geht als `heading` an BRouter (`direction` wirkt dort nicht), nur in Fahrt (`GpsFix.courseDeg`). Die letzte Route hilft BRouter beim Neuberechnen (`LastRoute.kt` im Modul), immer als "dirty": sonst hört er zu früh auf und führt manchmal einen großen Umweg.
+Wenden am Start kostet rund 500 m (core `route/TurnRound.kt`): beginnt die Route gegen die Fahrtrichtung, sucht BRouter noch einmal mit einer Linie hinter dem Fahrer, die extra kostet. Dort nie sperren (`nogos`): dann legt BRouter den Start auf eine andere Straße.
 "Start" auf einem Track routet zum Trackanfang und übergibt dort an den Track (`RouteNavigator.TrackRef`); eine
 laufende Navigation wird in den Prefs "routing" gemerkt und nach einem App-Neustart neu berechnet. Endet die Route (Ankunft, `RouteNavigator.stop()`, weiter zu einem Track), verschwindet auch ihr Ziel (Pin und Karte). Als angekommen gilt auch, wer 20 s höchstens 60 m neben dem Ziel steht (core `route/ParkedThere.kt`). "Avoid motorways"/"Avoid toll roads"/
 "Avoid bad ways" (`smoothness` ab very_bad) stehen im Profil-Menü (`ProfileButton`, Prefs "routing") und hinter den drei Punkten der Fahrt-Box
 (`screen/RouteOptions.kt`, "Update route" rechnet die laufende Route neu), Logik in core `route/RouteAvoid.kt`: BRouter bekommt die
 Schalter `avoid_motorways`/`avoid_toll`/`avoid_bad_ways` im Profiltext gesetzt (beide .brf deklarieren sie), GraphHopper ein Custom Model per
-POST (`ch.disable`). Vermeiden = starke Strafe (Faktor ~10 bzw. Priorität 0.01), nie Verbot – sonst gäbe es oft keine Route.
+POST (`ch.disable`). "Prefer curvy roads" (`RouteAvoid.curvy`, selbe Stellen): BRouter kennt nur Tags, keine Kurven. Deshalb nennt das Profil dann ein eigenes Pfadmodell
+(`modules/brouter/…/btools/router/CurvyModel.kt`, Bewertung core `route/Curviness.kt`): Geraden kosten mehr (`straightcost`, Straße ×3, Offroad ×2), Kurven zählen nur außerorts und nie im Kreisverkehr
+(`curvescount`). Zu einer Tankstelle gilt es nie (`RouteAvoid.toward`). Bei einer neuen BRouter-Version `CurvyPath` mit deren `StdPath` vergleichen. Vermeiden = starke Strafe (Faktor ~10 bzw. Priorität 0.01), nie Verbot – sonst gäbe es oft keine Route.
 Profile: Road, Offroad light/medium/hard (`RouteProfile`; medium heißt gespeichert weiter `OFFROAD`) = eine .brf mit `offroad_level` 1–3; online gibt es nur ein Offroad.
 "Road blocked" (`routing/RoadBlocked.kt`, Logik core `route/RoadBlock.kt`): die nächsten 100 m/500 m/2 km als Kreise (`RouteAvoid.blocked`, BRouter `nogos`), der Umweg wird erst
 gezeigt, "Take detour" übernimmt ihn. Auf einem Track führt er hinter die Sperrung und übergibt dort an den Track. Gilt nur für diese Navigation (auch nach einem Neustart);
@@ -336,7 +340,7 @@ oder Tracknamen enthalten. Release-Builds sind deshalb nicht verschleiert (`-don
 Settings-Datei: `settings/SettingsSync.kt` schreibt sie wenige Sekunden nach jeder Änderung in den Sync-Ordner und liest sie bei jedem Start (nur wenn neuer, Entscheidung in core
 `settings/AutoSettings.kt`); je Gerät und App eine eigene Datei (`SettingsFile.kt`, Kennung übersteht die Neuinstallation). Übernommen wird immer erst beim Prozessstart, bevor etwas die
 Settings liest (`takeIncoming`), auch bei "Load settings"; solange ein Download oder eine Aufnahme läuft (auch in Modulen: `NorthstarModule.running()`, core `settings/RestartHold.kt`), startet Northstar
-dafür nicht neu, die Datei wartet auf den nächsten Start (`SettingsSync.waiting`); Trips und Tankstrecke setzt eine Datei nie zurück, auch nicht "Load settings" (fragt nach, `screen/LoadSettingsDialog.kt`). Kein "Save settings"-Knopf mehr, ohne Sync-Ordner keine Datei. Jede neue Einstellung gehört in
+dafür nicht neu, die Datei wartet auf den nächsten Start (`SettingsSync.waiting`); Trips und Tankstrecke setzt eine Datei nie zurück, auch nicht "Load settings" (fragt nach, `screen/LoadSettingsDialog.kt`). Kein "Save settings"-Knopf mehr, ohne Sync-Ordner keine Datei. Ist die eigene Datei nach einem Abbruch beschädigt (`AutoSettings.isWhole`), schreibt der nächste Start sie neu; eine neuere ganze Datei geht vor (`SettingsFileBreakOffTest`). Jede neue Einstellung gehört in
 `SettingsBackup` oder mit Grund in die Liste in `SettingsBackupCoverageTest` (der Test schlägt sonst fehl).
 
 SOS-Bildschirm (`screen/SosCard.kt`): schließt nur über "Close" oder Zurück, nie durch einen Tipp daneben. "Share position" teilt Text statt Bild (core `EmergencyMessage.kt`: reines ASCII, aktuelle Position passt in eine

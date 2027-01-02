@@ -15,7 +15,7 @@ licenses.
 | [ZXing](https://github.com/zxing/zxing) core 3.5.3 | QR code of a LoRa group (module "Group ride") | Apache-2.0 |
 | [ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded) 4.3.0 | Camera scan of a group's QR code (module "Group ride") | Apache-2.0 |
 | Geoid grid `core/src/main/resources/app/northstar/core/geoid-1deg.bin` | Sea-level heights before Android 14; sampled from Android's `AltitudeConverter` (EGM2008) | Apache-2.0 (Android Open Source Project) |
-| [BRouter](https://github.com/abrensch/brouter) engine 1.7.11 (`brouter-core` and its modules from JitPack), its tag table `lookups.dat` and parts of its `car-vario.brf` profile (access/oneway logic, voice-hint classifiers in `modules/brouter/src/main/assets/brouter/*.brf`) | Offline routing module: computes the routes on the device | MIT, Copyright (c) 2019 BRouter contributors |
+| [BRouter](https://github.com/abrensch/brouter) engine 1.7.11 (`brouter-core` and its modules from JitPack), its tag table `lookups.dat` and parts of its `car-vario.brf` profile (access/oneway logic, voice-hint classifiers in `modules/brouter/src/main/assets/brouter/*.brf`) and of its `StdPath` (`CurvyModel.kt`) | Offline routing module: computes the routes on the device | MIT, Copyright (c) 2019 BRouter contributors |
 
 Northstar is free and never sold. If you pass on Northstar or a fork of it, keep these licenses: Elevate stays unmodified and
 complete (the whole ZIP), and nothing may be charged for the OpenAndroMaps maps.

@@ -48,6 +48,26 @@ class RouteAvoidTest {
     }
 
     @Test
+    fun `curvy roads need the switch and the path model that knows the shape of a road`() {
+        for (kind in RouteProfile.entries) {
+            val text = File(profileDir, BRouterProfiles.file(kind)).readText()
+            assertTrue(BRouterProfiles.CURVY_MODEL !in text && BRouterProfiles.CURVY_MODEL !in BRouterProfiles.apply(text, kind, RouteAvoid(motorways = true)))
+            val curvy = BRouterProfiles.apply(text, kind, RouteAvoid(curvy = true))
+            assertEquals(BRouterProfiles.CURVY_MODEL, curvy.lines().first())
+            assertTrue("assign curvy = true" in curvy && BRouterProfiles.CURVY_OFF !in curvy)
+        }
+        assertEquals("no tolls · curvy", RouteAvoid(tolls = true, curvy = true).label)
+        assertTrue(RouteAvoid(curvy = true).any, "online: only the long request can ask for it")
+        assertTrue(RouteAvoid(curvy = true, blocked = listOf(a)).choice == RouteAvoid(curvy = true))
+    }
+
+    @Test
+    fun `GraphHopper body for curvy roads`() {
+        val rules = Json.parse(GraphHopperRequest.routeBody(a, b, RouteProfile.ROAD, RouteAvoid(motorways = true, curvy = true))).obj("custom_model").arr("priority").orEmpty()
+        assertEquals(listOf("road_class == MOTORWAY" to "0.01", "curvature >= 0.98" to "0.4"), rules.map { it.str("if") to it.str("multiply_by") })
+    }
+
+    @Test
     fun `a profile without switches is refused`() {
         assertFailsWith<IllegalArgumentException> { BRouterProfiles.apply("---context:global\n", RouteProfile.ROAD, RouteAvoid(motorways = true)) }
     }

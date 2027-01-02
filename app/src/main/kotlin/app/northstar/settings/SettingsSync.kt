@@ -123,8 +123,8 @@ object SettingsSync {
         checked = true
         val file = SettingsFile(context)
         if (!isOn(context) || !file.hasFolder) return false
-        val own = file.newest(onlyOwn = true)
-        return when (AutoSettings.atStart(file.last, SettingsBackup.fingerprint(context), own?.let { AutoSettings.digest(it.bytes) }, own?.modifiedMs ?: 0)) {
+        val (step, own) = file.atStart(SettingsBackup.fingerprint(context))
+        return when (step) {
             Step.NOTHING -> false
             Step.SAVE -> { save(context); false }
             Step.LOAD -> putAside(context, own!!.bytes) && seen(context, file, own)

@@ -41,6 +41,7 @@ class TrackDetourTest {
     /** Straight lines. */
     private class Router(override val label: String = "Offline") : RouteProvider {
         @Volatile var fails = false
+        @Volatile var asked: RouteAvoid? = null
         /** The road leads past here. */
         @Volatile var via: GeoPoint? = null
         @Volatile var gate: java.util.concurrent.CountDownLatch? = null
@@ -48,6 +49,7 @@ class TrackDetourTest {
         override val online = false
         override fun cancel() { gate?.countDown() }
         override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route {
+            asked = avoid
             if (fails) throw RoutingException("No route")
             check(++running == 1) { "one route at a time" }
             try {
@@ -141,6 +143,19 @@ class TrackDetourTest {
             assertEquals(KEY, repo.activeKey); assertEquals(reversed, repo.activeReversed)
             assertNull(TrackDetour.state.value)
         }
+    }
+
+    @Test
+    fun `curvy roads to everywhere but a fuel station`() {
+        try {
+            main { RouteNavigator.setAvoid(RouteAvoid(motorways = true, curvy = true)) }
+            follow(); fix(at(4_000.0)); fix(at(4_000.0))
+            toStation()
+            assertEquals(RouteAvoid(motorways = true), router.asked, "low on fuel, the short way counts")
+            assertEquals(router.asked, RouteNavigator.active.value!!.avoid)
+            toStation(NamedPlace("Cafe", "cafe", stationAt.lat, stationAt.lon))
+            assertEquals(RouteAvoid(motorways = true, curvy = true), router.asked)
+        } finally { main { RouteNavigator.setAvoid(RouteAvoid.NONE) } }
     }
 
     @Test
