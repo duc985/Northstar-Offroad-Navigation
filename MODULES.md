@@ -50,6 +50,7 @@ fails if it reaches into the core. The core does not know any module except for 
 | Text of the GPS notification | `notificationText` | "Recording ride · 42.3 km" |
 | GPS stays on in the background | `keepsGpsRunning` | while recording |
 | Every GPS fix | `onFix()` | writes points |
+| Something a restart of Northstar would cut off (loaded settings then wait for the next start) | `running()` | while recording; also the downloads of US public lands and UK byways |
 | Navigation result per fix | `onNavigation()` | ride log: match, off-track … |
 | Followed track changed (and once when switched on) | `onTrack()` | ride log: track line + track copy |
 | Drawing statistics (once a minute while visible) | `wantsFrameStats` + `onFrames()` | ride log |

@@ -45,6 +45,8 @@ private class FakeModule(override val id: String, val failing: Boolean = false, 
     override fun onRemotePress(press: RemotePress): Boolean { call("$press"); return uses }
 
     private fun call(what: String) { calls += what; if (failing) error("$id broke in $what") }
+    var work: String? = null
+    override fun running(): String? { call("running"); return work }
     override fun onEnable(host: ModuleHost) = call("enable")
     override fun onDisable() = call("disable")
     override fun onFix(fix: GpsFix) = call("fix")
@@ -72,6 +74,19 @@ class ModuleRegistryTest {
     private val prefs = FakePrefs()
     private val host = FakeHost()
     private val fix = GpsFix(46.0, 14.0, 5.0, 0.0, 3.0, 0L)
+
+    @Test
+    fun `only switched-on modules hold back a restart, a broken one doesn't`() {
+        val r = ModuleRegistry(listOf(broken, a, b)).apply { start(prefs, host) }
+        a.work = "a recording"; b.work = "a download"
+        assertEquals(emptyList(), r.running())
+        r.setEnabled(broken, true); r.setEnabled(a, true)
+        assertEquals(listOf("a recording"), r.running())
+        r.setEnabled(b, true)
+        assertEquals(listOf("a recording", "a download"), r.running())
+        a.work = null
+        assertEquals(listOf("a download"), r.running())
+    }
 
     @Test
     fun `all off by default, switching is stored and only switched-on modules are called`() {

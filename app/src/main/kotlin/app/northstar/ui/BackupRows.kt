@@ -62,6 +62,10 @@ internal fun BackupRows(onTracks: () -> Unit) {
                 .onFailure { toast(if (it is JSONException || it is IllegalArgumentException) "Not loaded: this is no Northstar settings file" else "Not loaded: the file could not be read") }
         }
     }
-    LinkRow(NorthstarIcons.Settings, "Load settings", "From a file you choose. Trips and fuel level stay as they are") { load.launch(arrayOf("application/json", "*/*")) }
+    val waiting by SettingsSync.waiting.collectAsState()
+    LinkRow(
+        NorthstarIcons.Settings, "Load settings",
+        if (waiting) "The chosen settings are read at the next start of Northstar. Changes made until then are replaced" else "From a file you choose. Trips and fuel level stay as they are",
+    ) { load.launch(arrayOf("application/json", "*/*")) }
     picked?.let { LoadPickedDialog(it) { picked = null } }
 }
