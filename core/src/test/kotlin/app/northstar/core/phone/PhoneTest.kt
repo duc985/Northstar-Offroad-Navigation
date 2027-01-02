@@ -154,6 +154,80 @@ class PhoneTest {
         assertEquals(500, shown.last().uid)
     }
 
+    private fun call(uid: Int, name: String = "Mum") =
+        session.onEvent(phone.added(uid, PhoneCategory.INCOMING_CALL, "com.apple.mobilephone", name, ""), now)
+
+    @Test fun `a flood of messages never pushes out a call, and it comes next`() {
+        for (waiting in listOf(1, 19, 20, 21, 500)) {
+            val first = waiting * 1_000
+            message(first) // under way
+            for (i in 1 until waiting) message(first + i)
+            call(-waiting)
+            for (i in waiting..waiting + 500) message(first + i)
+            shown.clear(); answer()
+            assertTrue(shown.indexOfFirst { it.uid == -waiting } in 0..1, "$waiting waiting: ${shown.map { it.uid }}")
+            assertEquals(first + waiting + 500, shown.last().uid)
+            assertTrue(shown.size <= 21 && session.idle)
+        }
+    }
+
+    @Test fun `a call does not wait for the name of an app`() {
+        message(1); call(9)
+        answer()
+        assertEquals(listOf(9, 1), shown.map { it.uid })
+        assertEquals("WhatsApp", shown.last().appName)
+    }
+
+    @Test fun `a flood does not lose the message that waits for the name of its app`() {
+        message(1)
+        phone.answers(sent.removeFirst())!!.forEach { session.onData(it, now) } // the answer overtakes the confirmation
+        for (i in 2..100) message(i)
+        session.onWritten(0, now); answer()
+        assertEquals(1, shown.first().uid)
+    }
+
+    @Test fun `a flood does not lose the message under way that changes again`() {
+        message(1); message(1, kind = 1)
+        for (i in 2..100) message(i)
+        answer()
+        assertEquals(1, shown.first().uid)
+    }
+
+    @Test fun `many calls stay within the limit, the newest survives`() {
+        for (i in 1..500) call(i)
+        message(1_000)
+        answer()
+        assertTrue(shown.size <= 21 && shown.all { it.call })
+        assertEquals(500, shown.last().uid)
+    }
+
+    @Test fun `a late answer to an older question does not cost the call`() {
+        message(1)
+        val late = phone.answers(sent.removeFirst())!!
+        now = 1_000; call(9)
+        now = 5_000; session.tick(now) // given up, now the call is asked for
+        late.forEach { session.onData(it, now) }
+        answer()
+        assertEquals(listOf(9), shown.map { it.uid })
+    }
+
+    @Test fun `a call without an answer is asked for once more, not for ever`() {
+        call(9); sent.clear()
+        now = 5_000; session.tick(now); answer()
+        assertEquals(listOf(9), shown.map { it.uid })
+        call(10); sent.clear()
+        now = 10_000; session.tick(now); assertEquals(1, sent.size); sent.clear()
+        now = 15_000; session.tick(now)
+        assertTrue(sent.isEmpty() && session.idle)
+    }
+
+    @Test fun `a call that stopped ringing is not asked for again`() {
+        call(9); sent.clear()
+        session.onEvent(phone.removed(9, PhoneCategory.INCOMING_CALL), now)
+        now = 5_000; session.tick(now)
+        assertTrue(sent.isEmpty() && session.idle)
+    }
+
     @Test fun `random bytes never break it`() {
         val r = Random(1)
         repeat(50_000) {

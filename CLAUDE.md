@@ -336,7 +336,7 @@ oder Tracknamen enthalten. Release-Builds sind deshalb nicht verschleiert (`-don
 Settings-Datei: `settings/SettingsSync.kt` schreibt sie wenige Sekunden nach jeder Änderung in den Sync-Ordner und liest sie bei jedem Start (nur wenn neuer, Entscheidung in core
 `settings/AutoSettings.kt`); je Gerät und App eine eigene Datei (`SettingsFile.kt`, Kennung übersteht die Neuinstallation). Übernommen wird immer erst beim Prozessstart, bevor etwas die
 Settings liest (`takeIncoming`), auch bei "Load settings"; solange ein Download oder eine Aufnahme läuft (auch in Modulen: `NorthstarModule.running()`, core `settings/RestartHold.kt`), startet Northstar
-dafür nicht neu, die Datei wartet auf den nächsten Start (`SettingsSync.waiting`); Trips und Tankstrecke setzt eine Datei nie zurück, auch nicht "Load settings" (fragt nach, `screen/LoadSettingsDialog.kt`). Kein "Save settings"-Knopf mehr, ohne Sync-Ordner keine Datei. Jede neue Einstellung gehört in
+dafür nicht neu, die Datei wartet auf den nächsten Start (`SettingsSync.waiting`); Trips und Tankstrecke setzt eine Datei nie zurück, auch nicht "Load settings" (fragt nach, `screen/LoadSettingsDialog.kt`). Kein "Save settings"-Knopf mehr, ohne Sync-Ordner keine Datei. Ist die eigene Datei nach einem Abbruch beschädigt (`AutoSettings.isWhole`), schreibt der nächste Start sie neu; eine neuere ganze Datei geht vor (`SettingsFileBreakOffTest`). Jede neue Einstellung gehört in
 `SettingsBackup` oder mit Grund in die Liste in `SettingsBackupCoverageTest` (der Test schlägt sonst fehl).
 
 SOS-Bildschirm (`screen/SosCard.kt`): schließt nur über "Close" oder Zurück, nie durch einen Tipp daneben. "Share position" teilt Text statt Bild (core `EmergencyMessage.kt`: reines ASCII, aktuelle Position passt in eine

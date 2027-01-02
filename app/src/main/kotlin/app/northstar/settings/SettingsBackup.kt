@@ -103,9 +103,6 @@ object SettingsBackup {
         return Picked(about?.first ?: uri.lastPathSegment.orEmpty().substringAfterLast('/'), about?.second?.takeIf { it > 0 }, bytes)
     }
 
-    /** A whole settings file by its look: one that was cut off has no end. What is in it, [load] checks. */
-    internal fun isComplete(bytes: ByteArray): Boolean = String(bytes).trim().let { it.startsWith("{") && it.endsWith("\n}") && "\"northstar-settings\"" in it }
-
     /**
      * Loads the file; returns the number of values taken over. Throws if it is no Northstar settings file. A setting that
      * is not in the file had its default when it was saved and gets it back. What is counted while riding stays as it is.
