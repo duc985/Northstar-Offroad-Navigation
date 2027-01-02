@@ -246,12 +246,17 @@ class TrackMatcherTest {
         }
     }
 
-    /** Point–segment distance by dense sampling of the segment (independent of the matcher's math). */
+    /**
+     * Point–segment distance by sampling the segment every 0.5 m (independent of the matcher's math). Only around the nearest
+     * of the samples 50 m apart: along a straight line the distance first falls, then rises.
+     */
     private fun segmentDistance(q: TrackPoint, a: TrackPoint, b: TrackPoint): Double {
         val n = (app.northstar.core.distanceMeters(a.toGeoPoint(), b.toGeoPoint()) / 0.5).toInt().coerceAtLeast(1)
-        return (0..n).minOf { k ->
+        fun at(k: Int): Double {
             val f = k.toDouble() / n
-            app.northstar.core.distanceMeters(q.toGeoPoint(), GeoPoint(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f))
+            return app.northstar.core.distanceMeters(q.toGeoPoint(), GeoPoint(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f))
         }
+        val near = (0..n step 100).minBy(::at)
+        return (maxOf(0, near - 100)..minOf(n, near + 100)).minOf(::at)
     }
 }
