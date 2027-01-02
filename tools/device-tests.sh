@@ -22,6 +22,15 @@ adb() { "$ADB" -s "$SERIAL" "$@"; }
 # Android's "Viewing full screen" takes the first taps on a new emulator: every test has to work as the first one
 adb shell settings put secure immersive_mode_confirmations confirmed
 
+# A test that is not named below would never run, and nobody would notice
+for f in app/src/androidTest/kotlin/app/northstar/device/*DeviceTest.kt; do
+  c=$(basename "$f" .kt)
+  grep -v '^#' tools/device-tests.sh | grep -qE "$c([ ;]|\$)" && continue   # the whole class
+  for t in $(grep -A1 '@Test' "$f" | sed -n 's/.*fun \([A-Za-z0-9_]*\)(.*/\1/p'); do
+    grep -v '^#' tools/device-tests.sh | grep -qE "$c#.*\b$t\b" || { echo "$c#$t is missing in tools/device-tests.sh"; exit 1; }
+  done
+done
+
 # The build of a release: what only the optimizer breaks. Signed with the debug key unless keystore/ is there
 optimized() {
   echo "== Optimized build"

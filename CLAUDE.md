@@ -35,7 +35,9 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
   `tools/device-tests.sh`, allein: `tools/device-tests.sh optimized`) von außen über die Texte auf dem Bildschirm. Felder, die nur etwas festhalten (schwach gehaltene
   Listener wie bei SharedPreferences), brauchen `@Keep`, sonst entfernt R8 sie.
 - CI: `.github/workflows/ci.yml` bei jedem Push (Unit-Tests, Lint, Debug-Build); `device-tests.yml` nur von Hand oder mit dem Label
-  `device-tests` am Pull Request.
+  `device-tests` am Pull Request: vier Emulatoren nebeneinander (`SHARD`/`SHARDS` in `tools/device-tests.sh`; ein neuer Gerätetest muss dort eingetragen
+  sein, sonst bricht das Skript ab). Die Tests müssen in jeder Reihenfolge laufen.
+- Configuration Cache ist an (`gradle.properties`): Build-Skripte dürfen beim Ausführen nicht auf `project` zugreifen. Einmal ohne: `--no-configuration-cache`.
 - Handbuch: `docs/` (Englisch, Markdown, Sphinx + Furo), gebaut von Read the Docs bei jedem Push auf `main`; lokal
   `pip install -r docs/requirements.txt`, dann `sphinx-build -W docs docs/_build`. Deutsch: Texte in `docs/locale/de/LC_MESSAGES/*.po` (englische Zeile geändert = dort nachziehen, `sphinx-build -b gettext docs <pot>` und `sphinx-intl update -p <pot> -d docs/locale -l de`), gebaut mit `GUIDE_LANGUAGE=de` in den Unterordner `de/` (`.readthedocs.yaml`); Release-Texte bleiben Englisch. Handbuch-Text und Bilder kommen erst bei der
   Release-Vorbereitung dran, einmal pro Version: Ändert ein Pull Request etwas, das der Fahrer sieht, nur in dessen Text notieren, was in `docs/guide/`
