@@ -23,7 +23,8 @@ fun RouteGuidance.hints(alongM: Double, passes: List<RoundaboutPass>): Hints? {
     fun ring(m: Double) = passes.firstOrNull { m in it.startM - BEFORE_RING_M..it.endM + BEHIND_RING_M }
     for (p in passes) if (p.endM > alongM) {
         val steps = stepsWithin(p.startM - BEFORE_RING_M, p.endM + BEHIND_RING_M)
-        val exit = steps.firstNotNullOfOrNull { it.exit } ?: p.exit
+        // Out of the last one with the track: the router doesn't know that exit, and a number here is about another ring close by
+        val exit = if (endsOnTrack && lengthM - p.endM < RoundaboutJoin.BEHIND_RING_M + BEHIND_RING_M) p.exit else steps.firstNotNullOfOrNull { it.exit } ?: p.exit
         found += p.startM to { m -> RoundaboutHint(p, exit, m, steps.lastOrNull { it.street != null }?.street) }
         if (found.size == 2) break
     }

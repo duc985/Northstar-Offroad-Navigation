@@ -59,7 +59,7 @@ object RoadBlocked {
         // Behind the detour it goes on along the route the rider picked, not back to the router's best one
         val chosen = a?.takeIf { it.chosen }?.route?.points
         RouteNavigator.preview("Finding a way round …", provider, avoid, here, { closed ->
-            if (chosen == null) provider.route(here, to, profile, s.fix.bearingDeg, closed) else routeAlong(chosen, provider, here, to, profile, s.fix.bearingDeg, closed)
+            RouteNavigator.ontoTrack(if (chosen == null) provider.route(here, to, profile, s.fix.bearingDeg, closed) else routeAlong(chosen, provider, here, to, profile, s.fix.bearingDeg, closed), goal.then)
         }) { result ->
             _state.value = result.fold(
                 { route ->
