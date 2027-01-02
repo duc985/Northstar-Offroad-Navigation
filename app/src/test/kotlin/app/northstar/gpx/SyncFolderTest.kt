@@ -10,6 +10,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -180,6 +181,10 @@ internal class MemoryTree : SyncTree {
     /** The next write ends after so many bytes, with an error unless [silent]. */
     var writesOnly: Int? = null
     var silent = false
+    /** Called before every change and at every stage of a write (emptied, half, whole): the app could be ended there. */
+    var onStep: (() -> Unit)? = null
+    /** No folder app lets a file be renamed. */
+    var keepsNames = false
     override var readable = true
 
     fun put(path: String, text: String) = put(path, text.toByteArray())
@@ -196,19 +201,34 @@ internal class MemoryTree : SyncTree {
         if (broken) throw IOException("gone")
         return nodes.filterKeys { it.substringBeforeLast('/') == parentId }.map { (id, n) -> SyncTree.Child(id, id.substringAfterLast('/'), n.dir, n.bytes.size.toLong(), n.time) }
     }
-    override fun create(parentId: String, name: String, dir: Boolean) = "$parentId/$name".also { check(it !in nodes); nodes[it] = Node(dir, time = ++now) }
+    fun copy() = MemoryTree().also { c -> nodes.forEach { (id, n) -> c.nodes[id] = Node(n.dir, n.bytes, n.time) }; c.now = now }
+    private fun set(id: String, bytes: ByteArray) { nodes.getValue(id).let { it.bytes = bytes; it.time = ++now }; onStep?.invoke() }
+
+    override fun create(parentId: String, name: String, dir: Boolean): String {
+        onStep?.invoke()
+        return "$parentId/$name".also { check(it !in nodes); nodes[it] = Node(dir, time = ++now) }
+    }
     override fun read(id: String) = nodes.getValue(id).bytes.let { b ->
         val end = breaksAfter ?: return@let ByteArrayInputStream(b)
         object : ByteArrayInputStream(b, 0, minOf(end, b.size)) {
             override fun read(b: ByteArray, off: Int, len: Int) = super.read(b, off, len).also { if (it < 0) throw IOException("broken off") }
         }
     }
-    override fun write(id: String) = object : ByteArrayOutputStream() {
-        override fun close() {
-            val end = writesOnly.also { writesOnly = null }
-            nodes.getValue(id).let { it.bytes = toByteArray().let { b -> if (end == null) b else b.copyOf(minOf(end, b.size)) }; it.time = ++now }
-            if (end != null && !silent) throw IOException("full")
+    override fun write(id: String): OutputStream {
+        onStep?.invoke()
+        set(id, ByteArray(0))
+        return object : ByteArrayOutputStream() {
+            override fun close() {
+                val end = writesOnly.also { writesOnly = null }
+                val all = toByteArray()
+                if (end != null) { set(id, all.copyOf(minOf(end, all.size))); if (silent) return else throw IOException("full") }
+                set(id, all.copyOf(all.size / 2)); set(id, all)
+            }
         }
     }
-    override fun rename(id: String, name: String) = "${id.substringBeforeLast('/')}/$name".also { nodes[it] = nodes.remove(id)!! }
+    override fun rename(id: String, name: String): String {
+        if (keepsNames) throw IOException("not supported")
+        onStep?.invoke()
+        return "${id.substringBeforeLast('/')}/$name".also { nodes[it] = nodes.remove(id)!!; onStep?.invoke() }
+    }
 }

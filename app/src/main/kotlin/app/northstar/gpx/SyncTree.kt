@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 
@@ -47,12 +48,25 @@ internal class DocumentTree(private val resolver: ContentResolver, private val t
 
     override fun read(id: String): InputStream = requireNotNull(resolver.openInputStream(uri(id))) { "cannot open $id" }
 
-    override fun write(id: String): OutputStream = requireNotNull(resolver.openOutputStream(uri(id), "wt")) { "cannot write $id" }
+    override fun write(id: String): OutputStream = OnDisk(requireNotNull(resolver.openOutputStream(uri(id), "wt")) { "cannot write $id" })
 
     override fun rename(id: String, name: String): String =
         DocumentsContract.renameDocument(resolver, uri(id), name)?.let(DocumentsContract::getDocumentId) ?: id
 
     private fun uri(id: String) = DocumentsContract.buildDocumentUriUsingTree(tree, id)
+
+    /** Closed only when the content is on the storage: a tablet wired to the ignition loses its power without warning. */
+    private class OnDisk(private val out: OutputStream) : OutputStream() {
+        override fun write(b: Int) = out.write(b)
+        override fun write(b: ByteArray, off: Int, len: Int) = out.write(b, off, len)
+        override fun flush() = out.flush()
+        override fun close() {
+            out.use {
+                it.flush()
+                runCatching { (it as? FileOutputStream)?.fd?.sync() } // some apps hand over a pipe, which has nothing to sync
+            }
+        }
+    }
 
     private companion object {
         /** Keeps the file name exactly as given (a typed MIME type may make providers add an extension). */

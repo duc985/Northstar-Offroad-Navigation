@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -129,7 +130,7 @@ internal class FolderSyncState(private val context: Context, private val tracks:
             val r = withContext(Dispatchers.IO) { runCatching { folder.sync(TrackRecorder.list(context), RideLogModule.logFiles(context)) } }
                 .onFailure { Log.w(TAG, "sync failed", it) }.getOrNull()
             status = if (r == null) "Sync failed" else describe(r)
-            problem = r == null || r.error != null || r.failed > 0
+            problem = r == null || r.error != null || r.failed + r.unsaved > 0
             folders = folder.folders
             if (r != null && r.changedTracks) tracks.reloadAll()
         } finally {
@@ -146,6 +147,7 @@ internal class FolderSyncState(private val context: Context, private val tracks:
             (if (r.uploaded == 1) "1 recording saved" else "${r.uploaded} recordings saved").takeIf { r.uploaded > 0 },
             "debug log saved".takeIf { r.logs > 0 },
             "${r.failed} not readable".takeIf { r.failed > 0 },
+            "${r.unsaved} not saved in the folder yet".takeIf { r.unsaved > 0 },
         )
         val time = app.northstar.core.units.clock(System.currentTimeMillis())
         return (parts + time).joinToString(" · ")
@@ -160,4 +162,13 @@ internal class FolderSyncState(private val context: Context, private val tracks:
 internal fun rememberFolderSync(tracks: TrackController): FolderSyncState {
     val context = LocalContext.current.applicationContext
     return remember { FolderSyncState(context, tracks) }
+}
+
+/** At every start: no half GPX file stays in the sync folder if Northstar was ended while writing it ([SyncFolder.finishWrites]). */
+@Composable
+internal fun FinishFolderWritesAtStart() {
+    val context = LocalContext.current.applicationContext
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { runCatching { SyncFolder(context, GpxRepository(context)).finishWrites() }.onFailure { Log.w("FolderSync", "finishing writes failed", it) } }
+    }
 }
