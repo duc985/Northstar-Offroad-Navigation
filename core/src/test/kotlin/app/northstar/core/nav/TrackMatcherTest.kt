@@ -137,6 +137,27 @@ class TrackMatcherTest {
     }
 
     @Test
+    fun `started from some distance with a fast receiver, the first fix does not have to be one that decides`() {
+        val t = build(0.0 to 2000.0)
+        val away = destination(t.poseAt(1000.0).let { GeoPoint(it.lat, it.lon) }, 270.0, 700.0)
+        val m = TrackMatcher(t)
+        assertTrue(m.update(away.lat, away.lon, null, 0.0, 0.2, accuracyM = 5.0, decide = false).offTrack)
+        assertTrue(m.update(away.lat, away.lon, null, 0.0, 0.2, accuracyM = 5.0, decide = true).offTrack)
+    }
+
+    @Test
+    fun `started from some distance with a poor first fix, the first usable one counts`() {
+        val t = build(0.0 to 2000.0)
+        fun aside(m: Double) = destination(t.poseAt(1000.0).let { GeoPoint(it.lat, it.lon) }, 270.0, m)
+        for (first in listOf(700.0, 40.0)) { // the poor position may just as well lie on the track
+            val m = TrackMatcher(t)
+            val poor = aside(first); val good = aside(700.0)
+            assertFalse(m.update(poor.lat, poor.lon, null, 0.0, accuracyM = 300.0).offTrack)
+            assertTrue(m.update(good.lat, good.lon, null, 0.0, accuracyM = 5.0).offTrack, "first fix at $first m")
+        }
+    }
+
+    @Test
     fun `off track needs several far fixes and clears with hysteresis`() {
         val t = build(0.0 to 3000.0)
         val m = TrackMatcher(t, offTrackEnterM = 50.0, offTrackExitM = 30.0, offTrackEnterFixes = 5)

@@ -186,15 +186,15 @@ class NavigationEngine {
      */
     fun setTrack(setup: TrackSetup) {
         if (setup.track === track && setup.reversed == reversed) return
-        // Its file was changed (renamed, a POI edited): the ride goes on where it is, not where it was joined before
-        val along = matcher?.alongM?.takeIf { setup.track != null && setup.reversed == reversed && isSameWay(setup.track, track) }
+        // Its file was changed (renamed, a POI edited): the ride goes on where it is, on the track or off it, not where it was joined before
+        val before = matcher?.takeIf { it.alongM != null && setup.track != null && setup.reversed == reversed && isSameWay(setup.track, track) }
         if (setup.track !== track) { fuelIndex = null; surface = null; elevation = null; roundCurves = null }
         track = setup.track
         reversed = setup.reversed
         matcher = setup.matcher
         curves = setup.curves
         waypointIndex = setup.waypointIndex
-        if (along != null) { matcher?.resumeAt(along); return }
+        if (before != null) { matcher?.continueFrom(before); return }
         progress.clear(); wrongDirection = false
         // Another track or direction: the map turns to it, standing too. The end of following leaves the map as it is
         if (track != null) standstill.reset()
