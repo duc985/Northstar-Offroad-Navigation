@@ -511,7 +511,7 @@ class TracksLayer(private val density: Float) : Layer() {
             val x = (m.mx * size - ox).toFloat(); val y = (m.my * size - oy).toFloat()
             if (!onScreen(x, y, w, h)) continue
             canvas.drawCircle(x.toInt(), y.toInt(), dp(12f).toInt(), markFill)
-            markStroke.setColor(t.item.followedColor(trackColor))
+            markStroke.setColor(TrackLook.line(t.item.followedColor(trackColor), night))
             canvas.drawCircle(x.toInt(), y.toInt(), dp(12f).toInt(), markStroke)
             upright(canvas, x, y) { canvas.drawText(m.label, x.toInt(), (y + dp(4f)).toInt(), kmText) }
         }
@@ -673,7 +673,7 @@ class TracksLayer(private val density: Float) : Layer() {
 
     companion object {
         /** The followed track and route: a strong blue, and wider than the others. */
-        const val FOLLOWED = 0xFF1F5BFF.toInt()
+        const val FOLLOWED = TrackLook.FOLLOWED
         private const val CASING = 0xFFFFFFFF.toInt()
         private const val DONE = 0xA0808080.toInt()
         private const val WAYPOINT = 0xFFFF6D00.toInt()

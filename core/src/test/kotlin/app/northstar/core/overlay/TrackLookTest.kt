@@ -37,6 +37,25 @@ class TrackLookTest {
     }
 
     @Test
+    fun `the followed track is a strong dark blue on a light edge, at night too`() {
+        assertEquals(TrackLook.FOLLOWED, TrackLook.line(TrackLook.FOLLOWED, night = false))
+        assertEquals(TrackLook.LIGHT_EDGE, TrackLook.edge(TrackLook.FOLLOWED, night = false))
+        fun saturation(c: Int): Double {
+            val parts = listOf(c shr 16 and 255, c shr 8 and 255, c and 255)
+            return 1 - parts.min().toDouble() / parts.max()
+        }
+        val line = NightLook.shown(TrackLook.line(TrackLook.FOLLOWED, night = true))
+        val edge = NightLook.shown(TrackLook.edge(TrackLook.FOLLOWED, night = true))
+        val before = NightLook.shown(TrackLook.FOLLOWED)
+        assertTrue(saturation(line) > saturation(before) && luma(line) < luma(before), "stronger and darker: %06x".format(line))
+        assertTrue(luma(edge) > luma(line) + 90, "light edge: %06x".format(edge))
+        // See-through: the line covers its light edge, or the blue would turn pale
+        assertEquals(215, TrackLook.line(TrackLook.FOLLOWED, night = true, opacity = 153) ushr 24)
+        assertEquals(153, TrackLook.line(TrackLook.FOLLOWED, night = false, opacity = 153) ushr 24)
+        assertEquals(153, TrackLook.edge(TrackLook.FOLLOWED, night = true, opacity = 153) ushr 24)
+    }
+
+    @Test
     fun `yellow stays light and yellowish on a black edge at night`() {
         val shown = NightLook.shown(TrackLook.line(yellow, night = true))
         assertTrue(luma(shown) > 130, "light: %06x".format(shown))
