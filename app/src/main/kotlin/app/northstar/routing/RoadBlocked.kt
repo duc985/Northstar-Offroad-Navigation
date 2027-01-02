@@ -53,7 +53,7 @@ object RoadBlocked {
         val goal = if (a != null) Goal(a.destination, a.then, m.remainingM) else behind(track, m.alongM, reversed, stretchM, key, name)
         if (blocked.isEmpty() || goal == null) { _state.value = State.None("The closed stretch reaches to the end. There is no way round it."); return }
         // A road found closed before stays closed
-        val avoid = RouteNavigator.avoid.value.copy(blocked = (a?.avoid?.blocked.orEmpty() + blocked).distinct())
+        val avoid = RouteNavigator.avoid.value.toward(goal.place.kind).copy(blocked = (a?.avoid?.blocked.orEmpty() + blocked).distinct())
         _state.value = State.Searching
         val profile = a?.profile ?: RouteNavigator.profile.value
         val to = GeoPoint(goal.place.lat, goal.place.lon)

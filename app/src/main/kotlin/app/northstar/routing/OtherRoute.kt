@@ -48,7 +48,7 @@ object OtherRoute {
         if (rest == null) { _state.value = State.None(NO_OTHER); return }
         val here = GeoPoint(s.fix.lat, s.fix.lon)
         val to = GeoPoint(a.destination.lat, a.destination.lon)
-        val avoid = RouteNavigator.avoid.value.copy(blocked = RoadBlocked.stillClosed(a))
+        val avoid = RouteNavigator.avoid.value.toward(a.destination.kind).copy(blocked = RoadBlocked.stillClosed(a))
         _state.value = State.Searching(rest)
         RouteNavigator.preview("Looking for another route …", a.provider, avoid, here, { closed ->
             val routes = a.provider.routes(here, to, a.profile, s.fix.courseDeg, closed).onEach { ensureActive() }.toList()

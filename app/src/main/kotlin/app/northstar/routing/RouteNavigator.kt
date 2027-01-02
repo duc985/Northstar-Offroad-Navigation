@@ -237,7 +237,7 @@ object RouteNavigator {
     val profile: StateFlow<RouteProfile> = _profile.asStateFlow()
 
     private val _avoid = MutableStateFlow(RouteAvoid.NONE)
-    /** What to keep off ("Avoid motorways", "Avoid toll roads", "Avoid bad ways"), for every route and recalculation (kept across restarts). */
+    /** What to keep off ("Avoid motorways", "Avoid toll roads", "Avoid bad ways") and "Prefer curvy roads", for every route and recalculation (kept across restarts). */
     val avoid: StateFlow<RouteAvoid> = _avoid.asStateFlow()
 
     /** Called once from NorthstarApp. */
@@ -246,7 +246,7 @@ object RouteNavigator {
         repo = GpxRepository(context)
         val prefs = context.getSharedPreferences("routing", Context.MODE_PRIVATE)
         _profile.value = RouteProfile.entries.firstOrNull { it.name == prefs.getString("profile", null) } ?: RouteProfile.ROAD
-        _avoid.value = RouteAvoid(prefs.getBoolean(AVOID_MOTORWAYS, false), prefs.getBoolean(AVOID_TOLLS, false), prefs.getBoolean(AVOID_BAD_WAYS, false))
+        _avoid.value = RouteAvoid(prefs.getBoolean(AVOID_MOTORWAYS, false), prefs.getBoolean(AVOID_TOLLS, false), prefs.getBoolean(AVOID_BAD_WAYS, false), curvy = prefs.getBoolean(CURVY, false))
         TrackDetour.init(context)
         restore(context)
         scope.launch { LocationHub.state.collect { s -> if (s != null) onNavigation(s) } }
@@ -272,7 +272,7 @@ object RouteNavigator {
     fun setAvoid(a: RouteAvoid) {
         _avoid.value = a
         app?.getSharedPreferences("routing", Context.MODE_PRIVATE)?.edit {
-            putBoolean(AVOID_MOTORWAYS, a.motorways); putBoolean(AVOID_TOLLS, a.tolls); putBoolean(AVOID_BAD_WAYS, a.badWays)
+            putBoolean(AVOID_MOTORWAYS, a.motorways); putBoolean(AVOID_TOLLS, a.tolls); putBoolean(AVOID_BAD_WAYS, a.badWays); putBoolean(CURVY, a.curvy)
         }
     }
 
@@ -368,7 +368,7 @@ object RouteNavigator {
         // The rider asked for another route: the one before is not asked for any more
         if (!reroute) dropReady()
         _busy.value = if (reroute) "Recalculating ${provider.label.lowercase()} …" else "Routing ${provider.label.lowercase()} …"
-        val avoid = _avoid.value.copy(blocked = blocked)
+        val avoid = _avoid.value.toward(destination.kind).copy(blocked = blocked)
         computing = provider; computingThen = then
         rerouting = reroute
         job = scope.launch {
@@ -650,6 +650,7 @@ object RouteNavigator {
     private const val AVOID_MOTORWAYS = "avoid_motorways"
     private const val AVOID_TOLLS = "avoid_tolls"
     private const val AVOID_BAD_WAYS = "avoid_bad_ways"
+    private const val CURVY = "curvy"
 
     /** Closer to the end of the route than this: arrived. */
     private const val ARRIVED_M = 30.0

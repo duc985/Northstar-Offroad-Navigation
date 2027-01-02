@@ -164,7 +164,9 @@ laufende Navigation wird in den Prefs "routing" gemerkt und nach einem App-Neust
 "Avoid bad ways" (`smoothness` ab very_bad) stehen im Profil-Menü (`ProfileButton`, Prefs "routing") und hinter den drei Punkten der Fahrt-Box
 (`screen/RouteOptions.kt`, "Update route" rechnet die laufende Route neu), Logik in core `route/RouteAvoid.kt`: BRouter bekommt die
 Schalter `avoid_motorways`/`avoid_toll`/`avoid_bad_ways` im Profiltext gesetzt (beide .brf deklarieren sie), GraphHopper ein Custom Model per
-POST (`ch.disable`). Vermeiden = starke Strafe (Faktor ~10 bzw. Priorität 0.01), nie Verbot – sonst gäbe es oft keine Route.
+POST (`ch.disable`). "Prefer curvy roads" (`RouteAvoid.curvy`, selbe Stellen): BRouter kennt nur Tags, keine Kurven. Deshalb nennt das Profil dann ein eigenes Pfadmodell
+(`modules/brouter/…/btools/router/CurvyModel.kt`, Bewertung core `route/Curviness.kt`): Geraden kosten mehr (`straightcost`, Straße ×3, Offroad ×2), Kurven zählen nur außerorts und nie im Kreisverkehr
+(`curvescount`). Zu einer Tankstelle gilt es nie (`RouteAvoid.toward`). Bei einer neuen BRouter-Version `CurvyPath` mit deren `StdPath` vergleichen. Vermeiden = starke Strafe (Faktor ~10 bzw. Priorität 0.01), nie Verbot – sonst gäbe es oft keine Route.
 Profile: Road, Offroad light/medium/hard (`RouteProfile`; medium heißt gespeichert weiter `OFFROAD`) = eine .brf mit `offroad_level` 1–3; online gibt es nur ein Offroad.
 "Road blocked" (`routing/RoadBlocked.kt`, Logik core `route/RoadBlock.kt`): die nächsten 100 m/500 m/2 km als Kreise (`RouteAvoid.blocked`, BRouter `nogos`), der Umweg wird erst
 gezeigt, "Take detour" übernimmt ihn. Auf einem Track führt er hinter die Sperrung und übergibt dort an den Track. Gilt nur für diese Navigation (auch nach einem Neustart);

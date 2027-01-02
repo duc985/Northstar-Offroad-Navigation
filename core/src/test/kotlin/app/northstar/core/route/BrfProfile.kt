@@ -12,6 +12,7 @@ class BrfProfile(text: String) {
         var current: MutableList<String>? = null
         for (line in text.lines()) {
             val l = line.substringBefore('#').trim()
+            if (l.startsWith("---model:")) continue // knows the shape of a road, which costs nothing here
             if (l.startsWith("---context:")) current = sections.getOrPut(l.removePrefix("---context:")) { mutableListOf() }
             else if (l.isNotEmpty()) requireNotNull(current) { "text before the first context: $l" } += l.split(Regex("\\s+")).filter { it != "(" && it != ")" }
         }
