@@ -156,7 +156,9 @@ Routing zum Ziel: Logik in `core/…/core/route/` (Route, Maneuver, RouteGuidanc
 BRouter/GraphHopper, eigener JSON-Leser in `core/json/`), Ablauf in `app/…/routing/RouteNavigator.kt`, Anzeige in
 `screen/RouteUi.kt` (Offline/Online-Knöpfe unter der DestinationCard, `rememberHints` = die nächsten zwei Hinweise) und `ui/HintBox.kt`. Der Fahrer
 wählt Offline oder Online immer selbst – nie automatisch umschalten. Die Route wird als `Northstar route.gpx` in die
-Trackliste geschrieben und wie ein Track verfolgt; abseits der Route wird mit demselben Router neu berechnet.
+Trackliste geschrieben und wie ein Track verfolgt; abseits der Route wird mit demselben Router neu berechnet. Mehrmals hintereinander wachsen die Pausen bis 2 min (core `RerouteGate`, kurz erst wieder nach 30 s auf der Route).
+Die Fahrtrichtung geht als `heading` an BRouter (`direction` wirkt dort nicht), nur in Fahrt (`GpsFix.courseDeg`). Die letzte Route hilft BRouter beim Neuberechnen (`LastRoute.kt` im Modul), immer als "dirty": sonst hört er zu früh auf und führt manchmal einen großen Umweg.
+Wenden am Start kostet rund 500 m (core `route/TurnRound.kt`): beginnt die Route gegen die Fahrtrichtung, sucht BRouter noch einmal mit einer Linie hinter dem Fahrer, die extra kostet. Dort nie sperren (`nogos`): dann legt BRouter den Start auf eine andere Straße.
 "Start" auf einem Track routet zum Trackanfang und übergibt dort an den Track (`RouteNavigator.TrackRef`); eine
 laufende Navigation wird in den Prefs "routing" gemerkt und nach einem App-Neustart neu berechnet. Endet die Route (Ankunft, `RouteNavigator.stop()`, weiter zu einem Track), verschwindet auch ihr Ziel (Pin und Karte). Als angekommen gilt auch, wer 20 s höchstens 60 m neben dem Ziel steht (core `route/ParkedThere.kt`). "Avoid motorways"/"Avoid toll roads"/
 "Avoid bad ways" (`smoothness` ab very_bad) stehen im Profil-Menü (`ProfileButton`, Prefs "routing") und hinter den drei Punkten der Fahrt-Box

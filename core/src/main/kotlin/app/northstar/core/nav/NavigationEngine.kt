@@ -42,6 +42,9 @@ data class GpsFix(
     }
 }
 
+/** The direction the rider rides in, for a router; null while standing or walking the bike: then the GPS gives any. */
+val GpsFix.courseDeg: Double? get() = bearingDeg?.takeIf { (speedMps ?: 0.0) >= 2.0 }
+
 /** Where and how to draw the own position. */
 data class DisplayPose(val lat: Double, val lon: Double, val headingDeg: Double?)
 

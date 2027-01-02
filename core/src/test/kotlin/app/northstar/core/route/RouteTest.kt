@@ -186,6 +186,31 @@ class RouteTest {
         assertTrue(gate.update(true, 76_000))
     }
 
+    /** When a rider who never gets on the route again is routed again, in seconds after the first route. */
+    private fun timesOffRoute(gate: RerouteGate, untilS: Int): List<Int> {
+        gate.routed(0)
+        return (1..untilS).filter { gate.update(true, it * 1000L).also { now -> if (now) gate.again(it * 1000L) } }
+    }
+
+    @Test
+    fun `again and again off the route - longer pauses, never over two minutes`() {
+        assertEquals(listOf(20, 40, 80, 160, 280, 400), timesOffRoute(RerouteGate(), 500))
+        assertEquals(listOf(60, 120, 240, 360), timesOffRoute(RerouteGate(minIntervalMs = 60_000), 400), "online")
+    }
+
+    @Test
+    fun `half a minute on the route makes the pause short again, a moment does not`() {
+        for ((onS, pauseS) in listOf(5 to 120, 31 to 20)) {
+            val gate = RerouteGate()
+            timesOffRoute(gate, 160)
+            gate.routed(161_000)
+            for (s in 162..162 + onS) assertTrue(!gate.update(false, s * 1000L))
+            val off = 163 + onS
+            val next = (off..600).first { gate.update(true, it * 1000L) }
+            assertEquals(maxOf(161 + pauseS, off + 6), next, "$onS s on the route")
+        }
+    }
+
     @Test
     fun `route GPX reads back with the same points`() {
         val r = Route(listOf(TrackPoint(51.0, 5.0, 10.0), TrackPoint(51.001, 5.001), TrackPoint(51.002, 5.0)), emptyList())
