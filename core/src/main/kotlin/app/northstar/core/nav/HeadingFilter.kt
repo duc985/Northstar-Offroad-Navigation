@@ -8,10 +8,11 @@ import app.northstar.core.normalizeDegrees
  * - Below [minSpeedMps] (standing, walking pace) the GPS course is noise → keep the last heading.
  * - Otherwise exponential smoothing on the circle (359° → 1° does not swing through 180°). [alpha] is the
  *   weight of a new course per second: receivers with 5–10 fixes a second turn the map as calmly as 1 Hz.
+ *   It decides how long the map lags behind a bend off the track: at 0.35 it took 4–5 s, at 0.75 about 1 s.
  */
 class HeadingFilter(
     private val minSpeedMps: Double = 2.0, // ≈ 7 km/h
-    private val alpha: Double = 0.35,
+    private val alpha: Double = 0.75,
 ) {
     var heading: Double? = null
         private set
