@@ -1,12 +1,14 @@
 package app.northstar.data
 
 import android.util.Log
+import app.northstar.core.GeoPoint
 import app.northstar.core.gpx.Track
 import app.northstar.core.nav.ElevationProfile
 import app.northstar.core.nav.FuelStation
 import app.northstar.core.nav.MapNode
 import app.northstar.core.nav.MapWay
 import app.northstar.core.nav.NavigationEngine
+import app.northstar.core.nav.Roundabout
 import app.northstar.core.nav.RoundaboutFinder
 import app.northstar.core.nav.TrackSurface
 import app.northstar.core.nav.simplifyIndices
@@ -36,6 +38,7 @@ object TrackDataLoader {
     private const val TAG = "TrackDataLoader"
     private const val TILE_ZOOM: Byte = 14 // ≈ 2.4 km tiles at 45°
     private const val TILE_SIZE = 256
+    private const val RING_REACH_M = 250.0
     private const val EARTH_CIRCUMFERENCE_M = 40_075_016.7
 
     /** Tags the analysis of surface, obstacles and roundabouts needs – everything else is dropped to keep memory low. */
@@ -86,6 +89,19 @@ object TrackDataLoader {
         readCorridor(tilesAlong(track), store, ensureActive, ways, ArrayList()) { _, _, _ -> }
         return runCatching { TrackSurface(track, ways, emptyList()) }.onFailure { Log.w(TAG, "surface failed", it) }.getOrNull()
             .also { Log.i(TAG, "surface: ${(track.lengthMeters / 1000).toInt()} km, ${ways.size} ways in ${System.currentTimeMillis() - t0} ms") }
+    }
+
+    /** The roundabouts around [p]. */
+    fun roundaboutsAt(p: GeoPoint, store: MapDataStore): List<Roundabout> {
+        val size = MercatorProjection.getMapSize(TILE_ZOOM, TILE_SIZE)
+        // One may lie across the edge of a tile
+        val dLat = RING_REACH_M / 111_195.0; val dLon = dLat / cos(Math.toRadians(p.lat))
+        fun x(lon: Double) = floor(MercatorProjection.longitudeToPixelX(lon, size) / TILE_SIZE).toInt()
+        fun y(lat: Double) = floor(MercatorProjection.latitudeToPixelY(lat, size) / TILE_SIZE).toInt()
+        val tiles = (x(p.lon - dLon)..x(p.lon + dLon)).flatMap { x -> (y(p.lat + dLat)..y(p.lat - dLat)).map { y -> Tile(x, y, TILE_ZOOM, TILE_SIZE) } }
+        val ways = ArrayList<MapWay>()
+        readCorridor(tiles, store, {}, ways, ArrayList()) { _, _, _ -> }
+        return RoundaboutFinder.find(ways)
     }
 
     private fun readCorridor(

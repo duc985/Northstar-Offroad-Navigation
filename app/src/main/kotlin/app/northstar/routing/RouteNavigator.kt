@@ -373,7 +373,7 @@ object RouteNavigator {
                 val to = GeoPoint(destination.lat, destination.lon); val closed = avoid.copy(blocked = RoadBlock.clearOf(avoid.blocked, from))
                 val route = runRouter {
                     val chosen = along?.invoke()?.takeIf { it.size >= 2 }
-                    if (chosen == null) provider.route(from, to, profile, heading, closed) else routeAlong(chosen, provider, from, to, profile, heading, closed)
+                    ontoTrack(if (chosen == null) provider.route(from, to, profile, heading, closed) else routeAlong(chosen, provider, from, to, profile, heading, closed), then)
                 }
                 if (!reroute) parked = ParkedThere()
                 val next = Active(destination, provider, profile, route, avoid, then, leftAtM, chosen = along != null)
@@ -501,7 +501,7 @@ object RouteNavigator {
             if (then == null) {
                 arrived(a.destination)
             } else {
-                trackReached(a, then)
+                trackReached(a, a.route.ontoTrackM?.let { then.copy(alongM = it) } ?: then)
             }
             return
         }
@@ -577,6 +577,9 @@ object RouteNavigator {
         val here = GeoPoint(s.fix.lat, s.fix.lon)
         compute(a.provider, a.destination, a.profile, here, s.fix.bearingDeg, reroute = true, a.then, blocked = RoadBlocked.stillClosed(a), leftAtM = a.leftAtM, along = if (a.chosen) ({ a.route.points }) else null)
     }
+
+    /** The router's [route] to the track [then]: over a roundabout at its end it goes on with the track. Not on the main thread. */
+    internal fun ontoTrack(route: Route, then: TrackRef?): Route = repo?.let { OntoTrack(it.folder).join(route, then) } ?: route
 
     /** True while the engine follows this route (the screen may not have swapped in a new one yet). */
     fun following(a: Active): Boolean {

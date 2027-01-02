@@ -48,6 +48,8 @@ class Route(
     steps: List<RouteStep>,
     /** Travel time the router expects (s); null if it gives none. */
     val durationS: Double? = null,
+    /** The route ends on the track it leads to, here along it, not where the router was asked to go ([RoundaboutJoin]); null = there. */
+    val ontoTrackM: Double? = null,
 ) {
     init {
         require(points.size >= 2) { "route needs at least 2 points" }
@@ -73,6 +75,8 @@ class RouteGuidance(route: Route) {
     private val alongs = DoubleArray(steps.size) { track.cumulativeMeters[steps[it].pointIndex] }
 
     val lengthM: Double get() = track.lengthMeters
+    /** [RoundaboutJoin] */
+    internal val endsOnTrack = route.ontoTrackM != null
 
     /** The instructions from [fromM] to [toM] along the route. */
     internal fun stepsWithin(fromM: Double, toM: Double): List<RouteStep> = steps.indices.filter { alongs[it] in fromM..toM && steps[it].maneuver != Maneuver.ARRIVE }.map { steps[it] }

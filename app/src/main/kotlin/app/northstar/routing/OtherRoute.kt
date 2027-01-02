@@ -52,7 +52,7 @@ object OtherRoute {
         RouteNavigator.preview("Looking for another route …", a.provider, avoid, here, { closed ->
             val routes = a.provider.routes(here, to, a.profile, s.fix.bearingDeg, closed).onEach { ensureActive() }.toList()
             // The router's best one is the other one for whoever rides the second
-            RouteChoice.other(rest.points, routes.filter { !RoadBlock.isOn(it.points, closed.blocked) })?.let { it to (it !== routes.first()) }
+            RouteChoice.other(rest.points, routes.filter { !RoadBlock.isOn(it.points, closed.blocked) })?.let { RouteNavigator.ontoTrack(it, a.then) to (it !== routes.first()) }
         }) { result ->
             _state.value = result.fold(
                 { found ->
