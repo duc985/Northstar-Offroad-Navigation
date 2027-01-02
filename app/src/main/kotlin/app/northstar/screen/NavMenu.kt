@@ -33,6 +33,7 @@ import app.northstar.map.NorthstarMap
 import app.northstar.map.MapStorage
 import app.northstar.modules.Modules
 import app.northstar.settings.Settings
+import app.northstar.settings.SettingsSync
 import app.northstar.ui.MenuPage
 import app.northstar.ui.SettingsSection
 import app.northstar.ui.MenuSheet
@@ -121,7 +122,7 @@ internal fun NavMenu(
         if (menu.isOpen && menu.page == MenuPage.TRACKS) folderSync.sync()
     }
     SyncFolderQuestion(noFolder = folderSync.label == null) { pickSyncFolder.launch(null) }
-    folderSync.foundSettings?.let { f -> LoadSettingsDialog(f) { folderSync.foundSettings = null } }
+    SettingsSync.question.collectAsState().value?.let { LoadSettingsDialog(it) }
     // Map list: queried from the content providers once in the background (adding or removing a map
     // recreates the screen anyway) – no "0 maps" flash when the menu opens
     val menuMaps by produceState(emptyList<MapStorage.MapEntry>()) {

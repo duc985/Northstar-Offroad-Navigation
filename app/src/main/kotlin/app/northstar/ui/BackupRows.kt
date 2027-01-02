@@ -32,6 +32,7 @@ internal fun BackupRows(onTracks: () -> Unit) {
     fun toast(t: String) = Toast.makeText(context, t, Toast.LENGTH_LONG).show()
     val saves by SettingsSync.saves.collectAsState()
     val problem by SettingsSync.problem.collectAsState()
+    val unanswered by SettingsSync.unanswered.collectAsState()
     val file = remember(saves) { SettingsFile(context.applicationContext) }
     var on by remember { mutableStateOf(SettingsSync.isOn(context)) }
     val hasFolder = remember(file) { file.hasFolder }
@@ -41,6 +42,7 @@ internal fun BackupRows(onTracks: () -> Unit) {
             NorthstarIcons.Settings, "Auto-save settings",
             when {
                 !on -> "Off: after a reinstall the settings would be gone"
+                unanswered -> "Not saved yet: at its next start Northstar asks whether to use the settings from before, in ${file.folderName}"
                 saved == 0L -> "After every change, to ${file.folderName}/${file.name} (incl. API key)"
                 else -> "Saved ${savedTime(saved)} to ${file.folderName}/${file.name} (incl. API key)"
             },

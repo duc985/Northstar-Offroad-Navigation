@@ -55,6 +55,13 @@ object SettingsSync {
     /** A file is put aside and will be read at the next start. Until then nothing is saved: it would be written over. */
     val waiting: StateFlow<Boolean> = _waiting
 
+    private val _question = MutableStateFlow<SettingsFile.Found?>(null)
+    /** "Use these settings?" is to be shown for this file. */
+    val question: StateFlow<SettingsFile.Found?> = _question
+    private val _unanswered = MutableStateFlow(false)
+    /** The question for this device's own file is open. Until then nothing is saved: it would be written over. Asked again at the next start. */
+    val unanswered: StateFlow<Boolean> = _unanswered
+
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun isOn(context: Context): Boolean = prefs(context).getBoolean(KEY_AUTO, true)
     fun setOn(context: Context, on: Boolean) {
@@ -105,19 +112,21 @@ object SettingsSync {
         if (SettingsBackup.fingerprint(context) != last.settings) save(context)
     }
 
+    /** [answered]: the rider keeps the settings of the app, the file from before this installation may go. */
     @Synchronized
-    private fun save(context: Context) {
+    private fun save(context: Context, answered: Boolean = false) {
         val file = SettingsFile(context)
         // A file is waiting to be read at the next start: it must not be written over before
         if (!isOn(context) || !file.hasFolder || File(context.filesDir, INCOMING).exists()) return
+        if (!answered && file.fromBefore() != null) return
         // The fingerprint first: what changes in between is saved the next time
         val now = SettingsBackup.fingerprint(context)
         runCatching { file.save(SettingsBackup.text(context), now) }
-            .onSuccess { _problem.value = null; _saves.value++ }
+            .onSuccess { _unanswered.value = false; _problem.value = null; _saves.value++ }
             .onFailure { Log.w(TAG, "settings not saved", it); _problem.value = if (file.folderReachable) Problem.NOT_WRITTEN else Problem.NO_FOLDER }
     }
 
-    /** Once per start, from the screen: saves or puts a newer file aside; true = Northstar has to start anew to read it. Background thread. */
+    /** Once per start, from the screen: saves, asks ([question]) or puts a newer file aside; true = Northstar has to start anew to read it. Background thread. */
     fun atStart(context: Context): Boolean {
         if (checked) return false
         checked = true
@@ -128,28 +137,42 @@ object SettingsSync {
             Step.NOTHING -> false
             Step.SAVE -> { save(context); false }
             Step.LOAD -> putAside(context, own!!.bytes) && seen(context, file, own)
+            Step.ASK -> takeOrAsk(context, file, own!!)
         }
     }
 
-    /** What the sync folder just chosen holds. */
-    sealed interface Chosen {
-        data object Nothing : Chosen
-        /** This device's own file from before a reinstall: read with the restart that is due now. */
-        data object Restart : Chosen
-        /** Files of other devices or of older versions, which don't say whose they are, or the own one, but this installation has been set up since: the rider decides. */
-        class Ask(val found: SettingsFile.Found) : Chosen
+    /**
+     * What the sync folder just chosen holds. This device's own file from before a reinstall is read with the restart that is due
+     * now (true). Files of other devices or of older versions, which don't say whose they are, or the own one, but this
+     * installation has been set up since: the rider decides ([question]).
+     */
+    fun folderChosen(context: Context): Boolean {
+        if (!isOn(context)) return false
+        val file = SettingsFile(context)
+        file.fromBefore()?.let { return takeOrAsk(context, file, it) }
+        val other = if (file.last == null && !wasUpdated(context)) file.newest() else null
+        save(context)
+        _question.value = other
+        return false
     }
 
-    fun folderChosen(context: Context): Chosen {
-        if (!isOn(context)) return Chosen.Nothing
-        val file = SettingsFile(context)
-        val isNew = file.last == null
-        val own = if (isNew) file.newest(onlyOwn = true) else null
+    /** This device's own file from before this installation; true = read with the restart that is due now. */
+    private fun takeOrAsk(context: Context, file: SettingsFile, own: SettingsFile.Found): Boolean {
         // A file the rider has picked already waits for the restart: not replaced unasked
-        if (own != null && !waiting.value && justInstalled(context) && putAside(context, own.bytes) && seen(context, file, own)) return Chosen.Restart
-        val other = own ?: if (isNew && !wasUpdated(context)) file.newest() else null
-        save(context)
-        return if (other != null) Chosen.Ask(other) else Chosen.Nothing
+        if (!waiting.value && justInstalled(context) && putAside(context, own.bytes) && seen(context, file, own)) return true
+        _unanswered.value = true
+        _question.value = own
+        return false
+    }
+
+    /** The question was closed without an answer: nothing is written over, and it comes again at the next start. */
+    fun later() { _question.value = null }
+
+    /** "Keep mine". Only now this device's file from before is written over. */
+    fun keepMine(context: Context) {
+        val own = _question.value?.own == true
+        _question.value = null
+        if (own) scope.launch { save(context, answered = true) }
     }
 
     /** Northstar was here before this version: it has settings of its own, nothing to ask. */
@@ -157,7 +180,12 @@ object SettingsSync {
     private fun justInstalled(context: Context) = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).let { AutoSettings.justInstalled(it.firstInstallTime, it.lastUpdateTime, System.currentTimeMillis()) } }.getOrDefault(false)
 
     /** The rider wants the settings of [found]; true = Northstar has to start anew to read them. */
-    fun take(context: Context, found: SettingsFile.Found): Boolean = putAside(context, found.bytes)
+    fun take(context: Context, found: SettingsFile.Found): Boolean {
+        _question.value = null
+        if (!putAside(context, found.bytes)) return false
+        if (found.own) { seen(context, SettingsFile(context), found); _unanswered.value = false }
+        return true
+    }
     /** The same for a file the rider picked ("Load settings"). */
     fun take(context: Context, picked: SettingsBackup.Picked): Boolean = putAside(context, picked.bytes)
 

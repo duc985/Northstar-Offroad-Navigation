@@ -60,6 +60,45 @@ class SettingsFileBreakOffTest {
     @Test
     fun `ended while the file is written for the first time`() = wholeAgain(1) {}
 
+    /** Installed anew, with this device's file [n] from before in the folder. */
+    private fun reinstalled(n: Int) = Device(File(tmp, "again")).apply { cloud.put(file.name, text(n)) }
+
+    @Test
+    fun `settings from before this installation are not written over until the rider has answered`() {
+        val d = reinstalled(1)
+        // Ended before or while the question is there: it comes again, however often
+        for (again in 1..3) { assertEquals(Step.ASK, d.start(2)); assertEquals(text(1), d.whole); assertEquals(text(1), String(d.file.fromBefore()!!.bytes)) }
+        d.file.save(text(2), "2") // "Keep mine"
+        assertEquals(Step.NOTHING, d.start(2))
+        assertEquals(text(2), d.whole)
+    }
+
+    @Test
+    fun `the settings from before, once taken, are not asked about again`() {
+        val d = reinstalled(1)
+        d.file.fromBefore()!!.let { d.file.inStep("1", it.bytes, it.modifiedMs) }
+        assertEquals(Step.NOTHING, d.start(1))
+    }
+
+    @Test
+    fun `ended while the answer to keep mine is carried out`() {
+        val device = reinstalled(1)
+        val ended = mutableListOf<Device>()
+        device.cloud.onStep = { ended += device.restarted(File(tmp, "answer${ended.size}")) }
+        device.file.save(text(2), "2")
+        val steps = ended.map { d -> d.start(2).also { if (it == Step.ASK) assertEquals(text(1), d.whole) else assertEquals(text(2), d.whole) } }
+        assertEquals(listOf(Step.ASK) + List(ended.size - 1) { Step.SAVE }, steps, "asked again only as long as the old file is whole")
+    }
+
+    @Test
+    fun `a folder out of reach is no folder without settings from before`() {
+        val d = reinstalled(1)
+        d.cloud.broken = true
+        assertTrue(runCatching { d.start(2) }.isFailure)
+        d.cloud.broken = false
+        assertEquals(Step.ASK, d.start(2))
+    }
+
     @Test
     fun `ended while the same settings are saved once more`() = wholeAgain(1) { file.save(text(1), "1") }
 
