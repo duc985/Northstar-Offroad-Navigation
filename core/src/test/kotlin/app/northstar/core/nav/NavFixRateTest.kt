@@ -122,4 +122,26 @@ class NavFixRateTest {
         }
         assertTrue(found != null && found - 100 <= 10, "found again after ${found?.minus(100)} fixes")
     }
+
+    @Test
+    fun `without a track the map has turned soon after a bend`() {
+        // 30 km/h through a 90° bend of 15 m radius, then straight on
+        val speed = 30.0 / 3.6
+        val turnS = 15.0 * Math.PI / 2 / speed
+        for (stepMs in listOf(1000L, 100L)) {
+            val e = NavigationEngine()
+            var p = start
+            var ms = 0L
+            var turnedAfterS: Double? = null
+            while (turnedAfterS == null && ms < 20_000L) {
+                val s = ms / 1000.0 - 5.0 // the bend starts after 5 s
+                val course = (s / turnS).coerceIn(0.0, 1.0) * 90.0
+                val shown = assertNotNull(e.update(GpsFix(p.lat, p.lon, speed, course, 5.0, ms)).display.headingDeg)
+                if (shown in 81.0..99.0) turnedAfterS = s - turnS
+                p = destination(p, course, speed * stepMs / 1000.0)
+                ms += stepMs
+            }
+            assertTrue(assertNotNull(turnedAfterS) <= 1.5, "$stepMs ms between fixes: turned $turnedAfterS s after the bend")
+        }
+    }
 }
