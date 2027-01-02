@@ -2,12 +2,14 @@ package app.northstar.gpx
 
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.util.Log
 import app.northstar.core.gpx.FolderSyncPlan
 import app.northstar.core.gpx.FolderSyncPlan.Action
+import app.northstar.core.gpx.FolderWrite
 import app.northstar.core.gpx.GpxFolders
 import app.northstar.core.gpx.GpxParser
 import app.northstar.core.gpx.GpxText
@@ -26,8 +28,11 @@ import androidx.core.net.toUri
 class SyncFolder internal constructor(private val context: Context, private val repo: GpxRepository, private val open: (String) -> SyncTree) {
     constructor(context: Context, repo: GpxRepository) : this(context, repo, { DocumentTree(context.contentResolver, it.toUri()) })
 
-    /** What one sync did. [error]: the folder couldn't be read (then nothing was removed). */
-    data class Result(val added: Int, val updated: Int, val removed: Int, val uploaded: Int, val failed: Int, val error: String? = null, val logs: Int = 0) {
+    /**
+     * What one sync did. [failed]: files of the folder that couldn't be read, [unsaved]: files that couldn't be written there (tried
+     * again at the next sync). [error]: the folder couldn't be read (then nothing was removed).
+     */
+    data class Result(val added: Int, val updated: Int, val removed: Int, val uploaded: Int, val failed: Int, val error: String? = null, val logs: Int = 0, val unsaved: Int = 0) {
         val changedTracks: Boolean get() = added + updated + removed > 0
     }
 
@@ -37,6 +42,8 @@ class SyncFolder internal constructor(private val context: Context, private val 
     private val treeUri: String? get() = prefs.getString(KEY_TREE, null)
     private val tree: SyncTree? get() = treeUri?.let(open)
     private val baseId: String? get() = prefs.getString(KEY_BASE, null)
+    /** Under [LOCK] only: one file at a time. */
+    private val replace = SafeReplace(File(context.cacheDir, "sync-old.tmp"))
 
     /** Shown name of the chosen folder ("…/northstar"), null = none chosen. */
     val label: String? get() = prefs.getString(KEY_LABEL, null)?.takeIf { treeUri != null }
@@ -64,7 +71,7 @@ class SyncFolder internal constructor(private val context: Context, private val 
     internal fun connect(tree: String, base: String, label: String): Unit = synchronized(LOCK) {
         val same = treeUri?.let(::provider) == provider(tree) && baseId == base
         prefs.edit {
-            if (!same) for (key in listOf(KEY_SYNCED, KEY_UPLOADED, KEY_UPLOADED_LOGS)) remove(key)
+            if (!same) for (key in listOf(KEY_SYNCED, KEY_WRITES, KEY_UPLOADED, KEY_UPLOADED_LOGS)) remove(key)
             putString(KEY_TREE, tree)
             putString(KEY_BASE, base)
             putString(KEY_LABEL, label)
@@ -88,19 +95,22 @@ class SyncFolder internal constructor(private val context: Context, private val 
         val folders = runCatching { SUBFOLDERS.associateWith { subDir(tree, base, it) } }
             .getOrElse { Log.w(TAG, "sync folder unreadable", it); return Result(0, 0, 0, 0, 0, "Sync folder can't be read") }
 
+        // First what an earlier write left undone: what still can't be finished is left alone below, so that the rider's change isn't undone
+        val synced = syncedFiles()
+        val open = finishWrites(tree, base, synced)
+
         // Tracks and POIs: the folder is the source, one level of subfolders included (e.g. one per day)
         val docs = mutableMapOf<String, String>() // relative path → document id
         val remote = runCatching {
             listOf(TRACKS, POI).flatMap { sub -> gpxFiles(tree, folders.getValue(sub), sub, docs) }
         }.getOrElse { Log.w(TAG, "listing sync folder failed", it); return Result(0, 0, 0, 0, 0, "Sync folder can't be read") }
 
-        val synced = prefs.getStringSet(KEY_SYNCED, emptySet()).orEmpty().mapNotNull(FolderSyncPlan::decode).associateBy { it.path }.toMutableMap()
         val dir = repo.folder
         // A file moved to another folder (e.g. sorted into "Day 1") keeps its copy – name, visibility, followed state:
         // the copies of files gone from their old place may be taken over by a new path with the same content
         val now = remote.map { it.path }.toSet()
         val leaving = synced.values.filter { it.path !in now }.map { it.localName }.toMutableSet()
-        for (action in FolderSyncPlan.plan(remote, synced.values, { File(dir, it).exists() })) {
+        for (action in FolderSyncPlan.plan(remote.filter { it.path !in open }, synced.values.filter { it.path !in open }, { File(dir, it).exists() })) {
             runCatching {
                 when (action) {
                     is Action.Add -> {
@@ -125,13 +135,12 @@ class SyncFolder internal constructor(private val context: Context, private val 
                 }
             }.onFailure { failed++; Log.w(TAG, "sync: $action failed", it) }
         }
-        prefs.edit { putStringSet(KEY_SYNCED, synced.values.map(FolderSyncPlan::encode).toSet()) }
+        saveSynced(synced)
 
         // Recordings and debug logs: copied once per version; the folder is not read back
         val (uploaded, upFailed) = upload(tree, folders.getValue(RECORDINGS), recordings, KEY_UPLOADED)
         val (logs, logFailed) = upload(tree, folders.getValue(DEBUG_LOG), debugLogs, KEY_UPLOADED_LOGS)
-        failed += upFailed + logFailed
-        return Result(added, updated, removed, uploaded, failed, logs = logs)
+        return Result(added, updated, removed, uploaded, failed, logs = logs, unsaved = open.size + upFailed + logFailed)
     }
 
     /**
@@ -142,25 +151,10 @@ class SyncFolder internal constructor(private val context: Context, private val 
     fun rename(entry: GpxRepository.Entry, title: String): Boolean = synchronized(LOCK) {
         val oldName = entry.file.name
         val file = repo.rename(entry, title)
-        val synced = prefs.getStringSet(KEY_SYNCED, emptySet()).orEmpty().mapNotNull(FolderSyncPlan::decode).associateBy { it.path }.toMutableMap()
+        val synced = syncedFiles()
         val s = synced.values.firstOrNull { it.localName == oldName } ?: return true // not from the folder
-        val tree = tree; val base = baseId
-        val ok = runCatching {
-            requireNotNull(tree); requireNotNull(base)
-            val dirId = dirOf(tree, base, s.path)
-            val doc = requireNotNull(tree.children(dirId).firstOrNull { it.name == s.path.substringAfterLast('/') }) { "${s.path} not in the folder" }
-            var id = doc.id
-            tree.write(id).use { out -> file.inputStream().use { it.copyTo(out) } }
-            if (doc.name != file.name) id = tree.rename(id, file.name)
-            val now = tree.children(dirId).first { it.id == id }
-            synced.remove(s.path)
-            val path = "${s.path.substringBeforeLast('/')}/${now.name}"
-            synced[path] = FolderSyncPlan.Synced(path, FolderSyncPlan.RemoteFile(path, now.size, now.modifiedMs).stamp, file.name)
-        }.onFailure { Log.w(TAG, "renaming ${s.path} in the sync folder failed", it) }.isSuccess
-        // Without the folder's copy changed: keep the link (the local copy has the new name)
-        if (!ok) synced[s.path] = s.copy(localName = file.name)
-        prefs.edit { putStringSet(KEY_SYNCED, synced.values.map(FolderSyncPlan::encode).toSet()) }
-        ok
+        synced[s.path] = s.copy(localName = file.name) // also if the folder's copy can't be changed: the local one has the new name
+        intoFolder(synced, s.path, file.name, file)
     }
 
     /**
@@ -175,8 +169,9 @@ class SyncFolder internal constructor(private val context: Context, private val 
         runCatching {
             val dirId = subDir(tree, base, RECORDINGS)
             tree.children(dirId).firstOrNull { it.name == oldName }?.let { doc ->
-                tree.write(doc.id).use { out -> file.inputStream().use { it.copyTo(out) } }
-                if (oldName != file.name) tree.rename(doc.id, file.name)
+                // The name first: ended in between, the next sync writes over it (the new name isn't known as copied yet)
+                val id = if (oldName != file.name) tree.rename(doc.id, file.name) else doc.id
+                replace.write(file::inputStream, { tree.read(id) }, { tree.write(id) })
             }
             uploaded[file.name] = uploadStamp(file)
         }.onFailure { Log.w(TAG, "renaming $oldName in the sync folder failed – copied anew", it) }
@@ -202,17 +197,9 @@ class SyncFolder internal constructor(private val context: Context, private val 
     private fun editFile(localName: String, edit: (String) -> String): Boolean = synchronized(LOCK) {
         val local = File(repo.folder, localName)
         writeLocal(local, edit(GpxText.decode(local.readBytes())))
-        val synced = prefs.getStringSet(KEY_SYNCED, emptySet()).orEmpty().mapNotNull(FolderSyncPlan::decode).associateBy { it.path }.toMutableMap()
+        val synced = syncedFiles()
         val path = synced.values.firstOrNull { it.localName == localName }?.path ?: return true // not from the folder
-        val ok = runCatching {
-            val tree = requireNotNull(tree); val dirId = dirOf(tree, requireNotNull(baseId), path)
-            val doc = requireNotNull(tree.children(dirId).firstOrNull { it.name == path.substringAfterLast('/') }) { "$path not in the folder" }
-            tree.write(doc.id).use { out -> local.inputStream().use { it.copyTo(out) } }
-            val now = tree.children(dirId).first { it.id == doc.id }
-            synced[path] = FolderSyncPlan.Synced(path, FolderSyncPlan.RemoteFile(path, now.size, now.modifiedMs).stamp, localName)
-        }.onFailure { Log.w(TAG, "writing $path to the sync folder failed", it) }.isSuccess
-        prefs.edit { putStringSet(KEY_SYNCED, synced.values.map(FolderSyncPlan::encode).toSet()) }
-        ok
+        intoFolder(synced, path, path.substringAfterLast('/'), local)
     }
 
     /** Replaces [file] with [xml] in one step, after checking that it is still valid. */
@@ -234,7 +221,7 @@ class SyncFolder internal constructor(private val context: Context, private val 
         .firstOrNull { it.path == "$POI/${PoiFile.FILE_NAME}" }?.localName ?: PoiFile.FILE_NAME
 
     private fun editPois(edit: (before: String?) -> String): Boolean = synchronized(LOCK) {
-        val synced = prefs.getStringSet(KEY_SYNCED, emptySet()).orEmpty().mapNotNull(FolderSyncPlan::decode).associateBy { it.path }.toMutableMap()
+        val synced = syncedFiles()
         val path = "$POI/${PoiFile.FILE_NAME}"
         val local = File(repo.folder, synced[path]?.localName ?: PoiFile.FILE_NAME)
         // Deleted here but still in the folder: build on the folder's copy, never overwrite it with one POI
@@ -244,20 +231,85 @@ class SyncFolder internal constructor(private val context: Context, private val 
             doc?.let { d -> fetch(tree!!, d.id) { GpxText.decode(it.readBytes()) } }
         }
         writeLocal(local, edit(before))
-        val tree = tree ?: return true
-        val base = baseId ?: return true
-        val ok = runCatching {
-            val dirId = subDir(tree, base, POI)
-            val existing = tree.children(dirId).firstOrNull { it.name == PoiFile.FILE_NAME }
-            val id = existing?.id ?: tree.create(dirId, PoiFile.FILE_NAME, dir = false)
-            tree.write(id).use { out -> local.inputStream().use { it.copyTo(out) } }
-            val now = tree.children(dirId).first { it.id == id }
-            val p = "$POI/${now.name}"
-            synced[p] = FolderSyncPlan.Synced(p, FolderSyncPlan.RemoteFile(p, now.size, now.modifiedMs).stamp, local.name)
-        }.onFailure { Log.w(TAG, "writing $path to the sync folder failed", it) }.isSuccess
-        prefs.edit { putStringSet(KEY_SYNCED, synced.values.map(FolderSyncPlan::encode).toSet()) }
-        ok
+        if (tree == null || baseId == null) return true
+        intoFolder(synced, path, PoiFile.FILE_NAME, local, create = true)
     }
+
+    /**
+     * Writes [file] of the track list over its copy [path] in the sync folder and gives that the name [name]. Remembered as a
+     * [FolderWrite] until it is done. Returns false if it didn't work; the next [sync] tries again. Saves [synced].
+     */
+    private fun intoFolder(synced: MutableMap<String, FolderSyncPlan.Synced>, path: String, name: String, file: File, create: Boolean = false): Boolean {
+        val ok = runCatching {
+            val tree = requireNotNull(tree) { "no sync folder" }
+            // The folder may be out of reach (card taken out, its app gone): then the next sync that reaches it writes the change
+            val dir = runCatching { dirOf(tree, requireNotNull(baseId) { "no sync folder" }, path) }
+            val doc = dir.mapCatching { id -> id?.let { child(tree, it, path) } }
+            check(doc.isFailure || doc.getOrNull() != null || create) { "$path not in the folder" }
+            val before = when {
+                doc.isFailure -> openWrites().firstOrNull { it.path == path }?.before ?: if (path in synced) FolderWrite.UNKNOWN else FolderWrite.NEW
+                else -> doc.getOrNull()?.let { d -> runCatching { tree.read(d.id).use { SafeReplace.copy(it, null) } }.getOrDefault(FolderWrite.UNKNOWN) } ?: FolderWrite.NEW
+            }
+            val write = FolderWrite(path, name, file.name, before)
+            // On the storage before the folder is touched (commit), together with the local name
+            prefs.edit(commit = true) { putSynced(synced); putWrites(openWrites().filter { it.path != path } + write) }
+            carryOut(tree, requireNotNull(dir.getOrThrow()) { "$path not in the folder" }, write, file, doc.getOrThrow(), written = false, synced)
+        }.onFailure { Log.w(TAG, "writing $path to the sync folder failed", it) }.getOrDefault(false)
+        saveSynced(synced)
+        return ok
+    }
+
+    /** Does [write] and forgets it. Throws if the content couldn't be written; false = it is there, but under its old name. */
+    private fun carryOut(
+        tree: SyncTree, dirId: String, write: FolderWrite, file: File, doc: SyncTree.Child?, written: Boolean, synced: MutableMap<String, FolderSyncPlan.Synced>,
+    ): Boolean {
+        var id = doc?.id ?: tree.create(dirId, write.name, dir = false)
+        if (!written) replace.write(file::inputStream, { tree.read(id) }, { tree.write(id) })
+        val named = write.name == write.path.substringAfterLast('/') ||
+            runCatching { id = tree.rename(id, write.name) }.onFailure { Log.w(TAG, "renaming ${write.path} in the sync folder failed", it) }.isSuccess
+        val now = tree.children(dirId).first { it.id == id }
+        val path = "${write.path.substringBeforeLast('/')}/${now.name}"
+        synced.remove(write.path)
+        synced[path] = FolderSyncPlan.Synced(path, FolderSyncPlan.RemoteFile(path, now.size, now.modifiedMs).stamp, write.localName)
+        prefs.edit { putSynced(synced); forget(write) }
+        return named
+    }
+
+    /** At the start of the app: finishes what it was ended in, so that no half file stays in the folder until the next [sync]. Background thread. */
+    fun finishWrites(): Unit = synchronized(LOCK) {
+        if (openWrites().isEmpty()) return
+        val tree = tree?.takeIf { it.readable } ?: return
+        finishWrites(tree, baseId ?: return, syncedFiles())
+    }
+
+    /** Finishes the writes that broke off ([FolderWrite]). Returns the paths of those that still don't work. */
+    private fun finishWrites(tree: SyncTree, base: String, synced: MutableMap<String, FolderSyncPlan.Synced>): Set<String> =
+        openWrites().also { if (it.isNotEmpty()) replace.forgetBackup() }.filterNot { write ->
+            runCatching {
+                val file = File(repo.folder, write.localName)
+                val dirId = dirOf(tree, base, write.path)
+                val doc = dirId?.let { child(tree, it, write.path) }
+                val found = doc?.let { d -> tree.read(d.id).use { SafeReplace.copy(it, null) } }
+                // Out of reach then, but the same file as at the last sync: nothing newer is written over
+                val unchanged = doc != null && found != null && synced[write.path]?.stamp == FolderSyncPlan.RemoteFile(write.path, doc.size, doc.modifiedMs).stamp
+                val known = if (write.before == FolderWrite.UNKNOWN && unchanged) write.copy(before = found) else write
+                val next = if (!file.exists() || dirId == null) FolderWrite.Next.LEAVE else
+                    known.next(found, GpxImporter.sha256(file)) { runCatching { fetch(tree, doc!!.id) { } }.isSuccess }
+                Log.i(TAG, "a write that broke off: $next")
+                if (next == FolderWrite.Next.LEAVE) prefs.edit { forget(write) }
+                else carryOut(tree, dirId!!, write, file, doc, written = next == FolderWrite.Next.DONE, synced)
+            }.onFailure { Log.w(TAG, "writing ${write.path} to the sync folder failed again", it) }.isSuccess
+        }.map { it.path }.toSet()
+
+    private fun openWrites(): List<FolderWrite> = prefs.getStringSet(KEY_WRITES, emptySet()).orEmpty().mapNotNull(FolderWrite::decode)
+    private fun SharedPreferences.Editor.putWrites(writes: List<FolderWrite>) = putStringSet(KEY_WRITES, writes.map { it.encode() }.toSet())
+    private fun SharedPreferences.Editor.forget(write: FolderWrite) = putWrites(openWrites().filter { it.path != write.path })
+
+    private fun syncedFiles() = prefs.getStringSet(KEY_SYNCED, emptySet()).orEmpty().mapNotNull(FolderSyncPlan::decode).associateBy { it.path }.toMutableMap()
+    private fun SharedPreferences.Editor.putSynced(synced: Map<String, FolderSyncPlan.Synced>) = putStringSet(KEY_SYNCED, synced.values.map(FolderSyncPlan::encode).toSet())
+    private fun saveSynced(synced: Map<String, FolderSyncPlan.Synced>) = prefs.edit { putSynced(synced) }
+
+    private fun child(tree: SyncTree, dirId: String, path: String) = tree.children(dirId).firstOrNull { !it.isDir && it.name == path.substringAfterLast('/') }
 
     /** The rider's permission for the chosen folder is still there. */
     val usable: Boolean get() = tree?.readable == true && baseId != null
@@ -270,7 +322,7 @@ class SyncFolder internal constructor(private val context: Context, private val 
         val tree = requireNotNull(tree) { "no sync folder" }
         val base = requireNotNull(baseId) { "no sync folder" }
         val id = tree.children(base).firstOrNull { !it.isDir && it.name == name }?.id ?: tree.create(base, name, dir = false)
-        SafeReplace.write(bytes, { tree.read(id) }, { tree.write(id) })
+        replace.write(bytes::inputStream, { tree.read(id) }, { tree.write(id) })
         tree.children(base).firstOrNull { it.id == id }?.modifiedMs ?: 0
     }
 
@@ -295,7 +347,8 @@ class SyncFolder internal constructor(private val context: Context, private val 
         for (name in pending) {
             val file = files.first { it.name == name }
             runCatching {
-                tree.write(existing[name] ?: tree.create(dirId, name, dir = false)).use { out -> file.inputStream().use { it.copyTo(out) } }
+                val id = existing[name] ?: tree.create(dirId, name, dir = false)
+                replace.write(file::inputStream, { tree.read(id) }, { tree.write(id) })
                 before[name] = local.getValue(name)
                 copied++
             }.onFailure { failed++; Log.w(TAG, "copying $name failed", it) }
@@ -367,14 +420,12 @@ class SyncFolder internal constructor(private val context: Context, private val 
             }
         }
 
-    /** Document id of the folder holding the synced file [path] ("tracks/Day 1/Pass.gpx" → the folder "Day 1"). */
-    private fun dirOf(tree: SyncTree, base: String, path: String): String {
+    /** Document id of the folder holding the synced file [path] ("tracks/Day 1/Pass.gpx" → the folder "Day 1"), null = it is gone. */
+    private fun dirOf(tree: SyncTree, base: String, path: String): String? {
         val parts = path.split('/').dropLast(1)
-        var id = subDir(tree, base, parts.first())
-        for (name in parts.drop(1)) {
-            id = requireNotNull(tree.children(id).firstOrNull { it.isDir && it.name == name }) { "folder $name not in the sync folder" }.id
+        return parts.drop(1).fold(subDir(tree, base, parts.first()) as String?) { id, name ->
+            id?.let { tree.children(it).firstOrNull { c -> c.isDir && c.name == name }?.id }
         }
-        return id
     }
 
     /** Document id of the subfolder [name] of [parentId] (any letter case), created if missing. */
@@ -400,6 +451,7 @@ class SyncFolder internal constructor(private val context: Context, private val 
         private const val KEY_BASE = "base"
         private const val KEY_LABEL = "label"
         private const val KEY_SYNCED = "synced"
+        private const val KEY_WRITES = "writes"
         private const val KEY_UPLOADED = "uploaded"
         private const val KEY_UPLOADED_LOGS = "uploaded_logs"
     }
