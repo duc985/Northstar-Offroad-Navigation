@@ -1,6 +1,8 @@
 package app.northstar.screen
 
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.os.Process
 import android.os.SystemClock
 import android.widget.Toast
@@ -8,15 +10,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
+import app.northstar.core.settings.RestartHold
 import app.northstar.core.units
 import app.northstar.download.DownloadHub
-import app.northstar.recording.TrackRecorder
+import app.northstar.modules.Modules
 import app.northstar.settings.SettingsBackup
 import app.northstar.settings.SettingsFile
 import app.northstar.settings.SettingsSync
@@ -32,7 +37,8 @@ import kotlinx.coroutines.withContext
 internal fun LoadSettingsDialog(found: SettingsFile.Found, onDismiss: () -> Unit) {
     val context = LocalContext.current
     ToolDialog("Use these settings?", onDismiss, maxWidth = 520.dp) {
-        ToolHint("The sync folder holds ${found.name}, saved ${savedTime(found.modifiedMs)}. “Use them” replaces the settings of this device, not its trips and its fuel level, and restarts Northstar.")
+        ToolHint("The sync folder holds ${found.name}, saved ${savedTime(found.modifiedMs)}. “Use them” replaces the settings of this device, not its trips and its fuel level.")
+        RestartHint()
         Answers("Keep mine", onDismiss, "Use them") { onDismiss(); if (SettingsSync.take(context.applicationContext, found)) restartWithSettings(context) }
     }
 }
@@ -43,12 +49,12 @@ internal fun LoadPickedDialog(file: SettingsBackup.Picked, onDismiss: () -> Unit
     val context = LocalContext.current
     ToolDialog("Load these settings?", onDismiss, maxWidth = 520.dp) {
         ToolHint(file.name + (file.savedMs?.let { ", saved ${savedTime(it)}" } ?: ""))
-        ToolHint("They replace all settings of this device, then Northstar restarts. Trip 1, Trip 2 and the fuel level stay as they are.")
+        ToolHint("They replace all settings of this device. Trip 1, Trip 2 and the fuel level stay as they are.")
+        RestartHint()
         Answers("Cancel", onDismiss, "Load") {
             onDismiss()
-            runCatching { SettingsBackup.load(context, file.bytes) }
-                .onSuccess { Toast.makeText(context, "$it settings loaded – Northstar restarts", Toast.LENGTH_LONG).show(); SettingsBackup.restart(context) }
-                .onFailure { Toast.makeText(context, "Not loaded: the settings could not be saved", Toast.LENGTH_LONG).show() }
+            if (SettingsSync.take(context.applicationContext, file)) restartWithSettings(context, "Settings loaded")
+            else Toast.makeText(context, "Not loaded: the settings could not be saved", Toast.LENGTH_LONG).show()
         }
     }
 }
@@ -81,28 +87,47 @@ internal fun SyncFolderQuestion(noFolder: Boolean, onChoose: () -> Unit) {
 /** "1 Jan 2027, 11:52". */
 internal fun savedTime(ms: Long) = SimpleDateFormat("d MMM yyyy", Locale.US).format(Date(ms)) + ", " + units.clock(ms)
 
-/** The file put aside by [SettingsSync] is read with the restart. Not while a download or a recording would be cut off: then at the next start. */
-internal fun restartWithSettings(context: Context) {
-    if (DownloadHub.jobs.value.any { it.active } || TrackRecorder.stats.value != null) {
-        Toast.makeText(context, "Settings found in the sync folder – read at the next start of Northstar", Toast.LENGTH_LONG).show()
-        return
-    }
-    Toast.makeText(context, "Settings found in the sync folder – Northstar restarts", Toast.LENGTH_LONG).show()
-    SettingsBackup.restart(context)
+/** What a restart would cut off now: "A download is running"; null = nothing. */
+private fun restartHold(): String? =
+    RestartHold.reason(listOfNotNull(RestartHold.DOWNLOAD.takeIf { DownloadHub.jobs.value.any { it.active } }) + Modules.running())
+
+/** Says before the answer whether Northstar restarts now; a download may end while the question is open. */
+@Composable
+private fun RestartHint() {
+    val hold by produceState(restartHold()) { while (true) { delay(1_000); value = restartHold() } }
+    ToolHint(hold?.let { "$it: Northstar doesn’t restart now but reads the settings at its next start. What you change until then is replaced too." } ?: "Northstar restarts right away.")
+}
+
+/** The file put aside by [SettingsSync] is read with the restart. Not while that would cut something off: then at the next start. */
+internal fun restartWithSettings(context: Context, what: String = "Settings found in the sync folder") {
+    val hold = restartHold()
+    Toast.makeText(context, if (hold != null) "$hold. The settings are read at the next start of Northstar" else "$what – Northstar restarts", Toast.LENGTH_LONG).show()
+    if (hold == null) SettingsBackup.restart(context)
 }
 
 /**
  * At every start: the settings file in the sync folder ([SettingsSync.atStart]). A newer one is read with a restart right
  * away, but only while the rider has just opened Northstar and looks at it; else it is read at the next start.
+ * After "Exit" Android often keeps the process: opened again, Northstar reads a file still waiting with a restart too.
  */
 @Composable
 internal fun SettingsSyncAtStart() {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // Survives turning the screen and a screen Android has closed in the background: neither is a new start
+    var opened by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
+        val newStart = !opened
+        opened = true
+        // Opened with a file to import: a restart would lose it
+        val withFile = (context as? Activity)?.intent?.action.let { it == Intent.ACTION_VIEW || it == Intent.ACTION_SEND }
+        if (SettingsSync.waiting.value) {
+            if (newStart && !withFile) lifecycle.withResumed { restartWithSettings(context) }
+            return@LaunchedEffect
+        }
         val restart = withContext(Dispatchers.IO) { SettingsSync.atStart(context.applicationContext) }
         val justOpened = SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime() < JUST_OPENED_MS
-        if (restart && justOpened && lifecycle.currentState == Lifecycle.State.RESUMED) restartWithSettings(context)
+        if (restart && justOpened && !withFile && lifecycle.currentState == Lifecycle.State.RESUMED) restartWithSettings(context)
     }
 }
 

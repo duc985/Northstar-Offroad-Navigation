@@ -51,6 +51,10 @@ object SettingsSync {
     /** Counts the saves, so that the settings page shows the new time. */
     val saves: StateFlow<Int> = _saves
 
+    private val _waiting = MutableStateFlow(false)
+    /** A file is put aside and will be read at the next start. Until then nothing is saved: it would be written over. */
+    val waiting: StateFlow<Boolean> = _waiting
+
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun isOn(context: Context): Boolean = prefs(context).getBoolean(KEY_AUTO, true)
     fun setOn(context: Context, on: Boolean) {
@@ -123,7 +127,7 @@ object SettingsSync {
         return when (AutoSettings.atStart(file.last, SettingsBackup.fingerprint(context), own?.let { AutoSettings.digest(it.bytes) }, own?.modifiedMs ?: 0)) {
             Step.NOTHING -> false
             Step.SAVE -> { save(context); false }
-            Step.LOAD -> putAside(context, own!!) && seen(context, file, own)
+            Step.LOAD -> putAside(context, own!!.bytes) && seen(context, file, own)
         }
     }
 
@@ -141,7 +145,8 @@ object SettingsSync {
         val file = SettingsFile(context)
         val isNew = file.last == null
         val own = if (isNew) file.newest(onlyOwn = true) else null
-        if (own != null && justInstalled(context) && putAside(context, own) && seen(context, file, own)) return Chosen.Restart
+        // A file the rider has picked already waits for the restart: not replaced unasked
+        if (own != null && !waiting.value && justInstalled(context) && putAside(context, own.bytes) && seen(context, file, own)) return Chosen.Restart
         val other = own ?: if (isNew && !wasUpdated(context)) file.newest() else null
         save(context)
         return if (other != null) Chosen.Ask(other) else Chosen.Nothing
@@ -152,7 +157,9 @@ object SettingsSync {
     private fun justInstalled(context: Context) = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).let { AutoSettings.justInstalled(it.firstInstallTime, it.lastUpdateTime, System.currentTimeMillis()) } }.getOrDefault(false)
 
     /** The rider wants the settings of [found]; true = Northstar has to start anew to read them. */
-    fun take(context: Context, found: SettingsFile.Found): Boolean = putAside(context, found)
+    fun take(context: Context, found: SettingsFile.Found): Boolean = putAside(context, found.bytes)
+    /** The same for a file the rider picked ("Load settings"). */
+    fun take(context: Context, picked: SettingsBackup.Picked): Boolean = putAside(context, picked.bytes)
 
     /** The own file [found] is known from now on: if it turns out to be broken, it is not read at every start. */
     private fun seen(context: Context, file: SettingsFile, found: SettingsFile.Found): Boolean {
@@ -160,10 +167,11 @@ object SettingsSync {
         return true
     }
 
-    private fun putAside(context: Context, found: SettingsFile.Found): Boolean = runCatching {
+    private fun putAside(context: Context, bytes: ByteArray): Boolean = runCatching {
         val f = File(context.filesDir, INCOMING)
         val tmp = File(f.path + ".tmp")
-        tmp.writeBytes(found.bytes)
+        tmp.writeBytes(bytes)
         check(tmp.renameTo(f)) { "cannot write $INCOMING" }
+        _waiting.value = true
     }.onFailure { Log.w(TAG, "settings file not put aside", it) }.isSuccess
 }

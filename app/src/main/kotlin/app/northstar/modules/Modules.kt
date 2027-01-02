@@ -129,6 +129,13 @@ open class ModuleRegistry(
         for (m in _enabled.value) guarded(m, "onTrack") { m.onTrack(track, reversed) }
     }
 
+    /** What is running in the switched-on modules and would be cut off by a restart of Northstar. */
+    fun running(): List<String> = _enabled.value.mapNotNull { m ->
+        var what: String? = null
+        guarded(m, "running") { what = m.running() }
+        what
+    }
+
     /** A hardware key: the first switched-on module that handles it wins. */
     fun onKey(keyCode: Int, down: Boolean): Boolean {
         for (m in _enabled.value) {

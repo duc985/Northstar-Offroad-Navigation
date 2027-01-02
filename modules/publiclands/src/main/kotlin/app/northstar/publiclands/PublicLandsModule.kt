@@ -7,6 +7,7 @@ import androidx.core.content.edit
 import app.northstar.core.publiclands.LatLonBox
 import app.northstar.core.publiclands.PublicLandLayer
 import app.northstar.core.publiclands.PublicLandTiles
+import app.northstar.core.settings.RestartHold
 import app.northstar.module.ModuleHost
 import app.northstar.module.NorthstarModule
 import app.northstar.module.MapOverlay
@@ -87,6 +88,8 @@ object PublicLandsModule : NorthstarModule() {
 
     override fun disableWarning(): String? =
         if (job?.isActive == true) "The download of US public land tiles stops. Switch off anyway?" else null
+
+    override fun running(): String? = RestartHold.DOWNLOAD.takeIf { job?.isActive == true }
 
     override val mapOverlay: MapOverlay? get() = overlay
 
