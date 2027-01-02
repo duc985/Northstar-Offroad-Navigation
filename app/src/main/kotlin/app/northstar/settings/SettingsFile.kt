@@ -8,6 +8,7 @@ import android.util.Log
 import androidx.core.content.edit
 import app.northstar.core.settings.AutoSettings
 import app.northstar.core.settings.AutoSettings.InStep
+import app.northstar.core.settings.AutoSettings.Step
 import app.northstar.gpx.GpxRepository
 import app.northstar.gpx.SyncFolder
 
@@ -37,6 +38,9 @@ class SettingsFile internal constructor(private val context: Context, private va
         (listOf("northstar-settings") + who + me.take(4)).joinToString(" ") + ".json"
     }
 
+    /** For the same model with the same four characters at the end: all of them. */
+    private val longName get() = name.replace(" ${me.take(4)}.json", " $me.json")
+
     /** When settings and file were last the same; null = never since Northstar was installed. */
     internal val last: InStep? get() = prefs.getString(KEY_SETTINGS, null)?.let { InStep(it, prefs.getString(KEY_FILE, null), prefs.getLong(KEY_FILE_AT, 0)) }
     /** When the file was last written, 0 = never. */
@@ -49,9 +53,8 @@ class SettingsFile internal constructor(private val context: Context, private va
     /** Writes [text], the settings with the fingerprint [settings], over the old file. Throws on failure; the file then has its old content. */
     fun save(text: String, settings: String) {
         val bytes = text.toByteArray()
-        // The same model with the same four characters at the end: then all of them
         val taken = files { it == name }.firstOrNull()?.let { writerOf(it.bytes) }?.let { it != me } == true
-        inStep(settings, bytes, folder.put(if (taken) name.replace(" ${me.take(4)}.json", " $me.json") else name, bytes))
+        inStep(settings, bytes, folder.put(if (taken) longName else name, bytes))
         prefs.edit { putLong(KEY_SAVED_AT, System.currentTimeMillis()) }
     }
 
@@ -62,8 +65,20 @@ class SettingsFile internal constructor(private val context: Context, private va
      * "northstar-settings (2).json" of versions up to 0.7.6.1, which don't say who wrote them. Background thread.
      */
     fun newest(onlyOwn: Boolean = false): Found? = runCatching {
-        files(NAMES::matches).filter { SettingsBackup.isComplete(it.bytes) }.map { Found(it.name, it.modifiedMs, writerOf(it.bytes) == me, it.bytes) }.firstOrNull { it.own || !onlyOwn }
+        files(NAMES::matches).filter { AutoSettings.isWhole(it.bytes) }.map { Found(it.name, it.modifiedMs, writerOf(it.bytes) == me, it.bytes) }.firstOrNull { it.own || !onlyOwn }
     }.onFailure { Log.w(TAG, "looking for a settings file failed", it) }.getOrNull()
+
+    /** What is due at the start of the app with the settings [now] ([AutoSettings.atStart]), and the file to read for [Step.LOAD]. Background thread. */
+    internal fun atStart(now: String): Pair<Step, Found?> {
+        val own = newest(onlyOwn = true)
+        val damaged = damaged()
+        val step = AutoSettings.atStart(last, now, own?.let { AutoSettings.digest(it.bytes) }, own?.modifiedMs ?: 0, damaged)
+        if (damaged) Log.i(TAG, "the settings file is not whole: $step")
+        return step to own
+    }
+
+    /** This installation's file is there, but not whole: Northstar was ended, or the tablet lost its power, while it was written. */
+    private fun damaged(): Boolean = runCatching { files { it == name || it == longName }.any { !AutoSettings.isWhole(it.bytes) && writerOf(it.bytes).let { by -> by == null || by == me } } }.getOrDefault(false)
 
     internal companion object {
         /** Who writes: the same after a reinstall on this device, another one for every device and app. Says nothing about the device. */
