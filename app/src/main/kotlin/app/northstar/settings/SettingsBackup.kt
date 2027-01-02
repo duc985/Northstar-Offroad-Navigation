@@ -26,7 +26,7 @@ object SettingsBackup {
     /** Files that also hold other things than settings: only these keys (the followed and hidden tracks and the navigation under way with its destination stay out). */
     private val ONLY = mapOf(
         "tracks" to mapOf("sort_by_date" to Boolean::class),
-        "routing" to mapOf("profile" to String::class, "avoid_motorways" to Boolean::class, "avoid_tolls" to Boolean::class, "avoid_bad_ways" to Boolean::class),
+        "routing" to mapOf("profile" to String::class, "avoid_motorways" to Boolean::class, "avoid_tolls" to Boolean::class, "avoid_bad_ways" to Boolean::class, "curvy" to Boolean::class),
     )
     /**
      * Settings files with single values that belong to this device and moment: the place the map opens at (where the rider

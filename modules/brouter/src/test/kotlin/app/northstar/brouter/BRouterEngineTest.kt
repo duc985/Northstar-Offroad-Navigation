@@ -53,6 +53,36 @@ class BRouterEngineTest {
         assertEquals(2.5, route(a, c, RouteProfile.OFFROAD).km, 0.1)
     }
 
+    private val g = at(20_010.0, 0.0); private val h = at(23_990.0, 0.0)
+
+    @Test
+    fun `curvy roads are taken only when they are wanted`() {
+        assertEquals(4.0, route(g, h, RouteProfile.ROAD).km, 0.1)
+        for (p in RouteProfile.entries) {
+            val curvy = route(g, h, p, RouteAvoid(curvy = true))
+            assertEquals(5.36, curvy.km, 0.15, p.label)
+            val normal = route(g, h, p)
+            assertEquals(normal.durationS!! / normal.km, curvy.durationS!! / curvy.km, 1.0, "${p.label}: same speed, longer way")
+            assertTrue(curvy.steps.none { it.maneuver in setOf(Maneuver.LEFT, Maneuver.RIGHT) && it.pointIndex in 5..curvy.points.size - 5 }, "bends are no turns")
+        }
+        assertEquals(4.0, route(g, h, RouteProfile.ROAD).km, 0.1, "the switch is not remembered from the route before")
+    }
+
+    @Test
+    fun `curvy roads go together with everything else the rider chose`() {
+        assertEquals(7.0, route(c, d, RouteProfile.ROAD, RouteAvoid(motorways = true, curvy = true)).km, 0.1)
+        assertEquals(3.5, route(a, c, RouteProfile.ROAD, RouteAvoid(curvy = true), heading = 90).km, 0.1)
+        val closed = RouteAvoid(curvy = true, blocked = listOf(at(22_000.0, 500.0 + 60 * kotlin.math.sin(2 * PI * 2000 / 300))))
+        assertEquals(4.0, route(g, h, RouteProfile.ROAD, closed).km, 0.1, "the curvy road is closed")
+    }
+
+    @Test
+    fun `the other route beside a curvy one`() {
+        val avoid = RouteAvoid(curvy = true)
+        val best = route(g, h, RouteProfile.ROAD, avoid)
+        assertNotNull(RouteChoice.other(best.points, listOf(best, route(g, h, RouteProfile.ROAD, avoid, alternative = 1))))
+    }
+
     @Test
     fun `avoid motorways takes the long way round`() {
         assertEquals(3.0, route(c, d, RouteProfile.ROAD).km, 0.1)
@@ -136,8 +166,8 @@ class BRouterEngineTest {
     @Test
     fun `out of time counts as too far`() {
         val profile = BRouterProfiles.apply(asset("northstar-road.brf").readText(), RouteProfile.ROAD, RouteAvoid.NONE)
-        // The clock only runs in milliseconds, so a small network may be done in time once
-        val e = (1..50).firstNotNullOfOrNull { runCatching { engine.route(a, c, profile, null, timeoutMs = 1) }.exceptionOrNull() }
+        // The clock only runs in milliseconds, so a small network is often done in time once the JVM is warm
+        val e = (1..5000).firstNotNullOfOrNull { runCatching { engine.route(a, c, profile, null, timeoutMs = 1) }.exceptionOrNull() }
         assertTrue(e is BRouterEngine.Failed && BRouterFormat.isTooFar(e.message!!), "$e")
     }
 

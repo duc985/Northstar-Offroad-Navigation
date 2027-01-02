@@ -91,6 +91,22 @@ class RoutePenaltyTest {
     }
 
     @Test
+    fun `curvy roads - a straight costs more, bends count outside towns only, tags cost what they did`() {
+        for (kind in RouteProfile.entries) {
+            val normal = profile(kind); val curvy = profile(kind, RouteAvoid(curvy = true))
+            fun way(vararg t: String) = curvy.values("way", t.associate { it.substringBefore('=') to it.substringAfter('=') })
+            for (w in listOf("highway=motorway", "highway=secondary", "highway=residential")) assertEquals(normal.wayCost(w), curvy.wayCost(w), 1e-9, "$kind $w")
+            assertEquals(if (kind.offroad) 1.0 else 2.0, way("highway=secondary")["straightcost"])
+            assertEquals(0.0, normal.values("way", mapOf("highway" to "secondary"))["straightcost"])
+            for (w in listOf("highway=primary", "highway=unclassified")) assertEquals(1.0, way(w)["curvescount"], "$kind $w")
+            assertEquals(if (kind.offroad) 1.0 else 0.0, way("highway=track")["curvescount"])
+            for (w in listOf("highway=residential", "highway=service", "highway=primary_link")) assertEquals(0.0, way(w)["curvescount"], "$kind $w")
+            assertEquals(0.0, way("highway=secondary", "junction=roundabout")["curvescount"])
+            assertTrue(way("highway=secondary").getValue("turncost") > normal.values("way", mapOf("highway" to "secondary")).getValue("turncost"))
+        }
+    }
+
+    @Test
     fun `no way where motorcycles may not go`() {
         for (p in listOf(road, offroad)) {
             assertTrue(p.wayCost("highway=unclassified", "access=no") >= FORBIDDEN)

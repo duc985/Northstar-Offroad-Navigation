@@ -29,6 +29,9 @@ androidsvg = { group = "com.caverock", name = "androidsvg", version.ref = "andro
 # Offline routing engine (module brouter), plain Java; brings brouter-mapaccess, -codec, -expressions and -util
 brouter-core = { group = "com.github.abrensch.brouter", name = "brouter-core", version.ref = "brouter" }
 brouter-mapaccess = { group = "com.github.abrensch.brouter", name = "brouter-mapaccess", version.ref = "brouter" }
+brouter-expressions = { group = "com.github.abrensch.brouter", name = "brouter-expressions", version.ref = "brouter" }
+brouter-codec = { group = "com.github.abrensch.brouter", name = "brouter-codec", version.ref = "brouter" }
+brouter-util = { group = "com.github.abrensch.brouter", name = "brouter-util", version.ref = "brouter" }
 # QR codes for joining a LoRa group (module group): drawn with zxing core, scanned with the camera via zxing-android-embedded
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxingCore" }
 zxing-embedded = { group = "com.journeyapps", name = "zxing-android-embedded", version.ref = "zxingEmbedded" }

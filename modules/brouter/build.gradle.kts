@@ -26,6 +26,10 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.brouter.core)
     implementation(libs.brouter.mapaccess)
+    // For CurvyModel: its base classes come from these
+    implementation(libs.brouter.expressions)
+    implementation(libs.brouter.codec)
+    implementation(libs.brouter.util)
 
     testImplementation(libs.kotlin.test.junit5)
     testRuntimeOnly(libs.junit.launcher)
