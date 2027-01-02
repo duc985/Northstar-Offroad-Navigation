@@ -27,6 +27,9 @@ data class RouteAvoid(
     /** For the way to a place of [kind] ([app.northstar.core.search.NamedPlace.kind]): to a fuel station never the long way round. */
     fun toward(kind: String): RouteAvoid = if (kind == SearchCategory.FUEL.kind) copy(curvy = false) else this
 
+    /** [label] before the route to a place of [kind]: says so when the rider's "curvy" doesn't count there. */
+    fun labelToward(kind: String): String = toward(kind).let { if (it == this) label else listOf(it.label, "not curvy to fuel").filter(String::isNotEmpty).joinToString(" · ") }
+
     companion object {
         val NONE = RouteAvoid()
     }

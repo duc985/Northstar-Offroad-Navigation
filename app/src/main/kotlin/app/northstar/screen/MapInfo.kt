@@ -106,7 +106,7 @@ internal fun MapPoiDialog(
         buttons = {
             onSave?.let { save -> PanelButton("Save as POI", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) { save(); onDismiss() } }
             ToolHint(if (onTrack && kind == SearchCategory.FUEL.kind) "Navigate here – then “Back to track” leads you back" else "Navigate here")
-            ProfileButton()
+            ProfileButton(kind = kind)
             val target = NamedPlace(w.name?.replace('_', ' ') ?: coords(w.lat, w.lon), kind, w.lat, w.lon)
             CloseWhenNavigating(RouteGoal(target), onDismiss)
             RouterButtons(RouteGoal(target), distanceTo(w, nav), onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->

@@ -49,7 +49,7 @@ internal fun DestinationDialog(
             }
             if (!underWay) {
                 ToolHint("Navigate here")
-                ProfileButton()
+                ProfileButton(kind = place.kind)
                 CloseWhenNavigating(goal, onDismiss)
                 val away = nav?.fix?.let { distanceMeters(GeoPoint(it.lat, it.lon), GeoPoint(place.lat, place.lon)) }
                 RouterButtons(goal, away, onOpenModule = { onDismiss(); onOpenModule(it) }) { p ->

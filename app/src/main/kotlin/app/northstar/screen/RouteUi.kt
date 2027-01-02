@@ -140,7 +140,7 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
                 // Files missing: what to do about it comes first, in the narrow card there is no room for more
                 val noFiles = missing?.goal?.isSame(RouteGoal(destination)) == true
                 if (!noFiles) {
-                    ProfileButton()
+                    ProfileButton(kind = destination.kind)
                     Text("Navigate", color = NorthstarColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
                 }
                 RouterButtons(RouteGoal(destination), distance, onOpenModule, failed = tooFar == destination, onLater = onLater, offline = !noFiles) { RouteNavigator.start(it, destination) }
@@ -152,9 +152,10 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
 /**
  * The routing profile by its name; a tap lists the other profiles to choose from and the switches "Avoid motorways",
  * "Avoid toll roads", "Avoid bad ways" and "Prefer curvy roads" (they stay open to set several; the choice is shown under the button).
+ * [kind] of the destination, where it is known: to a fuel station "curvy" doesn't count.
  */
 @Composable
-internal fun ProfileButton(modifier: Modifier = Modifier) {
+internal fun ProfileButton(modifier: Modifier = Modifier, kind: String = "") {
     val profile by RouteNavigator.profile.collectAsState()
     val avoid by RouteNavigator.avoid.collectAsState()
     var choosing by remember { mutableStateOf(false) }
@@ -162,7 +163,7 @@ internal fun ProfileButton(modifier: Modifier = Modifier) {
         Column {
             PanelButton("${profile.label} ▾", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White, modifier) { choosing = true }
             if (avoid.any) {
-                Text(avoid.label.replaceFirstChar { it.uppercase() }, color = NorthstarColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
+                Text(avoid.labelToward(kind).replaceFirstChar { it.uppercase() }, color = NorthstarColors.Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
             }
         }
         DropdownMenu(choosing, onDismissRequest = { choosing = false }) {

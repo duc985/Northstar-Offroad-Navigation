@@ -57,6 +57,10 @@ class RouteAvoidTest {
             assertTrue("assign curvy = true" in curvy && BRouterProfiles.CURVY_OFF !in curvy)
         }
         assertEquals("no tolls · curvy", RouteAvoid(tolls = true, curvy = true).label)
+        assertEquals("no tolls · curvy", RouteAvoid(tolls = true, curvy = true).labelToward("cafe"))
+        assertEquals("no tolls · not curvy to fuel", RouteAvoid(tolls = true, curvy = true).labelToward("fuel"))
+        assertEquals("not curvy to fuel", RouteAvoid(curvy = true).labelToward("fuel"))
+        assertEquals("no tolls", RouteAvoid(tolls = true).labelToward("fuel"))
         assertTrue(RouteAvoid(curvy = true).any, "online: only the long request can ask for it")
         assertTrue(RouteAvoid(curvy = true, blocked = listOf(a)).choice == RouteAvoid(curvy = true))
     }
