@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.core.content.edit
 import app.northstar.core.overlay.OverlayCredits
 import app.northstar.core.overlay.OverlayPack
+import app.northstar.core.settings.RestartHold
 import app.northstar.module.MapOverlay
 import app.northstar.module.ModuleCredits
 import app.northstar.module.ModuleHost
@@ -116,6 +117,8 @@ object OverlaysModule : NorthstarModule() {
 
     override fun disableWarning(): String? =
         if (jobs.values.any { it.isActive }) "A region is being downloaded. Switching off stops the download." else null
+
+    override fun running(): String? = RestartHold.DOWNLOAD.takeIf { jobs.values.any { it.isActive } }
 
     override val mapOverlay: MapOverlay? get() = overlay
     override val trackOverlay: TrackOverlay? get() = dots

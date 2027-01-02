@@ -1,5 +1,6 @@
 package app.northstar.recording
 
+import app.northstar.core.settings.RestartHold
 import app.northstar.core.units
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -67,6 +68,9 @@ object RecordingModule : NorthstarModule() {
 
     override fun disableWarning(): String? =
         if (TrackRecorder.recording.value) "A recording is running. Switching it off stops it and saves what was recorded." else null
+
+    // Also while the cleaned copy of the last recording is being written
+    override fun running(): String? = RestartHold.RECORDING.takeIf { TrackRecorder.recording.value || TrackRecorder.cleaning?.isAlive == true }
 
     // A replayed ride (ride log) is not ridden now – not even in debug builds, which record simulated rides
     override fun onFix(fix: GpsFix) { if (host?.replaying?.value != true) TrackRecorder.onFix(fix) }

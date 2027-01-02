@@ -56,6 +56,12 @@ abstract class NorthstarModule {
     open fun disableWarning(): String? = null
 
     /**
+     * Something running that a restart of Northstar would cut off, e.g. [app.northstar.core.settings.RestartHold.DOWNLOAD];
+     * null = nothing. Loaded settings then wait for the next start. Main thread – keep it short.
+     */
+    open fun running(): String? = null
+
+    /**
      * Something the rider still has to do before the module works (e.g. an Android permission); null = all fine.
      * Shown in red at the module's switch while it is on, offered right after switching on, asked again every second
      * while the Functions page is open. Main thread – keep it short.

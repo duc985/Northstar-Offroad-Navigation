@@ -57,6 +57,7 @@ fi
 
 fresh; run PermissionFlowDeviceTest
 fresh; allow; run SettingsBackupDeviceTest
+fresh; allow; run SettingsWaitDeviceTest
 fresh; allow; run SyncFolderQuestionDeviceTest
 fresh; allow; run OfflineRoutingDeviceTest
 fresh; allow; run DestinationCardDeviceTest
