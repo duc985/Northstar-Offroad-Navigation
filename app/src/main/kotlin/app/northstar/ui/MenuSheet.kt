@@ -504,10 +504,10 @@ private fun ModulesPage(ui: ModulesUi, settings: Settings, onBack: () -> Unit, o
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // Built-in riding aids first (settings), then the modules
         RidingAidsCard(settings)
-        // Remote, LoRa, US public lands and UK byways are switched on and set up in their own settings (rail), not here
+        // The modules with a place of their own in the settings (RAIL_MODULES) are switched on and set up there, not here
         val (debug, features) = ui.listed.partition { it.debug }
         for (m in features) ModuleCard(m, ui, onOpen) { confirm = it }
-        Hint("Handlebar remote, LoRa group ride, US public lands and UK byways have their own settings: Remote, LoRa and Map.")
+        Hint("Handlebar remote, cameras, iPhone messages, LoRa group ride, US public lands and UK byways have their own settings: Remote, Camera, iPhone, LoRa and Map.")
         if (debug.isNotEmpty()) {
             SectionTitle("Debug")
             for (m in debug) ModuleCard(m, ui, onOpen) { confirm = it }
