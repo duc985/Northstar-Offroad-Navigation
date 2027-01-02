@@ -65,14 +65,19 @@ sealed class AncsQuestion(private val head: ByteArray, private val ids: List<Int
     var answer: Map<Int, String> = emptyMap()
         private set
 
-    enum class Answer { MORE, DONE, BROKEN }
+    /** STRAY = belongs to another question, e.g. one that was given up. */
+    enum class Answer { MORE, DONE, BROKEN, STRAY }
 
     fun add(piece: ByteArray): Answer {
         if (got.size + piece.size > MAX_ANSWER) return Answer.BROKEN
+        val first = got.isEmpty()
         got += piece
         val n = minOf(got.size, head.size)
-        // Belongs to another question, e.g. one that was given up
-        if (!got.copyOf(n).contentEquals(head.copyOf(n))) return Answer.BROKEN
+        if (!got.copyOf(n).contentEquals(head.copyOf(n))) {
+            if (!first) return Answer.BROKEN
+            got = ByteArray(0) // the right answer can still come
+            return Answer.STRAY
+        }
         var at = head.size
         val found = HashMap<Int, String>()
         for (id in ids) {
