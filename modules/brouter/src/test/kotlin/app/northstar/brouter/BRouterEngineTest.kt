@@ -118,7 +118,98 @@ class BRouterEngineTest {
     }
 
     @Test
-    fun `a heading is accepted`() { assertEquals(3.5, route(a, c, RouteProfile.ROAD, heading = 90).km, 0.1) }
+    fun `the route goes on in the rider's direction where both ways are about as good`() {
+        // On the road A–B: on over B, or back to A and up the gravel track
+        val here = at(1100.0, 0.0)
+        repeat(2) { // the second time with the help of the last route
+            assertEquals(2.4, route(here, c, RouteProfile.OFFROAD, heading = 90).km, 0.05)
+            assertEquals(3.6, route(here, c, RouteProfile.OFFROAD, heading = 270).km, 0.05)
+        }
+        assertEquals(3, engine.helped)
+        assertEquals(2.4, route(at(1300.0, 0.0), c, RouteProfile.OFFROAD, heading = 270).km, 0.25, "turning round is no more than a bit worse")
+    }
+
+    @Test
+    fun `turning round is only worth it if it saves more than about 500 m`() {
+        // On the road A–B towards A, where the way back over B is the better one: up the gravel track is a bit longer, then a lot
+        assertEquals(3.5, route(at(1000.0, 0.0), c, RouteProfile.OFFROAD).km, 0.05)
+        assertEquals(2.5, route(at(1000.0, 0.0), c, RouteProfile.OFFROAD, heading = 90).km, 0.05, "on over B")
+        assertEquals(3.7, route(at(1200.0, 0.0), c, RouteProfile.OFFROAD, heading = 270).km, 0.05, "on over A")
+        // The route begins where the rider is: a closed place behind them would move it to another road
+        for (x in listOf(1000.0 to 90, 1200.0 to 270)) route(at(x.first, 0.0), c, RouteProfile.OFFROAD, heading = x.second).points.first().let {
+            assertEquals(0.0, hypot((it.lat - at(x.first, 0.0).lat) * m, (it.lon - at(x.first, 0.0).lon) * m), 2.0)
+        }
+        assertEquals(2.2, route(at(1300.0, 0.0), c, RouteProfile.OFFROAD, heading = 270).km, 0.05, "too long over A")
+        assertEquals(2.3, route(at(1200.0, 0.0), c, RouteProfile.OFFROAD).km, 0.05, "standing still there is no turning round")
+    }
+
+    @Test
+    fun `the way ahead leaves closed roads closed, and the next request gets its help all the same`() {
+        val here = at(1200.0, 0.0); val gravel = listOf(at(1000.0, 750.0))
+        val round = route(here, c, RouteProfile.OFFROAD, RouteAvoid(blocked = gravel), heading = 270)
+        assertFalse(RoadBlock.isOn(round.points, gravel))
+        assertEquals(2.3, round.km, 0.05, "no way ahead: turning round")
+        assertEquals(3.7, route(here, c, RouteProfile.OFFROAD, heading = 270).km, 0.05)
+        val before = engine.helped
+        assertEquals(3.7, route(here, c, RouteProfile.OFFROAD, heading = 270).km, 0.05)
+        assertEquals(before + 1, engine.helped)
+        assertEquals(2.3, route(here, c, RouteProfile.OFFROAD).km, 0.05, "nothing of it stays")
+    }
+
+    /** The line and the turns. */
+    private val Route.said get() = points to steps
+    private fun fresh() = BRouterEngine(segments, File(tmp, "fresh${System.nanoTime()}"), asset("lookups.dat").readBytes(), 32)
+    private fun lastFiles() = File(tmp, "work").listFiles { f -> f.name.startsWith("last-") }.orEmpty().toList()
+
+    @Test
+    fun `with the help of the last route the result is the same as without`() {
+        for (profile in RouteProfile.entries) {
+            val text = BRouterProfiles.apply(asset(BRouterProfiles.file(profile)).readText(), profile, RouteAvoid.NONE)
+            route(a, d, profile)
+            val before = engine.helped; var compared = 0
+            // Between the junctions: right on one BRouter starts on any of its roads, and then the turns may differ
+            val places = (0..19).map { at(it * 100.0 + 50, 0.0) } + (1..14).map { at(2000.0, it * 100.0) } + (1..9).map { at(it * 200.0 + 40, it * 150.0 + 30) }
+            for ((i, p) in places.withIndex()) {
+                val heading = i * 90 % 360
+                val here = route(p, d, profile, heading = heading).said
+                // At the edge of the only routing file the search without help may miss the next one
+                val alone = try { fresh().route(p, d, text, heading) } catch (e: BRouterEngine.Failed) { assertNotNull(BRouterFormat.missingTile(e.message!!)); continue }
+                compared++
+                assertEquals(BRouterFormat.parse(alone).said, here, "$profile $i")
+            }
+            // Some searches with its help also look behind the rider, where a routing file is missing here: done without it then
+            assertTrue(engine.helped - before >= 30 && compared >= 20, "$profile: helped ${engine.helped - before}, compared $compared")
+        }
+    }
+
+    @Test
+    fun `the last route only helps where it fits`() {
+        route(a, d, RouteProfile.ROAD)
+        assertEquals(1, lastFiles().size)
+        fun helps(what: String, expected: Boolean, ask: () -> Unit) {
+            route(a, d, RouteProfile.ROAD)
+            val before = engine.helped
+            ask()
+            assertEquals(expected, engine.helped > before, what)
+            assertEquals(1, lastFiles().size, what)
+        }
+        helps("the same", true) { route(a, d, RouteProfile.ROAD) }
+        helps("another destination", false) { route(a, c, RouteProfile.ROAD) }
+        helps("another profile", false) { route(a, d, RouteProfile.OFFROAD) }
+        helps("other roads to avoid", false) { assertEquals(10.5, route(a, d, RouteProfile.ROAD, RouteAvoid(motorways = true)).km, 0.2) }
+        helps("a closed road", false) { assertFalse(RoadBlock.isOn(route(a, d, RouteProfile.ROAD, RouteAvoid(blocked = listOf(at(3500.0, 1500.0)))).points, listOf(at(3500.0, 1500.0)))) }
+        helps("another route asked for", false) { route(a, d, RouteProfile.ROAD, alternative = 1) }
+        helps("a new routing file", false) { File(segments, "W30_N10.rd5").setLastModified(System.currentTimeMillis() + 10_000); route(a, d, RouteProfile.ROAD) }
+    }
+
+    @Test
+    fun `a broken last route never does harm`() {
+        val good = route(a, d, RouteProfile.ROAD)
+        val file = lastFiles().single(); val bytes = file.readBytes(); val random = Random(3)
+        fun tryWith(b: ByteArray) { file.writeBytes(b); assertEquals(good.said, route(a, d, RouteProfile.ROAD).said) }
+        tryWith(ByteArray(0)); tryWith(bytes.copyOf(bytes.size / 2)); tryWith(ByteArray(bytes.size))
+        tryWith(random.nextBytes(bytes.size))
+    }
 
     @Test
     fun `a missing file is named`() {
@@ -137,7 +228,7 @@ class BRouterEngineTest {
     fun `out of time counts as too far`() {
         val profile = BRouterProfiles.apply(asset("northstar-road.brf").readText(), RouteProfile.ROAD, RouteAvoid.NONE)
         // The clock only runs in milliseconds, so a small network may be done in time once
-        val e = (1..50).firstNotNullOfOrNull { runCatching { engine.route(a, c, profile, null, timeoutMs = 1) }.exceptionOrNull() }
+        val e = (1..50).firstNotNullOfOrNull { File(tmp, "work").deleteRecursively(); runCatching { engine.route(a, c, profile, null, timeoutMs = 1) }.exceptionOrNull() }
         assertTrue(e is BRouterEngine.Failed && BRouterFormat.isTooFar(e.message!!), "$e")
     }
 

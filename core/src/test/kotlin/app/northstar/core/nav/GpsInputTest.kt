@@ -66,4 +66,11 @@ class GpsInputTest {
         assertEquals(90.0, h.update(Double.NaN, 10.0)!!, 1e-9)
         assertEquals(90.0, h.update(180.0, Double.NaN)!!, 1e-9)
     }
+
+    @Test
+    fun `a router gets the course only from a rider who rides`() {
+        val fix = GpsFix(45.0, 7.0, speedMps = 10.0, bearingDeg = 90.0, accuracyM = 4.0, timeMillis = 0)
+        assertEquals(90.0, fix.courseDeg)
+        assertEquals(listOf(null, null, null), listOf(fix.copy(speedMps = 0.5), fix.copy(speedMps = null), fix.copy(bearingDeg = null)).map { it.courseDeg })
+    }
 }

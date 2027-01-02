@@ -6,6 +6,7 @@ import app.northstar.core.gpx.Track
 import app.northstar.core.nav.LeftTrack
 import app.northstar.core.nav.NavState
 import app.northstar.core.nav.TrackRejoin
+import app.northstar.core.nav.courseDeg
 import app.northstar.core.nav.isCurrent
 import app.northstar.core.nav.poseAt
 import app.northstar.core.route.RoadBlock
@@ -59,7 +60,7 @@ object RoadBlocked {
         // Behind the detour it goes on along the route the rider picked, not back to the router's best one
         val chosen = a?.takeIf { it.chosen }?.route?.points
         RouteNavigator.preview("Finding a way round …", provider, avoid, here, { closed ->
-            RouteNavigator.ontoTrack(if (chosen == null) provider.route(here, to, profile, s.fix.bearingDeg, closed) else routeAlong(chosen, provider, here, to, profile, s.fix.bearingDeg, closed), goal.then)
+            RouteNavigator.ontoTrack(if (chosen == null) provider.route(here, to, profile, s.fix.courseDeg, closed) else routeAlong(chosen, provider, here, to, profile, s.fix.courseDeg, closed), goal.then)
         }) { result ->
             _state.value = result.fold(
                 { route ->
