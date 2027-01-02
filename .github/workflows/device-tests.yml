@@ -22,7 +22,13 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'device-tests'
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    # Four emulators side by side: three share the tests, one takes the optimized build
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.only && '["only"]' || '["0", "1", "2", "optimized"]') }}
     env:
+      PART: ${{ matrix.part }}
       IMAGE: system-images;android-34;default;x86_64
       # avdmanager writes to $XDG_CONFIG_HOME, the emulator looks in $HOME: name the folder for both
       ANDROID_AVD_HOME: /home/runner/avd
@@ -58,7 +64,12 @@ jobs:
         env:
           ONLY: ${{ inputs.only }}
           TIMES: ${{ inputs.times || '1' }}
-        run: tools/device-tests.sh "$ONLY" "$TIMES"
+        run: |
+          case $PART in
+            only) tools/device-tests.sh "$ONLY" "$TIMES" ;;
+            optimized) tools/device-tests.sh optimized ;;
+            *) SHARD=$PART SHARDS=3 tools/device-tests.sh ;;
+          esac
       - name: Pictures of missing frames
         if: failure()
         timeout-minutes: 1
@@ -66,7 +77,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: no-frame
+          name: no-frame-${{ matrix.part }}
           path: ${{ runner.temp }}/no-frame
           if-no-files-found: ignore
           retention-days: 7
