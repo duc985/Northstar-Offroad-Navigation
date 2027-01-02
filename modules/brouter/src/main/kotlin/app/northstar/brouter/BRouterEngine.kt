@@ -1,6 +1,7 @@
 package app.northstar.brouter
 
 import app.northstar.core.GeoPoint
+import app.northstar.core.route.TurnRound
 import btools.mapaccess.PhysicalFile
 import btools.router.FormatJson
 import btools.router.OsmNodeNamed
@@ -25,7 +26,7 @@ internal class BRouterEngine(private val segments: File, private val work: File,
         private set
 
     /**
-     * GeoJSON route, or [Failed] with BRouter's error text. [headingDeg]: the rider's course, turning round costs extra.
+     * GeoJSON route, or [Failed] with BRouter's error text. [headingDeg]: the rider's course, turning round costs about 500 m.
      * [alternative] 1 = on other roads than the best one, which BRouter computes first. A new request ends the one before
      * (the rider changed their mind). Close to the last route to the same place BRouter searches with its help: the same result, sooner.
      */
@@ -41,18 +42,35 @@ internal class BRouterEngine(private val segments: File, private val work: File,
             if (alternative == 0 && run.useLast(last, from)) {
                 run.start(minOf(timeoutMs, AGAIN_TIMEOUT_MS))
                 if (run.engine.isTerminated) throw Failed(run.engine.errorMessage ?: "cancelled")
-                if (run.engine.errorMessage == null && run.engine.foundTrack != null) { helped++; return@synchronized run.answer(last) }
+                if (run.engine.errorMessage == null && run.engine.foundTrack != null) {
+                    helped++
+                    return@synchronized run.answer(last).let { ahead(it, run, from, to, profileFile, headingDeg, nogos, timeoutMs) }
+                }
                 // Whatever is wrong with the last route: it goes without
                 last.forget()
                 run = run()
             }
             run.start(if (alternative > 0) minOf(timeoutMs, OTHER_TIMEOUT_MS) else timeoutMs)
-            run.answer(last.takeIf { alternative == 0 })
+            val best = run.answer(last.takeIf { alternative == 0 })
+            if (alternative == 0) ahead(best, run, from, to, profileFile, headingDeg, nogos, timeoutMs) else best
         }
     }
 
+    /** [best], the answer of [run], or the way ahead if [best] begins with turning round and the other one is hardly longer ([TurnRound]). */
+    private fun ahead(best: String, run: Run, from: GeoPoint, to: GeoPoint, profile: File, headingDeg: Int?, nogos: String?, timeoutMs: Long): String {
+        val line = headingDeg?.let { TurnRound.line(run.engine.foundTrack.line, it.toDouble()) } ?: return best
+        val other = Run(from, to, profile, headingDeg, nogos, 0, line)
+        // Not kept as the last route: the next request has another line, or none
+        other.useHelpOf(run)
+        other.start(minOf(timeoutMs, AGAIN_TIMEOUT_MS))
+        if (other.engine.isTerminated) throw Failed(other.engine.errorMessage ?: "cancelled")
+        // A routing file missing ahead, out of time: turning round is right
+        val way = other.engine.foundTrack?.takeIf { other.engine.errorMessage == null }?.line ?: return best
+        return if (TurnRound.begins(way, headingDeg.toDouble()) || TurnRound.opens(way, nogos)) best else other.answer(null)
+    }
+
     /** One computation: BRouter's objects can't be used twice. To be started in any case, it holds the parsed profile until then. */
-    private inner class Run(from: GeoPoint, to: GeoPoint, profile: File, headingDeg: Int?, nogos: String?, alternative: Int) {
+    private inner class Run(from: GeoPoint, to: GeoPoint, profile: File, headingDeg: Int?, nogos: String?, alternative: Int, /** Costs extra to cross. */ line: String? = null) {
         private val context = RoutingContext().apply { memoryclass = memoryMb; localFunction = profile.path; setAlternativeIdx(alternative) }
         private val points: List<OsmNodeNamed>
         val engine: RoutingEngine
@@ -66,6 +84,7 @@ internal class BRouterEngine(private val segments: File, private val work: File,
                 // Not "direction": BRouter only looks at that one while it goes on with the last route
                 headingDeg?.let { put("heading", it.mod(360).toString()) }
                 nogos?.let { put("nogos", it) }
+                line?.let { put("polylines", it) }
             })
             engine = RoutingEngine(null, null, segments, points, context, RoutingEngine.BROUTER_ENGINEMODE_ROUTING)
             engine.quite = true
@@ -75,6 +94,13 @@ internal class BRouterEngine(private val segments: File, private val work: File,
         fun useLast(last: LastRoute, from: GeoPoint): Boolean {
             context.rawTrackPath = last.usable(points.last(), context, from)?.path
             return context.rawTrackPath != null
+        }
+
+        /** The route of [run], the same request without the line behind the rider, limits this search. */
+        fun useHelpOf(run: Run) {
+            val file = File(work, "round.tmp")
+            val raw = run.engine.foundRawTrack ?: return
+            if (LastRoute.write(raw, file, context.nogoChecksums)) context.rawTrackPath = file.path
         }
 
         fun start(timeoutMs: Long) {

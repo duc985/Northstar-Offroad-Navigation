@@ -3,6 +3,7 @@ package app.northstar.brouter
 import app.northstar.core.GeoPoint
 import app.northstar.core.distanceMeters
 import btools.router.OsmNodeNamed
+import btools.router.OsmPathElement
 import btools.router.OsmTrack
 import btools.router.RoutingContext
 import java.io.File
@@ -23,25 +24,34 @@ internal class LastRoute(private val work: File, private val profile: String, pr
         if (writtenMs == 0L || segments.listFiles { f -> f.name.endsWith(".rd5") }.orEmpty().any { it.lastModified() > writtenMs }) return null
         // BRouter checks the destination, the profile and the closed places itself and gives null if they differ
         val track = OsmTrack.readBinary(file.path, to, context.nogoChecksums, context.profileTimestamp, null) ?: return null
-        return file.takeIf { track.nodes.any { distanceMeters(from, GeoPoint(it.iLat / 1e6 - 90, it.iLon / 1e6 - 180)) <= NEAR_M } }
+        return file.takeIf { track.nodes.any { distanceMeters(from, it.point) <= NEAR_M } }
     }
 
     /** Only makes the next route faster: no error when it can't be written. */
     fun store(track: OsmTrack) {
         val part = File(work, "route.part")
-        // "Dirty" makes BRouter search on until the best route is sure. Else it stops soon after it has met the last one and
-        // follows that to the end, which was 15 km too long in a test: back onto a motorway the rider had just left
-        track.isDirty = true
-        // Whole or not at all: BRouter would take half a file for a short route
-        val ok = runCatching { track.writeBinary(part.path) }.isSuccess
+        val ok = write(track, part, track.nogoChecksums)
         forget()
         if (!ok || !part.renameTo(file)) part.delete()
     }
 
     fun forget() { work.listFiles { f -> f.name.startsWith(PREFIX) }?.forEach { it.delete() } }
 
-    private companion object {
-        const val PREFIX = "last-"
-        const val NEAR_M = 3_000.0
+    companion object {
+        private const val PREFIX = "last-"
+        private const val NEAR_M = 3_000.0
+
+        /** False = not written whole. BRouter only takes it for a search with the same closed places ([nogos]). */
+        fun write(track: OsmTrack, file: File, nogos: LongArray): Boolean {
+            // "Dirty" makes BRouter search on until the best route is sure. Else it stops soon after it has met the last one and
+            // follows that to the end, which was 15 km too long in a test: back onto a motorway the rider had just left
+            track.isDirty = true
+            track.nogoChecksums = nogos
+            // BRouter would take half a file for a short route
+            return runCatching { track.writeBinary(file.path) }.isSuccess
+        }
     }
 }
+
+internal val OsmPathElement.point get() = GeoPoint(iLat / 1e6 - 90, iLon / 1e6 - 180)
+internal val OsmTrack.line get() = nodes.map { it.point }

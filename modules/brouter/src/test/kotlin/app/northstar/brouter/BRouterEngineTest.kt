@@ -129,6 +129,33 @@ class BRouterEngineTest {
         assertEquals(2.4, route(at(1300.0, 0.0), c, RouteProfile.OFFROAD, heading = 270).km, 0.25, "turning round is no more than a bit worse")
     }
 
+    @Test
+    fun `turning round is only worth it if it saves more than about 500 m`() {
+        // On the road A–B towards A, where the way back over B is the better one: up the gravel track is a bit longer, then a lot
+        assertEquals(3.5, route(at(1000.0, 0.0), c, RouteProfile.OFFROAD).km, 0.05)
+        assertEquals(2.5, route(at(1000.0, 0.0), c, RouteProfile.OFFROAD, heading = 90).km, 0.05, "on over B")
+        assertEquals(3.7, route(at(1200.0, 0.0), c, RouteProfile.OFFROAD, heading = 270).km, 0.05, "on over A")
+        // The route begins where the rider is: a closed place behind them would move it to another road
+        for (x in listOf(1000.0 to 90, 1200.0 to 270)) route(at(x.first, 0.0), c, RouteProfile.OFFROAD, heading = x.second).points.first().let {
+            assertEquals(0.0, hypot((it.lat - at(x.first, 0.0).lat) * m, (it.lon - at(x.first, 0.0).lon) * m), 2.0)
+        }
+        assertEquals(2.2, route(at(1300.0, 0.0), c, RouteProfile.OFFROAD, heading = 270).km, 0.05, "too long over A")
+        assertEquals(2.3, route(at(1200.0, 0.0), c, RouteProfile.OFFROAD).km, 0.05, "standing still there is no turning round")
+    }
+
+    @Test
+    fun `the way ahead leaves closed roads closed, and the next request gets its help all the same`() {
+        val here = at(1200.0, 0.0); val gravel = listOf(at(1000.0, 750.0))
+        val round = route(here, c, RouteProfile.OFFROAD, RouteAvoid(blocked = gravel), heading = 270)
+        assertFalse(RoadBlock.isOn(round.points, gravel))
+        assertEquals(2.3, round.km, 0.05, "no way ahead: turning round")
+        assertEquals(3.7, route(here, c, RouteProfile.OFFROAD, heading = 270).km, 0.05)
+        val before = engine.helped
+        assertEquals(3.7, route(here, c, RouteProfile.OFFROAD, heading = 270).km, 0.05)
+        assertEquals(before + 1, engine.helped)
+        assertEquals(2.3, route(here, c, RouteProfile.OFFROAD).km, 0.05, "nothing of it stays")
+    }
+
     /** The line and the turns. */
     private val Route.said get() = points to steps
     private fun fresh() = BRouterEngine(segments, File(tmp, "fresh${System.nanoTime()}"), asset("lookups.dat").readBytes(), 32)
