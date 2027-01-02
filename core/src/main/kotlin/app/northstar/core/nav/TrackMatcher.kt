@@ -47,8 +47,8 @@ data class TrackMatch(
  *   enter when farther than max([offTrackEnterM], 1.5 × accuracy) for [offTrackEnterFixes] fixes,
  *   or immediately when farther than [movingAwayM] and the distance keeps growing (riding away);
  *   or immediately when clearly far away (beyond [clearlyAwayM] and 3 × accuracy – e.g. following a track
- *   from home; the very first fix on a track already beyond [startsAwayM], or its turns are shown for some seconds
- *   to a rider who is not there yet); leave below [offTrackExitM]; other fixes worse than [maxUsableAccuracyM] don't change the state.
+ *   from home); until the matcher knows whether the rider is at the track at all ([placed]) already beyond [startsAwayM],
+ *   on any fix, or its turns are shown for some seconds to a rider who is not there yet; leave below [offTrackExitM]; other fixes worse than [maxUsableAccuracyM] don't change the state.
  *   The off-track rules count fixes about a second apart: with a faster receiver only every ~1 s fix decides.
  */
 class TrackMatcher(
@@ -79,17 +79,30 @@ class TrackMatcher(
     val alongM: Double? get() = lastAlong
     private var offTrack = false
     private var farCount = 0
+    /** A usable fix has said whether the rider is at the track; from then on a single far fix has to be confirmed. */
+    private var placed = false
     private val recentDistances = ArrayDeque<Double>()
 
     fun reset() {
         lastAlong = null
         offTrack = false
         farCount = 0
+        placed = false
         recentDistances.clear()
     }
 
     /** Goes on at [alongM]: where the way there and back lie on the same road, the match starts on the right one. */
     fun resumeAt(alongM: Double) { reset(); lastAlong = alongM.coerceIn(0.0, track.lengthMeters) }
+
+    /** Goes on exactly where [before] was, on the track or off it: the same way, read again from its file. */
+    fun continueFrom(before: TrackMatcher) {
+        lastAlong = before.lastAlong?.coerceIn(0.0, track.lengthMeters)
+        offTrack = before.offTrack
+        farCount = before.farCount
+        placed = before.placed
+        recentDistances.clear()
+        recentDistances.addAll(before.recentDistances)
+    }
 
     /**
      * @param headingDeg smoothed heading or null (standing/unknown)
@@ -134,7 +147,9 @@ class TrackMatcher(
         }
 
         lastAlong = best.along
-        if (decide) updateOffTrack(best.dist, accuracyM, first = last == null)
+        // Not only on a fix that decides: with a fast receiver the first one rarely does
+        if (!placed) place(best.dist, accuracyM ?: 0.0)
+        if (decide) updateOffTrack(best.dist, accuracyM)
 
         val segBearing = bearingOfSegment(best.seg)
         val travelBearing = if (reversed) normalizeDegrees(segBearing + 180) else segBearing
@@ -213,10 +228,16 @@ class TrackMatcher(
         return best
     }
 
-    private fun updateOffTrack(dist: Double, accuracy: Double?, first: Boolean) {
+    /** At the track or away from it, as soon as a fix tells; a poor one (cold start) leaves it open for the next. */
+    private fun place(dist: Double, acc: Double) {
+        if (dist > max(startsAwayM, 3 * acc)) { offTrack = true; placed = true }
+        else if (dist <= startsAwayM && acc <= maxUsableAccuracyM) placed = true
+    }
+
+    private fun updateOffTrack(dist: Double, accuracy: Double?) {
         val acc = accuracy ?: 0.0
         // Clearly far away – no need to wait for confirmation, even with a poor fix
-        if (!offTrack && dist > max(if (first) startsAwayM else clearlyAwayM, 3 * acc)) { offTrack = true; farCount = 0 }
+        if (!offTrack && dist > max(clearlyAwayM, 3 * acc)) { offTrack = true; farCount = 0 }
         if (acc > maxUsableAccuracyM) return // too imprecise to decide anything
         recentDistances.addLast(dist)
         while (recentDistances.size > 4) recentDistances.removeFirst()

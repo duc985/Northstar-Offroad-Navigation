@@ -3,11 +3,13 @@ package app.northstar.core.nav
 import app.northstar.core.GeoPoint
 import app.northstar.core.destination
 import app.northstar.core.distanceMeters
+import app.northstar.core.gpx.Track
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Receivers with 5–10 fixes a second: smoother arrow, same decisions as at 1 Hz. */
@@ -78,6 +80,41 @@ class NavFixRateTest {
         val tenHz = assertNotNull(firstOffTrackMs(100L))
         assertEquals(4_000L, oneHz)
         assertTrue(tenHz in 3_900L..4_200L, "10 Hz: off-track after $tenHz ms")
+    }
+
+    @Test
+    fun `a track started 700 m away is off track from the first fix, whatever came before`() {
+        val t = buildTrack(0.0 to 3000.0, start = start)
+        val p = destination(t.poseAt(1000.0).let { GeoPoint(it.lat, it.lon) }, 90.0, 700.0)
+        // When the fixes before the start came: at 1 Hz, fast, and right after the app's start, where they wait for the busy
+        // main thread and arrive together – the receiver looks fast then, and not every fix a second apart decides
+        val before = mapOf(
+            "1 Hz" to List(10) { it * 1000L }, "5 Hz" to List(12) { it * 200L }, "10 Hz" to List(14) { it * 100L },
+            "app start" to listOf(0L, 20L, 40L, 60L, 1_010L),
+        )
+        for ((name, times) in before) for (gap in listOf(100L, 200L, 950L, 1000L)) {
+            val e = NavigationEngine()
+            times.forEach { e.update(GpsFix(p.lat, p.lon, 0.0, null, 5.0, it)) }
+            e.setTrack(t, false, emptyList())
+            for (i in 1..8) {
+                val s = e.update(GpsFix(p.lat, p.lon, 0.0, null, 5.0, times.last() + i * gap))
+                assertTrue(assertNotNull(s.match).offTrack, "$name, then every $gap ms: fix $i")
+                assertNull(s.hints, "$name, then every $gap ms: fix $i")
+            }
+        }
+    }
+
+    @Test
+    fun `a followed track whose file changed stays off track`() {
+        val t = buildTrack(0.0 to 3000.0, start = start)
+        fun beside(m: Double) = destination(t.poseAt(1000.0).let { GeoPoint(it.lat, it.lon) }, 90.0, m)
+        for (m in listOf(80.0, 700.0)) {
+            val e = NavigationEngine().apply { setTrack(t, false, emptyList()) }
+            val p = beside(m)
+            repeat(6) { e.update(GpsFix(p.lat, p.lon, 0.0, null, 5.0, it * 1000L)) }
+            e.setTrack(Track("renamed", t.points), false, emptyList())
+            assertTrue(assertNotNull(e.update(GpsFix(p.lat, p.lon, 0.0, null, 5.0, 6_000L)).match).offTrack, "$m m beside the track")
+        }
     }
 
     @Test
