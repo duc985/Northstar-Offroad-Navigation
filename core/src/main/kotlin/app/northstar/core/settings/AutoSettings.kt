@@ -9,7 +9,11 @@ object AutoSettings {
     /** What was last in step: the [settings] of the app, the [file] as it was then and its time. */
     data class InStep(val settings: String, val file: String?, val fileAtMs: Long)
 
-    enum class Step { NOTHING, SAVE, LOAD }
+    enum class Step {
+        NOTHING, SAVE, LOAD,
+        /** This installation has never saved, but the folder holds a file this device wrote before: the rider decides, nothing is written over it before. */
+        ASK,
+    }
 
     /**
      * At the start of the app. [now]: fingerprint of the app's settings; [file] and [fileAtMs]: this device's file in the
@@ -18,6 +22,7 @@ object AutoSettings {
      * there, but not whole ([isWhole]), and [file] is at best an old copy of it.
      */
     fun atStart(last: InStep?, now: String, file: String?, fileAtMs: Long, damaged: Boolean = false): Step = when {
+        last == null && file != null -> Step.ASK
         last == null || now != last.settings || file == null -> Step.SAVE
         file != last.file && fileAtMs > last.fileAtMs -> Step.LOAD
         damaged -> Step.SAVE

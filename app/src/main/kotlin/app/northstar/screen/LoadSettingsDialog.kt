@@ -32,14 +32,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** The sync folder just chosen holds settings of another device or of an older version: asked once. */
+/** The sync folder holds settings of another device or of an older version: asked once. This device's from before this installation: until the rider has answered. */
 @Composable
-internal fun LoadSettingsDialog(found: SettingsFile.Found, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    ToolDialog("Use these settings?", onDismiss, maxWidth = 520.dp) {
+internal fun LoadSettingsDialog(found: SettingsFile.Found) {
+    val context = LocalContext.current.applicationContext
+    ToolDialog("Use these settings?", SettingsSync::later, maxWidth = 520.dp) {
         ToolHint("The sync folder holds ${found.name}, saved ${savedTime(found.modifiedMs)}. “Use them” replaces the settings of this device, not its trips and its fuel level.")
+        if (found.own) ToolHint("“Keep mine” writes the settings of now over that file.")
         RestartHint()
-        Answers("Keep mine", onDismiss, "Use them") { onDismiss(); if (SettingsSync.take(context.applicationContext, found)) restartWithSettings(context) }
+        Answers("Keep mine", { SettingsSync.keepMine(context) }, "Use them") { if (SettingsSync.take(context, found)) restartWithSettings(context) }
     }
 }
 

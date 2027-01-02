@@ -37,9 +37,11 @@ class AutoSettingsTest {
     }
 
     @Test
-    fun `without a file, and the first time, it is written`() {
+    fun `without a file it is written, one from before this installation is never written over unasked`() {
         assertEquals(Step.SAVE, AutoSettings.atStart(last, "mine", null, 0))
-        assertEquals(Step.SAVE, AutoSettings.atStart(null, "mine", "file", 1_000))
+        assertEquals(Step.SAVE, AutoSettings.atStart(null, "mine", null, 0))
+        assertEquals(Step.SAVE, AutoSettings.atStart(null, "mine", null, 0, damaged = true))
+        assertEquals(Step.ASK, AutoSettings.atStart(null, "mine", "file", 1_000))
     }
 
     @Test

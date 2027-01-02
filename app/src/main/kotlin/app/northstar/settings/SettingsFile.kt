@@ -54,6 +54,8 @@ class SettingsFile internal constructor(private val context: Context, private va
     fun save(text: String, settings: String) {
         val bytes = text.toByteArray()
         val taken = files { it == name }.firstOrNull()?.let { writerOf(it.bytes) }?.let { it != me } == true
+        // Ended right after writing the first time, Northstar must know at the next start that this file is not one from before
+        if (last == null) prefs.edit(commit = true) { putString(KEY_FIRST, AutoSettings.digest(bytes)) }
         inStep(settings, bytes, folder.put(if (taken) longName else name, bytes))
         prefs.edit { putLong(KEY_SAVED_AT, System.currentTimeMillis()) }
     }
@@ -68,9 +70,13 @@ class SettingsFile internal constructor(private val context: Context, private va
         files(NAMES::matches).filter { AutoSettings.isWhole(it.bytes) }.map { Found(it.name, it.modifiedMs, writerOf(it.bytes) == me, it.bytes) }.firstOrNull { it.own || !onlyOwn }
     }.onFailure { Log.w(TAG, "looking for a settings file failed", it) }.getOrNull()
 
-    /** What is due at the start of the app with the settings [now] ([AutoSettings.atStart]), and the file to read for [Step.LOAD]. Background thread. */
+    /** This installation has never saved, but the folder holds this device's file from before. Background thread. */
+    internal fun fromBefore(): Found? =
+        if (last == null) newest(onlyOwn = true)?.takeIf { AutoSettings.digest(it.bytes) != prefs.getString(KEY_FIRST, null) } else null
+
+    /** What is due at the start of the app with the settings [now] ([AutoSettings.atStart]), and the file to read for [Step.LOAD] or to ask about for [Step.ASK]. Background thread. */
     internal fun atStart(now: String): Pair<Step, Found?> {
-        val own = newest(onlyOwn = true)
+        val own = if (last == null) fromBefore() else newest(onlyOwn = true)
         val damaged = damaged()
         val step = AutoSettings.atStart(last, now, own?.let { AutoSettings.digest(it.bytes) }, own?.modifiedMs ?: 0, damaged)
         if (damaged) Log.i(TAG, "the settings file is not whole: $step")
@@ -92,6 +98,7 @@ class SettingsFile internal constructor(private val context: Context, private va
         private const val APP_ID = "io.github.duc985.northstar"
         private const val KEY_SETTINGS = "settings"
         private const val KEY_FILE = "file"
+        private const val KEY_FIRST = "first"
         private const val KEY_FILE_AT = "fileAt"
         private const val KEY_SAVED_AT = "savedAt"
         private val WRITER = Regex(""""installation": ?"([0-9a-f]{16})"""")
