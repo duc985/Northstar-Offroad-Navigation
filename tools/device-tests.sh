@@ -23,11 +23,12 @@ adb() { "$ADB" -s "$SERIAL" "$@"; }
 adb shell settings put secure immersive_mode_confirmations confirmed
 
 # A test that is not named below would never run, and nobody would notice
+LISTED=$(grep -v '^#' tools/device-tests.sh)
 for f in app/src/androidTest/kotlin/app/northstar/device/*DeviceTest.kt; do
   c=$(basename "$f" .kt)
-  grep -v '^#' tools/device-tests.sh | grep -qE "$c([ ;]|\$)" && continue   # the whole class
+  grep -qE "$c([ ;]|\$)" <<<"$LISTED" && continue   # the whole class
   for t in $(grep -A1 '@Test' "$f" | sed -n 's/.*fun \([A-Za-z0-9_]*\)(.*/\1/p'); do
-    grep -v '^#' tools/device-tests.sh | grep -qE "$c#.*\b$t\b" || { echo "$c#$t is missing in tools/device-tests.sh"; exit 1; }
+    grep -qE "$c#.*\b$t\b" <<<"$LISTED" || { echo "$c#$t is missing in tools/device-tests.sh"; exit 1; }
   done
 done
 
