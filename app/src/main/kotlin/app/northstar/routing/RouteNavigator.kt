@@ -11,6 +11,7 @@ import app.northstar.core.gpx.GpxParser
 import app.northstar.core.gpx.TrackPoint
 import app.northstar.core.nav.JoinPoint
 import app.northstar.core.nav.NavState
+import app.northstar.core.nav.courseDeg
 import app.northstar.core.nav.isCurrent
 import app.northstar.core.route.ParkedThere
 import app.northstar.core.route.RerouteGate
@@ -214,6 +215,9 @@ object RouteNavigator {
     /** The routers that are switched on. */
     internal var providers: () -> List<RouteProvider> = { Modules.enabled.value.mapNotNull { it.routeProvider } }
 
+    /** The time the pauses between two routes are measured with. */
+    internal var clock: () -> Long = { SystemClock.elapsedRealtime() }
+
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     /** Short messages for the rider (no route, arrived …) – shown by the screen. */
     val messages: SharedFlow<String> = _messages.asSharedFlow()
@@ -308,7 +312,7 @@ object RouteNavigator {
             _follow.value = FollowRequest(then.key, ++requests, then.reversed, then.alongM)
             return
         }
-        compute(provider, destination, _profile.value, GeoPoint(fix.lat, fix.lon), fix.bearingDeg, reroute = false, then, leaving)
+        compute(provider, destination, _profile.value, GeoPoint(fix.lat, fix.lon), fix.courseDeg, reroute = false, then, leaving)
     }
 
     /** The rider doesn't want to wait: ends the computation, not a navigation that is under way. */
@@ -377,7 +381,8 @@ object RouteNavigator {
                 }
                 if (!reroute) parked = ParkedThere()
                 val next = Active(destination, provider, profile, route, avoid, then, leftAtM, chosen = along != null)
-                take(next, leaving)
+                // Not after a restart: the gate is not made for this router yet
+                take(next, leaving, again = reroute && _active.value != null)
                 note("route ready, again: $reroute, ${next.guidance.lengthM.toInt()} m")
                 // The red warning or the card is gone at this moment: say that it worked
                 if (!reroute && then != null) _messages.tryEmit("Follow the blue route: ${units.longDistance(next.guidance.lengthM)} to ${destination.name}")
@@ -418,10 +423,10 @@ object RouteNavigator {
     }
 
     /** The computed route [a] is the one to follow from now on. */
-    private suspend fun take(a: Active, leaving: TrackDetour.Left? = null) {
+    private suspend fun take(a: Active, leaving: TrackDetour.Left? = null, /** The route under way, computed again: the pauses go on growing. */ again: Boolean = false) {
         withContext(Dispatchers.IO) { routeFile().writeText(RouteGpx.write(a.route, "Route: ${a.destination.name}")) }
-        gate = RerouteGate(minIntervalMs = if (a.provider.online) 60_000 else 20_000)
-        gate.routed(SystemClock.elapsedRealtime())
+        if (!again) gate = RerouteGate(minIntervalMs = if (a.provider.online) 60_000 else 20_000)
+        gate.routed(clock())
         hold = RerouteHold()
         leaving?.let { TrackDetour.begin(it, a.provider.label) }
         a.then?.let(::leaveStation)
@@ -474,7 +479,7 @@ object RouteNavigator {
         val fix = currentFix()
         if (fix == null) { _messages.tryEmit("No GPS right now – try again when there is a position"); return }
         val here = GeoPoint(fix.lat, fix.lon)
-        compute(a.provider, a.destination, _profile.value, here, fix.bearingDeg, reroute = true, a.then, blocked = RoadBlocked.stillClosed(a), leftAtM = a.leftAtM)
+        compute(a.provider, a.destination, _profile.value, here, fix.courseDeg, reroute = true, a.then, blocked = RoadBlocked.stillClosed(a), leftAtM = a.leftAtM)
     }
 
     /** Every navigation result: arrived? off the route long enough to compute it again? */
@@ -505,7 +510,7 @@ object RouteNavigator {
             }
             return
         }
-        val now = SystemClock.elapsedRealtime()
+        val now = clock()
         // Refuelling, parking, rolling to the destination: no new route (the gate starts anew afterwards)
         val here = GeoPoint(s.fix.lat, s.fix.lon)
         val quiet = hold.update(
@@ -513,7 +518,7 @@ object RouteNavigator {
             toDestinationM = distanceMeters(here, GeoPoint(a.destination.lat, a.destination.lon)), now,
         )
         if (gate.update(m.offTrack && !quiet, now)) {
-            gate.routed(now)
+            gate.again(now)
             recalculate(a, s)
         }
     }
@@ -575,7 +580,7 @@ object RouteNavigator {
     /** Off the route: the same navigation from here. */
     internal fun recalculate(a: Active, s: NavState) {
         val here = GeoPoint(s.fix.lat, s.fix.lon)
-        compute(a.provider, a.destination, a.profile, here, s.fix.bearingDeg, reroute = true, a.then, blocked = RoadBlocked.stillClosed(a), leftAtM = a.leftAtM, along = if (a.chosen) ({ a.route.points }) else null)
+        compute(a.provider, a.destination, a.profile, here, s.fix.courseDeg, reroute = true, a.then, blocked = RoadBlocked.stillClosed(a), leftAtM = a.leftAtM, along = if (a.chosen) ({ a.route.points }) else null)
     }
 
     /** The router's [route] to the track [then]: over a roundabout at its end it goes on with the track. Not on the main thread. */
@@ -597,7 +602,7 @@ object RouteNavigator {
         val provider = provider(r.provider)
         // Its destination stays: the rider can pick another router there
         if (provider == null) { endRoute(); return }
-        compute(provider, r.destination, r.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.bearingDeg, reroute = true, r.then, blocked = RoadBlock.afterRestart(r.blocked, GeoPoint(s.fix.lat, s.fix.lon)), leftAtM = r.leftAtM, along = if (r.chosen) ::savedLine else null)
+        compute(provider, r.destination, r.profile, GeoPoint(s.fix.lat, s.fix.lon), s.fix.courseDeg, reroute = true, r.then, blocked = RoadBlock.afterRestart(r.blocked, GeoPoint(s.fix.lat, s.fix.lon)), leftAtM = r.leftAtM, along = if (r.chosen) ::savedLine else null)
     }
 
     /** The route from before the restart. */
