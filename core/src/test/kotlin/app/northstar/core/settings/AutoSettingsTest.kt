@@ -4,7 +4,9 @@ import app.northstar.core.settings.AutoSettings.InStep
 import app.northstar.core.settings.AutoSettings.Step
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class AutoSettingsTest {
     @Test
@@ -38,6 +40,25 @@ class AutoSettingsTest {
     fun `without a file, and the first time, it is written`() {
         assertEquals(Step.SAVE, AutoSettings.atStart(last, "mine", null, 0))
         assertEquals(Step.SAVE, AutoSettings.atStart(null, "mine", "file", 1_000))
+    }
+
+    @Test
+    fun `a damaged file is written anew, but a newer whole one comes first`() {
+        assertEquals(Step.SAVE, AutoSettings.atStart(last, "mine", null, 0, damaged = true))
+        assertEquals(Step.SAVE, AutoSettings.atStart(last, "mine", "old copy", 900, damaged = true))
+        assertEquals(Step.LOAD, AutoSettings.atStart(last, "mine", "newer copy", 2_000, damaged = true))
+    }
+
+    @Test
+    fun `no part of a settings file counts as a whole one`() {
+        val whole = "{\n  \"format\": \"northstar-settings\",\n  \"ui\": {\n    \"name\": {\n      \"t\": \"s\",\n      \"v\": \"H\u00fctte \\/ \\\"}\\\"\"\n    }\n  }\n}".toByteArray()
+        assertTrue(AutoSettings.isWhole(whole)); assertTrue(AutoSettings.isWhole(whole + "\n".toByteArray()))
+        for (n in whole.indices) {
+            assertFalse(AutoSettings.isWhole(whole.copyOf(n)), "cut off after $n")
+            assertFalse(AutoSettings.isWhole(whole.copyOf().also { it.fill(0, n, minOf(n + 4, it.size)) }), "a hole at $n")
+            if (n > 0) assertFalse(AutoSettings.isWhole(whole + whole.copyOfRange(n, whole.size)), "the rest of an older file from $n")
+        }
+        assertFalse(AutoSettings.isWhole("{\"format\": \"other\"}".toByteArray())); assertFalse(AutoSettings.isWhole("[".repeat(100_000).toByteArray()))
     }
 
     @Test
