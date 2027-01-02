@@ -19,6 +19,8 @@ SHARD=${SHARD:-0} SHARDS=${SHARDS:-1}
 SERIAL=$("$ADB" devices | awk '/^emulator-[0-9]+[ \t]+device/ {print $1; exit}')
 [ -n "$SERIAL" ] || { echo "No running emulator (real devices are never used)"; exit 1; }
 adb() { "$ADB" -s "$SERIAL" "$@"; }
+# Android's "Viewing full screen" takes the first taps on a new emulator: every test has to work as the first one
+adb shell settings put secure immersive_mode_confirmations confirmed
 
 # The build of a release: what only the optimizer breaks. Signed with the debug key unless keystore/ is there
 optimized() {
@@ -64,15 +66,18 @@ PART=0
 mine() { local p=$PART; PART=$((PART + 1)); (( p % SHARDS == SHARD )); }
 
 if mine; then fresh; run PermissionFlowDeviceTest; fi
-for t in SettingsBackupDeviceTest SettingsWaitDeviceTest SyncFolderQuestionDeviceTest OfflineRoutingDeviceTest DestinationCardDeviceTest OrientationDeviceTest \
-    RideDeviceTest#{zoomGlidesWithTheSpeed,touchDuringTheGlide,mapStaysStillWhileStandingInABend,followingEndsBehindTheLastPoint} \
-    FirstStartDeviceTest#{firstPositionBringsTheMapCloser,levelChosenBeforeStays,trackShownBeforeTheFirstPosition} \
-    SosDeviceTest ShareDeviceTest; do
+for t in SettingsBackupDeviceTest SettingsWaitDeviceTest SyncFolderQuestionDeviceTest OfflineRoutingDeviceTest DestinationCardDeviceTest OrientationDeviceTest; do
   if mine; then fresh; allow; run "$t"; fi
 done
 
 # As long as all others together: every share takes some of its tests, chosen by the test runner
 fresh; allow; run RemoteFrameDeviceTest -e numShards "$SHARDS" -e shardIndex "$SHARD"
+
+for t in RideDeviceTest#{zoomGlidesWithTheSpeed,touchDuringTheGlide,mapStaysStillWhileStandingInABend,followingEndsBehindTheLastPoint} \
+    FirstStartDeviceTest#{firstPositionBringsTheMapCloser,levelChosenBeforeStays,trackShownBeforeTheFirstPosition} \
+    SosDeviceTest ShareDeviceTest; do
+  if mine; then fresh; allow; run "$t"; fi
+done
 
 if mine; then
   fresh; allow; run RestartDeviceTest#before
